@@ -193,7 +193,9 @@ transfersRouter.put('/configuracion',async(req,res,next)=>{
   const {testMode}=req.body??{};
   if(typeof testMode!=='boolean')throw problem('Modo de pruebas inválido');
   conn=await pool.getConnection();await conn.beginTransaction();
-  await conn.execute('UPDATE configuracion_transferencias SET modo_pruebas=? WHERE id=1',[Number(testMode)]);
+  const mode = Number(testMode);
+  await conn.execute(`INSERT INTO configuracion_transferencias (id, modo_pruebas) VALUES (1, ?)
+   ON DUPLICATE KEY UPDATE modo_pruebas = ?`,[mode, mode]);
   await audit(conn,user,1,'CONFIGURAR_MODO_PRUEBAS',{testMode});
   await conn.commit();
   res.json({testMode});
