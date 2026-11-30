@@ -117,17 +117,17 @@ const modules = {
     description: "Registro, consulta y seguimiento de expedientes activos por área.",
     icon: Files,
   },
-  concentracion: {
-    label: "Archivo de concentración",
-    short: "Concentración",
-    description: "Consulta de expedientes transferidos y control de ubicación física.",
-    icon: Archive,
-  },
   transferencias: {
     label: "Transferencias documentales",
     short: "Transferencias",
     description: "Preparación, revisión y seguimiento de transferencias primarias.",
     icon: FolderArchive,
+  },
+  concentracion: {
+    label: "Archivo de concentración",
+    short: "Concentración",
+    description: "Consulta de expedientes transferidos y control de ubicación física.",
+    icon: Archive,
   },
   prestamos: {
     label: "Préstamos y devoluciones",
