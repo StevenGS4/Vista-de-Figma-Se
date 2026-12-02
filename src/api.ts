@@ -32,6 +32,8 @@ export const usersApi={
 
 import type { ArchivalRecord, CadidoSection, CadidoSeries, ConcentrationInventoryData } from './records';
 export const tramiteApi = {
+  previewCodes:async(body:string,signal:AbortSignal)=>(await request<{codes:string[]}>(
+    '/api/tramite/previsualizar-claves',{method:'POST',body,signal})).codes,
   columnWidths:async()=>(await request<{widths:Record<string,number>}>('/api/tramite/preferencias-columnas')).widths,
   saveColumnWidth:(column:string,width:number)=>request<{ok:boolean}>('/api/tramite/preferencias-columnas',
     {method:'PUT',body:JSON.stringify({column,width})}),

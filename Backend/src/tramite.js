@@ -296,12 +296,12 @@ function insertSql(table,record){const keys=Object.keys(record);return {
  vals:Object.values(record)
 };}
 const archiveAddress='Avenida Allende No. 110 Oriente, Colonia Centro, C.P. 63000, Tepic, Nayarit';
-async function nextNumbers(conn,serieId,serieCode,rows){
+async function nextNumbers(conn,serieId,serieCode,rows,lock=true){
  // El bloqueo de la serie se mantiene hasta COMMIT para serializar altas concurrentes.
- await conn.execute('SELECT id FROM series_cadido WHERE id=? FOR UPDATE',[serieId]);
+ if(lock)await conn.execute('SELECT id FROM series_cadido WHERE id=? FOR UPDATE',[serieId]);
  const [existing]=await conn.execute(`SELECT id,codigo_clasificacion,
    COALESCE(codigo_clasificacion,CASE WHEN numero_expediente LIKE 'SEMARNAT.%' THEN numero_expediente END) AS archival_code,
-   YEAR(apertura) AS open_year FROM expedientes WHERE serie_id=? FOR UPDATE`,[serieId]);
+   YEAR(apertura) AS open_year FROM expedientes WHERE serie_id=?${lock?" FOR UPDATE":""}`,[serieId]);
  const stored=new Map(existing.map(record=>[rowId(record.id),record]));
  const years=new Map(existing.map(record=>[rowId(record.id),
    parseArchiveNumber(record.archival_code,serieCode)?.year ?? Number(record.open_year)]));
@@ -520,6 +520,28 @@ tramiteRouter.get('/inventarios',async(req,res,next)=>{
   const params=mode==='GLOBAL'?[]:mode==='AREA'?[user.areaId]:[user.areaId,user.id];
   res.json({records:await readRecords(pool,where,params)});
  }catch(e){next(e);}
+});
+tramiteRouter.post('/previsualizar-claves',async(req,res,next)=>{
+ try{
+  const user=req.auth.user,mode=access(user);
+  const {header,rows}=req.body??{};
+  if(!header || !Array.isArray(rows) || !rows.length || rows.length>50000 ||
+    rows.some(row=>!row || typeof row.id!=='string' || !/^\d{4}$/.test(row.recordYear) ||
+      Number(row.recordYear)<1900 || Number(row.recordYear)>2100))throw fail('Datos inválidos para calcular las claves');
+  const editing=rows.some(row=>/^REG-\d+$/.test(row.id)) || Boolean(header.editing);
+  const cat=await resolveCatalog(pool,header,user,mode,editing);
+  if(editing){
+   const inv=await getInventory(pool,header.inventoryId);
+   if(!inv)throw fail('Inventario no encontrado',404);
+   checkOwner(user,mode,inv,true);
+   if(inv.serie_id!==cat.serieId || inv.area_id!==cat.areaId)throw fail('Clasificación del inventario inválida');
+   const [existing]=await pool.execute("SELECT id FROM expedientes WHERE inventario_id=? AND deleted_at IS NULL AND etapa='TRAMITE'",[inv.id]);
+   const ids=new Set(existing.map(record=>rowId(record.id)));
+   if(rows.some(row=>/^REG-\d+$/.test(row.id) && !ids.has(row.id)))throw fail('Expediente fuera del inventario');
+  }
+  await nextNumbers(pool,cat.serieId,cat.codigo,rows,false);
+  res.json({codes:rows.map(row=>row.archiveClassificationCode)});
+ }catch(error){next(error);}
 });
 tramiteRouter.post('/inventarios',(req,res,next)=>save(req,res,next));
 tramiteRouter.put('/inventarios/:folio',(req,res,next)=>save(req,res,next,true));

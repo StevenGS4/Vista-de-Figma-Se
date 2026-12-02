@@ -623,7 +623,8 @@ function SpreadsheetHeader({ widths, resize }: {
   return (
     <div className="tramite-sheet__header">
       {sheetColumns.map(([label, , fullLabel], index) => <span key={label} title={fullLabel || label}>
-        {index === 0 ? <span className="sr-only">{label}</span> : label}
+        {index === 0 ? <span className="sr-only">{label}</span>
+          : label === "Condiciones de acceso" || label === "Tradición documental" ? `${label} *` : label}
         {index > 0 && <button type="button" className="tramite-column-resize" aria-label={`Ajustar ancho de ${fullLabel || label}`}
           onPointerDown={event => {
             event.preventDefault();
@@ -676,7 +677,9 @@ function documentSubject(record: ArchivalRecord) {
   return record.title + (record.title.length === 350 ? "" : "\n") + record.description;
 }
 
-function SpreadsheetRow({ active, errors, update, remove }: {
+function SpreadsheetRow({ active, errors, update, remove, predictedCode, previewError }: {
+  predictedCode?: string;
+  previewError: boolean;
   active: ArchivalRecord;
   errors: Errors;
   update: <K extends keyof ArchivalRecord>(field: K, value: ArchivalRecord[K]) => void;
@@ -691,9 +694,11 @@ function SpreadsheetRow({ active, errors, update, remove }: {
   const protectedRow = active.stage === "Archivo de concentración" || Boolean(active.transferReference);
   const locked = protectedRow;
   const previousYear = active.archiveClassificationCode?.match(/\.(\d{4})$/)?.[1];
-  const displayedCode = active.recordYear && active.recordYear !== previousYear
-    ? "Se asignará al guardar"
-    : active.archiveClassificationCode || "Clasificación histórica pendiente de revisión";
+  const displayedCode = active.archiveClassificationCode && active.recordYear === previousYear
+    ? active.archiveClassificationCode
+    : !/^\d{4}$/.test(active.recordYear || "") || Number(active.recordYear) < 1900 || Number(active.recordYear) > 2100
+      ? "Selecciona un año válido"
+      : predictedCode ?? (previewError ? "No se pudo calcular la clave" : "Calculando clave…");
   const catalogValidity = withCatalogValidity(active);
   const total = catalogValidity.currentValidity !== "" && catalogValidity.concentrationValidity !== ""
     ? String(Number(catalogValidity.currentValidity) + Number(catalogValidity.concentrationValidity)) : "";
@@ -1010,6 +1015,34 @@ function InventoryForm({
     (item) => item.stage === "Archivo de concentración" || Boolean(item.transferReference),
   );
 
+  const previewRows = (editing ? drafts : orderByArchiveYear(drafts))
+    .filter(record => /^\d{4}$/.test(record.recordYear || "") &&
+      Number(record.recordYear) >= 1900 && Number(record.recordYear) <= 2100)
+    .map(({ id, recordYear }) => ({ id, recordYear }));
+  const previewBody = currentStep === 1 && header.cadidoSeriesId && previewRows.length
+    ? JSON.stringify({
+      header: { inventoryId: header.inventoryId, areaId: header.areaId,
+        cadidoSectionId: header.cadidoSectionId, cadidoSeriesId: header.cadidoSeriesId, editing },
+      rows: previewRows,
+    }) : "";
+  const [preview, setPreview] = useState<{ body: string; codes: Map<string, string>; error: boolean }>();
+  useEffect(() => {
+    if (!previewBody) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      try {
+        const codes = await tramiteApi.previewCodes(previewBody, controller.signal);
+        const { rows } = JSON.parse(previewBody) as { rows: { id: string }[] };
+        if (!controller.signal.aborted)
+          setPreview({ body: previewBody, codes: new Map(rows.map(({ id }, index) => [id, codes[index] || "Clasificación histórica pendiente de revisión"])), error: false });
+      } catch {
+        if (!controller.signal.aborted) setPreview({ body: previewBody, codes: new Map(), error: true });
+      }
+    }, 250);
+    return () => { window.clearTimeout(timer); controller.abort(); };
+  }, [previewBody]);
+  const currentPreview = preview?.body === previewBody ? preview : undefined;
+
   const updateAll = <K extends keyof ArchivalRecord>(field: K, value: ArchivalRecord[K], id = active.id) => {
     const commonFields: (keyof ArchivalRecord)[] = [
       "administrativeUnit",
@@ -1270,6 +1303,7 @@ function InventoryForm({
                   <SpreadsheetHeader widths={columnWidths} resize={resizeColumn} />
                   {drafts.slice((visibleEditorPage - 1) * editorPageSize, visibleEditorPage * editorPageSize).map(record => (
                     <SpreadsheetRow key={record.id} active={record}
+                      predictedCode={currentPreview?.codes.get(record.id)} previewError={Boolean(currentPreview?.error)}
                       errors={record.id === activeId ? errors : {}}
                       update={(field, value) => updateAll(field, value, record.id)}
                       remove={!editing || canDeleteExisting ? () => removeRow(record.id) : undefined} />
