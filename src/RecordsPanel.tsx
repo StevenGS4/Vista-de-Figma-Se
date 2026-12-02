@@ -16,6 +16,7 @@ import {
   Plus,
   Search,
   ShieldCheck,
+  SlidersHorizontal,
   Trash2,
 } from "lucide-react";
 import { Role, UserRecord, areaName, areas, fullName } from "./data";
@@ -286,6 +287,8 @@ function InventoryList({
     "Recientes activos" | "Todos los activos"
   >(supervisionTitle || initialSearch ? "Todos los activos" : "Recientes activos");
   const [filters, setFilters] = useState<RecordFilters>(emptyFilters);
+  const [moreFiltersOpen, setMoreFiltersOpen] = useState(false);
+  const dateFiltersActive = Boolean(filters.year || filters.from || filters.to);
   const [expanded, setExpanded] = useState<string[]>([]);
   const query = search.trim().toLowerCase();
   const filtering = Boolean(query || areaFilter || ownerFilter || cadidoYear || sectionFilter ||
@@ -318,17 +321,17 @@ function InventoryList({
   const sections = [...groups].sort((a, b) => b[1].updatedAt.localeCompare(a[1].updatedAt));
   const listed = quickView === "Recientes activos" && !filtering ? sections.slice(0, 5) : sections;
   const groupedById = new Map(inventories.map(inventory => [inventory.id, inventory.records]));
+  const openInventory = ({ id, header }: Inventory) => {
+    const headerMatches = [header.areaName || areaName(header.areaId), seriesLabel(header), header.cadidoCode,
+      header.cadidoSectionName || sectionName(header.cadidoSectionId)]
+      .some(value => value.toLowerCase().includes(query));
+    onOpen(id, filters, headerMatches ? "" : search);
+  };
   const inventoryActions = (inventory: Inventory) => {
     const editable = groupedById.get(inventory.id)?.every(record =>
       record.stage === "Archivo de trámite" && !record.transferReference && !protectedRecordIds.has(record.id));
     return [
-      { label: "Abrir", icon: <Eye size={16}/>, onSelect: () => {
-        const header = inventory.header;
-        const headerMatches = [(header.areaName || areaName(header.areaId)), seriesLabel(header), header.cadidoCode,
-          header.cadidoSectionName || sectionName(header.cadidoSectionId)]
-          .some(value => value.toLowerCase().includes(query));
-        onOpen(inventory.id, filters, headerMatches ? "" : search);
-      } },
+      { label: "Abrir", icon: <Eye size={16}/>, onSelect: () => openInventory(inventory) },
       ...(canEdit && editable ? [{ label: "Editar / agregar", icon: <Pencil size={16}/>, onSelect: () => onEdit(inventory.id) }] : []),
       ...(canDelete && editable ? [{ label: "Eliminar", icon: <Trash2 size={16}/>, danger: true, onSelect: () => onDelete(inventory.id) }] : []),
     ];
@@ -414,15 +417,25 @@ function InventoryList({
             {[...seriesOptions].sort(([, a], [, b]) => a.localeCompare(b, "es", { numeric: true }))
               .map(([id, label]) => <option key={id} value={id}>{label}</option>)}
           </select></label>
-          <Button className="button--primary" onClick={() => { if (search.trim() && quickView === "Recientes activos") setQuickView("Todos los activos"); }}>
-            <Search size={16} /> Buscar
-          </Button>
+          <div className="tramite-filter-actions">
+            <Button className="button--primary" onClick={() => { if (search.trim() && quickView === "Recientes activos") setQuickView("Todos los activos"); }}>
+              <Search size={16} /> Buscar
+            </Button>
+            <button type="button" className="button button--secondary" aria-expanded={moreFiltersOpen}
+              aria-controls="tramite-additional-filters" onClick={() => setMoreFiltersOpen(open => !open)}>
+              <SlidersHorizontal size={16} />
+              {moreFiltersOpen ? "Ocultar filtros" : "Más filtros"}
+              {dateFiltersActive && <span className="tramite-filter-dot" aria-label="Hay filtros aplicados" />}
+            </button>
+          </div>
         </div>
-        <ExpeditionFilters records={records} filters={filters} onChange={setFilters} />
+        <div id="tramite-additional-filters" hidden={!moreFiltersOpen}>
+          {moreFiltersOpen && <ExpeditionFilters records={records} filters={filters} onChange={setFilters} />}
+        </div>
         <div className="table-scroll">
-          <table className="data-table records-table">
+          <table className="data-table records-table tramite-inventory-list">
             <thead><tr>
-              <th>Sección</th><th>Área generadora</th><th>Última actualización</th><th>Estado</th><th>Acciones</th>
+              <th className="tramite-section-column">Sección</th><th>Área generadora</th><th>Última actualización</th><th>Estado</th><th>Acciones</th>
             </tr></thead>
             <tbody>
               {listed.map(([key, { header, series, updatedAt }]) => {
@@ -432,7 +445,7 @@ function InventoryList({
                 return (
                   <Fragment key={key}>
                     <tr>
-                      <td><button type="button" className="record-number-link" onClick={toggle} aria-expanded={open}>{label}</button></td>
+                      <td><button type="button" className="record-number-link tramite-section-link" title={label} onClick={toggle} aria-expanded={open}>{label}</button></td>
                       <td>{(header.areaName || areaName(header.areaId))}</td>
                       <td>{formatDate(updatedAt.slice(0, 10))}</td>
                       <td><Badge>En trámite</Badge></td>
@@ -451,8 +464,13 @@ function InventoryList({
                           const oldest = rows.map(recordDate).filter(Boolean).sort()[0];
                           const updated = files.map(file => updateDate(file.header)).sort().at(-1) || "";
                           const first = files[0];
-                          return <tr key={key}>
-                            <td>{seriesLabel(first.header)}</td>
+                          const openSeries = () => openInventory(files.find(file => file.id === latest.inventoryId) ?? first);
+                          return <tr key={key} className="tramite-series-row" onClick={event => {
+                            if (event.target instanceof Element && event.currentTarget.contains(event.target) &&
+                                !event.target.closest("button, a, summary, [role='menu']")) openSeries();
+                          }}>
+                            <td><button type="button" className="record-number-link tramite-series-link"
+                              onClick={openSeries}>{seriesLabel(first.header)}</button></td>
                             <td>{latest.title}</td>
                             <td>{formatDate(updated.slice(0, 10))}</td>
                             <td>{oldest ? formatDate(oldest) : "—"}</td>

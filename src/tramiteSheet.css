@@ -94,3 +94,21 @@
 .tramite-sort { display: inline-flex; gap: 5px; align-items: center; text-align: left; font: inherit; }
 .tramite-last-saved { margin-block: 8px; font-size: 0.875rem; }
 .tramite-save-notice { background: #eaf3ff; border-color: #a9c6ee; color: #163e70; }
+
+.records-filters.inventory-list-filters > .tramite-filter-actions {
+  display: flex;
+  gap: 8px;
+  min-width: max-content;
+}
+.tramite-filter-actions .button { min-height: 40px; white-space: nowrap; }
+.tramite-filter-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.tramite-inventory-list > thead .tramite-section-column { width: 34%; }
+.tramite-inventory-list .tramite-section-link,
+.tramite-inventory-list .tramite-series-link {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  color: var(--green-800, #17564b);
+}
+.tramite-series-row { cursor: pointer; }
+.tramite-series-row:hover > td { background: var(--green-50, #eff7f3); }
