@@ -149,24 +149,19 @@
 .tramite-inventory-list > tbody > tr > .tramite-series-panel {
   padding: 10px 16px 14px 24px;
   border-inline-start: 4px solid #bd8395;
-  background: #f7edf0;
 }
 
 .tramite-series-panel .tramite-series-table {
   width: 100%;
-  border: 1px solid #e3c9d2;
 }
 
 .tramite-series-table th {
   color: #66283d;
-  background: #efdce3;
 }
 
 .tramite-series-row { cursor: pointer; }
-.tramite-series-row > td { background: #fdf8fa; border-top-color: #ead8de; }
-.tramite-series-row:nth-child(even) > td { background: #faf0f4; }
 .tramite-series-row:hover > td,
-.tramite-series-row:focus-within > td { background: #f2e1e8; }
+.tramite-series-row:focus-within > td { background: var(--green-50, #eff7f3); }
 
 .tramite-series-table .tramite-series-link { color: #74334a; }
 .tramite-series-table .tramite-series-link:hover,
