@@ -6481,10 +6481,6 @@
   align-items: start;
 }
 
-.inventory-list-filters {
-  grid-template-columns: minmax(280px, 560px);
-}
-
 .inventory-row-actions,
 .review-counts {
   display: flex;
@@ -6807,35 +6803,6 @@
   }
 }
 
-
-/* Archivo de trámite: los controles comparten una sola fila. */
-.records-filters.inventory-list-filters {
-  display: grid;
-  grid-template-columns: minmax(180px, 1.5fr);
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(112px, 1fr);
-  overflow-x: auto;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-}
-
-.records-filters.inventory-list-filters > * {
-  min-width: 0;
-  height: 40px;
-  width: 100%;
-}
-
-.records-filters.inventory-list-filters :is(.records-search input, .filter-select select) {
-  min-width: 0;
-  width: 100%;
-}
-
-.records-filters.inventory-list-filters > .button {
-  min-height: 40px;
-  white-space: nowrap;
-  justify-content: center;
-}
 
 .inventory-preview-add-row {
   display: flex;
