@@ -722,6 +722,7 @@ function SpreadsheetRow({ active, errors, update, remove, predictedCode, preview
         <Field className="tramite-cell--short" error={errors.recordYear} label="Año del código archivístico" required>
           <input type="number" min="1900" max="2100"
             value={active.recordYear ?? ""}
+            onBlur={() => { if (!active.recordYear) update("recordYear", localDate().slice(0, 4)); }}
             onChange={event=>{
               const year=event.target.value;
               update("recordYear",year);
@@ -1085,7 +1086,7 @@ function InventoryForm({
       } catch {
         if (!controller.signal.aborted) setPreview({ body: previewBody, codes: new Map(), error: true });
       }
-    }, 250);
+    }, 100);
     return () => { window.clearTimeout(timer); controller.abort(); };
   }, [previewBody]);
   const currentPreview = preview?.body === previewBody ? preview : undefined;

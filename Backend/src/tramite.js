@@ -265,7 +265,7 @@ async function resolveCatalog(conn,header,user,mode,allowDisabled=false){
  AND sr.es_demostracion=0 AND sr.activo=1`,
  [id,header.cadidoSectionId,areas[0].id,allowDisabled?1:0]);
  if(!series.length)throw fail('Serie CADIDO no autorizada para esta área');
- return {areaId:areas[0].id,serieId:series[0].id,seccionId:series[0].seccion_id,editionYear:series[0].edition_year,...seriesValuation(series[0].edition_year,series[0].codigo,series[0].anios_tramite,series[0].anios_concentracion)};
+ return {areaId:areas[0].id,serieId:series[0].id,codigo:series[0].codigo,seccionId:series[0].seccion_id,editionYear:series[0].edition_year,...seriesValuation(series[0].edition_year,series[0].codigo,series[0].anios_tramite,series[0].anios_concentracion)};
 }
 function rowFields(r,inventoryId,serieId,userId){
  return {
@@ -437,9 +437,7 @@ async function save(req,res,next,editing=false){
   }
   // El número de expediente lo captura el usuario. La clave CADIDO se
   // asigna aparte por serie/año y es independiente de ese número.
-  const [[serie]]=await conn.execute('SELECT codigo FROM series_cadido WHERE id=?',[cat.serieId]);
-  if(!serie)throw fail('La serie seleccionada no existe');
-  await nextNumbers(conn,cat.serieId,serie.codigo,rows);
+  await nextNumbers(conn,cat.serieId,cat.codigo,rows);
   const recordNumbersByYear=new Set();
   for(const r of rows){
    const year=String(r.archiveClassificationCode||'').match(/\.(\d{4})$/)?.[1] || String(r.openDate).slice(0,4);
@@ -480,7 +478,12 @@ async function save(req,res,next,editing=false){
   res.status(editing?200:201).json({folio,records:saved});
  }catch(error){
   if(conn)await conn.rollback();
-  if(error.code==='ER_DUP_ENTRY')return res.status(409).json({error:'La base de datos rechazó un valor duplicado en el expediente'});
+  if(error.code==='ER_DUP_ENTRY'){
+   if(/\buq_expediente_numero_anual\b/.test(error.sqlMessage??''))
+    return res.status(409).json({error:'El número de expediente ya existe en este archivo para ese año'});
+   console.warn('Índice duplicado al guardar Trámite:', /for key ['`"]([\w.]+)['`"]/.exec(error.sqlMessage??'')?.[1] ?? 'desconocido');
+   return res.status(409).json({error:'La base de datos rechazó un valor duplicado en el expediente'});
+  }
   next(error);
  }finally{conn?.release();}
 }
