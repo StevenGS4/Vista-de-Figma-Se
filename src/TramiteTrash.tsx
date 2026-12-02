@@ -69,7 +69,7 @@ export default function TramiteTrash({
     return [...groups.values()].sort((a,b) => b.date.localeCompare(a.date));
   }, [records]);
   const visible = items.filter(item =>
-    !search.trim() || [item.folio,...item.records.flatMap(r=>[r.recordNumber,r.title,r.archiveClassificationCode])]
+    !search.trim() || item.records.flatMap(r=>[r.recordNumber,r.title,r.archiveClassificationCode])
       .some(value=>String(value||"").toLowerCase().includes(search.toLowerCase().trim()))
   );
   const grouped = new Map<string, TrashItem[]>();
@@ -146,13 +146,13 @@ export default function TramiteTrash({
                   <span className="tramite-trash__icon">{inventory?<FolderTree size={19}/>:<Files size={19}/>}</span>
                   <div className="tramite-trash__info">
                     <strong>{title}</strong>
-                    <span>{inventory ? item.folio : first.recordNumber+" · "+item.folio}</span>
+                    <span>{inventory ? (first.cadidoSeriesName || first.cadidoCode) : first.recordNumber}</span>
                     <small>{inventory
                       ? item.records.length+" expediente(s): "+item.records.map(r=>r.recordNumber).join(", ")
                       : first.title}</small>
                     <small>Eliminación automática a partir del {expiryLabel(item.date)}, salvo restricciones documentales.</small>
                   </div>
-                  <RowActionsMenu label={"Acciones para "+(inventory?item.folio:first.recordNumber)}
+                  <RowActionsMenu label={"Acciones para "+(inventory?(first.cadidoSeriesName || first.cadidoCode):first.recordNumber)}
                     actions={[
                       {label:"Restaurar",icon:<ArchiveRestore size={16}/>,onSelect:()=>void perform(
                         "¿Restaurar "+(inventory?"el archivo de trámite completo":"el expediente")+"?",

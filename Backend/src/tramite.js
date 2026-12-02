@@ -53,7 +53,7 @@ async function getInventory(conn,folio,locked=false){
 }
 export async function readRecords(conn,where='',params=[],includeDeleted=false){
  const [rows]=await conn.execute(`SELECT
- i.folio AS inventoryId,DATE_FORMAT(i.fecha_elaboracion,'%Y-%m-%d') AS inventoryDate,
+ i.id AS dbInventoryId,i.folio AS inventoryId,DATE_FORMAT(i.fecha_elaboracion,'%Y-%m-%d') AS inventoryDate,
  i.responsable_cargo AS responsiblePosition,i.hoja_inicial AS initialSheetNumber,
  i.unidad_administrativa AS administrativeUnit,a.codigo AS areaId,a.nombre AS areaName,i.responsable_nombre AS responsible,
  i.fondo AS fund,CAST(e.consecutivo AS CHAR) AS consecutive,e.id AS dbId,
@@ -107,11 +107,33 @@ export async function readRecords(conn,where='',params=[],includeDeleted=false){
    const [v]=await conn.query('SELECT expediente_id,valor FROM expediente_valores WHERE expediente_id IN ('+placeholders+')',ids);
    values=v;
  }
+ const updatedAt=new Map();
+ const inventoryIds=[...new Set(rows.map(row=>row.dbInventoryId))];
+ if(inventoryIds.length){
+   const marks=inventoryIds.map(()=>'?').join(',');
+   const [changes]=await conn.query(`SELECT inventory_id, DATE_FORMAT(MAX(fecha),'%Y-%m-%d %H:%i:%s') AS updated_at
+    FROM (
+      SELECT h.entidad_id AS inventory_id,h.fecha FROM auditoria h
+      WHERE h.entidad='inventarios' AND h.entidad_id IN (${marks})
+        AND h.accion IN ('CREAR','ACTUALIZAR','MOVER_PAPELERA','RESTAURAR')
+      UNION ALL
+      SELECT e.inventario_id,h.fecha FROM auditoria h
+      JOIN expedientes e ON e.id=h.entidad_id
+      WHERE h.entidad='expedientes' AND e.inventario_id IN (${marks})
+        AND h.accion IN ('MOVER_PAPELERA','RESTAURAR')
+      UNION ALL
+      SELECT e.inventario_id,t.aceptada_en FROM expedientes e
+      JOIN transferencia_expedientes_v te ON te.expediente_id=e.id
+      JOIN transferencias t ON t.id=te.transferencia_id
+      WHERE e.inventario_id IN (${marks}) AND t.aceptada_en IS NOT NULL
+    ) changes GROUP BY inventory_id`,[...inventoryIds,...inventoryIds,...inventoryIds]);
+   for(const change of changes)updatedAt.set(change.inventory_id,change.updated_at);
+ }
  const valMap=new Map();
  for(const v of values)valMap.set(v.expediente_id,[...(valMap.get(v.expediente_id)||[]),v.valor]);
  const vNames={ADMINISTRATIVO:'Administrativo',LEGAL:'Legal',FISCAL:'Fiscal',CONTABLE:'Contable',FISCAL_CONTABLE:'Fiscal/Contable',TECNICO:'Técnico'};
  return rows.map(r=>({
- id:rowId(r.dbId),inventoryId:r.inventoryId,inventoryDate:r.inventoryDate,
+ id:rowId(r.dbId),inventoryId:r.inventoryId,inventoryDate:r.inventoryDate,inventoryUpdatedAt:updatedAt.get(r.dbInventoryId)||r.inventoryDate,
  responsiblePosition:r.responsiblePosition,initialSheetNumber:String(r.initialSheetNumber),
  administrativeUnit:r.administrativeUnit,areaId:r.areaId,areaName:r.areaName,responsible:r.responsible,fund:r.fund,
  catalogValuation:seriesValuation(r.cadidoYear,r.cadidoCode,r.seriesAT,r.seriesAC),
@@ -187,7 +209,7 @@ function normalize(rows){
  if(!Array.isArray(rows)||!rows.length)throw fail('Agrega al menos un expediente');
  if(!hasCommonHeader(rows))throw fail('Todas las filas deben compartir el encabezado y clasificación CADIDO');
  if(rows.length>50000)throw fail('Inventario demasiado grande para una sola operación; usa importación por lotes',413);
- const header=rows[0],unique=new Set(),numbers=new Set();
+ const header=rows[0],unique=new Set();
  for(const r of rows){
    if(r.areaId!==header.areaId||r.cadidoSectionId!==header.cadidoSectionId||
       r.cadidoSeriesId!==header.cadidoSeriesId||r.inventoryId!==header.inventoryId)
@@ -214,8 +236,8 @@ function normalize(rows){
    }
    if(/^(?:generalidades|varios|diversos|documentaci[oó]n)[.!?]*$/i.test(title))
      throw fail('Captura un asunto específico para el expediente');
-   if(unique.has(consecutivo)||numbers.has(number))throw fail('Número de expediente o consecutivo duplicado');
-   unique.add(consecutivo);numbers.add(number);
+   if(unique.has(consecutivo))throw fail('Consecutivo duplicado');
+   unique.add(consecutivo);
    const open=date(r.openDate,true),close=date(r.closeDate);
    if(close && close<open)throw fail('Cierre anterior a apertura');
    if(!validSupport(r.supportType))throw fail('Soporte documental inválido');
@@ -369,7 +391,7 @@ async function save(req,res,next,editing=false){
    if(active){
      if(active.estado==='EN_TRANSFERENCIA')
        throw fail('Ya tienes un archivo de esta serie en transferencia en esta área. Revisa su estado antes de crear otro.',409);
-     throw fail('Ya tienes un archivo activo de esta serie en el área ('+active.folio+'). Usa Editar / agregar en Mis archivos de Trámite.',409);
+     throw fail('Ya tienes un archivo activo de esta serie en el área. Usa Editar / agregar en Mis archivos de Trámite.',409);
    }
    const folioGenerated='INV-TR-'+new Date().toISOString().slice(0,10).replace(/-/g,'')+'-'+randomUUID().slice(0,10).toUpperCase();
    const entry={folio:folioGenerated,unidad_administrativa:text(header.administrativeUnit,220),
@@ -422,6 +444,13 @@ async function save(req,res,next,editing=false){
     r.archiveClassificationCode=old.codigo_clasificacion||'';
    }
   }
+  const recordNumbersByYear=new Set();
+  for(const r of rows){
+   const year=String(r.archiveClassificationCode||'').match(/\.(\d{4})$/)?.[1] || String(r.openDate).slice(0,4);
+   const key=year+'|'+r.recordNumber.trim().toUpperCase();
+   if(recordNumbersByYear.has(key))throw fail('El número de expediente ya existe en este archivo para ese año');
+   recordNumbersByYear.add(key);
+  }
   for(const r of rows){
    const fields=rowFields(r,inventoryId,cat.serieId,editing && /^REG-\d+$/.test(r.id)
      ? (await conn.execute('SELECT creado_por FROM expedientes WHERE id=?',[Number(r.id.slice(4))]))[0][0]?.creado_por || user.id
@@ -450,12 +479,12 @@ async function save(req,res,next,editing=false){
   }
   await conn.execute('INSERT INTO auditoria(actor_id,entidad,entidad_id,accion,detalle) VALUES (?,?,?,?,?)',
     [user.id,'inventarios',inventoryId,editing?'ACTUALIZAR':'CREAR',JSON.stringify({folio,expedientes:rows.length})]);
+  const saved=await readRecords(conn,'WHERE i.id=?',[inventoryId]);
   await conn.commit();
-  const saved=await readRecords(pool,'WHERE i.id=?',[inventoryId]);
   res.status(editing?200:201).json({folio,records:saved});
  }catch(error){
   if(conn)await conn.rollback();
-  if(error.code==='ER_DUP_ENTRY')return res.status(409).json({error:'Consecutivo o número de expediente duplicado'});
+  if(error.code==='ER_DUP_ENTRY')return res.status(409).json({error:'La base de datos rechazó un valor duplicado en el expediente'});
   next(error);
  }finally{conn?.release();}
 }

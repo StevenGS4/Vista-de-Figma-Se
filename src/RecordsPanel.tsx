@@ -1,5 +1,5 @@
 import "./tramiteSheet.css";
-import { ReactNode, useEffect, useMemo, useState } from "react";
+import { Fragment, ReactNode, useEffect, useMemo, useState } from "react";
 import {
   AlertCircle,
   ArrowLeft,
@@ -28,7 +28,6 @@ import {
   cadidoSections,
   cadidoSeries,
   emptyRecord,
-  locationSummary,
 } from "./records";
 
 type View = "list" | "form" | "detail" | "trash";
@@ -168,13 +167,70 @@ function groupInventories(records: ArchivalRecord[]) {
   const groups = new Map<string, ArchivalRecord[]>();
   records.forEach((record) => {
     const key = record.inventoryId || `LEGACY-${record.id}`;
-    groups.set(key, [...(groups.get(key) ?? []), record]);
+    const group = groups.get(key);
+    if (group) group.push(record);
+    else groups.set(key, [record]);
   });
   return [...groups.entries()].map(([id, items]) => ({
     id,
     records: items.sort((a, b) => Number(a.consecutive) - Number(b.consecutive)),
     header: items[0],
   }));
+}
+
+type RecordFilters = { year: string; from: string; to: string; number: string; byElaboration: boolean };
+const emptyFilters: RecordFilters = { year: "", from: "", to: "", number: "", byElaboration: false };
+const expeditionYear = (record: ArchivalRecord) =>
+  record.recordYear || record.archiveClassificationCode?.match(/\.(\d{4})$/)?.[1] || record.openDate?.slice(0, 4) || "";
+const recordDate = (record: ArchivalRecord) => record.openDate || record.inventoryDate;
+const updateDate = (record: ArchivalRecord) => record.inventoryUpdatedAt || record.inventoryDate;
+const seriesLabel = (record: ArchivalRecord) =>
+  record.cadidoSeriesName || (seriesName(record.cadidoSeriesId) === "Sin asignar"
+    ? record.cadidoCode || "Serie sin asignar" : seriesName(record.cadidoSeriesId));
+
+function matchesFilters(record: ArchivalRecord, filters: RecordFilters) {
+  const date = filters.byElaboration ? record.inventoryDate : recordDate(record);
+  return (!filters.year || expeditionYear(record) === filters.year) &&
+    (!filters.from || date >= filters.from) && (!filters.to || date <= filters.to) &&
+    record.recordNumber.toLowerCase().includes(filters.number.trim().toLowerCase());
+}
+
+function ExpeditionFilters({ records, filters, onChange, withNumber = false }: {
+  records: ArchivalRecord[];
+  filters: RecordFilters;
+  onChange: (filters: RecordFilters) => void;
+  withNumber?: boolean;
+}) {
+  const years = [...new Set(records.map(expeditionYear).filter(Boolean))].sort().reverse();
+  return (
+    <div className="tramite-date-filters">
+      <Field label="Año del expediente">
+        <select value={filters.year} onChange={event => onChange({ ...filters, year: event.target.value })}>
+          <option value="">Todos los años</option>
+          {years.map(year => <option key={year}>{year}</option>)}
+        </select>
+      </Field>
+      <Field label="Fecha para el período">
+        <select value={filters.byElaboration ? "elaboracion" : "apertura"}
+          onChange={event => onChange({ ...filters, byElaboration: event.target.value === "elaboracion" })}>
+          <option value="apertura">Apertura del expediente</option>
+          <option value="elaboracion">Elaboración del inventario</option>
+        </select>
+      </Field>
+      <Field label="Desde">
+        <input type="date" value={filters.from} max={filters.to || undefined}
+          onChange={event => onChange({ ...filters, from: event.target.value })} />
+      </Field>
+      <Field label="Hasta">
+        <input type="date" value={filters.to} min={filters.from || undefined}
+          onChange={event => onChange({ ...filters, to: event.target.value })} />
+      </Field>
+      {withNumber && <Field label="Número de expediente">
+        <input value={filters.number} onChange={event => onChange({ ...filters, number: event.target.value })} />
+      </Field>}
+      <Button className="button--secondary" onClick={() => onChange(emptyFilters)}>Limpiar filtros</Button>
+    </div>
+  );
 }
 
 function InventoryList({
@@ -203,7 +259,7 @@ function InventoryList({
   onCreate: () => void;
   onEdit: (inventoryId: string) => void;
   onDelete: (inventoryId: string) => void;
-  onOpen: (inventoryId: string) => void;
+  onOpen: (inventoryId: string, filters: RecordFilters, search: string) => void;
   onTrash: () => void;
   protectedRecordIds: Set<string>;
   records: ArchivalRecord[];
@@ -229,36 +285,54 @@ function InventoryList({
   const [quickView, setQuickView] = useState<
     "Recientes activos" | "Todos los activos"
   >(supervisionTitle || initialSearch ? "Todos los activos" : "Recientes activos");
-  const inventories = useMemo(
-    () =>
-      groupInventories(records).filter(({ header, id, records: rows }) => {
-        const query = search.trim().toLowerCase();
-        const transferred = rows.every((record) => record.stage === "Archivo de concentración");
-        return (
-          !transferred &&
-          (!areaFilter || header.areaId === areaFilter) &&
-          (!ownerFilter || ownerOf(header) === ownerFilter) &&
-          (!cadidoYear || header.cadidoYear === cadidoYear) &&
-          (!sectionFilter || header.cadidoSectionId === sectionFilter) &&
-          (!seriesFilter || seriesOf(header) === seriesFilter) &&
-          (!query ||
-            id.toLowerCase().includes(query) ||
-            areaName(header.areaId).toLowerCase().includes(query) ||
-            (header.cadidoSeriesName || seriesName(header.cadidoSeriesId)).toLowerCase().includes(query) ||
-            header.cadidoCode.toLowerCase().includes(query) ||
-            rows.some(
-              (record) =>
-                record.recordNumber.toLowerCase().includes(query) ||
-                record.title.toLowerCase().includes(query) ||
-                record.boxNumber.toLowerCase().includes(query),
-            ))
-        );
-      }),
-    [records, search, cadidoYear, sectionFilter, seriesFilter, areaFilter, ownerFilter],
-  );
-  const listed = quickView === "Recientes activos" && !search.trim()
-    ? [...inventories].sort((a, b) => b.header.inventoryDate.localeCompare(a.header.inventoryDate)).slice(0, 5)
-    : inventories;
+  const [filters, setFilters] = useState<RecordFilters>(emptyFilters);
+  const [expanded, setExpanded] = useState<string[]>([]);
+  const query = search.trim().toLowerCase();
+  const filtering = Boolean(query || areaFilter || ownerFilter || cadidoYear || sectionFilter ||
+    seriesFilter || Boolean(filters.year || filters.from || filters.to || filters.number));
+  const inventories = useMemo(() => groupInventories(records), [records]);
+  type Inventory = (typeof inventories)[number];
+  type Section = { header: ArchivalRecord; series: Map<string, Inventory[]>; updatedAt: string };
+  const groups = new Map<string, Section>();
+  for (const inventory of inventories) {
+    const { header, records: rows } = inventory;
+    if ((areaFilter && header.areaId !== areaFilter) || (ownerFilter && ownerOf(header) !== ownerFilter) ||
+        (cadidoYear && header.cadidoYear !== cadidoYear) ||
+        (sectionFilter && header.cadidoSectionId !== sectionFilter) ||
+        (seriesFilter && seriesOf(header) !== seriesFilter)) continue;
+    const headerMatches = [(header.areaName || areaName(header.areaId)), seriesLabel(header), header.cadidoCode,
+      header.cadidoSectionName || sectionName(header.cadidoSectionId)]
+      .some(value => value.toLowerCase().includes(query));
+    const matches = rows.filter(record => matchesFilters(record, filters) &&
+      (headerMatches || [record.recordNumber, record.title, record.boxNumber, record.archiveClassificationCode || ""]
+        .some(value => value.toLowerCase().includes(query))));
+    if (!matches.length) continue;
+    const key = JSON.stringify([header.cadidoSectionId, header.areaId]);
+    const section = groups.get(key) ?? { header, series: new Map(), updatedAt: "" };
+    const series = section.series.get(seriesOf(header)) ?? [];
+    series.push({ ...inventory, records: matches });
+    section.series.set(seriesOf(header), series);
+    if (updateDate(header) > section.updatedAt) section.updatedAt = updateDate(header);
+    groups.set(key, section);
+  }
+  const sections = [...groups].sort((a, b) => b[1].updatedAt.localeCompare(a[1].updatedAt));
+  const listed = quickView === "Recientes activos" && !filtering ? sections.slice(0, 5) : sections;
+  const groupedById = new Map(inventories.map(inventory => [inventory.id, inventory.records]));
+  const inventoryActions = (inventory: Inventory) => {
+    const editable = groupedById.get(inventory.id)?.every(record =>
+      record.stage === "Archivo de trámite" && !record.transferReference && !protectedRecordIds.has(record.id));
+    return [
+      { label: "Abrir", icon: <Eye size={16}/>, onSelect: () => {
+        const header = inventory.header;
+        const headerMatches = [(header.areaName || areaName(header.areaId)), seriesLabel(header), header.cadidoCode,
+          header.cadidoSectionName || sectionName(header.cadidoSectionId)]
+          .some(value => value.toLowerCase().includes(query));
+        onOpen(inventory.id, filters, headerMatches ? "" : search);
+      } },
+      ...(canEdit && editable ? [{ label: "Editar / agregar", icon: <Pencil size={16}/>, onSelect: () => onEdit(inventory.id) }] : []),
+      ...(canDelete && editable ? [{ label: "Eliminar", icon: <Trash2 size={16}/>, danger: true, onSelect: () => onDelete(inventory.id) }] : []),
+    ];
+  };
   return (
     <>
       <div className="records-page-heading">
@@ -280,7 +354,7 @@ function InventoryList({
         <div className="records-filter-head">
           <div>
             <h3>Listado de inventarios</h3>
-            <p>{inventories.length} inventarios autorizados en esta sesión</p>
+            <p>{groups.size} secciones con expedientes</p>
           </div>
           <div className="tramite-list-tools">
             {canDelete && <RowActionsMenu label="Acciones de archivo de trámite" actions={[
@@ -296,7 +370,7 @@ function InventoryList({
               onChange={(event) => {
                 setSearch(event.target.value);
               }}
-              placeholder="Buscar inventario, expediente, asunto, caja o CADIDO..."
+              placeholder="Buscar expediente, asunto, caja o CADIDO..."
               value={search}
             />
           </label>
@@ -344,84 +418,57 @@ function InventoryList({
             <Search size={16} /> Buscar
           </Button>
         </div>
+        <ExpeditionFilters records={records} filters={filters} onChange={setFilters} />
         <div className="table-scroll">
           <table className="data-table records-table">
-            <thead>
-              <tr>
-                <th>Inventario de trámite</th>
-                <th>Unidad administrativa</th>
-                <th>Área generadora</th>
-                {supervisionTitle && <th>Registrado por</th>}
-                <th>Fondo</th>
-                <th>Sección</th>
-                <th>Serie</th>
-                <th>Fecha</th>
-                <th>Expedientes</th>
-                <th>Estado</th>
-                <th>Acciones</th>
-              </tr>
-            </thead>
+            <thead><tr>
+              <th>Sección</th><th>Área generadora</th><th>Última actualización</th><th>Estado</th><th>Acciones</th>
+            </tr></thead>
             <tbody>
-              {listed.map(({ header, id, records: rows }) => {
-                const transferred = rows.filter(
-                  (record) => record.stage === "Archivo de concentración",
-                ).length;
+              {listed.map(([key, { header, series, updatedAt }]) => {
+                const open = expanded.includes(key);
+                const toggle = () => setExpanded(current => open ? current.filter(item => item !== key) : [...current, key]);
+                const label = header.cadidoSectionName || sectionName(header.cadidoSectionId);
                 return (
-                  <tr key={id}>
-                    <td>
-                      <button className="record-number-link" onClick={() => onOpen(id)}>
-                        {header.cadidoSeriesName || (seriesName(header.cadidoSeriesId) === "Sin asignar" ? header.cadidoCode || "Inventario de trámite" : seriesName(header.cadidoSeriesId))}
-                      </button>
-                      <span className="block break-words text-xs font-normal text-[#52605a]">{id}</span>
-                    </td>
-                    <td>{header.administrativeUnit}</td>
-                    <td>{areaName(header.areaId)}</td>
-                    {supervisionTitle && <td>{header.inventoryCreatorName || ownerOf(header)}</td>}
-                    <td>{header.fund}</td>
-                    <td>{sectionName(header.cadidoSectionId)}</td>
-                    <td>{header.cadidoSeriesName || seriesName(header.cadidoSeriesId)}</td>
-                    <td>{formatDate(header.inventoryDate)}</td>
-                    <td>{rows.length}</td>
-                    <td>
-                      <Badge wine={transferred > 0}>
-                        {transferred === 0
-                          ? "En trámite"
-                          : transferred === rows.length
-                            ? "Transferido"
-                            : "Etapas mixtas"}
-                      </Badge>
-                    </td>
-                    <td>
-                      <RowActionsMenu
-                        label={`Acciones del inventario ${id}`}
-                        width={190}
-                        actions={[
-                          { label: "Abrir", icon: <Eye size={16}/>, onSelect: () => onOpen(id) },
-                          ...(canEdit && rows.every(
-                            (record) =>
-                              record.stage === "Archivo de trámite" &&
-                              !record.transferReference &&
-                              !protectedRecordIds.has(record.id),
-                          ) ? [{
-                            label: "Editar / agregar",
-                            icon: <Pencil size={16}/>,
-                            onSelect: () => onEdit(id),
-                          }] : []),
-                          ...(canDelete && rows.every(
-                            (record) =>
-                              record.stage === "Archivo de trámite" &&
-                              !record.transferReference &&
-                              !protectedRecordIds.has(record.id),
-                          ) ? [{
-                            label: "Eliminar",
-                            icon: <Trash2 size={16}/>,
-                            onSelect: () => onDelete(id),
-                            danger: true,
-                          }] : []),
-                        ]}
-                      />
-                    </td>
-                  </tr>
+                  <Fragment key={key}>
+                    <tr>
+                      <td><button type="button" className="record-number-link" onClick={toggle} aria-expanded={open}>{label}</button></td>
+                      <td>{(header.areaName || areaName(header.areaId))}</td>
+                      <td>{formatDate(updatedAt.slice(0, 10))}</td>
+                      <td><Badge>En trámite</Badge></td>
+                      <td><Button className="button--secondary" onClick={toggle}>{open ? "Ocultar series" : "Ver series"}</Button></td>
+                    </tr>
+                    {open && <tr><td colSpan={5} className="tramite-series-panel">
+                      <table className="data-table tramite-series-table">
+                        <thead><tr>
+                          <th>Serie</th><th>Último expediente agregado</th><th>Última actualización</th>
+                          <th title="Fecha de apertura del expediente más antiguo que sigue en Trámite">Fecha de elaboración</th>
+                          <th>Expedientes</th><th>Acciones</th>
+                        </tr></thead>
+                        <tbody>{[...series].map(([key, files]) => {
+                          const rows = files.flatMap(file => file.records);
+                          const latest = rows.reduce((a, b) => Number(b.id.slice(4)) > Number(a.id.slice(4)) ? b : a);
+                          const oldest = rows.map(recordDate).filter(Boolean).sort()[0];
+                          const updated = files.map(file => updateDate(file.header)).sort().at(-1) || "";
+                          const first = files[0];
+                          return <tr key={key}>
+                            <td>{seriesLabel(first.header)}</td>
+                            <td>{latest.title}</td>
+                            <td>{formatDate(updated.slice(0, 10))}</td>
+                            <td>{oldest ? formatDate(oldest) : "—"}</td>
+                            <td>{rows.length}</td>
+                            <td>{files.length === 1
+                              ? <RowActionsMenu label="Acciones de la serie" actions={inventoryActions(first)} />
+                              : <details><summary>{files.length} inventarios</summary>
+                                {files.map(file => <div className="tramite-series-file" key={file.id}>
+                                  <span>{file.header.inventoryCreatorName || file.header.responsible} · {formatDate(file.header.inventoryDate)}</span>
+                                  <RowActionsMenu label="Acciones del inventario" actions={inventoryActions(file)} />
+                                </div>)}</details>}</td>
+                          </tr>;
+                        })}</tbody>
+                      </table>
+                    </td></tr>}
+                  </Fragment>
                 );
               })}
             </tbody>
@@ -545,18 +592,38 @@ function orderByArchiveYear(records: ArchivalRecord[]) {
   });
 }
 
-function SpreadsheetHeader() {
-  const columns = [
-    "Consecutivo", "Caja", "Año de la clave *", "Número de expediente *",
-    "Clave archivística", "Asunto o descripción *", "Apertura *",
-    "Cierre", "Legajos *", "Folios *", "Soporte documental *",
-    "Valor documental *", "Vigencia en Trámite *", "Vigencia en Concentración *",
-    "Vigencia total",
-    "Condiciones de acceso", "Tradición documental", "Ubicación topográfica", "Observaciones", "Acción",
-  ];
+const sheetColumns = [
+  ["Acciones", 36], ["Consec.", 56, "Consecutivo del renglón"], ["Caja", 49, "Número de caja"],
+  ["Año de la clave *", 60], ["Núm. exp. *", 81, "Número de expediente"], ["Clave archivística", 245],
+  ["Asunto o descripción *", 200], ["Apertura *", 105], ["Cierre", 105], ["Legajos *", 60], ["Folios *", 60],
+  ["Soporte documental *", 105], ["Valor documental *", 126], ["Vigencia en Trámite *", 70],
+  ["Vigencia en Concentración *", 88], ["Vigencia total", 105], ["Condiciones de acceso", 145],
+  ["Tradición documental", 145], ["Observaciones", 140],
+] as const;
+
+function SpreadsheetHeader({ widths, resize }: { widths: number[]; resize: (index: number, width: number) => void }) {
   return (
     <div className="tramite-sheet__header">
-      {columns.map(column => <span key={column}>{column}</span>)}
+      {sheetColumns.map(([label, , fullLabel], index) => <span key={label} title={fullLabel || label}>
+        {index === 0 ? <span className="sr-only">{label}</span> : label}
+        {index > 0 && <button type="button" className="tramite-column-resize" aria-label={`Ajustar ancho de ${fullLabel || label}`}
+          onPointerDown={event => {
+            event.preventDefault();
+            event.currentTarget.setPointerCapture(event.pointerId);
+            event.currentTarget.dataset.start = String(event.clientX);
+            event.currentTarget.dataset.width = String(widths[index]);
+          }}
+          onPointerMove={event => {
+            if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+              resize(index, Number(event.currentTarget.dataset.width) + event.clientX - Number(event.currentTarget.dataset.start));
+            }
+          }}
+          onKeyDown={event => {
+            if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+            event.preventDefault();
+            resize(index, widths[index] + (event.key === "ArrowLeft" ? -10 : 10));
+          }} />}
+      </span>)}
     </div>
   );
 }
@@ -605,6 +672,10 @@ function SpreadsheetRow({ active, errors, update, remove }: {
     ? String(Number(catalogValidity.currentValidity) + Number(catalogValidity.concentrationValidity)) : "";
   return (
     <div className="tramite-sheet__row" id={active.id} role="group" aria-label={`Expediente ${active.consecutive}`}>
+      <div className="tramite-row-action">
+        {remove && !locked && <button type="button" className="tramite-delete-row"
+          title="Eliminar fila" aria-label="Eliminar fila" onClick={remove}><Trash2 size={16} /></button>}
+      </div>
       <fieldset disabled={protectedRow}>
         <div className="form-field tramite-cell--short"><span>Consecutivo del renglón</span><strong>{active.consecutive}</strong></div>
         <Field className="tramite-cell--short" label="Número de caja">
@@ -786,23 +857,6 @@ function SpreadsheetRow({ active, errors, update, remove }: {
             <option value="AMBAS">Original y copia</option>
           </select>
         </Field>
-        <div className="form-field">
-          <span>Ubicación topográfica</span>
-          <div className="document-values" role="group" aria-label="Ubicación topográfica">
-            {(["m", "n", "p"] as const).map((key) => {
-              const selected = Boolean(concentrationData[key]);
-              return (
-                <button key={key} type="button" className={selected ? "is-selected" : ""}
-                  aria-label={`Ubicación topográfica ${key.toUpperCase()}`}
-                  aria-pressed={selected}
-                  onClick={() => update("concentrationData", { ...concentrationData, [key]: selected ? "" : "S" })}>
-                  {selected && <Check size={13} />}
-                  {key.toUpperCase()}
-                </button>
-              );
-            })}
-          </div>
-        </div>
         <Field className="record-field--wide" label="Observaciones del expediente">
           <textarea
             onChange={(event) => update("observations", event.target.value)}
@@ -811,7 +865,6 @@ function SpreadsheetRow({ active, errors, update, remove }: {
           />
         </Field>
       </fieldset>
-      {remove && !locked && <Button className="button--secondary" onClick={remove}>Eliminar fila</Button>}
     </div>
   );
 }
@@ -819,7 +872,6 @@ function SpreadsheetRow({ active, errors, update, remove }: {
 function InventoryForm({
   existing,
   onCancel,
-  onDeleteInventory,
   onDeleteRecords,
   onSave,
   records,
@@ -828,9 +880,8 @@ function InventoryForm({
 }: {
   existing: ArchivalRecord[];
   onCancel: () => void;
-  onDeleteInventory: (folio: string) => Promise<void>;
   onDeleteRecords: (folio: string, ids: string[]) => Promise<boolean>;
-  onSave: (records: ArchivalRecord[]) => void;
+  onSave: (records: ArchivalRecord[]) => Promise<ArchivalRecord[]>;
   records: ArchivalRecord[];
   role: Role;
   user: UserRecord;
@@ -874,13 +925,27 @@ function InventoryForm({
     ];
   };
   const [drafts, setDrafts] = useState<ArchivalRecord[]>(makeInitial);
+  const [editorPage, setEditorPage] = useState(1);
+  const editorPageSize = 30;
+  const editorPageCount = Math.max(1, Math.ceil(drafts.length / editorPageSize));
+  const visibleEditorPage = Math.min(editorPage, editorPageCount);
+  const draftNumberCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const draft of drafts) {
+      const key = `${expeditionYear(draft)}|${fullReference(draft).toUpperCase()}`;
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+    return counts;
+  }, [drafts]);
   const [activeId, setActiveId] = useState(drafts[0].id);
   const [currentStep, setCurrentStep] = useState(editing ? 1 : 0);
-  const [previewOpen, setPreviewOpen] = useState(false);
   const [maxVisited, setMaxVisited] = useState(editing ? 1 : 0);
   const [errors, setErrors] = useState<Errors>({});
   const [actionError, setActionError] = useState("");
   const [actionMessage, setActionMessage] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [columnWidths, setColumnWidths] = useState<number[]>(() => sheetColumns.map(([, width]) => width));
+  const [lastSaved, setLastSaved] = useState("");
   const { confirm, dialog } = useConfirmAction();
   useEffect(() => {
     if (!actionMessage) return;
@@ -954,14 +1019,8 @@ function InventoryForm({
       if (!/^REG-\d+$/.test(record.id) && (!/^\d{4}$/.test(record.recordYear ?? "") || Number(record.recordYear)<1900 || Number(record.recordYear)>2100))
         next.recordYear="Selecciona un año válido (1900–2100).";
       if (!record.recordNumber.trim()) next.recordNumber = "Captura el número de expediente.";
-      if (
-        [...records, ...drafts].some(
-          (item) =>
-            item.id !== record.id &&
-            fullReference(item).toUpperCase() === fullReference(record).toUpperCase(),
-        )
-      )
-        next.recordNumber = "El número de expediente ya existe.";
+      else if ((draftNumberCounts.get(`${expeditionYear(record)}|${fullReference(record).toUpperCase()}`) ?? 0) > 1)
+        next.recordNumber = "El número de expediente ya existe en este archivo para ese año.";
       if (!record.title.trim()) next.title = "Captura el asunto.";
       else if (/^(?:generalidades|varios|diversos|documentaci[oó]n)[.!?]*$/i.test(record.title.trim()))
         next.title = "Captura un asunto específico.";
@@ -989,6 +1048,7 @@ function InventoryForm({
       return true;
     }
     setActiveId(invalid.id);
+    setEditorPage(Math.floor(drafts.indexOf(invalid) / editorPageSize) + 1);
     const issues = rowErrors(invalid, step);
     setErrors(issues);
     requestAnimationFrame(() => {
@@ -1005,7 +1065,7 @@ function InventoryForm({
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
   const addRow = () => {
-    const nextConsecutive = Math.max(0, ...drafts.map((item) => Number(item.consecutive) || 0)) + 1;
+    const nextConsecutive = drafts.reduce((max, item) => Math.max(max, Number(item.consecutive) || 0), 0) + 1;
     const row: ArchivalRecord = {
       ...emptyRecord(),
       ...Object.fromEntries(
@@ -1033,29 +1093,31 @@ function InventoryForm({
       archiveAddress:TRAMITE_ADDRESS,
       createdBy: user.id,
       supportType: "Físico",
-      archiveZone: `Archivo de trámite — ${areaName(header.areaId)}`,
+      archiveZone: `Archivo de trámite — ${(header.areaName || areaName(header.areaId))}`,
     } as ArchivalRecord;
     setDrafts((current) => [...current, row]);
     setActiveId(row.id);
+    setEditorPage(Math.ceil((drafts.length + 1) / editorPageSize));
     setErrors({});
     requestAnimationFrame(() => document.getElementById(row.id)?.scrollIntoView({ block: "nearest", inline: "start", behavior: "smooth" }));
   };
-  const removePreviewRows = async (ids: string[]) => {
+  const removeRows = async (ids: string[]) => {
     const selected = drafts.filter(item => ids.includes(item.id));
     if (!selected.length) return;
     const all = selected.length === drafts.length;
+    const persisted = selected.filter(item => /^REG-\d+$/.test(item.id)).map(item => item.id);
     const confirmed = await confirm({
       title: all ? "Eliminar archivo de trámite completo" : "Eliminar expediente",
-      message: all
-        ? "Has seleccionado el último expediente del archivo. Se moverá también el inventario completo a la papelera por 60 días. ¿Deseas continuar?"
+      message: !persisted.length
+        ? "¿Descartar este expediente del borrador?"
+        : all ? "Has seleccionado el último expediente del archivo. Se moverá también el inventario completo a la papelera por 60 días. ¿Deseas continuar?"
         : "¿Eliminar " + selected.length + " expediente(s)? Los registros guardados pasarán a la papelera durante 60 días.",
-      confirmText: all ? "Mover inventario a papelera" : "Eliminar expediente(s)",
+      confirmText: all && persisted.length ? "Mover inventario a papelera" : "Eliminar expediente",
       danger: true,
     });
     if (!confirmed) return;
     setActionError("");
     try {
-      const persisted=selected.filter(item=>/^REG-\d+$/.test(item.id)).map(item=>item.id);
       if (!persisted.length && all) {
         onCancel();
         return;
@@ -1074,39 +1136,53 @@ function InventoryForm({
       setActionError(error instanceof Error?error.message:"No fue posible eliminar el expediente.");
     }
   };
-  const removeRow = (id: string) => { void removePreviewRows([id]); };
-  const save = () => {
-    if (currentStep !== 1) return;
+  const removeRow = (id: string) => { void removeRows([id]); };
+  const save = async () => {
+    if (currentStep !== 1 || saving) return;
     const invalidStep = [0, 1, 2].find((step) => !validateStep(step));
     if (invalidStep !== undefined) {
       setCurrentStep(invalidStep === 0 ? 0 : 1);
       return;
     }
-    onSave(
-      (editing ? drafts : orderByArchiveYear(drafts)).map((draft, index) => { const record = withCatalogValidity(draft); return ({
-        ...record,
-        consecutive: editing ? record.consecutive : String(index + 1),
-        recordNumber: fullReference(record),
-        archiveClassificationCode: /^REG-\d+$/.test(record.id) ? (record.archiveClassificationCode||"") : "",
-        room: "", shelf: "",level: "",physicalSection: "",position: "",locationBox: "",locationNotes: "",
-        archiveAddress: editing ? (record.archiveAddress || TRAMITE_ADDRESS) : TRAMITE_ADDRESS,
-        initialSheetNumber: editing ? record.initialSheetNumber : "1",
-        totalValidity: String(Number(record.currentValidity) + Number(record.concentrationValidity)),
-      }); }),
-    );
+    setSaving(true);
+    setActionError("");
+    try {
+      const rows = editing ? drafts : orderByArchiveYear(drafts);
+      const saved = await onSave(rows.map((draft, index) => {
+        const record = withCatalogValidity(draft);
+        return {
+          ...record,
+          consecutive: editing ? record.consecutive : String(index + 1),
+          recordNumber: fullReference(record),
+          archiveClassificationCode: /^REG-\d+$/.test(record.id) ? record.archiveClassificationCode || "" : "",
+          room: "", shelf: "", level: "", physicalSection: "", position: "", locationBox: "", locationNotes: "",
+          archiveAddress: editing ? record.archiveAddress || TRAMITE_ADDRESS : TRAMITE_ADDRESS,
+          initialSheetNumber: editing ? record.initialSheetNumber : "1",
+          totalValidity: String(Number(record.currentValidity) + Number(record.concentrationValidity)),
+        };
+      }));
+      setDrafts(saved.map(record => ({ ...record, recordYear: expeditionYear(record) })));
+      setActiveId(saved[Math.min((visibleEditorPage - 1) * editorPageSize, saved.length - 1)].id);
+      setLastSaved(new Date().toLocaleString("es-MX"));
+      setActionMessage("Inventario guardado correctamente.");
+    } catch (error) {
+      setActionError(error instanceof Error ? error.message : "No fue posible guardar el inventario.");
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
     <div className="record-form-page">
       <div className="record-form-top">
         <div>
-          <button className="text-button" onClick={onCancel}>
+          <button className="text-button" onClick={onCancel} disabled={saving}>
             <ArrowLeft size={17} />
             Volver al listado
           </button>
           <h2>
             {editing
-              ? `Editar inventario ${header.inventoryId}`
+              ? "Editar inventario de trámite"
               : "Registrar inventario documental"}
           </h2>
           <p>Un encabezado común con múltiples expedientes individuales relacionados.</p>
@@ -1116,9 +1192,12 @@ function InventoryForm({
           {editing ? "Edición · inicia en paso 2" : "Nuevo inventario"}
         </span>
       </div>
-      <Progress current={currentStep} maxVisited={maxVisited} onStep={setCurrentStep} />
+      {(lastSaved || header.inventoryUpdatedAt) && <p className="tramite-last-saved">
+        Último guardado: {lastSaved || header.inventoryUpdatedAt}
+      </p>}
+      <div inert={saving}><Progress current={currentStep} maxVisited={maxVisited} onStep={setCurrentStep} /></div>
       <div className="surface record-wizard">
-        <div className="record-wizard__content">
+        <div className="record-wizard__content" inert={saving}>
           {currentStep === 0 && (
             <HeaderStep
               errors={errors}
@@ -1132,9 +1211,10 @@ function InventoryForm({
               <StepHeading title="Expedientes y revisión" icon={<FolderTree size={21} />}
                 description="Completa un expediente por fila. Desplázate hacia la derecha para ver los campos de control documental." />
               <div className="tramite-sheet-scroll" role="region" aria-label="Captura de expedientes" tabIndex={0}>
-                <div className="tramite-sheet">
-                  <SpreadsheetHeader />
-                  {drafts.map(record => (
+                <div className="tramite-sheet" style={{ gridTemplateColumns: columnWidths.map(width => `${width}px`).join(" ") }}>
+                  <SpreadsheetHeader widths={columnWidths} resize={(index, width) =>
+                    setColumnWidths(current => current.map((value, i) => i === index ? Math.max(40, width) : value))} />
+                  {drafts.slice((visibleEditorPage - 1) * editorPageSize, visibleEditorPage * editorPageSize).map(record => (
                     <SpreadsheetRow key={record.id} active={record}
                       errors={record.id === activeId ? errors : {}}
                       update={(field, value) => updateAll(field, value, record.id)}
@@ -1142,54 +1222,24 @@ function InventoryForm({
                   ))}
                 </div>
               </div>
+              {editorPageCount > 1 && <div className="pagination">
+                <span>{drafts.length} expedientes</span>
+                <div>
+                  <button type="button" aria-label="Página anterior" disabled={visibleEditorPage === 1}
+                    onClick={() => setEditorPage(visibleEditorPage - 1)}><ChevronLeft size={16} /></button>
+                  <span>Página {visibleEditorPage} de {editorPageCount}</span>
+                  <button type="button" aria-label="Página siguiente" disabled={visibleEditorPage === editorPageCount}
+                    onClick={() => setEditorPage(visibleEditorPage + 1)}><ChevronRight size={16} /></button>
+                </div>
+              </div>}
               <div className="tramite-sheet__actions">
                 <Button className="button--secondary" onClick={addRow}><Plus size={17} />Agregar otro expediente</Button>
-                <Button className="button--secondary" onClick={() => setPreviewOpen(open => !open)}>
-                  {previewOpen ? "Ocultar vista previa" : "Ver vista previa"}
-                </Button>
               </div>
-              {previewOpen && (
-                <section aria-label="Vista previa del inventario">
-              <InventoryDetail
-                preview
-                inventory={orderByArchiveYear(drafts).map(withCatalogValidity).map((record, index)=>({
-                  ...record,
-                  recordNumber: record.recordNumber.trim() ? fullReference(record) : "",
-                  consecutive: String(index + 1),
-                  archiveClassificationCode: /^REG-\d+$/.test(record.id)
-                    ? record.archiveClassificationCode
-                    : previewNumber(record.cadidoCode,record.consecutive,record.recordYear || String(new Date().getFullYear())),
-                  totalValidity: String(Number(record.currentValidity) + Number(record.concentrationValidity)),
-                }))}
-                  canEdit={false}
-                onBack={()=>setPreviewOpen(false)}
-                onEdit={()=>setPreviewOpen(false)}
-                allowDelete={!editing || canDeleteExisting}
-                onDeletePreviewRows={removePreviewRows}
-                onDeleteWhole={() => {
-                  void (async()=>{
-                    const approved=await confirm({
-                      title:"Eliminar archivo de trámite completo",
-                      message:editing
-                        ? "Se enviará este archivo completo a la papelera durante 60 días. ¿Confirmas?"
-                        : "Se descartarán todos los expedientes del borrador sin guardar. ¿Confirmas?",
-                      confirmText:"Eliminar archivo de trámite",danger:true,
-                    });
-                    if(!approved)return;
-                    if(editing) {
-                      try{await onDeleteInventory(header.inventoryId);}
-                      catch(error){setActionError(error instanceof Error?error.message:"No se pudo eliminar el archivo.");}
-                    }else onCancel();
-                  })();
-                }}
-              />
-                </section>
-              )}
             </>
           )}
 
           {actionError && <div className="validation-summary" role="alert"><AlertCircle size={17}/>{actionError}</div>}
-          {actionMessage && <div className="toast record-toast" role="status"><Check size={17}/>{actionMessage}</div>}
+          {actionMessage && <div className="toast record-toast tramite-save-notice" role="status"><Check size={17}/>{actionMessage}</div>}
           {Object.keys(errors).length > 0 && (
             <div className="validation-summary" role="alert">
               <AlertCircle size={17} />
@@ -1198,13 +1248,14 @@ function InventoryForm({
           )}
         </div>
         <div className="record-wizard__footer">
-          <Button className="button--ghost" onClick={onCancel}>
+          <Button className="button--ghost" onClick={onCancel} disabled={saving}>
             Salir sin guardar
           </Button>
           <div>
             {currentStep > 0 && (
               <Button
                 className="button--secondary"
+                disabled={saving}
                 onClick={() => setCurrentStep((value) => value - 1)}
               >
                 <ChevronLeft size={17} />
@@ -1217,9 +1268,9 @@ function InventoryForm({
                 <ArrowRight size={17} />
               </Button>
             ) : (
-              <Button className="button--primary" onClick={save}>
+              <Button className="button--primary" onClick={() => void save()} disabled={saving}>
                 <Check size={17} />
-                Guardar inventario
+                {saving ? "Guardando…" : "Guardar inventario"}
               </Button>
             )}
           </div>
@@ -1235,58 +1286,57 @@ function InventoryDetail({
   inventory,
   onBack,
   onEdit,
-  onDeleteWhole,
-  onDeletePreviewRows,
-  allowDelete = false,
-  preview = false,
+  initialFilters,
+  initialSearch,
 }: {
   canEdit: boolean;
   inventory: ArchivalRecord[];
   onBack: () => void;
   onEdit: () => void;
-  onDeleteWhole?: () => void;
-  onDeletePreviewRows?: (ids: string[]) => void;
-  allowDelete?: boolean;
-  preview?: boolean;
+  initialFilters: RecordFilters;
+  initialSearch: string;
 }) {
-  const [search, setSearch] = useState("");
-  const [selectionMode, setSelectionMode] = useState(false);
-  const [selectedRows, setSelectedRows] = useState<string[]>([]);
-  useEffect(() => {
-    if (!selectedRows.length) return;
-    const liveIds=new Set(inventory.map(item=>item.id));
-    if (selectedRows.every(id=>!liveIds.has(id))) {
-      setSelectedRows([]);
-      setSelectionMode(false);
-    }
-  }, [inventory, selectedRows]);
+  const [search, setSearch] = useState(initialSearch);
+  const [filters, setFilters] = useState(initialFilters);
+  const [filtersOpen, setFiltersOpen] = useState(Boolean(initialFilters.year || initialFilters.from || initialFilters.to || initialFilters.number));
+  const [sort, setSort] = useState<{ key: "year" | "title" | "recordNumber"; direction: number }>();
   const [page, setPage] = useState(1);
   const pageSize = 20;
   const header = inventory[0];
-  const filteredRows = inventory.filter((record) => {
-    const query = search.toLowerCase();
-    return (
-      !query ||
-      String(record.recordNumber || "").toLowerCase().includes(query) ||
-      String(record.title || "").toLowerCase().includes(query)
-    );
-  });
+  const query = search.trim().toLowerCase();
+  const filteredRows = useMemo(() => {
+    const matching = inventory.filter(record => matchesFilters(record, filters) &&
+      [record.recordNumber, record.title, record.boxNumber, record.archiveClassificationCode || ""]
+        .some(value => value.toLowerCase().includes(query)));
+    if (sort) {
+      const value = (record: ArchivalRecord) => sort.key === "year" ? expeditionYear(record) : record[sort.key];
+      matching.sort((a, b) => sort.direction * value(a).localeCompare(value(b), "es", { numeric: true }));
+    }
+    return matching;
+  }, [inventory, filters, query, sort]);
   const pageCount = Math.max(1, Math.ceil(filteredRows.length / pageSize));
-  const rows = filteredRows.slice((page - 1) * pageSize, page * pageSize);
+  const visiblePage = Math.min(page, pageCount);
+  const rows = filteredRows.slice((visiblePage - 1) * pageSize, visiblePage * pageSize);
+  const sortable = (key: "year" | "title" | "recordNumber", label: string) =>
+    <th aria-sort={sort?.key === key ? (sort.direction === 1 ? "ascending" : "descending") : undefined}>
+      <button type="button" className="tramite-sort" onClick={() => {
+        setSort(current => ({ key, direction: current?.key === key ? -current.direction : 1 }));
+        setPage(1);
+      }}>{label} {sort?.key === key ? (sort.direction === 1 ? "↑" : "↓") : "↕"}</button>
+    </th>;
   return (
     <div className="record-detail-page">
-      {!preview && <button className="text-button" onClick={onBack}>
+      <button className="text-button" onClick={onBack}>
         <ArrowLeft size={17} />
         Volver al listado
-      </button>}
+      </button>
       <div className="surface inventory-detail-header">
         <div className="section-heading">
           <div>
             <span className="section-kicker">Encabezado del inventario</span>
-            <h2>{preview ? "Vista previa · " : ""}Inventario de trámite{seriesName(header.cadidoSeriesId) !== "Sin asignar" && ` · ${seriesName(header.cadidoSeriesId)}`}</h2>
-            {header.inventoryId && <span className="block break-words text-xs font-normal text-[#52605a]">Folio {header.inventoryId}</span>}
+            <h2>Inventario de trámite{seriesName(header.cadidoSeriesId) !== "Sin asignar" && ` · ${seriesName(header.cadidoSeriesId)}`}</h2>
             <p>
-              {areaName(header.areaId)} · {formatDate(header.inventoryDate)}
+              {(header.areaName || areaName(header.areaId))} · {formatDate(header.inventoryDate)}
             </p>
           </div>
           {canEdit && (
@@ -1303,7 +1353,7 @@ function InventoryDetail({
           </div>
           <div>
             <span>Área generadora</span>
-            <strong>{areaName(header.areaId)}</strong>
+            <strong>{(header.areaName || areaName(header.areaId))}</strong>
           </div>
           <div>
             <span>Responsable</span>
@@ -1338,51 +1388,27 @@ function InventoryDetail({
             <p>{inventory.length} filas relacionadas sin repetir el encabezado</p>
           </div>
           <div className="tramite-preview-tools">
-            {preview && allowDelete && <RowActionsMenu label="Acciones de la vista previa" width={250} actions={[
-              {label:"Eliminar expediente",icon:<Trash2 size={16}/>,onSelect:()=>{
-                setSelectionMode(true);
-                setSelectedRows([]);
-              }},
-              {label:"Eliminar archivo de trámite completo",icon:<Trash2 size={16}/>,danger:true,
-                onSelect:()=>onDeleteWhole?.()},
-            ]}/>}
-          <label className="search-box">
-            <Search size={16} />
-            <input
-              onChange={(event) => setSearch(event.target.value)}
-              placeholder="Buscar dentro del inventario..."
-              value={search}
-            />
-          </label>
+            <button type="button" className="button button--secondary" aria-expanded={filtersOpen}
+              onClick={() => setFiltersOpen(open => !open)}>Filtros</button>
+            <label className="search-box">
+              <Search size={16} />
+              <input onChange={event => { setSearch(event.target.value); setPage(1); }}
+                placeholder="Buscar dentro del inventario..." value={search} />
+            </label>
           </div>
         </div>
-        {preview && selectionMode && <div className="tramite-preview-selection">
-          <span>{selectedRows.length} expediente(s) seleccionados. Las bajas guardadas se harán efectivas al confirmar y guardar.</span>
-          <div>
-            <button type="button" className="button button--secondary"
-              onClick={()=>{setSelectionMode(false);setSelectedRows([]);}}>Cancelar</button>
-            <button type="button" className="button button--secondary danger-text" disabled={!selectedRows.length}
-              onClick={()=>{
-                void onDeletePreviewRows?.(selectedRows);
-              }}><Trash2 size={15}/> Eliminar seleccionados</button>
-          </div>
-        </div>}
+        {filtersOpen && <ExpeditionFilters records={inventory} filters={filters} withNumber
+          onChange={value => { setFilters(value); setPage(1); }} />}
         <div className="table-scroll">
           <table className="data-table">
             <thead>
               <tr>
-                {preview && selectionMode && <th>
-                  <input type="checkbox" aria-label="Seleccionar todos los expedientes de esta página"
-                    checked={rows.length > 0 && rows.every(r=>selectedRows.includes(r.id))}
-                    onChange={e=>setSelectedRows(e.target.checked
-                      ? [...new Set([...selectedRows,...rows.map(r=>r.id)])]
-                      : selectedRows.filter(id=>!rows.some(r=>r.id===id)))} />
-                </th>}
                 <th>Consecutivo del renglón</th>
                 <th>Número de caja</th>
-                <th>Número de expediente</th>
+                {sortable("year", "Año")}
+                {sortable("recordNumber", "Número de expediente")}
                 <th>Clave archivística</th>
-                <th>Asunto o descripción</th>
+                {sortable("title", "Asunto o descripción")}
                 <th>Apertura</th>
                 <th>Cierre</th>
                 <th>Legajos</th>
@@ -1392,7 +1418,6 @@ function InventoryDetail({
                 <th>Vigencia en Trámite</th>
                 <th>Vigencia en Concentración</th>
                 <th>Vigencia total</th>
-                <th>Ubicación</th>
                 <th>Observaciones</th>
                 <th>Etapa</th>
               </tr>
@@ -1400,14 +1425,9 @@ function InventoryDetail({
             <tbody>
               {rows.map((record) => (
                 <tr key={record.id}>
-                  {preview && selectionMode && <td>
-                    <input type="checkbox" aria-label={`Seleccionar expediente ${record.recordNumber}`}
-                      checked={selectedRows.includes(record.id)}
-                      onChange={e=>setSelectedRows(current=>e.target.checked
-                        ? [...current,record.id]:current.filter(id=>id!==record.id))} />
-                  </td>}
                   <td>{record.consecutive}</td>
                   <td>{record.boxNumber}</td>
+                  <td>{expeditionYear(record)}</td>
                   <td>{record.recordNumber}</td>
                   <td>{record.archiveClassificationCode}</td>
                   <td className="whitespace-pre-wrap">{documentSubject(record)}</td>
@@ -1417,10 +1437,9 @@ function InventoryDetail({
                   <td>{record.foliosCount}</td>
                   <td>{record.supportType}</td>
                   <td>{Array.isArray(record.documentaryValues) ? record.documentaryValues.join(", ") : "—"}</td>
-                  <td>{record.currentValidity}{!preview && record.tramiteDueDate && <div>Cumple AT: {formatDate(record.tramiteDueDate)}</div>}</td>
+                  <td>{record.currentValidity}{record.tramiteDueDate && <div>Cumple AT: {formatDate(record.tramiteDueDate)}</div>}</td>
                   <td>{record.concentrationValidity}</td>
                   <td>{record.totalValidity}</td>
-                  <td>{record.stage === "Archivo de trámite" ? (record.archiveAddress || TRAMITE_ADDRESS) : locationSummary(record)}</td>
                   <td>{record.observations || "Sin observaciones"}</td>
                   <td>
                     <Badge wine={record.stage === "Archivo de concentración"}>{record.stage}</Badge>
@@ -1432,15 +1451,15 @@ function InventoryDetail({
         </div>
         <div className="pagination">
           <span>
-            Mostrando {rows.length ? (page - 1) * pageSize + 1 : 0}–
-            {Math.min(page * pageSize, filteredRows.length)} de {filteredRows.length}
+            Mostrando {rows.length ? (visiblePage - 1) * pageSize + 1 : 0}–
+            {Math.min(visiblePage * pageSize, filteredRows.length)} de {filteredRows.length}
           </span>
           <div>
-            <button disabled={page === 1} onClick={() => setPage((value) => value - 1)}>
+            <button disabled={visiblePage === 1} onClick={() => setPage(visiblePage - 1)}>
               <ChevronLeft size={16} />
             </button>
-            <span>Página {page} de {pageCount}</span>
-            <button disabled={page === pageCount} onClick={() => setPage((value) => value + 1)}>
+            <span>Página {visiblePage} de {pageCount}</span>
+            <button disabled={visiblePage === pageCount} onClick={() => setPage(visiblePage + 1)}>
               <ChevronRight size={16} />
             </button>
           </div>
@@ -1472,6 +1491,7 @@ export default function RecordsPanel({
   const [supervision, setSupervision] = useState(false);
   const [view, setView] = useState<View>("list");
   const [selectedId, setSelectedId] = useState("");
+  const [detailQuery, setDetailQuery] = useState({ filters: emptyFilters, search: "" });
   const [message, setMessage] = useState("");
   const [actionError, setActionError] = useState("");
   const { confirm, dialog } = useConfirmAction();
@@ -1522,18 +1542,12 @@ export default function RecordsPanel({
     ]);
   };
   const save = async (rows: ArchivalRecord[]) => {
-    setActionError("");
-    try {
-      const editing = selected.length > 0;
-      const saved = await tramiteApi.save(rows,editing);
-      const oldInventory = rows[0].inventoryId;
-      onRecordsChange([...saved,...records.filter((record)=>record.inventoryId!==oldInventory)]);
-      setSelectedId("");
-      setView("list");
-      setMessage("Inventario guardado correctamente.");
-    } catch(error) {
-      setActionError(error instanceof Error ? error.message : "No fue posible guardar el inventario.");
-    }
+    const saved = await tramiteApi.save(rows, Boolean(selectedId));
+    if (!saved.length) throw new Error("No se recibieron los expedientes guardados.");
+    const folio = saved[0].inventoryId;
+    onRecordsChange([...saved, ...records.filter(record => record.inventoryId !== folio)]);
+    setSelectedId(folio);
+    return saved;
   };
   if (view === "trash") {
     return <TramiteTrash onBack={() => setView("list")} onChange={refreshTrash}/>;
@@ -1549,7 +1563,6 @@ export default function RecordsPanel({
           setActionError("");
           setView("list");
         }}
-        onDeleteInventory={deleteInventory}
         onDeleteRecords={deleteRecords}
         onSave={save}
         records={records}
@@ -1561,6 +1574,7 @@ export default function RecordsPanel({
   if (view === "detail" && selected.length)
     return (
       <InventoryDetail
+        key={selectedId}
         canEdit={
           !supervising && !loadError && selected.every(
             (record) =>
@@ -1570,6 +1584,8 @@ export default function RecordsPanel({
           )
         }
         inventory={selected}
+        initialFilters={detailQuery.filters}
+        initialSearch={detailQuery.search}
         onBack={() => {
           setSelectedId("");
           setView("list");
@@ -1610,7 +1626,7 @@ export default function RecordsPanel({
           void (async()=>{
             const ok=await confirm({
               title:"Mover archivo de trámite a papelera",
-              message:`¿Eliminar el inventario ${id} y todos sus expedientes? Podrás restaurarlo durante 60 días.`,
+              message:"¿Eliminar el inventario y todos sus expedientes? Podrás restaurarlo durante 60 días.",
               danger:true,confirmText:"Mover a papelera",
             });
             if(!ok)return;
@@ -1619,7 +1635,8 @@ export default function RecordsPanel({
           })();
         }}
         onTrash={() => setView("trash")}
-        onOpen={(id) => {
+        onOpen={(id, filters, search) => {
+          setDetailQuery({ filters, search });
           setSelectedId(id);
           setView("detail");
         }}

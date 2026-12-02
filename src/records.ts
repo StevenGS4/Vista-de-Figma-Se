@@ -19,6 +19,9 @@ export type ArchivalRecord = {
   inventoryDeletedBy?: string;
   recordDeletedBy?: string;
   inventoryDate: string;
+  inventoryUpdatedAt?: string;
+  areaName?: string;
+  cadidoSectionName?: string;
   responsiblePosition: string;
   initialSheetNumber: string;
   administrativeUnit: string;
