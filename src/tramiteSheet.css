@@ -148,27 +148,27 @@
 
 .tramite-inventory-list > tbody > tr > .tramite-series-panel {
   padding: 10px 16px 14px 24px;
-  border-inline-start: 4px solid #9a7256;
-  background: #f1e7de;
+  border-inline-start: 4px solid #bd8395;
+  background: #f7edf0;
 }
 
 .tramite-series-panel .tramite-series-table {
   width: 100%;
-  border: 1px solid #d8c5b5;
+  border: 1px solid #e3c9d2;
 }
 
 .tramite-series-table th {
-  color: #65402c;
-  background: #e9d8c9;
+  color: #66283d;
+  background: #efdce3;
 }
 
 .tramite-series-row { cursor: pointer; }
-.tramite-series-row > td { background: #fbf6f0; border-top-color: #e4d6ca; }
-.tramite-series-row:nth-child(even) > td { background: #f7eee5; }
+.tramite-series-row > td { background: #fdf8fa; border-top-color: #ead8de; }
+.tramite-series-row:nth-child(even) > td { background: #faf0f4; }
 .tramite-series-row:hover > td,
-.tramite-series-row:focus-within > td { background: #efdfd1; }
+.tramite-series-row:focus-within > td { background: #f2e1e8; }
 
-.tramite-series-table .tramite-series-link { color: #70452e; }
+.tramite-series-table .tramite-series-link { color: #74334a; }
 .tramite-series-table .tramite-series-link:hover,
 .tramite-series-table .tramite-series-link:focus-visible { text-decoration: underline; }
 
