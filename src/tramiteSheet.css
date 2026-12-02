@@ -112,3 +112,23 @@
 }
 .tramite-series-row { cursor: pointer; }
 .tramite-series-row:hover > td { background: var(--green-50, #eff7f3); }
+
+.tramite-editor-filter-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-block: 10px;
+}
+.tramite-editor-filters {
+  padding: 12px 16px;
+  margin-bottom: 12px;
+  border: 1px solid var(--gray-200);
+  border-radius: 8px;
+}
+.tramite-editor-filter-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 155px), 1fr));
+  gap: 10px 14px;
+}
+.tramite-editor-filter-grid .form-field { min-width: 0; }

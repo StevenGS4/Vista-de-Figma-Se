@@ -898,6 +898,52 @@ function SpreadsheetRow({ active, errors, update, remove, predictedCode, preview
   );
 }
 
+const editorSelectFilters = [
+  ["closure", "Estado de cierre", [["open", "Abiertos"], ["closed", "Cerrados"]]],
+  ["support", "Soporte documental", [["Físico", "Físico"], ["Electrónico", "Electrónico"], ["Mixto", "Mixto"]]],
+  ["value", "Valor documental", ["Administrativo", "Legal", "Fiscal", "Contable", "Fiscal/Contable"].map(value => [value, value])],
+  ["access", "Condiciones de acceso", [["P", "Pública"], ["C", "Confidencial"], ["R", "Reservada"], ["pending", "Pendiente"]]],
+  ["tradition", "Tradición documental", [["ORIGINAL", "Original"], ["COPIA", "Copia"], ["AMBAS", "Original y copia"], ["pending", "Pendiente"]]],
+] as const;
+const editorTextFilters = [
+  ["search", "Buscar expediente", "search"], ["year", "Año de la clave", "number"],
+  ["consecutive", "Consecutivo", "number"], ["box", "Caja", "text"], ["number", "Número de expediente", "text"],
+  ["code", "Clave archivística", "text"], ["subject", "Asunto o descripción", "text"],
+  ["openFrom", "Apertura desde", "date"], ["openTo", "Apertura hasta", "date"],
+  ["closeFrom", "Cierre desde", "date"], ["closeTo", "Cierre hasta", "date"],
+  ["files", "Legajos", "number"], ["folios", "Folios", "number"], ["current", "Vigencia en Trámite", "number"],
+  ["concentration", "Vigencia en Concentración", "number"], ["total", "Vigencia total", "number"],
+  ["observations", "Observaciones", "text"],
+] as const;
+type EditorFilterKey = typeof editorTextFilters[number][0] | typeof editorSelectFilters[number][0];
+type EditorFilters = Partial<Record<EditorFilterKey, string>>;
+
+function matchesEditorFilters(record: ArchivalRecord, filters: EditorFilters, code: string) {
+  const { currentValidity, concentrationValidity, totalValidity, documentaryValues } = withCatalogValidity(record);
+  const { openDate, closeDate } = record;
+  const normalize = (value: string) => value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+  const contains = (value: string, filter = "") => normalize(value).includes(normalize(filter));
+  const search = [record.recordNumber, record.title, record.description, code, record.foliosCount, record.filesCount, expeditionYear(record)];
+  return search.some(value => contains(value, filters.search)) &&
+    (!filters.year || expeditionYear(record) === filters.year) &&
+    (!filters.consecutive || record.consecutive === filters.consecutive) &&
+    contains(record.boxNumber, filters.box) && contains(record.recordNumber, filters.number) &&
+    contains(code, filters.code) && contains(documentSubject(record), filters.subject) &&
+    (!filters.closure || Boolean(closeDate) === (filters.closure === "closed")) &&
+    (!filters.openFrom || Boolean(openDate && openDate >= filters.openFrom)) &&
+    (!filters.openTo || Boolean(openDate && openDate <= filters.openTo)) &&
+    (!filters.closeFrom || Boolean(closeDate && closeDate >= filters.closeFrom)) &&
+    (!filters.closeTo || Boolean(closeDate && closeDate <= filters.closeTo)) &&
+    (!filters.files || record.filesCount === filters.files) && (!filters.folios || record.foliosCount === filters.folios) &&
+    (!filters.support || record.supportType === filters.support) &&
+    (!filters.value || documentaryValues.includes(filters.value)) &&
+    (!filters.access || (record.concentrationData?.access || "pending") === filters.access) &&
+    (!filters.tradition || (record.concentrationData?.tradition || "pending") === filters.tradition) &&
+    (!filters.current || currentValidity === filters.current) &&
+    (!filters.concentration || concentrationValidity === filters.concentration) &&
+    (!filters.total || totalValidity === filters.total) && contains(record.observations, filters.observations);
+}
+
 function InventoryForm({
   existing,
   onCancel,
@@ -956,8 +1002,9 @@ function InventoryForm({
   const [drafts, setDrafts] = useState<ArchivalRecord[]>(makeInitial);
   const [editorPage, setEditorPage] = useState(1);
   const editorPageSize = 30;
-  const editorPageCount = Math.max(1, Math.ceil(drafts.length / editorPageSize));
-  const visibleEditorPage = Math.min(editorPage, editorPageCount);
+  const [editorFiltersOpen, setEditorFiltersOpen] = useState(false);
+  const [editorFilterDraft, setEditorFilterDraft] = useState<EditorFilters>({});
+  const [editorFilters, setEditorFilters] = useState<EditorFilters>({});
   const draftNumberCounts = useMemo(() => {
     const counts = new Map<string, number>();
     for (const draft of drafts) {
@@ -1042,6 +1089,19 @@ function InventoryForm({
     return () => { window.clearTimeout(timer); controller.abort(); };
   }, [previewBody]);
   const currentPreview = preview?.body === previewBody ? preview : undefined;
+
+  const hasEditorFilters = Object.values(editorFilters).some(value => value.trim());
+  const matchingDrafts = useMemo(() => hasEditorFilters ? drafts.filter(record =>
+    matchesEditorFilters(record, editorFilters,
+      currentPreview?.codes.get(record.id) || record.archiveClassificationCode || "")) : drafts,
+  [drafts, hasEditorFilters, editorFilters, currentPreview]);
+  const editorPageCount = Math.max(1, Math.ceil(matchingDrafts.length / editorPageSize));
+  const visibleEditorPage = Math.min(editorPage, editorPageCount);
+  const clearEditorFilters = () => {
+    setEditorFilterDraft({});
+    setEditorFilters({});
+    setEditorPage(1);
+  };
 
   const updateAll = <K extends keyof ArchivalRecord>(field: K, value: ArchivalRecord[K], id = active.id) => {
     const commonFields: (keyof ArchivalRecord)[] = [
@@ -1134,6 +1194,7 @@ function InventoryForm({
       setErrors({});
       return true;
     }
+    if (hasEditorFilters) clearEditorFilters();
     setActiveId(invalid.id);
     setEditorPage(Math.floor(drafts.indexOf(invalid) / editorPageSize) + 1);
     const issues = rowErrors(invalid, step);
@@ -1152,6 +1213,7 @@ function InventoryForm({
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
   const addRow = () => {
+    if (hasEditorFilters) clearEditorFilters();
     const nextConsecutive = drafts.reduce((max, item) => Math.max(max, Number(item.consecutive) || 0), 0) + 1;
     const row: ArchivalRecord = {
       ...emptyRecord(),
@@ -1297,11 +1359,44 @@ function InventoryForm({
             <>
               <StepHeading title="Expedientes y revisión" icon={<FolderTree size={21} />}
                 description="Completa un expediente por fila. Desplázate hacia la derecha para ver los campos de control documental." />
+              <div className="tramite-editor-filter-toolbar">
+                <button type="button" className="button button--secondary" aria-expanded={editorFiltersOpen}
+                  aria-controls="tramite-editor-filters" onClick={() => setEditorFiltersOpen(open => !open)}>
+                  <SlidersHorizontal size={16} /> {editorFiltersOpen ? "Ocultar filtros" : "Filtros"}
+                </button>
+                {hasEditorFilters && <span role="status">{matchingDrafts.length} de {drafts.length} expedientes</span>}
+              </div>
+              <div id="tramite-editor-filters" hidden={!editorFiltersOpen}>
+                {editorFiltersOpen && <form className="tramite-editor-filters" onSubmit={event => {
+                  event.preventDefault();
+                  setEditorFilters(editorFilterDraft);
+                  setEditorPage(1);
+                }}>
+                  <div className="tramite-editor-filter-grid">
+                    {editorTextFilters.map(([key, label, type]) => <Field key={key} label={label}>
+                      <input type={type} value={editorFilterDraft[key] || ""}
+                        onChange={event => setEditorFilterDraft(current => ({ ...current, [key]: event.target.value }))} />
+                    </Field>)}
+                    {editorSelectFilters.map(([key, label, options]) => <Field key={key} label={label}>
+                      <select value={editorFilterDraft[key] || ""}
+                        onChange={event => setEditorFilterDraft(current => ({ ...current, [key]: event.target.value }))}>
+                        <option value="">Todos</option>
+                        {options.map(([value, name]) => <option key={value} value={value}>{name}</option>)}
+                      </select>
+                    </Field>)}
+                  </div>
+                  <div className="tramite-editor-filter-toolbar">
+                    <Button className="button--primary" type="submit"><Search size={16} /> Filtrar</Button>
+                    <Button className="button--secondary" onClick={clearEditorFilters}>Limpiar filtros</Button>
+                  </div>
+                </form>}
+              </div>
+              {!matchingDrafts.length && <p className="empty-state" role="status">No hay expedientes que coincidan con los filtros.</p>}
               {columnError && <p role="status">{columnError}</p>}
               <div className="tramite-sheet-scroll" role="region" aria-label="Captura de expedientes" tabIndex={0}>
                 <div className="tramite-sheet" style={{ gridTemplateColumns: columnWidths.map(width => `${width}px`).join(" ") }}>
                   <SpreadsheetHeader widths={columnWidths} resize={resizeColumn} />
-                  {drafts.slice((visibleEditorPage - 1) * editorPageSize, visibleEditorPage * editorPageSize).map(record => (
+                  {matchingDrafts.slice((visibleEditorPage - 1) * editorPageSize, visibleEditorPage * editorPageSize).map(record => (
                     <SpreadsheetRow key={record.id} active={record}
                       predictedCode={currentPreview?.codes.get(record.id)} previewError={Boolean(currentPreview?.error)}
                       errors={record.id === activeId ? errors : {}}
@@ -1311,7 +1406,7 @@ function InventoryForm({
                 </div>
               </div>
               {editorPageCount > 1 && <div className="pagination">
-                <span>{drafts.length} expedientes</span>
+                <span>{matchingDrafts.length} expedientes</span>
                 <div>
                   <button type="button" aria-label="Página anterior" disabled={visibleEditorPage === 1}
                     onClick={() => setEditorPage(visibleEditorPage - 1)}><ChevronLeft size={16} /></button>
