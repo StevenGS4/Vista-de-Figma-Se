@@ -40,3 +40,18 @@ test('el número de expediente del usuario queda independiente de la clave CADID
  assert.deepEqual(codes,['SEMARNAT.1C.15.001.2026']);
  assert.equal(rows[0].recordNumber,'EXP-2026-ABC');
 });
+
+test('reclasifica expedientes existentes según el máximo del año de destino',()=>{
+ const codes=['SEMARNAT.4S.1.001.2023','SEMARNAT.4S.1.002.2023','SEMARNAT.4S.1.003.2023'];
+ const originals=new Map([['REG-1',2023],['REG-2',2023],['REG-3',2023],['REG-4',2025]]);
+ assert.deepEqual(allocateNumbers(codes,[
+  {id:'REG-1',recordYear:'2024'},
+  {id:'REG-2',recordYear:'2024'},
+  {id:'REG-3',recordYear:'2023'},
+  {id:'REG-4',recordYear:'2023'},
+  {id:'DRAFT-1',recordYear:'2025'},
+ ],'4S.1',originals),[
+  'SEMARNAT.4S.1.001.2024','SEMARNAT.4S.1.002.2024',null,
+  'SEMARNAT.4S.1.004.2023','SEMARNAT.4S.1.001.2025',
+ ]);
+});

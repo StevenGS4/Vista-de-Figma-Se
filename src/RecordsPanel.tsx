@@ -1,5 +1,5 @@
 import "./tramiteSheet.css";
-import { Fragment, ReactNode, useEffect, useMemo, useState } from "react";
+import { Fragment, ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertCircle,
   ArrowLeft,
@@ -39,9 +39,6 @@ const localDate = () => {
   const offset = now.getTimezoneOffset() * 60000;
   return new Date(now.getTime()-offset).toISOString().slice(0,10);
 };
-const previewNumber=(code:string,consecutive:string,year:string) =>
-  code && consecutive && year ? `SEMARNAT.${code}.${consecutive.padStart(3,"0")}.${year}` : "Se generará al guardar";
-
 const steps = [
   { label: "Datos generales del inventario", icon: Files },
   { label: "Expedientes y revisión", icon: FolderTree },
@@ -619,7 +616,10 @@ const sheetColumns = [
   ["Tradición documental", 145], ["Observaciones", 140],
 ] as const;
 
-function SpreadsheetHeader({ widths, resize }: { widths: number[]; resize: (index: number, width: number) => void }) {
+function SpreadsheetHeader({ widths, resize }: {
+  widths: number[];
+  resize: (index: number, width: number, persist?: boolean) => void;
+}) {
   return (
     <div className="tramite-sheet__header">
       {sheetColumns.map(([label, , fullLabel], index) => <span key={label} title={fullLabel || label}>
@@ -636,10 +636,15 @@ function SpreadsheetHeader({ widths, resize }: { widths: number[]; resize: (inde
               resize(index, Number(event.currentTarget.dataset.width) + event.clientX - Number(event.currentTarget.dataset.start));
             }
           }}
+          onPointerUp={event => {
+            if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+              resize(index, Number(event.currentTarget.dataset.width) + event.clientX - Number(event.currentTarget.dataset.start), true);
+            }
+          }}
           onKeyDown={event => {
             if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
             event.preventDefault();
-            resize(index, widths[index] + (event.key === "ArrowLeft" ? -10 : 10));
+            resize(index, widths[index] + (event.key === "ArrowLeft" ? -10 : 10), true);
           }} />}
       </span>)}
     </div>
@@ -685,6 +690,10 @@ function SpreadsheetRow({ active, errors, update, remove }: {
     : [["Administrativo", "A"], ["Legal", "L"], ["Fiscal", "F"], ["Contable", "C"]];
   const protectedRow = active.stage === "Archivo de concentración" || Boolean(active.transferReference);
   const locked = protectedRow;
+  const previousYear = active.archiveClassificationCode?.match(/\.(\d{4})$/)?.[1];
+  const displayedCode = active.recordYear && active.recordYear !== previousYear
+    ? "Se asignará al guardar"
+    : active.archiveClassificationCode || "Clasificación histórica pendiente de revisión";
   const catalogValidity = withCatalogValidity(active);
   const total = catalogValidity.currentValidity !== "" && catalogValidity.concentrationValidity !== ""
     ? String(Number(catalogValidity.currentValidity) + Number(catalogValidity.concentrationValidity)) : "";
@@ -708,7 +717,6 @@ function SpreadsheetRow({ active, errors, update, remove }: {
         <Field className="tramite-cell--short" error={errors.recordYear} label="Año del código archivístico" required>
           <input type="number" min="1900" max="2100"
             value={active.recordYear ?? ""}
-            disabled={/^REG-\d+$/.test(active.id)}
             onChange={event=>{
               const year=event.target.value;
               update("recordYear",year);
@@ -719,10 +727,8 @@ function SpreadsheetRow({ active, errors, update, remove }: {
             onChange={(event) => update("recordNumber", event.target.value)} />
         </Field>
         <Field className="record-field--wide" label="Código de clasificación archivística">
-          <div className="read-only-code"><ShieldCheck size={12}/><strong title={active.archiveClassificationCode || previewNumber(active.cadidoCode,active.consecutive,active.recordYear || String(new Date().getFullYear()))}>
-            {/^REG-\d+$/.test(active.id) ?
-              (active.archiveClassificationCode || "Clasificación histórica pendiente de revisión") :
-              previewNumber(active.cadidoCode,active.consecutive,active.recordYear || String(new Date().getFullYear()))}
+          <div className="read-only-code"><ShieldCheck size={12}/><strong title={displayedCode}>
+            {displayedCode}
           </strong></div>
         </Field>
 
@@ -857,7 +863,7 @@ function SpreadsheetRow({ active, errors, update, remove }: {
           )}
         </Field>
         <div className="form-field"><span>Vigencia documental total (calculada)</span><strong className="tramite-sheet__validity">{total || active.totalValidity || "Pendiente"} años</strong></div>
-        <Field label="Condiciones de acceso">
+        <Field label="Condiciones de acceso" required error={errors.concentrationData && !concentrationData.access ? "Selecciona una condición de acceso." : undefined}>
           <select value={concentrationData.access}
             onChange={(event) => update("concentrationData", { ...concentrationData, access: event.target.value })}>
             <option value="">Pendiente</option>
@@ -866,7 +872,7 @@ function SpreadsheetRow({ active, errors, update, remove }: {
             <option value="R">R · Reservada</option>
           </select>
         </Field>
-        <Field label="Tradición documental">
+        <Field label="Tradición documental" required error={errors.concentrationData && !concentrationData.tradition ? "Selecciona una tradición documental." : undefined}>
           <select value={concentrationData.tradition}
             onChange={(event) => update("concentrationData", { ...concentrationData, tradition: event.target.value })}>
             <option value="">Pendiente</option>
@@ -963,6 +969,34 @@ function InventoryForm({
   const [actionMessage, setActionMessage] = useState("");
   const [saving, setSaving] = useState(false);
   const [columnWidths, setColumnWidths] = useState<number[]>(() => sheetColumns.map(([, width]) => width));
+  const resizedColumns = useRef(new Set<number>());
+  const preferenceWrites = useRef(Promise.resolve());
+  const [columnError, setColumnError] = useState("");
+  useEffect(() => {
+    let active = true;
+    tramiteApi.columnWidths().then(widths => {
+      if (active) setColumnWidths(current => current.map((width, index) => {
+        const saved = widths[sheetColumns[index][0]];
+        return !resizedColumns.current.has(index) && Number.isInteger(saved) && saved >= 40 && saved <= 1500 ? saved : width;
+      }));
+    }).catch(() => { if (active) setColumnError("No se pudieron cargar los anchos guardados."); });
+    return () => { active = false; };
+  }, [user.id]);
+  const resizeColumn = (index: number, value: number, persist = false) => {
+    const width = Math.min(1500, Math.max(40, Math.round(value)));
+    resizedColumns.current.add(index);
+    setColumnWidths(current => current.map((previous, i) => i === index ? width : previous));
+    if (persist) {
+      preferenceWrites.current = preferenceWrites.current.then(async () => {
+        try {
+          await tramiteApi.saveColumnWidth(sheetColumns[index][0], width);
+          setColumnError("");
+        } catch {
+          setColumnError("No se pudo guardar el ancho de la columna.");
+        }
+      });
+    }
+  };
   const [lastSaved, setLastSaved] = useState("");
   const { confirm, dialog } = useConfirmAction();
   useEffect(() => {
@@ -1034,7 +1068,7 @@ function InventoryForm({
       if (record.boxNumber && !/^\d{1,6}$/.test(record.boxNumber) &&
           existing.find(item => item.id === record.id)?.boxNumber !== record.boxNumber)
         next.boxNumber = "Captura un número de caja de máximo seis dígitos.";
-      if (!/^REG-\d+$/.test(record.id) && (!/^\d{4}$/.test(record.recordYear ?? "") || Number(record.recordYear)<1900 || Number(record.recordYear)>2100))
+      if (!/^\d{4}$/.test(record.recordYear ?? "") || Number(record.recordYear)<1900 || Number(record.recordYear)>2100)
         next.recordYear="Selecciona un año válido (1900–2100).";
       if (!record.recordNumber.trim()) next.recordNumber = "Captura el número de expediente.";
       else if ((draftNumberCounts.get(`${expeditionYear(record)}|${fullReference(record).toUpperCase()}`) ?? 0) > 1)
@@ -1044,6 +1078,8 @@ function InventoryForm({
         next.title = "Captura un asunto específico.";
     }
     if (step === 2) {
+      if (!record.concentrationData?.access || !record.concentrationData?.tradition)
+        next.concentrationData = "Completa las condiciones de acceso y la tradición documental.";
       if (!record.openDate) next.openDate = "Captura la apertura.";
       if (record.closeDate && record.closeDate < record.openDate)
         next.closeDate = "El cierre es anterior a la apertura.";
@@ -1228,10 +1264,10 @@ function InventoryForm({
             <>
               <StepHeading title="Expedientes y revisión" icon={<FolderTree size={21} />}
                 description="Completa un expediente por fila. Desplázate hacia la derecha para ver los campos de control documental." />
+              {columnError && <p role="status">{columnError}</p>}
               <div className="tramite-sheet-scroll" role="region" aria-label="Captura de expedientes" tabIndex={0}>
                 <div className="tramite-sheet" style={{ gridTemplateColumns: columnWidths.map(width => `${width}px`).join(" ") }}>
-                  <SpreadsheetHeader widths={columnWidths} resize={(index, width) =>
-                    setColumnWidths(current => current.map((value, i) => i === index ? Math.max(40, width) : value))} />
+                  <SpreadsheetHeader widths={columnWidths} resize={resizeColumn} />
                   {drafts.slice((visibleEditorPage - 1) * editorPageSize, visibleEditorPage * editorPageSize).map(record => (
                     <SpreadsheetRow key={record.id} active={record}
                       errors={record.id === activeId ? errors : {}}

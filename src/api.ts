@@ -32,6 +32,9 @@ export const usersApi={
 
 import type { ArchivalRecord, CadidoSection, CadidoSeries, ConcentrationInventoryData } from './records';
 export const tramiteApi = {
+  columnWidths:async()=>(await request<{widths:Record<string,number>}>('/api/tramite/preferencias-columnas')).widths,
+  saveColumnWidth:(column:string,width:number)=>request<{ok:boolean}>('/api/tramite/preferencias-columnas',
+    {method:'PUT',body:JSON.stringify({column,width})}),
   catalog:()=>request<{sections:CadidoSection[],series:CadidoSeries[]}>('/api/tramite/catalogo'),
   list:async()=>((await request<{records:ArchivalRecord[]}>('/api/tramite/inventarios')).records),
   save:async(rows:ArchivalRecord[],editing:boolean)=>{

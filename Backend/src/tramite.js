@@ -6,7 +6,7 @@ import { pool } from './config/database.js';
 import { requireAuth } from './auth.js';
 import { inventoryScope,hasInventoryAccess,hasCommonHeader,validSupport } from './inventory-policy.js';
 import { roleNames } from './auth-policy.js';
-import { allocateNumbers } from './archive-numbering.js';
+import { allocateNumbers, parseArchiveNumber } from './archive-numbering.js';
 
 const cadido2023 = JSON.parse(readFileSync(new URL('../data/cadido_valoracion_2023.json', import.meta.url), 'utf8'));
 
@@ -215,7 +215,7 @@ function normalize(rows){
       r.cadidoSeriesId!==header.cadidoSeriesId||r.inventoryId!==header.inventoryId)
      throw fail('Todas las filas deben compartir el encabezado y clasificación CADIDO');
    const consecutivo=num(r.consecutive,'consecutivo',1,2147483647);
-   if(!/^REG-\d+$/.test(String(r.id))){
+   if(r.recordYear!==undefined || !/^REG-\d+$/.test(String(r.id))){
      const year=String(r.recordYear??'');
      if(!/^\d{4}$/.test(year)||Number(year)<1900||Number(year)>2100)
        throw fail('Selecciona un año válido para el código archivístico (1900–2100)');
@@ -225,10 +225,10 @@ function normalize(rows){
    const number=r.recordNumber.trim().toUpperCase();
    const title=text(r.title);
    if(!number||!title)throw fail('El número de expediente y el asunto o descripción son obligatorios');
-   if(r.concentrationData!==undefined){
+   {
      const data=r.concentrationData;
-     if(!data||!['','P','C','R'].includes(data.access)||!['','ORIGINAL','COPIA','AMBAS'].includes(data.tradition))
-       throw fail('Condiciones de acceso o tradición documental inválidas');
+     if(!data||!['P','C','R'].includes(data.access)||!['ORIGINAL','COPIA','AMBAS'].includes(data.tradition))
+       throw fail('Selecciona las condiciones de acceso y la tradición documental');
      for(const value of [data.m,data.n,data.p]){
        if(value!==undefined && (typeof value!=='string'||value.length>100))
          throw fail('Ubicación topográfica inválida');
@@ -299,11 +299,18 @@ const archiveAddress='Avenida Allende No. 110 Oriente, Colonia Centro, C.P. 6300
 async function nextNumbers(conn,serieId,serieCode,rows){
  // El bloqueo de la serie se mantiene hasta COMMIT para serializar altas concurrentes.
  await conn.execute('SELECT id FROM series_cadido WHERE id=? FOR UPDATE',[serieId]);
- const [existing]=await conn.execute('SELECT COALESCE(codigo_clasificacion,CASE WHEN numero_expediente LIKE \'SEMARNAT.%\' THEN numero_expediente ELSE NULL END) AS archival_code FROM expedientes WHERE serie_id=?',[serieId]);
+ const [existing]=await conn.execute(`SELECT id,codigo_clasificacion,
+   COALESCE(codigo_clasificacion,CASE WHEN numero_expediente LIKE 'SEMARNAT.%' THEN numero_expediente END) AS archival_code,
+   YEAR(apertura) AS open_year FROM expedientes WHERE serie_id=? FOR UPDATE`,[serieId]);
+ const stored=new Map(existing.map(record=>[rowId(record.id),record]));
+ const years=new Map(existing.map(record=>[rowId(record.id),
+   parseArchiveNumber(record.archival_code,serieCode)?.year ?? Number(record.open_year)]));
  let assigned;
- try{assigned=allocateNumbers(existing.map(r=>r.archival_code).filter(Boolean),rows,serieCode);}
+ try{assigned=allocateNumbers(existing.map(r=>r.archival_code).filter(Boolean),rows,serieCode,years);}
  catch(e){throw fail(e.message);}
- rows.forEach((r,i)=>{if(assigned[i])r.archiveClassificationCode=assigned[i];});
+ rows.forEach((r,i)=>{
+  r.archiveClassificationCode=assigned[i] ?? stored.get(r.id)?.codigo_clasificacion ?? '';
+ });
 }
 async function save(req,res,next,editing=false){
  let conn;
@@ -343,6 +350,7 @@ async function save(req,res,next,editing=false){
    const inv=await getInventory(conn,req.params.folio,true);
    if(!inv)throw fail('Inventario no encontrado',404);
    checkOwner(user,mode,inv,true);
+   await conn.execute('SELECT id FROM series_cadido WHERE id=? FOR UPDATE',[inv.serie_id]);
    const [linked]=await conn.execute('SELECT 1 FROM transferencia_inventarios WHERE inventario_id=? LIMIT 1',[inv.id]);
    if(linked.length)throw fail('Inventario vinculado a transferencia: edición bloqueada',409);
    const [[reserved]]=await conn.execute(`SELECT te.expediente_id FROM transferencia_expedientes te
@@ -432,18 +440,6 @@ async function save(req,res,next,editing=false){
   const [[serie]]=await conn.execute('SELECT codigo FROM series_cadido WHERE id=?',[cat.serieId]);
   if(!serie)throw fail('La serie seleccionada no existe');
   await nextNumbers(conn,cat.serieId,serie.codigo,rows);
-  if(editing){
-   for(const r of rows){
-    if(!/^REG-\d+$/.test(String(r.id)))continue;
-    const [[old]]=await conn.execute(
-      'SELECT codigo_clasificacion FROM expedientes WHERE id=? AND inventario_id=?',
-      [Number(r.id.slice(4)),inventoryId]
-    );
-    if(!old)throw fail('Expediente existente no encontrado',404);
-    // No admitir cambios de la clave histórica desde el navegador.
-    r.archiveClassificationCode=old.codigo_clasificacion||'';
-   }
-  }
   const recordNumbersByYear=new Set();
   for(const r of rows){
    const year=String(r.archiveClassificationCode||'').match(/\.(\d{4})$/)?.[1] || String(r.openDate).slice(0,4);
@@ -488,6 +484,28 @@ async function save(req,res,next,editing=false){
   next(error);
  }finally{conn?.release();}
 }
+tramiteRouter.get('/preferencias-columnas',async(req,res,next)=>{
+ try {
+  const user=req.auth.user;
+  access(user);
+  const [[setting]]=await pool.execute('SELECT anchos FROM usuario_columnas_tramite WHERE usuario_id=?',[user.id]);
+  res.set('Cache-Control','private, no-store').json({widths:setting?.anchos ?? {}});
+ }catch(error){next(error);}
+});
+tramiteRouter.put('/preferencias-columnas',async(req,res,next)=>{
+ try {
+  const user=req.auth.user;
+  access(user);
+  const {column,width}=req.body??{};
+  if(typeof column!=='string'||column.length>100||!column ||
+     !Number.isInteger(width)||width<40||width>1500)throw fail('Ancho de columna inválido');
+  const path='$.'+JSON.stringify(column);
+  await pool.execute(`INSERT INTO usuario_columnas_tramite (usuario_id, anchos)
+   VALUES (?, JSON_OBJECT(?, ?)) ON DUPLICATE KEY UPDATE anchos=JSON_SET(anchos, ?, ?)`,
+   [user.id,column,width,path,width]);
+  res.json({ok:true});
+ }catch(error){next(error);}
+});
 tramiteRouter.get('/catalogo',async(req,res,next)=>{
  try {
   const user=req.auth.user;

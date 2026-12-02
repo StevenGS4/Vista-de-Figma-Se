@@ -14,14 +14,15 @@ export function parseArchiveNumber(number,serie){
  const index=Number(match[1]),year=Number(match[2]);
  return Number.isSafeInteger(index)&&index>0&&year>=1900&&year<=2100?{index,year}:null;
 }
-export function allocateNumbers(existingNumbers,rows,serie){
+export function allocateNumbers(existingNumbers,rows,serie,storedYears=new Map()){
  const max=new Map();
  for(const number of existingNumbers){
   const parsed=parseArchiveNumber(number,serie);
   if(parsed)max.set(parsed.year,Math.max(max.get(parsed.year)||0,parsed.index));
  }
  return rows.map(row=>{
-  if(/^REG-\d+$/.test(String(row.id)))return null;
+  if(/^REG-\d+$/.test(String(row.id)) &&
+     (!row.recordYear || !storedYears.has(row.id) || Number(row.recordYear)===storedYears.get(row.id)))return null;
   const year=Number(row.recordYear || row.openDate?.slice(0,4) || new Date().getFullYear());
   if(!Number.isSafeInteger(year)||year<1900||year>2100)throw new Error('Selecciona un año válido para el expediente (1900–2100)');
   const number=(max.get(year)||0)+1;
