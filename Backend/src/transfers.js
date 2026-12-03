@@ -712,6 +712,13 @@ transfersRouter.post('/:id/reception',async(req,res,next)=>{
      [id,...linked.map(row=>row.id),location.archiveZone,location.room,location.shelf,location.level,location.physicalSection,
       location.position,location.locationBox,location.locationNotes]);
    if(new Set(verified.map(row=>String(row.id))).size!==receivedCount)throw problem('No se pudo asignar la ubicación a todos los expedientes',409);
+   // La marca por defecto se guarda con la recepción, sin reemplazar una clasificación previa.
+   await conn.execute(`INSERT INTO expedientes_datos_concentracion (expediente_id,topografia_p)
+     VALUES ${linked.map(()=>"(?, 'X')").join(',')}
+     ON DUPLICATE KEY UPDATE topografia_p=CASE
+       WHEN NULLIF(TRIM(topografia_m),'') IS NULL AND NULLIF(TRIM(topografia_n),'') IS NULL
+         AND NULLIF(TRIM(topografia_p),'') IS NULL THEN 'X'
+       ELSE topografia_p END`,linked.map(row=>row.id));
    for(let start=0;start<linked.length;start+=70)
     await saveDocument(conn,id,user,'UBICACION_LOTE',JSON.stringify(linked.slice(start,start+70).map(row=>String(row.id))));
   }
