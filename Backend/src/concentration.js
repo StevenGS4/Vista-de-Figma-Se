@@ -1,3 +1,4 @@
+import { dateInTepic } from './tepic-time.js';
 import express from 'express';
 import { pool } from './config/database.js';
 import { requireAuth, requireAdmin } from './auth.js';
@@ -10,7 +11,7 @@ concentrationRouter.use(requireAuth);
 const fail=(message,status=400)=>Object.assign(new Error(message),{status});
 function condition(user,scope){
  if(scope==='GLOBAL')return {sql:"WHERE e.etapa='CONCENTRACION'",args:[]};
- if(scope==='AREA')return {sql:"WHERE e.etapa='CONCENTRACION' AND (a.codigo=? OR e.creado_por=?)",args:[user.areaId,user.id]};
+ if(scope==='AREA')return {sql:"WHERE e.etapa='CONCENTRACION' AND a.codigo=?",args:[user.areaId]};
  return {sql:"WHERE e.etapa='CONCENTRACION' AND e.creado_por=?",args:[user.id]};
 }
 export async function enrichConcentrationRecords(records){
@@ -21,13 +22,20 @@ export async function enrichConcentrationRecords(records){
   const chunk=records.slice(start,start+400);
   const ids=chunk.map(r=>Number(r.id.replace(/^REG-/,'')));
   const [rows]=await pool.query(`SELECT e.id,e.archivo_zona,
+   CONCAT_WS(' ',c.nombres,c.apellido_paterno,c.apellido_materno) AS autor,
+   (SELECT MAX(h.fecha) FROM auditoria h WHERE h.entidad='expedientes'
+     AND h.entidad_id=e.id AND h.accion IN ('ALTA_EXPEDIENTE','EDITAR_EXPEDIENTE','ACTUALIZAR_UBICACION','ACTUALIZAR_DATOS_CONCENTRACION','RESTAURAR')) AS actualizado,
    DATE_FORMAT(r.fecha,'%Y-%m-%d') AS recepcion_fecha,
    CONCAT_WS(' ',NULLIF(u.tratamiento,''),u.nombres,u.apellido_paterno,u.apellido_materno) AS recepcion_responsable,
    r.observaciones AS recepcion_observaciones,
    r.estado AS recepcion_estado
    FROM expedientes e
-   JOIN transferencia_expedientes_v ti ON ti.expediente_id=e.id
-   JOIN transferencias t ON t.id=ti.transferencia_id AND t.estado='ACEPTADA'
+   LEFT JOIN usuarios c ON c.id=e.creado_por
+   LEFT JOIN transferencias t ON t.id=(
+    SELECT MAX(ti.transferencia_id) FROM transferencia_expedientes_v ti
+    JOIN transferencias accepted ON accepted.id=ti.transferencia_id AND accepted.estado='ACEPTADA'
+    WHERE ti.expediente_id=e.id
+   )
    LEFT JOIN recepciones r ON r.id=(SELECT MAX(r2.id) FROM recepciones r2 WHERE r2.transferencia_id=t.id)
    LEFT JOIN usuarios u ON u.id=r.responsable_id
    WHERE e.id IN (${ids.map(()=>'?').join(',')})`,ids);
@@ -36,6 +44,8 @@ export async function enrichConcentrationRecords(records){
  return records.map(record=>{
   const row=extra.get(Number(record.id.replace(/^REG-/,'')));
   return {...record,
+    createdByName:row?.autor||'',
+    recordUpdatedAt:dateInTepic(row?.actualizado)||'',
     archiveZone:row?.archivo_zona||'Ubicación pendiente de asignación',
     receptionConfirmed:row?.recepcion_estado==='RECIBIDA',
     receptionDate:row?.recepcion_fecha||'',

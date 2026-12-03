@@ -8900,3 +8900,29 @@
 @media (max-width: 760px) {
   .physical-layout-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+.concentration-directory__filters,
+.concentration-directory__extra,
+.concentration-directory__mini {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+  padding: 14px;
+}
+.concentration-directory__filters .records-search { flex: 1 1 240px; }
+.concentration-directory__filters .form-field,
+.concentration-directory__extra .form-field { flex: 1 1 150px; min-width: 0; }
+.concentration-directory__extra { border-block: 1px solid #d3dfd7; background: #f1f5f2; }
+.concentration-directory__extra[hidden] { display: none; }
+.concentration-directory__table > tbody > tr > td { border-bottom: 1px solid #e1e8e4; }
+.concentration-directory__table > tbody > tr > td:first-child { color: #173c34; }
+.concentration-directory__table .concentration-inventory-toggle { text-align: left; white-space: normal; }
+.concentration-directory__series { background: #e7efea; padding: 0 12px 12px; }
+.concentration-directory__series .tramite-series-table { background: #f6f8f6; }
+.concentration-directory__expedients { background: #f9f7f3; }
+.concentration-directory__expedients .concentration-expedient-table { min-width: 870px; }
+.concentration-directory__mini { padding: 10px 0; }
+.concentration-directory__mini .search-box { flex: 1 1 240px; }
+.concentration-directory__pagination { display: flex; align-items: center; justify-content: end; gap: 8px; padding: 12px 16px; }
+.concentration-directory__pagination > span { margin-inline-end: 8px; }

@@ -19,6 +19,7 @@ import {
   Truck,
   Warehouse,
 } from "lucide-react";
+import ConcentrationDirectory from "./ConcentrationDirectory";
 import RowActionsMenu from "./RowActionsMenu";
 import { Role, UserRecord, areaName, areas } from "./data";
 import { concentrationApi } from "./api";
@@ -864,7 +865,7 @@ export default function ConcentrationPanel({
       role === "Encargado de préstamos / Control archivístico"
     )
       return true;
-    if (role === "Encargado de área") return record.areaId === currentUser.areaId || record.createdBy === currentUser.id;
+    if (role === "Encargado de área") return record.areaId === currentUser.areaId;
     return record.createdBy === currentUser.id;
   });
   const canEditLocation =
@@ -932,6 +933,21 @@ export default function ConcentrationPanel({
         />
       </>
     );
+
+  if(!disposed){
+    const canSupervise=role==="Administrador / Coordinador"||role==="Encargado de préstamos / Control archivístico";
+    const openRecord=(record:ArchivalRecord,mode:PanelView)=>{setSelectedId(record.id);setView(mode);};
+    return <ConcentrationDirectory records={concentrationRecords} initialSearch={initialSearch}
+      canFilterArea={canSupervise} canFilterOwner={canSupervise||role==="Encargado de área"}
+      onView={canViewDetail?record=>openRecord(record,"detail"):undefined}
+      actions={record=><RowActionsMenu label={`Acciones para ${record.recordNumber}`} width={178} actions={[
+        ...(canViewDetail?[{label:"Ver detalle",icon:<Files size={16}/>,onSelect:()=>openRecord(record,"detail")}]:[]),
+        ...(canEditLocation&&record.availability!=="Prestado"&&record.receptionConfirmed?
+          [{label:"Completar datos del inventario",icon:<Pencil size={15}/>,onSelect:()=>openInventoryData(record)}]:[]),
+        ...(canEditLocation&&record.availability!=="Prestado"?
+          [{label:"Editar ubicación",icon:<MapPin size={15}/>,onSelect:()=>openRecord(record,"location")}]:[]),
+      ]}/>}/>;
+  }
 
   return (
     <ConcentrationList

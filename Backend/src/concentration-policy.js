@@ -26,7 +26,7 @@ export function canReadConcentrationRecord(user,record) {
  const scope=concentrationScope(user);
  if (!scope || !record || record.etapa!=='CONCENTRACION') return false;
  if (scope==='GLOBAL') return true;
- return Number(record.creado_por)===Number(user.id) || (scope==='AREA' && record.areaCode===user.areaId);
+ return scope==='AREA' ? record.areaCode===user.areaId : Number(record.creado_por)===Number(user.id);
 }
 export function parseLocation(data) {
  if (!data || typeof data!=='object' || Array.isArray(data)) throw new Error('Ubicación inválida');

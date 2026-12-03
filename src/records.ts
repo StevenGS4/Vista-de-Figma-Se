@@ -66,6 +66,8 @@ export type ArchivalRecord = {
   stage: RecordStage;
   availability: RecordAvailability;
   createdBy: string;
+  createdByName?: string;
+  recordUpdatedAt?: string;
   inventoryCreatedBy?: string;
   inventoryCreatorName?: string;
   transferReference: string;
