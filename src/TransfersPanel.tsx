@@ -700,7 +700,13 @@ function TransferWizard({
                 <span aria-label={`${selectedSources.length} archivos seleccionados`}>{selectedSources.length}</span>
               </h4>
               <ul>{selectedSources.map(([id,[record]])=><li key={id}>
-                <span className="transfer-selected-series__name">{record.cadidoSeriesName||record.cadidoCode}</span>
+                <div className="transfer-selected-series__item">
+                  <FolderArchive size={17} aria-hidden="true" />
+                  <div>
+                    {record.cadidoSeriesName && record.cadidoCode && <small>{record.cadidoCode}</small>}
+                    <span className="transfer-selected-series__name">{record.cadidoSeriesName||record.cadidoCode}</span>
+                  </div>
+                </div>
                 <button type="button" className="transfer-selected-series__remove"
                   aria-label={`Quitar ${record.cadidoSeriesName||record.cadidoCode}`} onClick={()=>{
                   setSourceIds(current=>current.filter(source=>source!==id));
@@ -994,15 +1000,19 @@ function RequestDetail({
         ))}
       </nav>
       {transfer.status === "Con observaciones" && <section className="transfer-observation-banner" aria-label="Motivo de cierre">
-        <MessageSquareText size={18}/><div><strong>Solicitud cerrada con observaciones</strong>
-          <p className="whitespace-pre-wrap">{transfer.observation}</p>
-          <p>Atiende estas observaciones y registra una nueva transferencia.</p>
+        <span className="transfer-observation-banner__icon"><MessageSquareText size={19} aria-hidden="true" /></span>
+        <div className="transfer-observation-banner__body">
+          <h3>Solicitud cerrada con observaciones</h3>
+          {transfer.observation && <p className="transfer-observation-banner__message">{transfer.observation}</p>}
+          <p className="transfer-observation-banner__next">Atiende estas observaciones y registra una nueva transferencia.</p>
         </div>
       </section>}
       {transfer.cancellationReason && <section className="transfer-observation-banner">
-        <MessageSquareText size={18}/><div className="grow"><strong>Petición de cancelación</strong>
-          <p className="whitespace-pre-wrap">{transfer.cancellationReason}</p>
-          {transfer.cancellationResponse && <p className="whitespace-pre-wrap">Respuesta de Administración: {transfer.cancellationResponse}</p>}
+        <span className="transfer-observation-banner__icon"><MessageSquareText size={19} aria-hidden="true" /></span>
+        <div className="transfer-observation-banner__body">
+          <h3>Petición de cancelación</h3>
+          <p className="transfer-observation-banner__message">{transfer.cancellationReason}</p>
+          {transfer.cancellationResponse && <p className="transfer-observation-banner__message">Respuesta de Administración: {transfer.cancellationResponse}</p>}
         </div>
         {onAnswerCancellation && <Button className="button--primary" onClick={onAnswerCancellation}>Atender solicitud</Button>}
       </section>}
