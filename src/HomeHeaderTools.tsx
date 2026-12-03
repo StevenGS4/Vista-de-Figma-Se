@@ -83,7 +83,7 @@ export default function HomeHeaderTools({user,role,records,transfers,loans,allow
    const module=record.stage==="Archivo de concentración"?"concentracion":"tramite";
    if(!allowed.includes(module))return false;
    if(role!=="Administrador / Coordinador" && role!=="Encargado de préstamos / Control archivístico"){
-    if(record.areaId!==user.areaId)return false;
+    if(record.areaId!==user.areaId && record.createdBy!==user.id)return false;
     if(role==="Personal de área" && record.createdBy!==user.id)return false;
    }
    return [record.recordNumber,record.archiveClassificationCode,record.inventoryId,record.title].some(value=>(value||"").toLowerCase().includes(q));
@@ -92,7 +92,7 @@ export default function HomeHeaderTools({user,role,records,transfers,loans,allow
  const transferMatches = query.trim().length>=2 && allowed.includes("transferencias")
    ? transfers.filter(t=>{
        if(role==="Personal de área" && t.requestedBy!==user.id)return false;
-       if(role==="Encargado de área" && t.areaId!==user.areaId)return false;
+       if(role==="Encargado de área" && t.areaId!==user.areaId && t.requestedBy!==user.id)return false;
        return [...(t.seriesNames ?? []), areaName(t.areaId), t.requesterName ?? ""]
          .some(value=>value.toLowerCase().includes(query.trim().toLowerCase()));
      }).slice(0,4) : [];

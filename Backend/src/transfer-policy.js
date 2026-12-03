@@ -26,9 +26,8 @@ export function canReceiveTransfer(user,transfer){
 export function canViewTransfer(user,transfer){
  if(!user || user.mustChangePassword)return false;
  if(user.roles?.includes(roleNames.ADMIN))return true;
- if(user.roles?.includes(roleNames.JEFE_AREA))return user.areaId===transfer.areaCode;
- return canSubmitTransfer(user) && user.areaId===transfer.areaCode
- && Number(user.id)===Number(transfer.solicitante_id);
+ if(user.roles?.includes(roleNames.JEFE_AREA)&&user.areaId===transfer.areaCode)return true;
+ return canSubmitTransfer(user) && Number(user.id)===Number(transfer.solicitante_id);
 }
 export function canManageAreaTransfer(user,transfer){
  if(!user || user.mustChangePassword)return false;

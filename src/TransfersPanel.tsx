@@ -157,9 +157,9 @@ function TransferTray({
   const visibleByRole = useMemo(() => {
     if (role === "Administrador / Coordinador") return transfers;
     if (role === "Encargado de área")
-      return transfers.filter((item) => item.areaId === currentUser.areaId);
+      return transfers.filter((item) => item.areaId === currentUser.areaId || item.requestedBy === currentUser.id);
     return transfers.filter(
-      (item) => item.areaId === currentUser.areaId && item.requestedBy === currentUser.id,
+      (item) => item.requestedBy === currentUser.id,
     );
   }, [currentUser.areaId, currentUser.id, role, transfers]);
   const matchesView = (transfer: DocumentaryTransfer, currentView: typeof view) => {
@@ -603,7 +603,7 @@ function TransferWizard({
       .flatMap((transfer) => transfer.recordIds),
   );
   const today = todayInTepic();
-  const eligible = allRecords.filter(record => record.stage === "Archivo de trámite" && record.areaId === currentUser.areaId
+  const eligible = allRecords.filter(record => record.stage === "Archivo de trámite"
       && (record.inventoryCreatedBy ?? record.createdBy) === currentUser.id
       && !blockedIds.has(record.id) && !record.transferReference && record.availability !== "Prestado"
       && (testMode === true || Boolean(record.closeDate && record.tramiteDueDate && record.tramiteDueDate <= today)));
@@ -629,6 +629,7 @@ function TransferWizard({
 
   const visibleExpedientes = shown.filter(record => sourceIds.includes(record.inventoryId || record.id));
   const selectedSources = eligibleInventories.filter(([id]) => sourceIds.includes(id));
+  const sourceArea = selectedSources[0]?.[1][0]?.areaId;
   const goToStep = (target: number) => {
     setSearch("");
     setStep(target);
@@ -674,6 +675,7 @@ function TransferWizard({
             {!eligibleInventories.length && testMode !== null && <p>No hay archivos con expedientes elegibles.</p>}
             <div className="grid gap-3 sm:grid-cols-2">
               {eligibleInventories.filter(([, [record]]) =>
+                (!sourceArea || record.areaId === sourceArea) &&
                 (!classification.section||record.cadidoSectionId===classification.section) &&
                 (!classification.series||record.cadidoCode===classification.series)).map(([id, records]) => (
                 <label key={id} className={`flex min-w-0 cursor-pointer items-start gap-3 rounded-lg border p-4 ${sourceIds.includes(id) ? "border-emerald-700 bg-emerald-50" : "border-[#c8d4cc] bg-[#fbfaf6]"}`}>
@@ -688,7 +690,7 @@ function TransferWizard({
                         }
                       }} />
                     <span className="min-w-0 break-words"><strong className="block text-sm">{records[0].cadidoSeriesName || records[0].cadidoCode}</strong>
-                      <small className="block text-[#435951]">{id} · {records.length} expedientes elegibles</small></span>
+                      <small className="block text-[#435951]">{records[0].areaName || areaName(records[0].areaId)} · {records.length} expedientes elegibles</small></span>
                 </label>
               ))}
             </div>
@@ -1006,7 +1008,7 @@ function RequestDetail({
             ["Envío", formatDate(transfer.submittedAt), Send],
             ["Encargado", transfer.assignedAreaManagerName || "Sin encargado registrado", UserRound],
             ...(transfer.bypassedAreaReview || transfer.areaApproverId ? [[
-              "Visto bueno", transfer.bypassedAreaReview ? "Omitido por el rol de origen" : transfer.areaApproverName || userName(users, transfer.areaApproverId || ""), ShieldCheck,
+              "Visto bueno", transfer.bypassedAreaReview ? (transfer.areaInactive ? "Revisión directa por Administración" : "Omitido por el rol de origen") : transfer.areaApproverName || userName(users, transfer.areaApproverId || ""), ShieldCheck,
             ] as const] : []),
             ...(transfer.status === "Aceptada" ? [
               ["Dictamen", [formatDate(transfer.acceptedAt), transfer.reviewerName || userName(users, transfer.reviewerId)].filter(Boolean).join(" · "), FilePenLine] as const,
@@ -1795,7 +1797,7 @@ function TransferHistory({
             ["Inventario de Trámite más antiguo",oldest&&formatDate(oldest)],
             ["Creación de la transferencia",audit?.createdAt],
             ["Envío de la solicitud",[audit?.submittedAt,requesterName(transfer,users),transfer.submitterRole].filter(Boolean).join(" · ")],
-            ["Visto bueno",transfer.bypassedAreaReview?"Omitido por el rol de origen":[audit?.approvedAt,transfer.areaApproverName].filter(Boolean).join(" · ")],
+            ["Visto bueno",transfer.bypassedAreaReview?(transfer.areaInactive?"Revisión directa por Administración":"Omitido por el rol de origen"):[audit?.approvedAt,transfer.areaApproverName].filter(Boolean).join(" · ")],
             ["Dictamen",[audit?.dictatedAt,transfer.reviewerName].filter(Boolean).join(" · ")],
             ["Recepción física",[transfer.receptionDate&&formatDate(transfer.receptionDate),transfer.receptionResponsibleName].filter(Boolean).join(" · ")],
           ].map(([label,value])=><div key={label} className="min-w-0 break-words"><dt className="font-semibold">{label}</dt><dd>{value||unknown}</dd></div>)}

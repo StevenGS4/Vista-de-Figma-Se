@@ -1,3 +1,4 @@
+import { parseDocumentaryValues } from './cadido-workbook.js';
 import { dateInTepic, todayInTepic } from './tepic-time.js';
 import express from 'express';
 import { randomUUID } from 'node:crypto';
@@ -12,9 +13,10 @@ import { allocateNumbers, codeFor, parseArchiveNumber } from './archive-numberin
 
 const cadido2023 = JSON.parse(readFileSync(new URL('../data/cadido_valoracion_2023.json', import.meta.url), 'utf8'));
 
-function seriesValuation(year, code, tramiteYears, concentrationYears) {
+function seriesValuation(year, code, tramiteYears, concentrationYears, storedValues) {
+ const values=parseDocumentaryValues(storedValues);
  const official = Number(year) === 2023 && Object.hasOwn(cadido2023, code) ? cadido2023[code] : null;
- return official ?? {tramiteYears, concentrationYears, documentaryValues: null};
+ return official ?? {tramiteYears, concentrationYears, documentaryValues: values?.length ? values : null};
 }
 
 export const tramiteRouter = express.Router();
@@ -40,9 +42,13 @@ const access=(user)=>{
  if(!scope)throw fail(user.mustChangePassword?'Debes cambiar tu contraseña':'No tienes permiso para consultar Archivo de Trámite',403);
  return scope;
 };
+const requireActiveArea=user=>{
+ if(!user.areaId||user.areaActive===false)throw fail('Tu cuenta necesita un área activa. Puedes consultar y transferir tus expedientes existentes.',403);
+};
 const rowId=id=>'REG-'+id;
 const seriesId=id=>'SER-'+id;
 function checkOwner(user,mode,inventory,editable=false){
+ if(editable)requireActiveArea(user);
  if(!hasInventoryAccess(user,mode,inventory))throw fail('Inventario fuera de tu alcance',403);
  if(editable && Number(inventory.creado_por)!==Number(user.id))throw fail('Solo puedes editar tus propios archivos de Trámite',403);
  if(editable && inventory.estado!=='TRAMITE')throw fail('El inventario está protegido por transferencia',409);
@@ -72,12 +78,12 @@ export async function readRecords(conn,where='',params=[],includeDeleted=false){
  const [rows]=await conn.execute(`SELECT
  i.id AS dbInventoryId,i.folio AS inventoryId,DATE_FORMAT(i.fecha_elaboracion,'%Y-%m-%d') AS inventoryDate,
  i.responsable_cargo AS responsiblePosition,i.hoja_inicial AS initialSheetNumber,
- i.unidad_administrativa AS administrativeUnit,a.codigo AS areaId,a.nombre AS areaName,i.responsable_nombre AS responsible,
+ i.unidad_administrativa AS administrativeUnit,a.codigo AS areaId,a.nombre AS areaName,a.activo AS areaActive,i.responsable_nombre AS responsible,
  i.fondo AS fund,CAST(${consecutive} AS CHAR) AS consecutive,e.id AS dbId,
  e.numero_expediente AS recordNumber,${code} AS archiveClassificationCode,e.numero_caja AS boxNumber,e.titulo_asunto AS title,
  e.descripcion AS description,e.domicilio_resguardo AS archiveAddress,e.observaciones AS observations,
  sc.codigo AS cadidoSectionId,sc.nombre AS cadidoSectionName,sr.id AS dbSeriesId,sr.codigo AS cadidoCode,sr.nombre AS cadidoSeriesName,
- cv.anio AS cadidoYear,sr.anios_tramite AS seriesAT,sr.anios_concentracion AS seriesAC,
+ cv.anio AS cadidoYear,sr.anios_tramite AS seriesAT,sr.anios_concentracion AS seriesAC,sr.valor_documental_oficial AS seriesValues,
  DATE_FORMAT(DATE_ADD(e.cierre, INTERVAL e.anios_tramite YEAR),'%Y-%m-%d') AS tramiteDueDate,
  DATE_FORMAT(e.apertura,'%Y-%m-%d') AS openDate,DATE_FORMAT(e.cierre,'%Y-%m-%d') AS closeDate,
  CAST(e.legajos AS CHAR) AS filesCount,CAST(e.folios AS CHAR) AS foliosCount,
@@ -152,8 +158,8 @@ export async function readRecords(conn,where='',params=[],includeDeleted=false){
  return rows.map(r=>({
  id:rowId(r.dbId),inventoryId:r.inventoryId,inventoryDate:r.inventoryDate,inventoryUpdatedAt:updatedAt.get(r.dbInventoryId)||r.inventoryDate,
  responsiblePosition:r.responsiblePosition,initialSheetNumber:String(r.initialSheetNumber),
- administrativeUnit:r.administrativeUnit,areaId:r.areaId,areaName:r.areaName,responsible:r.responsible,fund:r.fund,
- catalogValuation:seriesValuation(r.cadidoYear,r.cadidoCode,r.seriesAT,r.seriesAC),
+ administrativeUnit:r.administrativeUnit,areaId:r.areaId,areaName:r.areaName,areaActive:Boolean(r.areaActive),responsible:r.responsible,fund:r.fund,
+ catalogValuation:seriesValuation(r.cadidoYear,r.cadidoCode,r.seriesAT,r.seriesAC,r.seriesValues),
  consecutive:r.consecutive,cadidoYear:r.cadidoYear?String(r.cadidoYear):'',recordNumber:r.recordNumber,
  archiveClassificationCode:r.archiveClassificationCode||'',boxNumber:r.boxNumber||'',title:r.title,
  description:r.description||'',archiveAddress:r.archiveAddress||'',observations:r.observations||'',
@@ -188,11 +194,13 @@ async function ensureNoHistory(conn,ids){
 }
 async function safeInventory(conn,folio,user,mode,includeDeleted=false){
  const [rows]=await conn.execute(`SELECT i.id,i.folio,i.area_id,i.creado_por,i.estado,i.deleted_at,i.serie_id,
-  a.codigo AS area_code FROM inventarios i JOIN areas a ON a.id=i.area_id
+  a.codigo AS area_code,a.activo AS area_active FROM inventarios i JOIN areas a ON a.id=i.area_id
   WHERE i.folio=? ${includeDeleted?'':'AND i.deleted_at IS NULL'} FOR UPDATE`,[folio]);
  const inv=rows[0];if(!inv)throw fail('Inventario no encontrado',404);
  if(!hasInventoryAccess(user,mode,inv))throw fail('Inventario fuera de tu alcance',403);
  if(Number(inv.creado_por)!==Number(user.id))throw fail('Solo puedes gestionar tus propios archivos de Trámite',403);
+ requireActiveArea(user);
+ if(!Number(inv.area_active))throw fail('El inventario pertenece a un área inactiva',403);
  if(inv.estado!=='TRAMITE')throw fail('No se puede eliminar un inventario transferido a concentración',409);
  const [linked]=await conn.execute('SELECT 1 FROM transferencia_inventarios WHERE inventario_id=? LIMIT 1',[inv.id]);
  if(linked.length)throw fail('El inventario tiene historial de transferencia',409);
@@ -202,25 +210,27 @@ async function safeInventory(conn,folio,user,mode,includeDeleted=false){
  return inv;
 }
 const allowTrash=(user)=>access(user);
-async function latestCadidoYear(conn){
+async function latestCadidoYear(conn,areaCode){
  const [[row]]=await conn.execute(`SELECT MAX(cv.anio) AS year FROM catalogos_cadido_versiones cv
  JOIN series_cadido sr ON sr.catalogo_version_id=cv.id
- WHERE cv.activo=1 AND sr.activo=1 AND sr.es_demostracion=0`);
+ WHERE cv.activo=1 AND sr.activo=1 AND sr.es_demostracion=0
+ AND (? IS NULL OR EXISTS (SELECT 1 FROM series_areas sa JOIN areas a ON a.id=sa.area_id
+  WHERE sa.serie_id=sr.id AND sa.habilitado=1 AND a.activo=1 AND a.codigo=?))`,[areaCode??null,areaCode??null]);
  return Number(row.year)||null;
 }
 async function catalog(conn,user,mode){
- const latest=await latestCadidoYear(conn);
+ const latest=await latestCadidoYear(conn,mode==="GLOBAL"?null:user.areaId);
  const [sections]=await conn.execute('SELECT codigo AS id,nombre AS name FROM secciones_cadido ORDER BY codigo');
- const [series]=await conn.execute(`SELECT sr.id,sr.nombre,sr.codigo,cv.anio AS editionYear,sc.codigo AS sectionCode,sr.anios_tramite,sr.anios_concentracion,
+ const [series]=await conn.execute(`SELECT sr.id,sr.nombre,sr.codigo,cv.anio AS editionYear,sc.codigo AS sectionCode,sr.anios_tramite,sr.anios_concentracion,sr.valor_documental_oficial,
  GROUP_CONCAT(DISTINCT a.codigo ORDER BY a.codigo SEPARATOR ',') AS enabled
  FROM series_cadido sr JOIN secciones_cadido sc ON sc.id=sr.seccion_id
  JOIN catalogos_cadido_versiones cv ON cv.id=sr.catalogo_version_id
  JOIN series_areas sa ON sa.serie_id=sr.id JOIN areas a ON a.id=sa.area_id
- WHERE sr.activo=1 AND sr.es_demostracion=0 AND sr.catalogo_version_id IS NOT NULL AND sa.habilitado=1 GROUP BY sr.id,sr.nombre,sr.codigo,cv.anio,sc.codigo,sr.anios_tramite,sr.anios_concentracion ORDER BY cv.anio DESC,sr.codigo`);
+ WHERE sr.activo=1 AND sr.es_demostracion=0 AND sr.catalogo_version_id IS NOT NULL AND sa.habilitado=1 AND cv.activo=1 AND a.activo=1 GROUP BY sr.id,sr.nombre,sr.codigo,cv.anio,sc.codigo,sr.anios_tramite,sr.anios_concentracion,sr.valor_documental_oficial ORDER BY cv.anio DESC,sr.codigo`);
  return {sections:sections.map(s=>({...s,description:'Sección de catálogo'})),currentYear:latest,
   series:series.filter(s=>mode==='GLOBAL'||(Number(s.editionYear)===latest && s.enabled.split(',').includes(user.areaId)))
     .map(s=>({id:seriesId(s.id),sectionId:s.sectionCode,name:s.nombre,code:s.codigo,
-      detail:'Clasificación de catálogo '+s.editionYear,year:String(s.editionYear),enabledAreaIds:s.enabled.split(','),...seriesValuation(s.editionYear,s.codigo,s.anios_tramite,s.anios_concentracion)}))};
+      detail:'Clasificación de catálogo '+s.editionYear,year:String(s.editionYear),enabledAreaIds:s.enabled.split(','),...seriesValuation(s.editionYear,s.codigo,s.anios_tramite,s.anios_concentracion,s.valor_documental_oficial)}))};
 }
 function normalize(rows){
  if(!Array.isArray(rows)||!rows.length)throw fail('Agrega al menos un expediente');
@@ -269,12 +279,12 @@ function normalize(rows){
  return header;
 }
 async function resolveCatalog(conn,header,user,mode,allowDisabled=false){
- const [areas]=await conn.execute('SELECT id,codigo FROM areas WHERE codigo=? AND activo=1',[header.areaId]);
+ const [areas]=await conn.execute('SELECT id,codigo FROM areas WHERE codigo=? AND activo=1 FOR SHARE',[header.areaId]);
  if(!areas.length)throw fail('Área no registrada en MySQL; carga primero el catálogo');
  if(mode!=='GLOBAL'&&header.areaId!==user.areaId)throw fail('No puedes registrar inventarios de otra área',403);
  const id=Number(String(header.cadidoSeriesId).replace(/^SER-/,'')); 
  if(!Number.isSafeInteger(id))throw fail('Serie CADIDO inexistente');
- const [series]=await conn.execute(`SELECT sr.id,sr.codigo,sr.seccion_id,sc.codigo AS seccion_code,cv.anio AS edition_year,sr.anios_tramite,sr.anios_concentracion FROM series_cadido sr
+ const [series]=await conn.execute(`SELECT sr.id,sr.codigo,sr.seccion_id,sc.codigo AS seccion_code,cv.anio AS edition_year,sr.anios_tramite,sr.anios_concentracion,sr.valor_documental_oficial FROM series_cadido sr
  JOIN secciones_cadido sc ON sc.id=sr.seccion_id
  JOIN catalogos_cadido_versiones cv ON cv.id=sr.catalogo_version_id
  JOIN series_areas sa ON sa.serie_id=sr.id
@@ -282,7 +292,7 @@ async function resolveCatalog(conn,header,user,mode,allowDisabled=false){
  AND sr.es_demostracion=0 AND sr.activo=1`,
  [id,header.cadidoSectionId,areas[0].id,allowDisabled?1:0]);
  if(!series.length)throw fail('Serie CADIDO no autorizada para esta área');
- return {areaId:areas[0].id,serieId:series[0].id,codigo:series[0].codigo,seccionId:series[0].seccion_id,editionYear:series[0].edition_year,...seriesValuation(series[0].edition_year,series[0].codigo,series[0].anios_tramite,series[0].anios_concentracion)};
+ return {areaId:areas[0].id,serieId:series[0].id,codigo:series[0].codigo,seccionId:series[0].seccion_id,editionYear:series[0].edition_year,...seriesValuation(series[0].edition_year,series[0].codigo,series[0].anios_tramite,series[0].anios_concentracion,series[0].valor_documental_oficial)};
 }
 function rowFields(r,inventoryId,serieId,userId){
  return {
@@ -320,7 +330,7 @@ async function nextNumbers(conn,serieId,serieCode,rows,lock=true){
  const [existing]=await conn.execute(`SELECT id,codigo_clasificacion,
    ${withOrder ? "clave_papelera_tramite,orden_clave_tramite," : ""}
    COALESCE(codigo_clasificacion,CASE WHEN numero_expediente LIKE 'SEMARNAT.%' THEN numero_expediente END) AS archival_code,
-   YEAR(apertura) AS open_year FROM expedientes WHERE serie_id=?${lock?" FOR UPDATE":""}`,[serieId]);
+   YEAR(apertura) AS open_year FROM expedientes WHERE serie_id=? OR codigo_clasificacion LIKE ?${lock?" FOR UPDATE":""}`,[serieId,"SEMARNAT."+serieCode+".%"]);
  const stored=new Map(existing.map(record=>[rowId(record.id),record]));
  const years=new Map(existing.map(record=>[rowId(record.id),
    parseArchiveNumber(record.archival_code,serieCode)?.year ?? Number(record.open_year)]));
@@ -349,6 +359,7 @@ async function save(req,res,next,editing=false){
  let conn;
  try{
   const user=req.auth.user,mode=access(user);
+  requireActiveArea(user);
   const isAdmin=user.roles.includes(roleNames.ADMIN);
   const rows=Array.isArray(req.body?.rows)?req.body.rows.map(r=>({...r})):[];
   if(!rows.length)throw fail('Agrega al menos un expediente');
@@ -423,7 +434,7 @@ async function save(req,res,next,editing=false){
    }
   }else{
    const cat=await resolveCatalog(conn,header,user,mode);
-   if(!isAdmin && cat.editionYear!==await latestCadidoYear(conn))
+   if(!isAdmin && cat.editionYear!==await latestCadidoYear(conn,user.areaId))
     throw fail('Solo puedes registrar con la edición CADIDO vigente. Solicita al administrador habilitar códigos actuales.',409);
    await conn.execute('SELECT id FROM series_cadido WHERE id=? FOR UPDATE',[cat.serieId]);
    const [[active]]=await conn.execute(`SELECT i.folio,i.estado FROM inventarios i
@@ -445,7 +456,7 @@ async function save(req,res,next,editing=false){
   }
   const cat=await resolveCatalog(conn,header,user,mode,editing);
   if(!isAdmin && rows.some(r=>!/^REG-\d+$/.test(r.id)) &&
-     cat.editionYear!==await latestCadidoYear(conn))
+     cat.editionYear!==await latestCadidoYear(conn,user.areaId))
     throw fail('No puedes agregar expedientes nuevos con una edición CADIDO histórica. Crea un inventario con la edición vigente.',409);
   for(const row of rows){
    if(cat.tramiteYears!=null)row.currentValidity=String(cat.tramiteYears);
@@ -559,14 +570,15 @@ tramiteRouter.get('/catalogo',async(req,res,next)=>{
 tramiteRouter.get('/inventarios',async(req,res,next)=>{
  try{
   const user=req.auth.user,mode=access(user);
-  const where=mode==='GLOBAL'?'':mode==='AREA'?'WHERE a.codigo=?':'WHERE a.codigo=? AND i.creado_por=?';
-  const params=mode==='GLOBAL'?[]:mode==='AREA'?[user.areaId]:[user.areaId,user.id];
+  const where=mode==='GLOBAL'?'':mode==='AREA'?'WHERE (a.codigo=? OR i.creado_por=?)':'WHERE i.creado_por=?';
+  const params=mode==='GLOBAL'?[]:mode==='AREA'?[user.areaId,user.id]:[user.id];
   res.json({records:await readRecords(pool,where,params)});
  }catch(e){next(e);}
 });
 tramiteRouter.post('/previsualizar-claves',async(req,res,next)=>{
  try{
   const user=req.auth.user,mode=access(user);
+  requireActiveArea(user);
   const {header,rows}=req.body??{};
   if(!header || !Array.isArray(rows) || !rows.length || rows.length>50000 ||
     rows.some(row=>!row || typeof row.id!=='string' || !/^\d{4}$/.test(row.recordYear) ||

@@ -1,6 +1,6 @@
 import { useLiveRevision } from "./liveEvents";
 import { FormEvent, useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Check, Download, Upload, FilePlus2, FolderTree, Pencil, Plus, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Check, Archive, FolderTree, Pencil, Plus, RotateCcw, ShieldCheck } from "lucide-react";
 import { adminCatalogApi, AdminArea, AdminManager, AdminSeries, AdminVersion, areasApi, tramiteApi } from "./api";
 import { setAreasCatalog } from "./data";
 import { setCadidoCatalog } from "./records";
@@ -30,14 +30,6 @@ export default function AdminAreasPanel(){
   const timer=window.setTimeout(()=>setSuccess(""),4000);
   return ()=>window.clearTimeout(timer);
  },[success]);
- const [showYear,setShowYear]=useState(false);
- const [newYear,setNewYear]=useState("");
- const [newYearName,setNewYearName]=useState("");
- const [newRef,setNewRef]=useState("");
- const [showSeries,setShowSeries]=useState(false);
- const [newCode,setNewCode]=useState("");
- const [newName,setNewName]=useState("");
- const [newSection,setNewSection]=useState("");
  const clear=()=>{setError("");setSuccess("");};
  const catalogRevision=useLiveRevision("catalog","users");
  const refresh=async()=>{
@@ -86,20 +78,15 @@ export default function AdminAreasPanel(){
   }catch(e){setError(e instanceof Error?e.message:"Error asignando series");}
   finally{setSaving(false);}
  };
- const saveVersion=async(event:FormEvent)=>{
-  event.preventDefault();clear();setSaving(true);
-  try{await adminCatalogApi.createVersion(Number(newYear),newYearName,newRef);await refresh();
-   setShowYear(false);setSuccess("Nueva edición creada; ya puedes registrar series para ese año.");setYear(Number(newYear));setSeries([]);setChosen([]);}
-  catch(e){setError(e instanceof Error?e.message:"Error creando edición");}
-  finally{setSaving(false);}
- };
- const saveNewSeries=async(event:FormEvent)=>{
-  event.preventDefault();if(!selected)return;clear();setSaving(true);
-  try{await adminCatalogApi.createSeries(year,newCode,newName,newSection);
-   const rows=await adminCatalogApi.series(year,selected.id);setSeries(rows);
-   setChosen(rows.filter(x=>x.enabled).map(x=>x.id));setShowSeries(false);setNewCode("");setNewName("");
-   setSuccess("Código registrado en la versión "+year+". Márcalo y guarda la asignación para habilitarlo.");
-  }catch(e){setError(e instanceof Error?e.message:"No se pudo registrar el código");}
+ const changeAreaState=async(area:AdminArea)=>{
+  const active=!area.active;
+  if(!window.confirm(active ? `¿Reactivar ${area.name}?` : `¿Deshabilitar ${area.name}? Se conservarán los expedientes y sus vínculos históricos.`))return;
+  clear();setSaving(true);
+  try{
+   const result=await adminCatalogApi.setAreaActive(area.id,active);
+   setItems(result.areas);setAreasCatalog(await areasApi.list());
+   setSuccess(active?"Área reactivada.":"Área deshabilitada. Sus expedientes siguen disponibles para consulta y transferencia.");
+  }catch(error){setError(error instanceof Error?error.message:"No se pudo cambiar el estado.");}
   finally{setSaving(false);}
  };
  const visible=useMemo(()=>series.filter(x=>(!onlyEnabled||chosen.includes(x.id))&&
@@ -124,7 +111,7 @@ export default function AdminAreasPanel(){
       value={form.name} onChange={e=>setForm({...form,name:e.target.value})}/></label>
      <label className="form-field"><span>Área superior</span><select value={form.parentId||""}
       onChange={e=>setForm({...form,parentId:e.target.value})}><option value="">Oficina de Representación</option>
-      {items.filter(x=>x.id!==form.id).map(a=><option key={a.id} value={a.id}>{a.name}</option>)}
+      {items.filter(x=>x.id!==form.id && x.active).map(a=><option key={a.id} value={a.id}>{a.name}</option>)}
      </select></label>
      <label className="form-field"><span>Encargado de área</span><select value={form.managerId??""}
       onChange={e=>setForm({...form,managerId:e.target.value?Number(e.target.value):null})}>
@@ -138,25 +125,6 @@ export default function AdminAreasPanel(){
      <button className="button button--primary" disabled={saving} type="submit">{saving?"Guardando...":"Guardar área"}</button></div>
    </form>
   </div></div>;
- const importExcel=async(file:File)=>{
-  if(!selected)return;
-  clear();setSaving(true);
-  try{
-   if(!file.name.toLowerCase().endsWith(".xlsx")||file.size>2_000_000)throw new Error("Selecciona un archivo .xlsx de hasta 2 MB.");
-   const base64=await new Promise<string>((resolve,reject)=>{
-    const reader=new FileReader();
-    reader.onload=()=>resolve(String(reader.result).split(",")[1]);
-    reader.onerror=()=>reject(new Error("No se pudo leer el archivo."));
-    reader.readAsDataURL(file);
-   });
-   const result=await adminCatalogApi.importSeries(year,base64);
-   setSeries(await adminCatalogApi.series(year,selected.id));
-   const catalog=await tramiteApi.catalog();
-   setCadidoCatalog(catalog.sections,catalog.series);
-   setSuccess(`Importación terminada. Nuevas: ${result.created}. Plazos completados: ${result.completed}. Sin cambios: ${result.unchanged}.`);
-  }catch(e){setError(e instanceof Error?e.message:"No se pudo importar el catálogo.");}
-  finally{setSaving(false);}
- };
  if(view==="assign"&&selected)return <div className="admin-form-page">
   <button className="text-button" onClick={back}><ArrowLeft size={17}/>Volver al catálogo</button>
   <div className="surface form-surface">
@@ -169,40 +137,11 @@ export default function AdminAreasPanel(){
     <label className="form-field"><span>Buscar sección, código o serie</span><input value={filter}
       onChange={e=>setFilter(e.target.value)} placeholder="Ej. 4C.3 / Recursos humanos"/></label>
    </div>
-   <div style={{display:"flex",gap:10,flexWrap:"wrap",margin:"16px 0"}}>
+   <div className="admin-catalog-actions">
     <button className="button button--secondary" type="button" onClick={()=>setOnlyEnabled(!onlyEnabled)}>
      {onlyEnabled?"Mostrar todos":"Solo seleccionados"} ({chosen.length})
     </button>
-    <button className="button button--secondary" type="button" disabled={saving||loading} onClick={()=>document.getElementById("cadido-import-file")?.click()}>
-      <Upload size={16}/> Importar Excel
-    </button>
-    <input id="cadido-import-file" hidden type="file" accept=".xlsx" onChange={event=>{
-      const file=event.currentTarget.files?.[0];event.currentTarget.value="";
-      if(file)void importExcel(file);
-    }}/>
-    <button className="button button--secondary" type="button" onClick={()=>{
-      void adminCatalogApi.downloadTemplate().catch(e=>setError(e.message));
-    }}><Download size={16}/> Plantilla y guía</button>
-    <button className="button button--secondary" type="button" onClick={()=>setShowSeries(!showSeries)}><FilePlus2 size={16}/> Agregar código</button>
-    <button className="button button--secondary" type="button" onClick={()=>setShowYear(!showYear)}><Plus size={16}/> Nueva edición</button>
    </div>
-   {showYear&&<form onSubmit={saveVersion} className="surface" style={{padding:16,marginBottom:16}}>
-    <h3>Nueva versión CADIDO</h3><div className="form-grid">
-    <label className="form-field"><span>Año *</span><input required type="number" min={1900} max={2200}
-      value={newYear} onChange={e=>setNewYear(e.target.value)}/></label>
-    <label className="form-field"><span>Nombre *</span><input required value={newYearName} onChange={e=>setNewYearName(e.target.value)}/></label>
-    <label className="form-field"><span>Referencia documental</span><input value={newRef} onChange={e=>setNewRef(e.target.value)}/></label>
-    </div><button disabled={saving} className="button button--primary" type="submit">Crear edición</button>
-   </form>}
-   {showSeries&&<form onSubmit={saveNewSeries} className="surface" style={{padding:16,marginBottom:16}}>
-    <h3>Nuevo código · edición {year}</h3>
-    {year===2023&&<p className="catalog-note">La edición validada 2023 es inalterable. Crea otra edición para incorporar nuevos códigos.</p>}
-    <div className="form-grid">
-     <label className="form-field"><span>Código *</span><input required value={newCode} onChange={e=>setNewCode(e.target.value.toUpperCase())} placeholder="Ej. 4C.29"/></label>
-     <label className="form-field"><span>Nombre de serie *</span><input required value={newName} onChange={e=>setNewName(e.target.value)}/></label>
-     <label className="form-field"><span>Nombre de sección (solo si es nueva)</span><input value={newSection} onChange={e=>setNewSection(e.target.value)}/></label>
-    </div><button className="button button--primary" disabled={saving||year===2023} type="submit">Registrar código</button>
-   </form>}
    <p className="catalog-note">Marcar autoriza nuevos expedientes en esta área. Desmarcar impide nuevas altas,
     pero jamás elimina el código ni los expedientes históricos asociados.</p>
    {loading?<p>Cargando series...</p>:<div className="table-scroll" style={{maxHeight:420,overflowY:"auto"}}>
@@ -222,14 +161,16 @@ export default function AdminAreasPanel(){
    <button className="button button--primary" onClick={()=>edit()}><Plus size={17}/> Registrar área</button>
   </div>{status}
   <div className="table-scroll"><table className="data-table"><thead><tr>
-   <th>Código</th><th>Área administrativa</th><th>Área superior</th><th>Encargado</th><th>Operaciones</th>
+   <th>Código</th><th>Área administrativa</th><th>Área superior</th><th>Encargado</th><th>Estado</th><th>Operaciones</th>
   </tr></thead><tbody>{items.map(a=><tr key={a.id}>
    <td><span className="record-id">{a.id}</span></td><td><strong className="cell-primary">{a.name}</strong></td>
    <td>{a.parent}</td><td>{a.manager||"Sin asignar"}</td>
-   <td><div style={{display:"flex",gap:8,flexWrap:"wrap"}}>
-    <button className="button button--secondary" onClick={()=>edit(a)}><Pencil size={15}/> Editar / Encargado</button>
-    <button className="button button--primary" onClick={()=>void assign(a)}><FolderTree size={15}/> Asignar CADIDO</button>
-   </div></td></tr>)}{!items.length&&<tr><td colSpan={5}>Sin áreas activas registradas.</td></tr>}</tbody></table></div>
+   <td><span className={a.active?"admin-catalog-state":"admin-catalog-state is-inactive"}>{a.active?"Activa":"Inactiva"}</span></td>
+   <td><div className="admin-catalog-actions">
+    {Boolean(a.active) && <button className="button button--secondary" onClick={()=>edit(a)}><Pencil size={15}/> Editar / Encargado</button>}
+    {Boolean(a.active) && <button className="button button--primary" onClick={()=>void assign(a)}><FolderTree size={15}/> Asignar CADIDO</button>}
+    <button className={a.active?"button button--danger-outline":"button button--secondary"} disabled={saving} onClick={()=>void changeAreaState(a)}>{a.active?<Archive size={15}/>:<RotateCcw size={15}/>} {a.active?"Deshabilitar":"Reactivar"}</button>
+   </div></td></tr>)}{!items.length&&<tr><td colSpan={6}>Sin áreas registradas.</td></tr>}</tbody></table></div>
 
  </div>;
 }

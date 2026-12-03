@@ -9,8 +9,7 @@ export function inventoryScope(user) {
 export function hasInventoryAccess(user,scope,inventory){
  if(!user||!inventory||!scope)return false;
  if(scope==='GLOBAL')return true;
- if(inventory.area_code!==user.areaId)return false;
- return scope!=='PROPIO'||Number(inventory.creado_por)===Number(user.id);
+ return Number(inventory.creado_por)===Number(user.id) || (scope==='AREA'&&inventory.area_code===user.areaId);
 }
 export const validSupport=value=>['Físico','Electrónico','Mixto'].includes(value);
 export function hasCommonHeader(rows){

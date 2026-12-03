@@ -8805,3 +8805,22 @@
 .record-wizard__footer.transfer-step-actions { flex-direction: row; justify-content: space-between; }
 .record-wizard__footer.transfer-step-actions > div { display: flex; flex-wrap: nowrap; flex: 0 0 auto; width: auto; gap: 8px; }
 .transfer-step-actions .button, .record-wizard__footer.transfer-step-actions > div .button { flex: 0 0 auto; width: auto; white-space: nowrap; }
+
+.admin-module { display: grid; gap: 18px; min-width: 0; }
+.admin-module .admin-tabs { margin: 0; padding: 6px; flex-wrap: wrap; gap: 6px; border-radius: 12px; }
+.admin-module .admin-tabs button { min-height: 42px; padding-inline: 16px; font-size: 13px; }
+.admin-module .table-surface, .admin-module .permission-surface, .admin-module .form-surface, .admin-form-page .form-surface { border-radius: 12px; }
+.admin-module .table-titlebar { gap: 12px; flex-wrap: wrap; }
+.admin-module .data-table :is(th, td) { padding-block: 12px; }
+.admin-module .data-table tbody tr:hover { background: #f0f5ef; }
+.admin-catalog-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.admin-form-page .admin-catalog-actions { margin-block: 14px; }
+.admin-catalog-state {
+  display: inline-block; padding: 4px 9px; border-radius: 999px;
+  background: #e6efe8; color: #174b3d; font-size: 12px; font-weight: 650;
+}
+.admin-catalog-state.is-inactive { background: #f2e8e7; color: #7c3443; }
+.admin-cadido-import { max-width: 980px; padding: clamp(16px, 3vw, 28px); }
+.admin-cadido-file { margin-block: 18px; padding: 16px; border: 1px dashed #86a698; border-radius: 10px; background: #f0f5ef; }
+.admin-cadido-file > span { display: flex; align-items: center; gap: 8px; }
+.admin-cadido-import .form-actions { flex-wrap: wrap; gap: 8px; }

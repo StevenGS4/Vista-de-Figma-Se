@@ -22,6 +22,7 @@ export type ArchivalRecord = {
   inventoryDate: string;
   inventoryUpdatedAt?: string;
   areaName?: string;
+  areaActive?: boolean;
   cadidoSectionName?: string;
   responsiblePosition: string;
   initialSheetNumber: string;

@@ -11,8 +11,8 @@ export function noticeScope(user, role) {
 export async function staffNotices(user, role) {
  const notices=[];
  if ([roleNames.PERSONAL,roleNames.JEFE_AREA,roleNames.ADMIN].includes(role)) {
-  const area=role===roleNames.ADMIN?'':' AND a.codigo=?';
-  const scope=area?[user.areaId]:[];
+  const area=role===roleNames.ADMIN||role===roleNames.PERSONAL?'':' AND (a.codigo=? OR t.solicitante_id=?)';
+  const scope=area?[user.areaId,user.id]:[];
   const [events]=await pool.execute(`SELECT t.id AS transferId,t.folio,h.id,h.accion,h.fecha AS date
    FROM transferencia_historial h JOIN transferencias t ON t.id=h.transferencia_id JOIN areas a ON a.id=t.area_id
    WHERE t.solicitante_id=? AND h.usuario_id<>? AND h.accion IN ('VISTO_BUENO','OBSERVAR','ACEPTAR','RECEPCION','DIFERENCIA')${area}`,
@@ -62,15 +62,15 @@ export async function staffNotices(user, role) {
   });
  }
  if(role===roleNames.ADMIN){
-  const [own]=await pool.execute(`SELECT t.id,t.folio,t.aceptada_en FROM transferencias t
-   WHERE t.estado='ACEPTADA' AND t.solicitante_id=?
-   AND EXISTS (SELECT 1 FROM transferencia_documentos d WHERE d.transferencia_id=t.id AND d.tipo='ROL_SOLICITANTE' AND d.detalle=?)
+  const [own]=await pool.execute(`SELECT t.id,t.folio,t.aceptada_en FROM transferencias t JOIN areas origin ON origin.id=t.area_id
+   WHERE t.estado='ACEPTADA' AND (origin.activo=0 OR (t.solicitante_id=?
+   AND EXISTS (SELECT 1 FROM transferencia_documentos d WHERE d.transferencia_id=t.id AND d.tipo='ROL_SOLICITANTE' AND d.detalle=?)))
    AND NOT EXISTS (SELECT 1 FROM transferencia_documentos d WHERE d.transferencia_id=t.id
     AND d.tipo IN ('OFICIO_TRANSFERENCIA','FORMATO_FIRMADO','ENTREGA_FIRMADA','CANCELACION'))
    ORDER BY t.id DESC LIMIT 100`,[user.id,roleNames.ADMIN]);
   for(const row of own)notices.push({
-   id:'transfer-own-office-TR-'+row.id,title:'Oficio pendiente en tu transferencia',
-   detail:'Adjunta en Vista el oficio de la transferencia que solicitaste.',targetFolio:row.folio,
+   id:'transfer-own-office-TR-'+row.id,title:'Oficio de transferencia pendiente',
+   detail:'Adjunta en Vista el oficio de la transferencia.',targetFolio:row.folio,
    module:'transferencias',date:dateInTepic(row.aceptada_en),color:'gold',
   });
   const [ready]=await pool.execute(`SELECT t.id,t.folio,MAX(d.creado_en) AS date

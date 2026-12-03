@@ -53,3 +53,9 @@ test('el solicitante empleado conserva sus documentos iniciales y la gestión co
   assert.equal(canViewTransferDocument(admin,kind),true);
  }
 });
+
+test('el solicitante conserva su transferencia histórica sin adscripción',()=>{
+ assert.equal(canViewTransfer({...own,areaId:''},transfer),true);
+ assert.equal(canViewTransfer({...boss,id:10,areaId:'AR-005'},transfer),true);
+ assert.equal(canViewTransfer({...own,id:99,areaId:''},transfer),false);
+});

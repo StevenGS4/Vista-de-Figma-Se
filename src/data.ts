@@ -13,6 +13,7 @@ export type UserRecord = {
   maternalName: string;
   email: string;
   areaId: string;
+  areaActive?: boolean;
   roles: Role[];
   status: UserStatus;
   password: string;
@@ -97,4 +98,4 @@ export const initials = (user: UserRecord) =>
   `${user.firstName.charAt(0)}${user.paternalName.charAt(0)}`.toUpperCase();
 
 export const areaName = (areaId: string) =>
-  areas.find((area) => area.id === areaId)?.name ?? areaId;
+  areas.find((area) => area.id === areaId)?.name ?? (areaId || "Sin área");

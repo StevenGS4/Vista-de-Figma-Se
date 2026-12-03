@@ -27,3 +27,10 @@ test('admite soporte mixto',()=>{
  assert.equal(validSupport('Físico'),true);assert.equal(validSupport('Electrónico'),true);
  assert.equal(validSupport('Mixto'),true);assert.equal(validSupport('Otro'),false);
 });
+
+test('el titular conserva consulta tras perder el área o cambiar de adscripción',()=>{
+ const inventory={area_code:'AR-002',creado_por:11};
+ assert.equal(hasInventoryAccess({id:'11',areaId:''},'PROPIO',inventory),true);
+ assert.equal(hasInventoryAccess({id:'11',areaId:'AR-009'},'AREA',inventory),true);
+ assert.equal(hasInventoryAccess({id:'99',areaId:''},'AREA',inventory),false);
+});

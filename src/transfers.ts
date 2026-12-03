@@ -30,6 +30,7 @@ export type DocumentaryTransfer = {
   id: string;
   folio: string;
   areaId: string;
+  areaInactive?: boolean;
   requestedBy: string;
   requesterName?: string;
   assignedAreaManagerName?: string;

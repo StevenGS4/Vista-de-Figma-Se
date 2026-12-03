@@ -29,16 +29,23 @@ const managerId=async(conn,manager,areaCode)=>{
  return id;
 };
 const readAreas=async(conn)=>{
- const [rows]=await conn.query(`SELECT a.codigo AS id,a.nombre AS name,
+ const [rows]=await conn.query(`SELECT a.codigo AS id,a.nombre AS name,a.activo AS active,
  COALESCE(p.codigo,'') AS parentId,COALESCE(p.nombre,'Oficina de Representación') AS parent,
  a.encargado_usuario_id AS managerId,
  COALESCE(CONCAT_WS(' ',u.nombres,u.apellido_paterno,u.apellido_materno),'Sin asignar') AS manager
  FROM areas a LEFT JOIN areas p ON p.id=a.superior_id
  LEFT JOIN usuarios u ON u.id=a.encargado_usuario_id
- WHERE a.activo=1 ORDER BY a.nombre`);
+ ORDER BY a.activo DESC,a.nombre`);
  return rows;
 };
 adminCatalogRouter.get('/areas',wrap(async(req,res)=>res.json({areas:await readAreas(pool)})));
+adminCatalogRouter.patch('/areas/:code/estado',wrap(async(req,res)=>{
+ const active=req.body?.active;
+ if(typeof active!=='boolean')throw fail('Estado de área inválido');
+ const [result]=await pool.execute('UPDATE areas SET activo=? WHERE codigo=?',[Number(active),code(req.params.code)]);
+ if(!result.affectedRows)throw fail('Área no encontrada',404);
+ res.json({areas:await readAreas(pool)});
+}));
 adminCatalogRouter.get('/encargados',wrap(async(req,res)=>{
  const [rows]=await pool.query(`SELECT u.id, CONCAT_WS(' ',u.nombres,u.apellido_paterno,u.apellido_materno) AS name,
  a.codigo AS areaId,u.correo AS email FROM usuarios u
@@ -112,10 +119,18 @@ adminCatalogRouter.get('/series/plantilla.xlsx',wrap(async(_req,res)=>{
 }));
 adminCatalogRouter.post('/series/importar',wrap(async(req,res)=>{
  const y=year(req.body?.year);
- const data=await readCadidoFile(req.body?.file);
+ const edition=req.body?.edition;
+ const name=edition?str(edition.name,220):'';
+ if(edition&&(!name||y===2023))throw fail('Indica el nombre y un año distinto a la edición validada 2023');
+ const data=await readCadidoFile(req.body?.file,{complete:Boolean(edition)});
  const conn=await pool.getConnection();
  try{
   await conn.beginTransaction();
+  if(edition){
+   try{await conn.execute('INSERT INTO catalogos_cadido_versiones(anio,nombre,referencia) VALUES(?,?,?)',
+    [y,name,str(edition.reference,350)||null]);}
+   catch(error){if(error.code==='ER_DUP_ENTRY')throw fail('Ya existe una edición para ese año',409);throw error;}
+  }
   const [[version]]=await conn.execute('SELECT id FROM catalogos_cadido_versiones WHERE anio=? AND activo=1 FOR UPDATE',[y]);
   if(!version)throw fail('Selecciona una edición activa antes de importar',404);
   const [existing]=await conn.execute('SELECT id,codigo,anios_tramite,anios_concentracion FROM series_cadido WHERE catalogo_version_id=?',[version.id]);
@@ -143,8 +158,8 @@ adminCatalogRouter.post('/series/importar',wrap(async(req,res)=>{
     bySection.set(sectionCode,section.insertId);
    }
    await conn.execute(`INSERT INTO series_cadido
-    (seccion_id,codigo,nombre,activo,es_demostracion,catalogo_version_id,anios_tramite,anios_concentracion)
-    VALUES(?,?,?,1,0,?,?,?)`,[bySection.get(sectionCode),item.code,item.name,version.id,item.at,item.ac]);
+    (seccion_id,codigo,nombre,activo,es_demostracion,catalogo_version_id,anios_tramite,anios_concentracion,valor_documental_oficial)
+    VALUES(?,?,?,1,0,?,?,?,?)`,[bySection.get(sectionCode),item.code,item.name,version.id,item.at,item.ac,item.documentaryValues.join(", ")||null]);
    created++;
   }
   await conn.commit();res.json({created,completed,unchanged});

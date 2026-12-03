@@ -240,13 +240,14 @@ export const areasApi={
 export type AdminVersion={id:number;year:number;name:string;reference:string|null;active:number};
 export type AdminSeries={tramiteYears:number|null;concentrationYears:number|null;id:number;code:string;name:string;section:string;sectionName:string;active:number;enabled:number;records:number};
 export type AdminManager={id:number;name:string;areaId:string;email:string};
-export type AdminArea=Area & {parentId?:string;managerId?:number|null};
+export type AdminArea=Area & {parentId?:string;managerId?:number|null;active?:number|boolean};
 export const adminCatalogApi={
  areas:async()=>((await request<{areas:AdminArea[]}>('/api/admin-catalog/areas')).areas),
  managers:async()=>((await request<{users:AdminManager[]}>('/api/admin-catalog/encargados')).users),
  saveArea:async(area:AdminArea,editing:boolean)=>request<{areas:AdminArea[]}>('/api/admin-catalog/areas'+(editing?'/'+encodeURIComponent(area.id):''),{
   method:editing?'PUT':'POST',body:JSON.stringify(area),
  }),
+ setAreaActive:(id:string,active:boolean)=>request<{areas:AdminArea[]}>("/api/admin-catalog/areas/"+encodeURIComponent(id)+"/estado",{method:"PATCH",body:JSON.stringify({active})}),
  versions:async()=>((await request<{versions:AdminVersion[]}>('/api/admin-catalog/versions')).versions),
  createVersion:(year:number,name:string,reference:string)=>request<{ok:boolean}>('/api/admin-catalog/versions',{
   method:'POST',body:JSON.stringify({year,name,reference}),
@@ -257,8 +258,8 @@ export const adminCatalogApi={
  '/api/admin-catalog/areas/'+encodeURIComponent(areaId)+'/series',{
  method:'PUT',body:JSON.stringify({year,seriesIds}),
  }),
- importSeries:(year:number,file:string)=>request<{created:number;completed:number;unchanged:number}>(
-  '/api/admin-catalog/series/importar',{method:'POST',body:JSON.stringify({year,file})}),
+ importSeries:(year:number,file:string,edition?:{name:string;reference:string})=>request<{created:number;completed:number;unchanged:number}>(
+  '/api/admin-catalog/series/importar',{method:'POST',body:JSON.stringify({year,file,edition})}),
  downloadTemplate:async()=>{
   const response=await fetch(API_BASE+'/api/admin-catalog/series/plantilla.xlsx',{credentials:'include'});
   if(!response.ok) throw new Error('No se pudo descargar la plantilla CADIDO.');

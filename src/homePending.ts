@@ -19,7 +19,7 @@ export const homeToday = todayInTepic;
 
 export function assignedTransferTasks(user: UserRecord, role: Role, transfers: DocumentaryTransfer[], permissions: string[]) {
   return transfers.filter(transfer => role === "Administrador / Coordinador"
-    || (transfer.areaId === user.areaId && (role === "Encargado de área" || transfer.requestedBy === user.id)))
+    || (transfer.requestedBy === user.id || (transfer.areaId === user.areaId && role === "Encargado de área")))
     .map(transfer => ({ transfer, task: transferTask(transfer, user, role, permissions) }))
     .filter(({ task }) => task.mine);
 }

@@ -36,7 +36,7 @@ const onlyIds=(recordIds,limit=maxTransferRecords)=>{
  return ids;
 };
 async function rawTransfer(conn,id,lock=false){
- const [rows]=await conn.execute(`SELECT t.*,a.codigo AS areaCode FROM transferencias t
+ const [rows]=await conn.execute(`SELECT t.*,a.codigo AS areaCode,a.activo AS areaActive FROM transferencias t
  JOIN areas a ON a.id=t.area_id WHERE t.id=?${lock?' FOR UPDATE':''}`,[id]);
  const transfer=rows[0];
  if(transfer && transfer.estado!=='OBSERVACIONES' && await hasDocument(conn,id,'CANCELACION'))transfer.estado='CANCELADA';
@@ -98,7 +98,7 @@ async function readTransfer(conn,t,user){
  const pendingCancellation=Boolean(cancellationRequest&&(!cancellationResponse||BigInt(cancellationResponse.id)<BigInt(cancellationRequest.id)));
 
  return {
- id:'TR-'+t.id,folio:t.folio,areaId:t.areaCode,requestedBy:String(t.solicitante_id),
+ id:'TR-'+t.id,folio:t.folio,areaId:t.areaCode,areaInactive:!Number(t.areaActive),requestedBy:String(t.solicitante_id),
  requesterName:actorNames.requesterName||'',
  areaApproverName:actorNames.areaApproverName||'',
  reviewerName:actorNames.reviewerName||'',
@@ -139,15 +139,15 @@ async function readTransfer(conn,t,user){
 async function visibleTransfers(user){
  let rows;
  if(user.roles.includes('Administrador / Coordinador')){
-  [rows]=await pool.execute(`SELECT t.*,a.codigo AS areaCode FROM transferencias t
+  [rows]=await pool.execute(`SELECT t.*,a.codigo AS areaCode,a.activo AS areaActive FROM transferencias t
    JOIN areas a ON a.id=t.area_id ORDER BY t.id DESC LIMIT 2000`);
  }else if(user.roles.includes('Encargado de área')){
-  [rows]=await pool.execute(`SELECT t.*,a.codigo AS areaCode FROM transferencias t
-   JOIN areas a ON a.id=t.area_id WHERE a.codigo=? ORDER BY t.id DESC LIMIT 2000`,[user.areaId]);
+  [rows]=await pool.execute(`SELECT t.*,a.codigo AS areaCode,a.activo AS areaActive FROM transferencias t
+   JOIN areas a ON a.id=t.area_id WHERE a.codigo=? OR t.solicitante_id=? ORDER BY t.id DESC LIMIT 2000`,[user.areaId,user.id]);
  }else if(canSubmitTransfer(user)){
-  [rows]=await pool.execute(`SELECT t.*,a.codigo AS areaCode FROM transferencias t
-   JOIN areas a ON a.id=t.area_id WHERE a.codigo=? AND t.solicitante_id=?
-   ORDER BY t.id DESC LIMIT 2000`,[user.areaId,user.id]);
+  [rows]=await pool.execute(`SELECT t.*,a.codigo AS areaCode,a.activo AS areaActive FROM transferencias t
+   JOIN areas a ON a.id=t.area_id WHERE t.solicitante_id=?
+   ORDER BY t.id DESC LIMIT 2000`,[user.id]);
  }else throw problem('No tienes permiso para ver transferencias',403);
  const out=[];
  for(const t of rows)out.push(await readTransfer(pool,t,user));
@@ -183,13 +183,13 @@ async function reserveEligibleRecords(conn,ids,user,testMode){
  }
  const today=todayInTepic();
  const [rows]=await conn.query(`SELECT e.id,e.etapa,e.disponibilidad,i.estado,
-  i.creado_por,a.codigo AS areaCode,e.cierre IS NOT NULL AS closed,
+  i.creado_por,a.codigo AS areaCode,a.id AS areaId,a.activo AS areaActive,e.cierre IS NOT NULL AS closed,
   DATE_ADD(e.cierre, INTERVAL e.anios_tramite YEAR) <= ? AS due
   FROM expedientes e JOIN inventarios i ON i.id=e.inventario_id JOIN areas a ON a.id=i.area_id
   WHERE e.id IN (${marks}) AND e.deleted_at IS NULL AND i.deleted_at IS NULL ORDER BY e.id FOR UPDATE`,[today,...ids]);
  if(rows.length!==ids.length)throw problem('No se encontraron todos los expedientes seleccionados',409);
- if(rows.some(row=>Number(row.creado_por)!==Number(user.id)||row.areaCode!==user.areaId))
-  throw problem('Solo puedes transferir expedientes de tus propios archivos del área',403);
+ if(rows.some(row=>Number(row.creado_por)!==Number(user.id)))
+  throw problem('Solo puedes transferir expedientes de tus propios archivos',403);
  if(rows.some(row=>row.estado!=='TRAMITE'||row.etapa!=='TRAMITE'||row.disponibilidad==='PRESTADO'))
   throw problem('La selección contiene expedientes que ya no están disponibles en Trámite',409);
  if(!testMode && rows.some(row=>!row.closed||!row.due))
@@ -197,7 +197,8 @@ async function reserveEligibleRecords(conn,ids,user,testMode){
  const [reserved]=await conn.query(`SELECT e.id FROM expedientes e WHERE e.id IN (${marks})
    AND ${activeTransferExists} LIMIT 1 FOR UPDATE`,ids);
  if(reserved.length)throw problem('Un expediente ya está incluido en otra transferencia',409);
- return {inventories,seriesById};
+ if(rows.some(row=>row.areaId!==rows[0].areaId))throw problem('Selecciona expedientes de una sola área de origen',409);
+ return {inventories,seriesById,area:rows[0]};
 }
 async function transferTestMode(conn,lock=false){
  const [[setting]]=await conn.execute('SELECT modo_pruebas FROM configuracion_transferencias WHERE id=1'+(lock?' FOR SHARE':''));
@@ -240,16 +241,14 @@ transfersRouter.post('/',async(req,res,next)=>{
   if(requestedRole && (!user.roles.includes(requestedRole)||!canSubmitTransfer({...user,roles:[requestedRole]})))
    throw problem('Rol de origen no autorizado',403);
   const role=requestedRole||user.roles.find(role=>['Administrador / Coordinador','Encargado de área','Personal de área'].includes(role));
-  const bypass=role!=='Personal de área';
   conn=await pool.getConnection();await conn.beginTransaction();
   const testMode=await transferTestMode(conn,true);
-  const {inventories,seriesById}=await reserveEligibleRecords(conn,ids,user,testMode);
-  const [area]=await conn.execute('SELECT id FROM areas WHERE codigo=?',[user.areaId]);
-  if(!area.length)throw problem('Área no encontrada');
+  const {inventories,seriesById,area}=await reserveEligibleRecords(conn,ids,user,testMode);
+  const bypass=role!=='Personal de área'||!Number(area.areaActive)||area.areaCode!==user.areaId;
   const folio='TP-'+todayInTepic().slice(0,4)+'-'+randomUUID().slice(0,14).toUpperCase();
   const [created]=await conn.execute(`INSERT INTO transferencias
   (folio,area_id,solicitante_id,estado,enviada_en,visto_bueno_por,visto_bueno_en) VALUES (?,?,?,?,NOW(),?,IF(?,NOW(),NULL))`,
-  [folio,area[0].id,user.id,bypass?'PENDIENTE_ADMIN':'PENDIENTE_VB',bypass?user.id:null,bypass]);
+  [folio,area.areaId,user.id,bypass?'PENDIENTE_ADMIN':'PENDIENTE_VB',bypass?user.id:null,bypass]);
   await conn.query('INSERT INTO transferencia_expedientes(transferencia_id,expediente_id) VALUES ?',
    [ids.map(id=>[created.insertId,id])]);
   if(await hasTramiteOrder(conn)){
@@ -257,7 +256,8 @@ transfersRouter.post('/',async(req,res,next)=>{
    for(const inventoryId of new Set(inventories.map(row=>row.inventario_id)))await resequenceRows(conn,inventoryId);
   }
   await saveDocument(conn,created.insertId,user,'ROL_SOLICITANTE',role);
-  if(bypass)await saveDocument(conn,created.insertId,user,'VISTO_BUENO_OMITIDO','Pasa directamente al dictamen por el rol de origen.');
+  if(bypass)await saveDocument(conn,created.insertId,user,'VISTO_BUENO_OMITIDO',
+   !Number(area.areaActive)?'Pasa directamente a Administración por tratarse de un área inactiva.':'Pasa directamente al dictamen por el rol o la adscripción del solicitante.');
   await addHistory(conn,created.insertId,user,'PREPARAR','Expedientes seleccionados: '+ids.length);
   await addHistory(conn,created.insertId,user,'ENVIAR',bypass?'Solicitud enviada a dictamen administrativo':'Solicitud enviada a visto bueno del encargado de área');
   if(testMode)await addHistory(conn,created.insertId,user,'PREPARAR','Solicitud creada en modo de pruebas: se omitió la validación de cierre y plazo AT.');
@@ -507,7 +507,7 @@ transfersRouter.post('/:id/solicitud-cancelacion',async(req,res,next)=>{
     AND tipo IN ('PETICION_CANCELACION','RESPUESTA_CANCELACION','CANCELACION') ORDER BY id DESC LIMIT 1`,[id]);
    if(latest?.tipo!=='PETICION_CANCELACION')throw problem('No hay una petición de cancelación pendiente',409);
   }else{
-   const mine=Number(user.id)===Number(t.solicitante_id)&&user.areaId===t.areaCode;
+   const mine=Number(user.id)===Number(t.solicitante_id);
    if(!mine&&!canManageAreaTransfer(user,t))throw problem('No puedes solicitar la cancelación de este trámite',403);
    if(!['PENDIENTE_ADMIN','ACEPTADA'].includes(t.estado))throw problem('La petición está disponible después del visto bueno y antes del traslado',409);
    if(await hasDocument(conn,id,'PETICION_CANCELACION'))throw problem('Esta transferencia ya tiene una solicitud de cancelación registrada',409);
@@ -579,7 +579,7 @@ transfersRouter.post('/:id/evidencia-firmada',async(req,res,next)=>{
   const [[area]]=await conn.execute('SELECT encargado_usuario_id FROM areas WHERE id=?',[t.area_id]);
   const canAttachOffice=origin?.detalle==='Administrador / Coordinador'
     ? admin&&Number(user.id)===Number(t.solicitante_id)
-    : (user.roles.includes('Encargado de área')&&user.areaId===t.areaCode
+    : (admin&&!Number(t.areaActive)) || (user.roles.includes('Encargado de área')&&user.areaId===t.areaCode
       &&(!area?.encargado_usuario_id||Number(user.id)===Number(area.encargado_usuario_id)))
       || (!origin && admin&&Number(user.id)===Number(t.solicitante_id));
   if(kind==='OFICIO_TRANSFERENCIA'?!canAttachOffice:!canReceiveTransfer(user,t))throw problem('No tienes autorización para registrar esta evidencia',403);

@@ -325,7 +325,7 @@ function InventoryList({
   };
   const inventoryActions = (inventory: Inventory) => {
     const editable = groupedById.get(inventory.id)?.every(record =>
-      record.stage === "Archivo de trámite" && !record.transferReference && !protectedRecordIds.has(record.id));
+      record.stage === "Archivo de trámite" && record.areaActive !== false && !record.transferReference && !protectedRecordIds.has(record.id));
     return [
       { label: "Abrir", icon: <Eye size={16}/>, onSelect: () => openInventory(inventory) },
       ...(canEdit && editable ? [{ label: "Editar / agregar", icon: <Pencil size={16}/>, onSelect: () => onEdit(inventory.id) }] : []),
@@ -1745,8 +1745,9 @@ export default function RecordsPanel({
     ? records
     : records.filter(
         (record) =>
-          record.areaId === user.areaId && (isAreaManager || (record.inventoryCreatedBy ?? record.createdBy) === user.id),
+          (isAreaManager && record.areaId === user.areaId) || (record.inventoryCreatedBy ?? record.createdBy) === user.id,
       );
+  const canWrite = Boolean(user.areaId) && user.areaActive !== false;
   const own = (record: ArchivalRecord) => (record.inventoryCreatedBy ?? record.createdBy) === user.id;
   const canSupervise = isAdmin || isAreaManager;
   const supervising = canSupervise && supervision;
@@ -1790,7 +1791,7 @@ export default function RecordsPanel({
   if (view === "trash") {
     return <TramiteTrash onBack={() => setView("list")} onChange={async () => { await refreshTrash(); }}/>;
   }
-  if (view === "form")
+  if (view === "form" && canWrite)
     return (
       <>
       {actionError && <div className="validation-summary" role="alert">{actionError}</div>}
@@ -1813,11 +1814,11 @@ export default function RecordsPanel({
     return (
       <InventoryDetail
         key={selectedId}
-        canEdit={
+        canEdit={canWrite &&
           !supervising && !loadError && selected.every(
             (record) =>
               record.stage === "Archivo de trámite" &&
-              !Boolean(record.transferReference) &&
+              record.areaActive !== false && !Boolean(record.transferReference) &&
               !protectedRecordIds.has(record.id),
           )
         }
@@ -1844,15 +1845,17 @@ export default function RecordsPanel({
           {message}
         </div>
       )}
+      {!supervising && visibleRecords.some(record=>record.areaActive===false || !canWrite || record.areaId!==user.areaId) &&
+        <div className="inline-notice">Puedes consultar tus expedientes históricos. Solicita su traslado desde Transferencias cuando estén listos para Concentración.</div>}
       <InventoryList
         key={supervising ? "supervision" : "own"}
         initialSearch={supervising ? "" : initialSearch}
         supervisorLabel={canSupervise ? (isAdmin ? "Ver archivos de todos los usuarios" : "Ver archivos de mi área") : undefined}
         supervisionTitle={supervising ? (isAdmin ? "Archivos de Trámite de los usuarios" : "Archivos de Trámite de mi área") : undefined}
         onToggleSupervision={() => { setActionError(""); setSupervision(value => !value); }}
-        canCreate={!supervising && !loadError && permissions.includes("register-records")}
-        canDelete={!supervising && !loadError && (role === "Personal de área" || role === "Encargado de área" || isAdmin)}
-        canEdit={!supervising && !loadError}
+        canCreate={canWrite && !supervising && !loadError && permissions.includes("register-records")}
+        canDelete={canWrite && !supervising && !loadError && (role === "Personal de área" || role === "Encargado de área" || isAdmin)}
+        canEdit={canWrite && !supervising && !loadError}
         onCreate={() => {
           setSelectedId("");
           setView("form");

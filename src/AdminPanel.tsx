@@ -2,6 +2,7 @@ import { useLiveRevision } from "./liveEvents";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { homeApi, usersApi, transferApi, type SessionActivityPeriod } from "./api";
 import AreaControlPanel from "./AreaControlPanel";
+import AdminCadidoPanel from "./AdminCadidoPanel";
 import AdminAreasPanel from "./AdminAreasPanel";
 import {
   ArrowLeft,
@@ -33,7 +34,7 @@ import {
   roles,
 } from "./data";
 
-type AdminTab = "users" | "areas" | "permissions" | "activity" | "transfer-tests";
+type AdminTab = "users" | "areas" | "permissions" | "activity" | "transfer-tests" | "new-cadido";
 type AdminView = "list" | "form" | "detail";
 type FieldErrors = Partial<Record<keyof UserFormState | "roles", string>>;
 
@@ -152,7 +153,6 @@ function UserForm({
       )
     )
       next.email = "Este correo ya está registrado.";
-    if (!form.areaId) next.areaId = "Selecciona un área administrativa.";
     if (!form.roles.length) next.roles = "Selecciona al menos un rol.";
     if (!editing) {
       if (form.password.length < 8 || form.password.length > 128 || !/[A-Z]/.test(form.password) ||
@@ -259,12 +259,13 @@ function UserForm({
               </div>
             </div>
             <div className="form-grid">
-              <FormField label="Área administrativa" error={errors.areaId} required>
+              <FormField label="Área administrativa" error={errors.areaId}>
                 <select
                   onChange={(event) => update("areaId", event.target.value)}
                   value={form.areaId}
                 >
-                  <option value="">Selecciona un área</option>
+                  <option value="">Sin área</option>
+                  {form.areaId && !areas.some(area=>area.id===form.areaId) && <option value={form.areaId}>{form.areaId} (inactiva)</option>}
                   {areas.map((area) => (
                     <option key={area.id} value={area.id}>
                       {area.name}
@@ -999,7 +1000,7 @@ export default function AdminPanel({
     );
 
   return (
-    <>
+    <div className="admin-module">
       <div className="admin-tabs" role="tablist">
         <button
           aria-selected={tab === "users"}
@@ -1018,6 +1019,10 @@ export default function AdminPanel({
         >
           <MapPin size={17} />
           Catálogo de áreas
+        </button>
+        <button aria-selected={tab === "new-cadido"} className={tab === "new-cadido" ? "is-active" : ""}
+          onClick={() => setTab("new-cadido")} role="tab" type="button">
+          Nuevo CADIDO
         </button>
         <button
           aria-selected={tab === "permissions"}
@@ -1071,6 +1076,7 @@ export default function AdminPanel({
         />
       )}
       {tab === "areas" && <AdminAreasPanel />}
+      {tab === "new-cadido" && <AdminCadidoPanel />}
       {tab === "transfer-tests" && <TransferTestSettings />}
       {tab === "activity" && <AreaControlPanel mode="admin" />}
       {tab === "permissions" && (
@@ -1084,6 +1090,6 @@ export default function AdminPanel({
           user={permissionsUser}
         />
       )}
-    </>
+    </div>
   );
 }

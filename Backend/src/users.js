@@ -11,7 +11,7 @@ const isValidEmail=e=>typeof e==='string'&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)&
 const validate=data=>{
  if(typeof data.firstName!=='string'||!data.firstName.trim()||typeof data.paternalName!=='string'||!data.paternalName.trim()) return 'Nombre y apellido paterno son obligatorios';
  if(!isValidEmail(data.email)) return 'Correo inválido';
- if(typeof data.areaId!=='string'||!data.areaId.trim()) return 'Área inválida';
+ if(typeof data.areaId!=='string') return 'Área inválida';
  if(!Array.isArray(data.roles)||!data.roles.length||data.roles.some(r=>!allowedRoles.has(r))) return 'Roles inválidos';
  if(!['Activo','Inactivo'].includes(data.status)) return 'Estado inválido';
  return null;
@@ -32,12 +32,12 @@ usersRouter.post('/',async(req,res,next)=>{
  try {
    await conn.beginTransaction();
    const [area]=await conn.execute('SELECT id FROM areas WHERE codigo=? AND activo=1',[data.areaId]);
-   if(!area.length) throw Object.assign(new Error('Área inexistente o inactiva'),{status:400});
+   if(data.areaId&&!area.length) throw Object.assign(new Error('Área inexistente o inactiva'),{status:400});
    const code='USR-'+randomUUID().slice(0,20);
    const hash=await bcrypt.hash(data.password,12);
    const [result]=await conn.execute(`INSERT INTO usuarios(codigo,nombres,apellido_paterno,apellido_materno,correo,password_hash,area_id,estado,cambiar_password)
       VALUES(?,?,?,?,?,?,?,?,1)`,[code,data.firstName.trim(),data.paternalName.trim(),String(data.maternalName||'').trim(),
-      data.email.trim().toLowerCase(),hash,area[0].id,data.status==='Activo'?'ACTIVO':'INACTIVO']);
+      data.email.trim().toLowerCase(),hash,area[0]?.id??null,data.status==='Activo'?'ACTIVO':'INACTIVO']);
    const [known]=await conn.query('SELECT id,nombre FROM roles');
    for(const role of [...new Set(data.roles)]) {
      const item=known.find(r=>r.nombre===role);if(!item) throw Object.assign(new Error('Rol inválido'),{status:400});
@@ -54,15 +54,15 @@ usersRouter.put('/:id',async(req,res,next)=>{
  const conn=await pool.getConnection();
  try {
    await conn.beginTransaction();
-   const [existing]=await conn.execute('SELECT id FROM usuarios WHERE id=? FOR UPDATE',[id]);
+   const [existing]=await conn.execute('SELECT id,area_id FROM usuarios WHERE id=? FOR UPDATE',[id]);
    if(!existing.length)throw Object.assign(new Error('Usuario no encontrado'),{status:404});
    const [area]=await conn.execute('SELECT id FROM areas WHERE codigo=? AND activo=1',[data.areaId]);
-   if(!area.length)throw Object.assign(new Error('Área inválida'),{status:400});
+   if(data.areaId&&!area.length)throw Object.assign(new Error('Área inválida'),{status:400});
    const [known]=await conn.query('SELECT id,nombre FROM roles');
    for(const r of data.roles)if(!known.some(x=>x.nombre===r))throw Object.assign(new Error('Rol inválido'),{status:400});
    await conn.execute(`UPDATE usuarios SET nombres=?,apellido_paterno=?,apellido_materno=?,correo=?,area_id=?,estado=?
       WHERE id=?`,[data.firstName.trim(),data.paternalName.trim(),String(data.maternalName||'').trim(),
-      data.email.trim().toLowerCase(),area[0].id,data.status==='Activo'?'ACTIVO':'INACTIVO',id]);
+      data.email.trim().toLowerCase(),data.areaId?(area[0]?.id??existing[0].area_id):null,data.status==='Activo'?'ACTIVO':'INACTIVO',id]);
    if(data.password){
      await conn.execute('UPDATE usuarios SET password_hash=?,cambiar_password=1 WHERE id=?',[await bcrypt.hash(data.password,12),id]);
    }

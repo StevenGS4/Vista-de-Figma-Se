@@ -9,14 +9,13 @@ export function concentrationScope(user) {
 }
 export function canEditConcentrationLocation(user) {
  return Boolean(user && !user.mustChangePassword &&
-  user.roles?.includes(roleNames.ADMIN));
+  user.areaActive !== false && user.roles?.includes(roleNames.ADMIN));
 }
 export function canReadConcentrationRecord(user,record) {
  const scope=concentrationScope(user);
  if (!scope || !record || record.etapa!=='CONCENTRACION') return false;
  if (scope==='GLOBAL') return true;
- if (record.areaCode!==user.areaId) return false;
- return scope==='AREA' || Number(record.creado_por)===Number(user.id);
+ return Number(record.creado_por)===Number(user.id) || (scope==='AREA' && record.areaCode===user.areaId);
 }
 export function parseLocation(data) {
  if (!data || typeof data!=='object' || Array.isArray(data)) throw new Error('Ubicación inválida');

@@ -913,11 +913,11 @@ export default function ConcentrationPanel({
       role === "Encargado de préstamos / Control archivístico"
     )
       return true;
-    if (role === "Encargado de área") return record.areaId === currentUser.areaId;
-    return record.areaId === currentUser.areaId && record.createdBy === currentUser.id;
+    if (role === "Encargado de área") return record.areaId === currentUser.areaId || record.createdBy === currentUser.id;
+    return record.createdBy === currentUser.id;
   });
   const canEditLocation =
-    !disposed && role === "Administrador / Coordinador" &&
+    !disposed && Boolean(currentUser.areaId) && currentUser.areaActive !== false && role === "Administrador / Coordinador" &&
     permissions.includes("update-location");
   const canViewDetail = disposed || permissions.includes("view-records");
 
