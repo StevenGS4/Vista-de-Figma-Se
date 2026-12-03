@@ -118,8 +118,8 @@ const trackingSteps = [
   { title: "Solicitud", kinds: [] },
   { title: "Visto bueno", kinds: [] },
   { title: "Dictamen", kinds: [] },
-  { title: "Traslado y entrega", kinds: ["OFICIO_TRANSFERENCIA", "ENTREGA"] },
-  { title: "Recepción", kinds: ["ENTREGA_FIRMADA", "FORMATO_FIRMADO"] },
+  { title: "Oficio de transferencia primaria", kinds: ["OFICIO_TRANSFERENCIA"] },
+  { title: "Entrega firmada y recepción física", kinds: ["ENTREGA_FIRMADA", "FORMATO_FIRMADO"] },
 ];
 
 const emptyTrayFilters = {section:"",seriesFilter:"",area:"",requester:"",from:"",to:""};
@@ -939,6 +939,7 @@ function RequestDetail({
 }) {
   const [detailView, setDetailView] = useState<TransferDetailView>("overview");
   const task = transferTask(transfer, currentUser, role, permissions);
+  const [openEvidence, setOpenEvidence] = useState<string>();
   const received = transfer.receptionStatus === "Recibida";
   const canSeeStorage = role === "Administrador / Coordinador" ||
     (role === "Encargado de área" && transfer.areaId === currentUser.areaId);
@@ -1056,7 +1057,20 @@ function RequestDetail({
                 </Button>
               )}
               {task.mine && "kind" in task && ["OFICIO_TRANSFERENCIA","ENTREGA_FIRMADA"].includes(task.kind) &&
-                <SignedEvidenceForm key={task.kind} transfer={transfer} office={task.kind==="OFICIO_TRANSFERENCIA"} onSaved={onDocumentsChange} />}
+                <div className="grid w-full gap-3">
+                  <div className="flex justify-end"><Button className="button--primary"
+                    onClick={() => setOpenEvidence(openEvidence === task.kind ? undefined : task.kind)}>
+                    <Upload size={16} aria-hidden="true" /> {task.label}
+                  </Button></div>
+                  {openEvidence === task.kind &&
+                    <SignedEvidenceForm key={task.kind} transfer={transfer} office={task.kind==="OFICIO_TRANSFERENCIA"}
+                      onSaved={updated=>{setOpenEvidence(undefined);onDocumentsChange(updated);}} />}
+                </div>}
+              {"kind" in task && task.kind==="OFICIO_TRANSFERENCIA" && !task.mine &&
+                <p className="w-full rounded-lg border border-[#c8d4cc] bg-[#edf2ec] p-3 text-sm text-[#35584b]">
+                  Oficio pendiente de adjuntar por {transfer.submitterRole==="Administrador / Coordinador"
+                    ? requesterName(transfer,users) : transfer.assignedAreaManagerName || "el encargado del área"}.
+                </p>}
               {canReceive && !reception && task.mine && task.step === 4 && !("kind" in task) && (
                 <Button className="button--primary" onClick={onReceive}>
                   <PackageCheck size={16} /> Registrar recepción
@@ -1239,12 +1253,12 @@ function SignedEvidenceForm({transfer,office,onSaved}: {
   const [files,setFiles]=useState<File[]>([]);
   const [saving,setSaving]=useState(false);
   const [error,setError]=useState("");
-  const title=office?"Adjuntar oficio de transferencia primaria":"Registrar entrega firmada";
+  const title=office?"Datos del oficio de transferencia primaria":"Registrar entrega firmada";
   return <section className="surface w-full rounded-lg p-4" data-tour-context={title}>
     <h3 className="font-semibold">{title}</h3>
     {office ? <p className="my-2 text-sm">Adjunta el formato completo por serie con los datos de cierre, los nombres de quienes elaboraron, revisaron y validaron, y las firmas y sellos del área.</p>
       : <><p className="my-2 text-sm">Descarga la evidencia del área, fírmala y séllala. Adjunta los formatos para completar el registro de entrega.</p>
-        <EvidenceLinks transfer={transfer} documents={(transfer.documents??[]).filter(doc=>doc.kind==="OFICIO_TRANSFERENCIA"||doc.kind==="ENTREGA")} /></>}
+        <EvidenceLinks transfer={transfer} documents={(transfer.documents??[]).filter(doc=>doc.kind==="OFICIO_TRANSFERENCIA")} /></>}
     <form className="mt-3 grid gap-3" onSubmit={async event=>{
       event.preventDefault();
       if(saving||!files.length)return;
@@ -1289,7 +1303,7 @@ function SignedEvidenceForm({transfer,office,onSaved}: {
       {!!files.length&&<ul className="grid gap-1 text-sm">{files.map((file,i)=><li className="break-all" key={i}>{file.name}</li>)}</ul>}
       {error&&<p className="field-error" role="alert">{error}</p>}
       <div className="flex justify-end"><Button type="submit" className="button--primary" disabled={saving||!files.length}>
-        {saving?"Subiendo evidencia…":title}
+        {saving?"Subiendo evidencia…":office?"Guardar oficio y evidencia":"Registrar entrega firmada"}
       </Button></div>
     </form>
   </section>;
@@ -1403,7 +1417,7 @@ function ReceptionForm({
     transfer.receptionStatus === "Pendiente" ? "Recibida" : transfer.receptionStatus,
   );
   const [date, setDate] = useState(transfer.receptionDate || todayIso());
-  const missingEvidence = Boolean(transfer.verdict && !transfer.deliveryComplete);
+  const missingEvidence = !transfer.deliveryComplete;
   const [selection,setSelection]=useState<string[]>([]);
   const [section,setSection]=useState("");
   const [series,setSeries]=useState("");

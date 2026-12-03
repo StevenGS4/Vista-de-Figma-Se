@@ -66,7 +66,7 @@ export async function staffNotices(user, role) {
    WHERE t.estado='ACEPTADA' AND t.solicitante_id=?
    AND EXISTS (SELECT 1 FROM transferencia_documentos d WHERE d.transferencia_id=t.id AND d.tipo='ROL_SOLICITANTE' AND d.detalle=?)
    AND NOT EXISTS (SELECT 1 FROM transferencia_documentos d WHERE d.transferencia_id=t.id
-    AND d.tipo IN ('OFICIO_TRANSFERENCIA','ENTREGA','FORMATO_FIRMADO','ENTREGA_FIRMADA','CANCELACION'))
+    AND d.tipo IN ('OFICIO_TRANSFERENCIA','FORMATO_FIRMADO','ENTREGA_FIRMADA','CANCELACION'))
    ORDER BY t.id DESC LIMIT 100`,[user.id,roleNames.ADMIN]);
   for(const row of own)notices.push({
    id:'transfer-own-office-TR-'+row.id,title:'Oficio pendiente en tu transferencia',
@@ -90,7 +90,7 @@ export async function staffNotices(user, role) {
    FROM transferencias t JOIN areas a ON a.id=t.area_id
    WHERE a.codigo=? AND (a.encargado_usuario_id IS NULL OR a.encargado_usuario_id=?) AND t.estado='ACEPTADA'
     AND NOT EXISTS (SELECT 1 FROM transferencia_documentos d WHERE d.transferencia_id=t.id AND
-      (d.tipo IN ('CANCELACION','ENTREGA','OFICIO_TRANSFERENCIA','ENTREGA_FIRMADA','FORMATO_FIRMADO') OR (d.tipo='ROL_SOLICITANTE' AND d.detalle=?)))
+      (d.tipo IN ('CANCELACION','OFICIO_TRANSFERENCIA','ENTREGA_FIRMADA','FORMATO_FIRMADO') OR (d.tipo='ROL_SOLICITANTE' AND d.detalle=?)))
    ORDER BY t.id DESC LIMIT 100`,[user.areaId,user.id,roleNames.ADMIN]);
   for(const row of approved)notices.push({
    id:'transfer-delivery-TR-'+row.id,title:'Dictamen favorable. Traslado y entrega pendientes',

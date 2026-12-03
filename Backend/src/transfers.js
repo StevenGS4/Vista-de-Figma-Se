@@ -108,7 +108,7 @@ async function readTransfer(conn,t,user){
  classification:[...new Map(records.map(record=>[record.seriesCode,{section:record.sectionCode,sectionName:record.sectionName,series:record.seriesCode,seriesName:record.seriesName}])).values()].filter(item=>item.series),
  deliveryStarted:documents.some(doc=>visibleEvidence(doc.kind)),
  deliveryComplete:documents.some(doc=>['ENTREGA_FIRMADA','FORMATO_FIRMADO'].includes(doc.kind)),
- officeAttached:documents.some(doc=>['OFICIO_TRANSFERENCIA','ENTREGA','FORMATO_FIRMADO'].includes(doc.kind)),
+ officeAttached:documents.some(doc=>doc.kind==='OFICIO_TRANSFERENCIA'),
  receivedRecordIds:[...new Set(documents.filter(doc=>doc.kind==='UBICACION_LOTE').flatMap(doc=>JSON.parse(doc.detail).map(rowId=> 'REG-'+rowId)))],
 
  pendingCancellation,cancellationReason:cancellationRequest?.detail||'',
@@ -502,11 +502,12 @@ transfersRouter.post('/:id/evidencia-firmada',async(req,res,next)=>{
   const [[area]]=await conn.execute('SELECT encargado_usuario_id FROM areas WHERE id=?',[t.area_id]);
   const canAttachOffice=origin?.detalle==='Administrador / Coordinador'
     ? admin&&Number(user.id)===Number(t.solicitante_id)
-    : origin ? user.roles.includes('Encargado de área')&&user.areaId===t.areaCode
-      &&(!area?.encargado_usuario_id||Number(user.id)===Number(area.encargado_usuario_id)) : canManageAreaTransfer(user,t);
+    : (user.roles.includes('Encargado de área')&&user.areaId===t.areaCode
+      &&(!area?.encargado_usuario_id||Number(user.id)===Number(area.encargado_usuario_id)))
+      || (!origin && admin&&Number(user.id)===Number(t.solicitante_id));
   if(kind==='OFICIO_TRANSFERENCIA'?!canAttachOffice:!canReceiveTransfer(user,t))throw problem('No tienes autorización para registrar esta evidencia',403);
   if(await hasDocument(conn,t.id,kind))throw problem('Esta evidencia ya fue registrada',409);
-  if(kind==='ENTREGA_FIRMADA'&&!await hasDocument(conn,t.id,'OFICIO_TRANSFERENCIA')&&!await hasDocument(conn,t.id,'ENTREGA'))
+  if(kind==='ENTREGA_FIRMADA'&&!await hasDocument(conn,t.id,'OFICIO_TRANSFERENCIA'))
    throw problem('Debes contar con el oficio del área antes de registrar la entrega',409);
   if((kind==='OFICIO_TRANSFERENCIA'&&await hasDocument(conn,t.id,'ENTREGA_FIRMADA'))||await hasDocument(conn,t.id,'FORMATO_FIRMADO'))throw problem('La entrega ya cuenta con un formato firmado',409);
   const chunkSize=512*1024;
@@ -582,7 +583,7 @@ transfersRouter.post('/:id/reception',async(req,res,next)=>{
   let receivedCount=0;
   if(state==='Recibida'){
    const managed=await hasDocument(conn,id,'DICTAMEN_FAVORABLE');
-   if(managed&&!await hasDocument(conn,id,'ENTREGA_FIRMADA')&&!await hasDocument(conn,id,'FORMATO_FIRMADO'))
+   if(!await hasDocument(conn,id,'ENTREGA_FIRMADA')&&!await hasDocument(conn,id,'FORMATO_FIRMADO'))
     throw problem('Registra primero la entrega con la evidencia firmada y sellada por Administración.',409);
    let location;
    try{location=validateSharedReceptionLocation(req.body?.location,linked.map(row=>row.id));}

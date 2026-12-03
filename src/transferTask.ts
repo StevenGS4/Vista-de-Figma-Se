@@ -2,8 +2,6 @@ import type { DocumentaryTransfer } from "./transfers";
 import type { UserRecord, Role } from "./data";
 
 export function transferTask(transfer: DocumentaryTransfer, user: UserRecord, role: Role, permissions: string[]) {
-  const documents = transfer.documents ?? [];
-  const has = (kind: string) => documents.some(doc => doc.kind === kind);
   const own = transfer.requestedBy === user.id;
   const manager = role === "Encargado de área" && transfer.areaId === user.areaId;
   const admin = role === "Administrador / Coordinador";
@@ -21,7 +19,7 @@ export function transferTask(transfer: DocumentaryTransfer, user: UserRecord, ro
   if (transfer.status === "Pendiente de revisión administrativa")
     return { step: 2, label: "Revisar y emitir dictamen", owner: "Administrador", mine: admin && permissions.some(permission => ["review-transfers", "accept-transfers"].includes(permission)) };
   if (transfer.status === "Aceptada") {
-    if ((transfer.verdict || has("DICTAMEN_FAVORABLE")) && !transfer.deliveryComplete) {
+    if (!transfer.deliveryComplete) {
       if (!transfer.officeAttached) return document(3, "OFICIO_TRANSFERENCIA", "Adjuntar oficio de transferencia primaria", areaOperator, areaOwner);
       return document(4, "ENTREGA_FIRMADA", "Registrar entrega firmada", admin, "Administrador");
     }
