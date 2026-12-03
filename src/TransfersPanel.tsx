@@ -943,6 +943,7 @@ function RequestDetail({
   const included = records.filter((record) => transfer.recordIds.includes(record.id));
   const showStorage = received && canSeeStorage && included.some(hasStorageLocation);
   const documents = visibleTransferDocuments(transfer, role);
+  const signedDelivery = documents.filter(doc => doc.kind === "ENTREGA_FIRMADA" || doc.kind === "FORMATO_FIRMADO").at(-1);
   const canReview =
     role === "Administrador / Coordinador" &&
     transfer.status === "Pendiente de revisión administrativa" &&
@@ -1076,6 +1077,12 @@ function RequestDetail({
                   Oficio pendiente de adjuntar por {transfer.submitterRole==="Administrador / Coordinador"
                     ? requesterName(transfer,users) : transfer.assignedAreaManagerName || "el encargado del área"}.
                 </p>}
+              {signedDelivery?.date && (
+                <p className="flex min-w-0 items-center gap-2 text-sm text-[#435951]">
+                  <FileClock size={16} aria-hidden="true" />
+                  Entrega firmada registrada el <time dateTime={signedDelivery.date}>{formatDate(signedDelivery.date)}</time>
+                </p>
+              )}
               {canReceive && task.mine && task.step === 4 && !("kind" in task) && (
                 <Button className="button--primary" onClick={onReceive}>
                   <PackageCheck size={16} /> Registrar recepción
@@ -1250,6 +1257,8 @@ function EvidenceLinks({transfer,documents}: {transfer:DocumentaryTransfer;docum
         <dl className="transfer-document-meta">
           {doc.number&&<div><dt>{doc.kind==="OFICIO_TRANSFERENCIA"?"Número de oficio":"Folio de entrega"}</dt><dd>{doc.number}</dd></div>}
           {doc.officeDate&&<div><dt>Fecha de oficio</dt><dd>{formatDate(doc.officeDate)}</dd></div>}
+          {(doc.kind==="ENTREGA_FIRMADA"||doc.kind==="FORMATO_FIRMADO")&&doc.date&&
+            <div><dt>Fecha de registro de la entrega</dt><dd><time dateTime={doc.date}>{formatDate(doc.date)}</time></dd></div>}
           {doc.fileName&&<div><dt>Archivo</dt><dd>{doc.fileName}</dd></div>}
         </dl>
         {doc.detail && <p className="transfer-document-note">{doc.detail}</p>}
@@ -1272,7 +1281,7 @@ function SignedEvidenceForm({transfer,office,onSaved}: {
   return <section className="surface w-full rounded-lg p-4" data-tour-context={title}>
     <h3 className="font-semibold">{title}</h3>
     {office ? <p className="my-2 text-sm">Adjunta el formato completo por serie con los datos de cierre, los nombres de quienes elaboraron, revisaron y validaron, y las firmas y sellos del área.</p>
-      : <><p className="my-2 text-sm">Descarga la evidencia del área, fírmala y séllala. Adjunta los formatos para completar el registro de entrega.</p>
+      : <><p className="my-2 text-sm">Descarga la evidencia del área, fírmala y séllala. Adjunta los formatos para completar el registro de entrega. La fecha se asigna automáticamente al guardar.</p>
         <EvidenceLinks transfer={transfer} documents={(transfer.documents??[]).filter(doc=>doc.kind==="OFICIO_TRANSFERENCIA")} /></>}
     <form className="mt-3 grid gap-3" onSubmit={async event=>{
       event.preventDefault();
