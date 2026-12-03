@@ -2,7 +2,8 @@ import { dateInTepic, sqlTimeInTepic, todayInTepic, utcTimestamp } from './tepic
 import express from 'express';
 import { randomUUID } from 'node:crypto';
 import { makeTransferDocument } from './transfer-documents.js';
-import { readRecords } from './tramite.js';
+import { hasTramiteOrder, readRecords } from './tramite.js';
+import { activeTransferExists, resequenceArchive, resequenceRows } from './tramite-resequence.js';
 import { makeOfficialTemplateWorkbook } from './template-workbooks.js';
 import { pool } from './config/database.js';
 import { requireAuth } from './auth.js';
@@ -172,9 +173,14 @@ function ensureAuth(user){
 }
 async function reserveEligibleRecords(conn,ids,user,testMode){
  const marks=ids.map(()=>'?').join(',');
- const [inventories]=await conn.query(`SELECT DISTINCT inventario_id FROM expedientes WHERE id IN (${marks}) ORDER BY inventario_id`,ids);
+ const [inventories]=await conn.query(`SELECT DISTINCT inventario_id,serie_id FROM expedientes WHERE id IN (${marks}) ORDER BY inventario_id`,ids);
  for(const inventory of inventories)
   await conn.execute('SELECT id FROM inventarios WHERE id=? FOR UPDATE',[inventory.inventario_id]);
+ const seriesById=new Map();
+ for(const seriesId of [...new Set(inventories.map(row=>row.serie_id))].sort((a,b)=>Number(a)-Number(b))){
+  const [[series]]=await conn.execute('SELECT codigo FROM series_cadido WHERE id=? FOR UPDATE',[seriesId]);
+  seriesById.set(seriesId,series.codigo);
+ }
  const today=todayInTepic();
  const [rows]=await conn.query(`SELECT e.id,e.etapa,e.disponibilidad,i.estado,
   i.creado_por,a.codigo AS areaCode,e.cierre IS NOT NULL AS closed,
@@ -188,12 +194,10 @@ async function reserveEligibleRecords(conn,ids,user,testMode){
   throw problem('La selección contiene expedientes que ya no están disponibles en Trámite',409);
  if(!testMode && rows.some(row=>!row.closed||!row.due))
   throw problem('Los expedientes deben estar cerrados y haber cumplido su plazo de Trámite contado desde el cierre',409);
- const [reserved]=await conn.query(`SELECT te.expediente_id
-  FROM transferencia_expedientes te JOIN transferencias tr ON tr.id=te.transferencia_id
-  WHERE te.expediente_id IN (${marks}) AND tr.estado<>'OBSERVACIONES' AND NOT EXISTS (
-   SELECT 1 FROM transferencia_documentos d WHERE d.transferencia_id=te.transferencia_id AND d.tipo='CANCELACION'
-  ) LIMIT 1 FOR UPDATE`,ids);
+ const [reserved]=await conn.query(`SELECT e.id FROM expedientes e WHERE e.id IN (${marks})
+   AND ${activeTransferExists} LIMIT 1 FOR UPDATE`,ids);
  if(reserved.length)throw problem('Un expediente ya está incluido en otra transferencia',409);
+ return {inventories,seriesById};
 }
 async function transferTestMode(conn,lock=false){
  const [[setting]]=await conn.execute('SELECT modo_pruebas FROM configuracion_transferencias WHERE id=1'+(lock?' FOR SHARE':''));
@@ -239,7 +243,7 @@ transfersRouter.post('/',async(req,res,next)=>{
   const bypass=role!=='Personal de área';
   conn=await pool.getConnection();await conn.beginTransaction();
   const testMode=await transferTestMode(conn,true);
-  await reserveEligibleRecords(conn,ids,user,testMode);
+  const {inventories,seriesById}=await reserveEligibleRecords(conn,ids,user,testMode);
   const [area]=await conn.execute('SELECT id FROM areas WHERE codigo=?',[user.areaId]);
   if(!area.length)throw problem('Área no encontrada');
   const folio='TP-'+todayInTepic().slice(0,4)+'-'+randomUUID().slice(0,14).toUpperCase();
@@ -248,6 +252,10 @@ transfersRouter.post('/',async(req,res,next)=>{
   [folio,area[0].id,user.id,bypass?'PENDIENTE_ADMIN':'PENDIENTE_VB',bypass?user.id:null,bypass]);
   await conn.query('INSERT INTO transferencia_expedientes(transferencia_id,expediente_id) VALUES ?',
    [ids.map(id=>[created.insertId,id])]);
+  if(await hasTramiteOrder(conn)){
+   for(const [seriesId,code] of seriesById)await resequenceArchive(conn,seriesId,code,ids);
+   for(const inventoryId of new Set(inventories.map(row=>row.inventario_id)))await resequenceRows(conn,inventoryId);
+  }
   await saveDocument(conn,created.insertId,user,'ROL_SOLICITANTE',role);
   if(bypass)await saveDocument(conn,created.insertId,user,'VISTO_BUENO_OMITIDO','Pasa directamente al dictamen por el rol de origen.');
   await addHistory(conn,created.insertId,user,'PREPARAR','Expedientes seleccionados: '+ids.length);
@@ -303,8 +311,8 @@ transfersRouter.post('/:id/observe',async(req,res,next)=>{
   if(!canApproveArea(user,t)&&!canReviewAdmin(user,t))
    throw problem('No tienes autorización para devolver esta solicitud',403);
   await conn.execute("UPDATE transferencias SET estado='OBSERVACIONES',observaciones=? WHERE id=?",[note,id]);
-  await releaseTransfer(conn,id);
   await saveDocument(conn,id,user,'CANCELACION',note);
+  await releaseTransfer(conn,id);
   await addHistory(conn,id,user,'OBSERVAR',note);
   await audit(conn,user,id,'OBSERVAR',{});
   await conn.commit();res.json({transfer:await readTransfer(pool,await rawTransfer(pool,id),user)});
@@ -472,6 +480,14 @@ async function releaseTransfer(conn,id){
  await conn.execute(`UPDATE inventarios i JOIN transferencia_inventarios ti ON ti.inventario_id=i.id
   SET i.estado='TRAMITE' WHERE ti.transferencia_id=? AND i.estado='EN_TRANSFERENCIA'`,[id]);
  await conn.execute('DELETE FROM transferencia_inventarios WHERE transferencia_id=?',[id]);
+ if(await hasTramiteOrder(conn)){
+  const [inventories]=await conn.execute(`SELECT DISTINCT inventario_id FROM transferencia_expedientes_v
+   WHERE transferencia_id=? ORDER BY inventario_id`,[id]);
+  for(const {inventario_id} of inventories){
+   await conn.execute('SELECT id FROM inventarios WHERE id=? FOR UPDATE',[inventario_id]);
+   await resequenceRows(conn,inventario_id);
+  }
+ }
 }
 
 transfersRouter.post('/:id/solicitud-cancelacion',async(req,res,next)=>{
@@ -524,9 +540,9 @@ transfersRouter.post('/:id/cancelar',async(req,res,next)=>{
    WHERE ti.transferencia_id=? AND e.etapa<>'TRAMITE' AND e.deleted_at IS NULL LIMIT 1`,[id]);
   if(received||moved)throw problem('La solicitud ya incorporó expedientes a Concentración',409);
   const [[selection]]=await conn.execute('SELECT COUNT(*) AS total FROM transferencia_expedientes_v WHERE transferencia_id=?',[id]);
-  await releaseTransfer(conn,id);
   await saveDocument(conn,id,user,'CANCELACION',
    (detail+'\nExpedientes liberados: '+selection.total).slice(0,2000));
+  await releaseTransfer(conn,id);
   await audit(conn,user,id,'CANCELAR',{motivo:detail});
   await conn.commit();
   res.json({transfer:await readTransfer(pool,await rawTransfer(pool,id),user)});

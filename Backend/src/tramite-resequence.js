@@ -1,9 +1,17 @@
 import { codeFor, parseArchiveNumber } from './archive-numbering.js';
 
+// El alias e corresponde al expediente del que se comprueba la reserva.
+export const activeTransferExists = `EXISTS (
+ SELECT 1 FROM transferencia_expedientes_v link JOIN transferencias t ON t.id=link.transferencia_id
+ WHERE link.expediente_id=e.id AND t.estado<>'OBSERVACIONES' AND NOT EXISTS (
+  SELECT 1 FROM transferencia_documentos d WHERE d.transferencia_id=t.id AND d.tipo='CANCELACION'
+ )
+)`;
+
 const byOrder = (a, b) => a.order - b.order || Number(a.row.id) - Number(b.row.id);
 
 export function planRowNumbers(rows) {
- const active = rows.filter(row => !row.deleted_at)
+ const active = rows.filter(row => !row.deleted_at && !row.inactive)
   .map(row => ({row, order: Number(row.orden_tramite ?? row.consecutivo)})).sort(byOrder);
  return active.map(({row, order}, index) => ({row, order, number: index + 1}));
 }
@@ -34,17 +42,22 @@ export function planArchiveNumbers(rows, seriesCode, years) {
 }
 
 export async function resequenceRows(conn, inventoryId) {
- const [rows] = await conn.execute(`SELECT id, consecutivo, orden_tramite, deleted_at
-  FROM expedientes WHERE inventario_id=? FOR UPDATE`, [inventoryId]);
+ const [rows] = await conn.execute(`SELECT e.id, e.consecutivo, e.orden_tramite, e.deleted_at,
+   (e.etapa<>'TRAMITE' OR ${activeTransferExists}) AS inactive
+  FROM expedientes e WHERE e.inventario_id=? ORDER BY e.id FOR UPDATE`, [inventoryId]);
  const active = planRowNumbers(rows);
  // Desocupa los números de las filas que se van a mover antes de reusar sus posiciones.
  const moving = active.filter(({row, number}) => Number(row.consecutivo) !== number);
  const target = new Set(moving.map(({number}) => number));
- const displaced = rows.filter(row => row.deleted_at && target.has(Number(row.consecutivo)));
+ const displaced = rows.filter(row => (row.deleted_at || row.inactive) && target.has(Number(row.consecutivo)));
  let spare = rows.reduce((max, row) => Math.max(max, Number(row.consecutivo)), 0);
  for (const row of [...moving.map(change => change.row), ...displaced]) {
   await conn.execute(`UPDATE expedientes SET orden_tramite=COALESCE(orden_tramite, consecutivo), consecutivo=? WHERE id=?`,
    [++spare, row.id]);
+ }
+ for (const row of rows) {
+  if (row.inactive && row.orden_tramite == null)
+   await conn.execute('UPDATE expedientes SET orden_tramite=COALESCE(orden_tramite, consecutivo) WHERE id=?', [row.id]);
  }
  for (const {row, order, number} of active) {
   if (row.orden_tramite == null || Number(row.consecutivo) !== number)
@@ -56,8 +69,7 @@ export async function resequenceArchive(conn, seriesId, seriesCode, affectedIds)
  const [rows] = await conn.execute(`SELECT e.id, e.codigo_clasificacion, e.clave_papelera_tramite,
    e.orden_clave_tramite, e.deleted_at,
    (e.serie_id<>? OR e.etapa<>'TRAMITE' OR i.estado<>'TRAMITE' OR i.deleted_at IS NOT NULL
-    OR EXISTS (SELECT 1 FROM transferencia_expedientes te WHERE te.expediente_id=e.id)
-    OR EXISTS (SELECT 1 FROM transferencia_inventarios ti WHERE ti.inventario_id=i.id)
+    OR ${activeTransferExists}
     OR EXISTS (SELECT 1 FROM prestamo_expedientes pe WHERE pe.expediente_id=e.id)) AS fixed
   FROM expedientes e JOIN inventarios i ON i.id=e.inventario_id
   WHERE e.serie_id=? OR e.codigo_clasificacion LIKE ? FOR UPDATE`,

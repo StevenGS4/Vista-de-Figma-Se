@@ -7,7 +7,7 @@ import { pool } from './config/database.js';
 import { requireAuth } from './auth.js';
 import { inventoryScope,hasInventoryAccess,hasCommonHeader,validSupport } from './inventory-policy.js';
 import { roleNames } from './auth-policy.js';
-import { resequenceRows, resequenceArchive } from './tramite-resequence.js';
+import { activeTransferExists, resequenceRows, resequenceArchive } from './tramite-resequence.js';
 import { allocateNumbers, codeFor, parseArchiveNumber } from './archive-numbering.js';
 
 const cadido2023 = JSON.parse(readFileSync(new URL('../data/cadido_valoracion_2023.json', import.meta.url), 'utf8'));
@@ -54,7 +54,7 @@ async function getInventory(conn,folio,locked=false){
  return rows[0]||null;
 }
 let orderColumnsReady=false;
-async function hasTramiteOrder(conn){
+export async function hasTramiteOrder(conn){
  if(orderColumnsReady)return true;
  const [[row]]=await conn.query(`SELECT COUNT(*) AS total FROM information_schema.COLUMNS
   WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='expedientes'
@@ -66,7 +66,7 @@ async function hasTramiteOrder(conn){
 export async function readRecords(conn,where='',params=[],includeDeleted=false){
  const withOrder=await hasTramiteOrder(conn);
  const consecutive=withOrder
-  ? 'CASE WHEN e.deleted_at IS NOT NULL THEN COALESCE(e.orden_tramite,e.consecutivo) ELSE e.consecutivo END'
+  ? 'CASE WHEN e.deleted_at IS NOT NULL OR t.id IS NOT NULL THEN COALESCE(e.orden_tramite,e.consecutivo) ELSE e.consecutivo END'
   : 'e.consecutivo';
  const code=withOrder ? 'COALESCE(e.clave_papelera_tramite,e.codigo_clasificacion)' : 'e.codigo_clasificacion';
  const [rows]=await conn.execute(`SELECT
@@ -108,7 +108,7 @@ export async function readRecords(conn,where='',params=[],includeDeleted=false){
    SELECT ti_hist.transferencia_id
    FROM transferencia_expedientes_v ti_hist
    JOIN transferencias t_hist ON t_hist.id=ti_hist.transferencia_id
-   WHERE ti_hist.expediente_id=e.id AND NOT EXISTS (
+   WHERE ti_hist.expediente_id=e.id AND t_hist.estado<>'OBSERVACIONES' AND NOT EXISTS (
      SELECT 1 FROM transferencia_documentos td WHERE td.transferencia_id=t_hist.id AND td.tipo='CANCELACION'
    )
    ORDER BY
@@ -426,12 +426,12 @@ async function save(req,res,next,editing=false){
    if(!isAdmin && cat.editionYear!==await latestCadidoYear(conn))
     throw fail('Solo puedes registrar con la edición CADIDO vigente. Solicita al administrador habilitar códigos actuales.',409);
    await conn.execute('SELECT id FROM series_cadido WHERE id=? FOR UPDATE',[cat.serieId]);
-   const [[active]]=await conn.execute(`SELECT folio,estado FROM inventarios
-     WHERE area_id=? AND serie_id=? AND creado_por=? AND deleted_at IS NULL AND estado IN ('TRAMITE','EN_TRANSFERENCIA')
-     ORDER BY id LIMIT 1 FOR UPDATE`,[cat.areaId,cat.serieId,user.id]);
+   const [[active]]=await conn.execute(`SELECT i.folio,i.estado FROM inventarios i
+     WHERE i.area_id=? AND i.serie_id=? AND i.creado_por=? AND i.deleted_at IS NULL AND i.estado='TRAMITE'
+       AND EXISTS (SELECT 1 FROM expedientes e WHERE e.inventario_id=i.id AND e.deleted_at IS NULL
+         AND e.etapa='TRAMITE' AND NOT ${activeTransferExists})
+     ORDER BY i.id LIMIT 1 FOR UPDATE`,[cat.areaId,cat.serieId,user.id]);
    if(active){
-     if(active.estado==='EN_TRANSFERENCIA')
-       throw fail('Ya tienes un archivo de esta serie en transferencia en esta área. Revisa su estado antes de crear otro.',409);
      throw fail('Ya tienes un archivo activo de esta serie en el área. Usa Editar / agregar en Mis archivos de Trámite.',409);
    }
    const folioGenerated='INV-TR-'+todayInTepic().replace(/-/g,'')+'-'+randomUUID().slice(0,10).toUpperCase();
