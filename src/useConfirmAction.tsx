@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { AlertTriangle, X } from "lucide-react";
@@ -5,6 +6,7 @@ import { AlertTriangle, X } from "lucide-react";
 type Confirmation = {
   title: string;
   message: string;
+  details?: ReactNode;
   confirmText?: string;
   danger?: boolean;
 };
@@ -54,6 +56,7 @@ export function useConfirmAction() {
         </div>
         <h3 id="archive-confirm-heading">{pending.title}</h3>
         <p id="archive-confirm-desc">{pending.message}</p>
+        {pending.details}
         <div className="archive-confirm-dialog__buttons">
           <button type="button" className="button button--secondary" onClick={() => close(false)}
             autoFocus>Cancelar</button>

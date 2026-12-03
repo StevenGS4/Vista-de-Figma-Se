@@ -31,6 +31,14 @@ export const usersApi={
 };
 
 import type { ArchivalRecord, CadidoSection, CadidoSeries, ConcentrationInventoryData } from './records';
+export type TrashRestorePlan = {
+  folio: string;
+  merged: boolean;
+  rows: { id: string; number: string; position: string; code: string }[];
+};
+const trashRestorePath = (kind: "inventory" | "record", id: string, action: string) =>
+  "/api/tramite/papelera/" + (kind === "inventory" ? "inventarios/" : "expedientes/") + encodeURIComponent(id) + "/" + action;
+
 export const tramiteApi = {
   previewCodes:async(body:string,signal:AbortSignal)=>(await request<{codes:string[]}>(
     '/api/tramite/previsualizar-claves',{method:'POST',body,signal})).codes,
@@ -55,8 +63,10 @@ export const tramiteApi = {
       '/api/tramite/inventarios/'+encodeURIComponent(folio)+'/expedientes',
       {method:'DELETE',body:JSON.stringify({recordIds})},
     ),
-  restoreInventory:(folio:string)=>request<{ok:boolean}>('/api/tramite/papelera/inventarios/'+encodeURIComponent(folio)+'/restaurar',{method:'POST',body:'{}'}),
-  restoreRecord:(id:string)=>request<{ok:boolean}>('/api/tramite/papelera/expedientes/'+encodeURIComponent(id)+'/restaurar',{method:'POST',body:'{}'}),
+  previewTrashRestore:(kind: "inventory" | "record", id: string)=>
+    request<TrashRestorePlan>(trashRestorePath(kind, id, "vista-restauracion"), {method:"POST",body:"{}"}),
+  restoreTrash:(kind: "inventory" | "record", id: string, plan: TrashRestorePlan)=>
+    request<TrashRestorePlan>(trashRestorePath(kind, id, "restaurar"), {method:"POST",body:JSON.stringify({plan:{folio:plan.folio,merged:plan.merged,rows:plan.rows}})}),
   purgeInventory:(folio:string)=>request<{ok:boolean}>('/api/tramite/papelera/inventarios/'+encodeURIComponent(folio),{method:'DELETE',body:'{}'}),
   purgeRecord:(id:string)=>request<{ok:boolean}>('/api/tramite/papelera/expedientes/'+encodeURIComponent(id),{method:'DELETE',body:'{}'}),
   emptyTrash:()=>request<{ok:boolean}>('/api/tramite/papelera',{method:'DELETE',body:'{}'}),

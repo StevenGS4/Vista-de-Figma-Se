@@ -7,7 +7,7 @@ import { requireAuth } from './auth.js';
 import { inventoryScope,hasInventoryAccess,hasCommonHeader,validSupport } from './inventory-policy.js';
 import { roleNames } from './auth-policy.js';
 import { resequenceRows, resequenceArchive } from './tramite-resequence.js';
-import { allocateNumbers, parseArchiveNumber } from './archive-numbering.js';
+import { allocateNumbers, codeFor, parseArchiveNumber } from './archive-numbering.js';
 
 const cadido2023 = JSON.parse(readFileSync(new URL('../data/cadido_valoracion_2023.json', import.meta.url), 'utf8'));
 
@@ -651,56 +651,155 @@ tramiteRouter.delete('/inventarios/:folio/expedientes', (req,res,next)=>
  recycleSelectedRecords(req,res,next));
 tramiteRouter.delete('/inventarios/:folio/expedientes/:id',(req,res,next)=>
  recycleSelectedRecords(req,res,next,true));
-tramiteRouter.post('/papelera/inventarios/:folio/restaurar',async(req,res,next)=>{
- let conn;
- try{
-  const user=req.auth.user,mode=allowTrash(user);
-  conn=await pool.getConnection();await conn.beginTransaction();
-  const inv=await safeInventory(conn,req.params.folio,user,mode,true);
-  if(!inv.deleted_at)throw fail('El inventario no está en la papelera',409);
-  const [[expiry]]=await conn.execute('SELECT deleted_at > DATE_SUB(NOW(), INTERVAL 60 DAY) AS restorable FROM inventarios WHERE id=?',[inv.id]);
-  if(!Number(expiry.restorable))throw fail('Este inventario cumplió sus 60 días de recuperación y no puede restaurarse',409);
-  await conn.execute('UPDATE inventarios SET deleted_at=NULL,deleted_by=NULL WHERE id=?',[inv.id]);
-  await audit(conn,user.id,'inventarios',inv.id,'RESTAURAR',JSON.stringify({folio:inv.folio}));
-  await conn.commit();res.json({ok:true});
- }catch(e){if(conn)await conn.rollback();next(e);}finally{conn?.release();}
-});
-tramiteRouter.post('/papelera/expedientes/:id/restaurar',async(req,res,next)=>{
- let conn;
- try{
-  const user=req.auth.user,mode=allowTrash(user);
-  if(!/^REG-[1-9]\d*$/.test(req.params.id))throw fail('Expediente inválido');
-  const id=Number(req.params.id.slice(4));
-  conn=await pool.getConnection();await conn.beginTransaction();
-  const [[target]]=await conn.execute(`SELECT i.folio FROM expedientes e
-    JOIN inventarios i ON i.id=e.inventario_id WHERE e.id=?`,[id]);
-  if(!target)throw fail('El expediente no está en la papelera',404);
-  const inv=await safeInventory(conn,target.folio,user,mode,true);
-  if(inv.deleted_at)throw fail('Restaura primero el inventario completo',409);
-  const [[series]]=await conn.execute('SELECT codigo FROM series_cadido WHERE id=? FOR UPDATE',[inv.serie_id]);
-  const withOrder=await hasTramiteOrder(conn);
-  const [[row]]=await conn.execute(`SELECT etapa,deleted_at,${withOrder ? "clave_papelera_tramite," : ""}
-    deleted_at > DATE_SUB(NOW(), INTERVAL 60 DAY) AS restorable
-    FROM expedientes WHERE id=? AND inventario_id=? FOR UPDATE`,[id,inv.id]);
-  if(!row||row.etapa!=='TRAMITE'||!row.deleted_at)throw fail('El expediente no está en la papelera',404);
-  if(!Number(row.restorable))throw fail('Este expediente cumplió sus 60 días de recuperación y no puede restaurarse',409);
-  const original=parseArchiveNumber(row.clave_papelera_tramite,series.codigo);
-  if(original)await conn.execute('UPDATE expedientes SET codigo_clasificacion=? WHERE id=?',
-    ['~tramite-'+id+'.'+original.year,id]);
-  await conn.execute('UPDATE expedientes SET deleted_at=NULL,deleted_by=NULL WHERE id=?',[id]);
-  if(withOrder){
-   await resequenceRows(conn,inv.id);
-   await resequenceArchive(conn,inv.serie_id,series.codigo,[id]);
-  }
-  await audit(conn,user.id,'expedientes',id,'RESTAURAR',JSON.stringify({folio:inv.folio}));
-  await conn.commit();res.json({ok:true});
- }catch(e){
-  if(conn)await conn.rollback();
-  if(e.code==='ER_DUP_ENTRY' && /\buq_expediente_numero_anual\b/.test(e.sqlMessage??''))
-   return next(fail('No se puede restaurar: ya hay un expediente activo con el mismo número y año en este inventario',409));
-  next(e);
- }finally{conn?.release();}
-});
+async function restoreTrashRecord(conn, recordId, user, mode){
+ if(!/^REG-[1-9]\d*$/.test(recordId))throw fail('Expediente inválido');
+ const id=Number(recordId.slice(4));
+ const [[target]]=await conn.execute(`SELECT i.folio FROM expedientes e
+   JOIN inventarios i ON i.id=e.inventario_id WHERE e.id=?`,[id]);
+ if(!target)throw fail('El expediente no está en la papelera',404);
+ const inv=await safeInventory(conn,target.folio,user,mode,true);
+ if(inv.deleted_at)throw fail('Restaura primero el inventario completo',409);
+ const [[series]]=await conn.execute('SELECT codigo FROM series_cadido WHERE id=? FOR UPDATE',[inv.serie_id]);
+ const withOrder=await hasTramiteOrder(conn);
+ const [[row]]=await conn.execute(`SELECT etapa,deleted_at,${withOrder ? "clave_papelera_tramite," : ""}
+   deleted_at > DATE_SUB(NOW(), INTERVAL 60 DAY) AS restorable
+   FROM expedientes WHERE id=? AND inventario_id=? FOR UPDATE`,[id,inv.id]);
+ if(!row||row.etapa!=='TRAMITE'||!row.deleted_at)throw fail('El expediente no está en la papelera',404);
+ if(!Number(row.restorable))throw fail('Este expediente cumplió sus 60 días de recuperación y no puede restaurarse',409);
+ const original=parseArchiveNumber(row.clave_papelera_tramite,series.codigo);
+ if(original)await conn.execute('UPDATE expedientes SET codigo_clasificacion=? WHERE id=?',
+   ['~tramite-'+id+'.'+original.year,id]);
+ await conn.execute('UPDATE expedientes SET deleted_at=NULL,deleted_by=NULL WHERE id=?',[id]);
+ if(withOrder){
+  await resequenceRows(conn,inv.id);
+  await resequenceArchive(conn,inv.serie_id,series.codigo,[id]);
+ }
+ return { inv, destination:inv, ids:[id], entity:'expedientes', entityId:id };
+}
+
+async function mergeRestoredInventory(conn, inv, destination, seriesCode){
+ const withOrder=await hasTramiteOrder(conn);
+ const [incoming]=await conn.execute(`SELECT id,consecutivo,deleted_at,codigo_clasificacion,
+   YEAR(apertura) AS openYear${withOrder?',orden_tramite':''}
+  FROM expedientes WHERE inventario_id=?
+  ORDER BY ${withOrder?'COALESCE(orden_tramite,consecutivo)':'consecutivo'},id FOR UPDATE`,[inv.id]);
+ await ensureNoHistory(conn,incoming.map(row=>row.id));
+ const [destinationRows]=await conn.execute(`SELECT consecutivo,deleted_at${withOrder?',orden_tramite':''}
+  FROM expedientes WHERE inventario_id=? FOR UPDATE`,[destination.id]);
+ const [seriesRows]=await conn.execute(`SELECT e.inventario_id,e.codigo_clasificacion,
+   e.deleted_at,i.deleted_at AS inventory_deleted${withOrder?',e.orden_clave_tramite,e.clave_papelera_tramite':''}
+  FROM expedientes e JOIN inventarios i ON i.id=e.inventario_id
+  WHERE e.inventario_id<>? AND (e.serie_id=? OR e.codigo_clasificacion LIKE ?) FOR UPDATE`,
+  [inv.id,inv.serie_id,'SEMARNAT.'+seriesCode+'.%']);
+ const annual=new Map();
+ const ranks=new Map();
+ const reserved=new Set(incoming.filter(row=>row.deleted_at).map(row=>row.codigo_clasificacion));
+ for(const row of seriesRows){
+  if(row.codigo_clasificacion)reserved.add(row.codigo_clasificacion);
+  const parsed=parseArchiveNumber(row.codigo_clasificacion,seriesCode);
+  if(parsed&&!row.deleted_at&&!row.inventory_deleted)
+   annual.set(parsed.year,Math.max(annual.get(parsed.year)||0,parsed.index));
+  const ranked=parseArchiveNumber(row.clave_papelera_tramite||row.codigo_clasificacion,seriesCode);
+  if(ranked)ranks.set(ranked.year,Math.max(ranks.get(ranked.year)||0,Number(row.orden_clave_tramite??ranked.index)));
+ }
+ let order=destinationRows.reduce((max,row)=>Math.max(max,Number(row.orden_tramite??row.consecutivo)),0);
+ let position=destinationRows.reduce((max,row)=>Math.max(max,Number(row.consecutivo)),0);
+ const active=incoming.filter(row=>!row.deleted_at);
+ const restored=active.map(row=>{
+  const year=parseArchiveNumber(row.codigo_clasificacion,seriesCode)?.year ?? Number(row.openYear);
+  let index=annual.get(year)||0, code;
+  do { code=codeFor(seriesCode,++index,year); } while(reserved.has(code));
+  annual.set(year,index);
+  const rank=(ranks.get(year)||0)+1;
+  ranks.set(year,rank);
+  return {row,year,code,rank};
+ });
+ // Libera las claves del origen antes de asignar la nueva secuencia anual.
+ for(const {row,year} of restored)
+  await conn.execute('UPDATE expedientes SET codigo_clasificacion=? WHERE id=?',['~tramite-'+row.id+'.'+year,row.id]);
+ for(const {row,code,rank} of restored){
+  const columns=withOrder ? ',orden_tramite=?,orden_clave_tramite=?,clave_papelera_tramite=NULL' : '';
+  const values=withOrder ? [++order,rank] : [];
+  await conn.execute(`UPDATE expedientes SET inventario_id=?,consecutivo=?,codigo_clasificacion=?${columns} WHERE id=?`,
+   [destination.id,++position,code,...values,row.id]);
+ }
+ // Las filas que ya estaban en papelera individual mantienen su estado y su clave histórica.
+ for(const row of incoming.filter(record=>record.deleted_at)){
+  const columns=withOrder ? ',orden_tramite=?' : '';
+  await conn.execute(`UPDATE expedientes SET inventario_id=?,consecutivo=?${columns} WHERE id=?`,
+   [destination.id,++position,...(withOrder?[++order]:[]),row.id]);
+ }
+ if(withOrder)await resequenceRows(conn,destination.id);
+ return active.map(row=>row.id);
+}
+
+async function restoreTrashInventory(conn, folio, user, mode){
+ const inv=await safeInventory(conn,folio,user,mode,true);
+ if(!inv.deleted_at)throw fail('El inventario no está en la papelera',409);
+ const [[expiry]]=await conn.execute('SELECT deleted_at > DATE_SUB(NOW(), INTERVAL 60 DAY) AS restorable FROM inventarios WHERE id=?',[inv.id]);
+ if(!Number(expiry.restorable))throw fail('Este inventario cumplió sus 60 días de recuperación y no puede restaurarse',409);
+ const [[series]]=await conn.execute('SELECT codigo FROM series_cadido WHERE id=? FOR UPDATE',[inv.serie_id]);
+ const [existing]=await conn.execute(`SELECT id,folio,estado FROM inventarios
+  WHERE area_id=? AND serie_id=? AND creado_por=? AND deleted_at IS NULL AND estado IN ('TRAMITE','EN_TRANSFERENCIA')
+  ORDER BY id LIMIT 2 FOR UPDATE`,[inv.area_id,inv.serie_id,inv.creado_por]);
+ if(existing.length>1)throw fail('Hay más de un inventario activo de esta serie. Resuelve el duplicado antes de restaurar.',409);
+ let destination=inv, ids;
+ if(existing.length){
+  if(existing[0].estado!=='TRAMITE')throw fail('El inventario vigente de esta serie está en transferencia. Espera a que concluya antes de restaurar.',409);
+  destination=await safeInventory(conn,existing[0].folio,user,mode);
+  ids=await mergeRestoredInventory(conn,inv,destination,series.codigo);
+ }else{
+  const [rows]=await conn.execute('SELECT id FROM expedientes WHERE inventario_id=? AND deleted_at IS NULL FOR UPDATE',[inv.id]);
+  ids=rows.map(row=>row.id);
+  if(ids.length)await conn.execute('UPDATE inventarios SET deleted_at=NULL,deleted_by=NULL WHERE id=?',[inv.id]);
+ }
+ if(!ids.length)throw fail('El inventario ya no contiene expedientes para restaurar',409);
+ return {inv,destination,ids,entity:'inventarios',entityId:inv.id};
+}
+
+function restoreTrash(kind, preview=false){
+ return async(req,res,next)=>{
+  let conn;
+  try{
+   const user=req.auth.user,mode=allowTrash(user);
+   conn=await pool.getConnection();await conn.beginTransaction();
+   const result=kind==='inventory'
+    ? await restoreTrashInventory(conn,req.params.folio,user,mode)
+    : await restoreTrashRecord(conn,req.params.id,user,mode);
+   const {inv,destination,ids,entity,entityId}=result;
+   const restoredIds=new Set(ids.map(rowId));
+   const rows=(await readRecords(conn,'WHERE i.id=?',[destination.id])).filter(row=>restoredIds.has(row.id));
+   const plan={
+    folio:destination.folio, merged:inv.id!==destination.id,
+    rows:rows.map(row=>({id:row.id,number:row.recordNumber,position:row.consecutive,code:row.archiveClassificationCode})),
+   };
+   if(preview){
+    await conn.rollback();
+   }else{
+    if(req.body?.plan && JSON.stringify(req.body.plan)!==JSON.stringify(plan))
+     throw fail('El destino cambió. Vuelve a abrir la confirmación para revisar los nuevos renglones y claves.',409);
+    await audit(conn,user.id,entity,entityId,'RESTAURAR',JSON.stringify({
+     folio:inv.folio,destino:destination.folio,expedientes:ids.length,
+    }));
+    if(plan.merged)await audit(conn,user.id,'inventarios',destination.id,'ACTUALIZAR',JSON.stringify({
+     folio:destination.folio,origen:inv.folio,expedientes_restaurados:ids.length,
+    }));
+    await conn.commit();
+   }
+   res.set('Cache-Control','private, no-store').json({ok:true,...plan});
+  }catch(e){
+   if(conn)await conn.rollback();
+   if(e.code==='ER_DUP_ENTRY' && /\buq_expediente_numero_anual\b/.test(e.sqlMessage??''))
+    return next(fail('No se puede restaurar: ya hay un expediente activo con el mismo número y año en el inventario de destino.',409));
+   next(e);
+  }finally{conn?.release();}
+ };
+}
+
+tramiteRouter.post('/papelera/inventarios/:folio/vista-restauracion',restoreTrash('inventory',true));
+tramiteRouter.post('/papelera/expedientes/:id/vista-restauracion',restoreTrash('record',true));
+tramiteRouter.post('/papelera/inventarios/:folio/restaurar',restoreTrash('inventory'));
+tramiteRouter.post('/papelera/expedientes/:id/restaurar',restoreTrash('record'));
 tramiteRouter.delete('/papelera/inventarios/:folio',async(req,res,next)=>{
  let conn;
  try{

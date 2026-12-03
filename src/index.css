@@ -8374,3 +8374,25 @@
 }
 .pending-list > button.home-pending--blue > span { background: #d4e7f6; color: #22567c; }
 .pending-list > button.home-pending--amber > span { background: #ffe3af; color: #805310; }
+
+.tramite-trash__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin: 4px 0;
+}
+.tramite-trash__facts > div { min-width: 0; max-width: 100%; }
+.tramite-trash__facts dt { color: #30423a; font-size: 11px; font-weight: 700; }
+.tramite-trash__facts dd { margin: 2px 0 0; color: #43574e; font-size: 12px; overflow-wrap: anywhere; }
+.tramite-restore-details { margin-top: 14px; }
+.tramite-restore-rows {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  max-height: 32vh;
+  overflow-y: auto;
+  border: 1px solid #d2dad1;
+  border-radius: 8px;
+}
+.tramite-restore-rows li { padding: 8px 12px; background: #f0f3ed; }
+.tramite-restore-rows li + li { border-top: 1px solid #d2dad1; }

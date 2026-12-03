@@ -6,19 +6,33 @@ import RowActionsMenu from "./RowActionsMenu";
 import { useConfirmAction } from "./useConfirmAction";
 
 type TrashItem = { kind: "inventory" | "record"; key: string; folio: string; date: string; records: ArchivalRecord[] };
-const day = (value: string) => value ? value.slice(0, 10) : "Sin fecha";
-const expiryLabel = (value: string) => {
-  const parsed = new Date(String(value || "").replace(" ", "T"));
-  if (Number.isNaN(parsed.getTime())) return "Fecha de eliminación no disponible";
-  parsed.setDate(parsed.getDate() + 60);
-  return parsed.toLocaleDateString("es-MX", { day: "numeric", month: "long", year: "numeric" });
+const tepic = "America/Mazatlan";
+const trashTimestamp = (value: string) =>
+  new Date(/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(\.\d+)?$/.test(value)
+    ? value.replace(" ", "T") + "Z" : value);
+const localDay = new Intl.DateTimeFormat("sv-SE", { timeZone: tepic, year: "numeric", month: "2-digit", day: "2-digit" });
+const longDate = new Intl.DateTimeFormat("es-MX", { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" });
+const day = (value: string) => {
+  const instant = trashTimestamp(value);
+  return Number.isNaN(instant.getTime()) ? "Sin fecha" : localDay.format(instant);
 };
 const dateLabel = (value: string) => {
-  if (value === "Sin fecha") return value;
-  const parsed = new Date(value + "T12:00:00");
-  return Number.isNaN(parsed.getTime()) ? value :
-    parsed.toLocaleDateString("es-MX", { day: "numeric", month: "long", year: "numeric" });
+  const parsed = new Date(value + "T12:00:00Z");
+  return Number.isNaN(parsed.getTime()) ? value : longDate.format(parsed);
 };
+const expiryLabel = (value: string) => {
+  const parsed = trashTimestamp(value);
+  if (Number.isNaN(parsed.getTime())) return "";
+  parsed.setUTCDate(parsed.getUTCDate() + 60);
+  return dateLabel(localDay.format(parsed));
+};
+
+function TrashFacts({ fields }: { fields: [string, string][] }) {
+  return <dl className="tramite-trash__facts">
+    {fields.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value || "—"}</dd></div>)}
+  </dl>;
+}
+
 export default function TramiteTrash({
   onBack,
   onChange,
@@ -69,7 +83,7 @@ export default function TramiteTrash({
     return [...groups.values()].sort((a,b) => b.date.localeCompare(a.date));
   }, [records]);
   const visible = items.filter(item =>
-    !search.trim() || item.records.flatMap(r=>[r.recordNumber,r.title,r.archiveClassificationCode])
+    !search.trim() || item.records.flatMap(r=>[r.recordNumber,r.title,r.description,r.archiveClassificationCode,r.inventoryId,r.cadidoSeriesName])
       .some(value=>String(value||"").toLowerCase().includes(search.toLowerCase().trim()))
   );
   const grouped = new Map<string, TrashItem[]>();
@@ -82,10 +96,10 @@ export default function TramiteTrash({
     if (busy) return;
     const agreed = await confirm({
       title: prompt.includes("DEFINITIVAMENTE") ? "Eliminación definitiva" :
-        prompt.startsWith("¿Restaurar") ? "Restaurar elemento" : "Confirmar operación",
+        "Confirmar operación",
       message: prompt,
       danger: prompt.includes("DEFINITIVAMENTE"),
-      confirmText: prompt.startsWith("¿Restaurar") ? "Restaurar" : "Confirmar",
+      confirmText: "Confirmar",
     });
     if (!agreed) return;
     setBusy(true); setError("");
@@ -96,6 +110,43 @@ export default function TramiteTrash({
       setMessage(success);
     } catch (e) {
       setError(e instanceof Error ? e.message : "No se pudo completar la operación.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const restore = async (item: TrashItem) => {
+    if (busy) return;
+    setBusy(true);
+    setError("");
+    try {
+      const first = item.records[0];
+      const id = item.kind === "inventory" ? item.folio : first.id;
+      const plan = await tramiteApi.previewTrashRestore(item.kind, id);
+      const agreed = await confirm({
+        title: item.kind === "inventory" ? "Restaurar archivo de trámite" : "Restaurar expediente",
+        message: plan.merged
+          ? "Los expedientes se agregarán al final del inventario activo de esta serie. Revisa los renglones y claves que se asignarán."
+          : "Revisa dónde aparecerá la documentación al restaurarla.",
+        confirmText: "Restaurar",
+        details: <div className="tramite-restore-details">
+          <TrashFacts fields={[["Serie de destino", first.cadidoSeriesName || first.cadidoCode],
+            ["Folio del inventario", plan.folio]]} />
+          <ul className="tramite-restore-rows" aria-label="Renglones que se restaurarán" tabIndex={0}>
+            {plan.rows.map(row => <li key={row.id}><TrashFacts fields={[
+              ["Número de expediente", row.number], ["Renglón de destino", row.position],
+              ["Clave archivística", row.code],
+            ]} /></li>)}
+          </ul>
+        </div>,
+      });
+      if (!agreed) return;
+      await tramiteApi.restoreTrash(item.kind, id, plan);
+      await onChange();
+      await load();
+      setMessage(plan.merged ? `Expedientes incorporados al inventario ${plan.folio}.` : "Elemento restaurado correctamente.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "No se pudo restaurar el elemento.");
     } finally {
       setBusy(false);
     }
@@ -146,19 +197,25 @@ export default function TramiteTrash({
                   <span className="tramite-trash__icon">{inventory?<FolderTree size={19}/>:<Files size={19}/>}</span>
                   <div className="tramite-trash__info">
                     <strong>{title}</strong>
-                    <span>{inventory ? (first.cadidoSeriesName || first.cadidoCode) : first.recordNumber}</span>
-                    <small>{inventory
-                      ? item.records.length+" expediente(s): "+item.records.map(r=>r.recordNumber).join(", ")
-                      : first.title}</small>
-                    <small>Eliminación automática a partir del {expiryLabel(item.date)}, salvo restricciones documentales.</small>
+                    {inventory ? <TrashFacts fields={[
+                      ["Serie", first.cadidoSeriesName || first.cadidoCode],
+                      ["Folio del inventario", item.folio],
+                      ["Expedientes", String(item.records.filter(record => !record.recordDeletedAt).length)],
+                    ]} /> : <TrashFacts fields={[
+                      ["Número de expediente", first.recordNumber],
+                      ["Título o asunto", [first.title, first.description].filter(Boolean).join(" ")],
+                      ["Apertura", dateLabel(first.openDate)],
+                      ...(first.closeDate ? [["Cierre", dateLabel(first.closeDate)] as [string, string]] : []),
+                      ["Folio del inventario", item.folio],
+                      ["Folios", first.foliosCount],
+                      ["Legajos", first.filesCount],
+                      ["Clave archivística", first.archiveClassificationCode || ""],
+                    ]} />}
+                    {expiryLabel(item.date) && <small>Eliminación automática a partir del {expiryLabel(item.date)}, salvo restricciones documentales.</small>}
                   </div>
                   <RowActionsMenu label={"Acciones para "+(inventory?(first.cadidoSeriesName || first.cadidoCode):first.recordNumber)}
                     actions={[
-                      {label:"Restaurar",icon:<ArchiveRestore size={16}/>,onSelect:()=>void perform(
-                        "¿Restaurar "+(inventory?"el archivo de trámite completo":"el expediente")+"?",
-                        ()=>inventory?tramiteApi.restoreInventory(item.folio):tramiteApi.restoreRecord(first.id),
-                        "Elemento restaurado correctamente.",
-                      )},
+                      {label:"Restaurar",icon:<ArchiveRestore size={16}/>,onSelect:()=>void restore(item)},
                       {label:"Eliminar definitivamente",icon:<Trash2 size={16}/>,danger:true,
                         onSelect:()=>void perform(
                           "¿Eliminar DEFINITIVAMENTE "+(inventory?"el inventario y todos sus expedientes":"este expediente")+"? No podrás recuperarlo.",
