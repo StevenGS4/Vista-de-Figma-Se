@@ -1,7 +1,7 @@
 import { useConfirmAction } from "./useConfirmAction";
 import { useLiveRevision } from "./liveEvents";
 import { FormEvent, useEffect, useMemo, useState } from "react";
-import { ArrowLeft, Check, Archive, FolderTree, Pencil, Plus, RotateCcw, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Check, Archive, FolderTree, Pencil, Plus, RotateCcw, ShieldCheck, Trash2 } from "lucide-react";
 import { adminCatalogApi, AdminArea, AdminManager, AdminSeries, AdminVersion, areasApi, tramiteApi } from "./api";
 import { setAreasCatalog } from "./data";
 import { setCadidoCatalog } from "./records";
@@ -99,6 +99,25 @@ export default function AdminAreasPanel(){
   }catch(error){setError(error instanceof Error?error.message:"No se pudo cambiar el estado.");}
   finally{setSaving(false);}
  };
+ const deleteArea=async(area:AdminArea)=>{
+  const confirmed=await confirm({
+   title:"Eliminar área definitivamente",
+   message:`¿Quieres eliminar ${area.name} (${area.id})? Los usuarios asignados conservarán sus cuentas y quedarán sin área.`,
+   confirmText:"Eliminar área",
+   danger:true,
+  });
+  if(!confirmed)return;
+  clear();setSaving(true);
+  try{
+   const result=await adminCatalogApi.deleteArea(area.id);
+   setItems(result.areas);
+   setAreasCatalog(await areasApi.list());
+   setSuccess("Área eliminada.");
+  }catch(error){
+   setError(error instanceof Error?error.message:"No se pudo eliminar el área.");
+   try{setItems(await adminCatalogApi.areas());}catch{}
+  }finally{setSaving(false);}
+ };
  const visible=useMemo(()=>series.filter(x=>(!onlyEnabled||chosen.includes(x.id))&&
    (!filter||[x.code,x.name,x.section,x.sectionName].join(" ").toLowerCase().includes(filter.toLowerCase()))),
  [series,chosen,filter,onlyEnabled]);
@@ -179,6 +198,8 @@ export default function AdminAreasPanel(){
     {Boolean(a.active) && <button className="button button--secondary" onClick={()=>edit(a)}><Pencil size={15}/> Editar / Encargado</button>}
     {Boolean(a.active) && <button className="button button--primary" onClick={()=>void assign(a)}><FolderTree size={15}/> Asignar CADIDO</button>}
     <button className={a.active?"button button--danger-outline":"button button--secondary"} disabled={saving} onClick={()=>void changeAreaState(a)}>{a.active?<Archive size={15}/>:<RotateCcw size={15}/>} {a.active?"Deshabilitar":"Reactivar"}</button>
+    {Boolean(a.canDelete)&&<button className="button button--danger-outline" type="button" disabled={saving}
+      aria-label={`Eliminar ${a.name}`} title="Eliminar área definitivamente" onClick={()=>void deleteArea(a)}><Trash2 size={16} aria-hidden="true"/></button>}
    </div></td></tr>)}{!items.length&&<tr><td colSpan={6}>Sin áreas registradas.</td></tr>}</tbody></table></div>
 
  </div>;

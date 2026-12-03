@@ -253,7 +253,7 @@ export const areasApi={
 export type AdminVersion={id:number;year:number;name:string;reference:string|null;active:number};
 export type AdminSeries={tramiteYears:number|null;concentrationYears:number|null;id:number;code:string;name:string;section:string;sectionName:string;active:number;enabled:number;records:number};
 export type AdminManager={id:number;name:string;areaId:string;email:string;isAdmin:number};
-export type AdminArea=Area & {parentId?:string;managerId?:number|null;active?:number|boolean};
+export type AdminArea=Area & {parentId?:string;managerId?:number|null;active?:number|boolean;canDelete?:number|boolean};
 export type CadidoManualRow={code:string;name:string;section:string;at:string;ac:string;documentaryValues:string[]};
 export const adminCatalogApi={
  createManualCadido:(year:number,edition:{name:string;reference:string},rows:CadidoManualRow[])=>request<{created:number}>(
@@ -266,6 +266,7 @@ export const adminCatalogApi={
  saveArea:async(area:AdminArea,editing:boolean)=>request<{areas:AdminArea[]}>('/api/admin-catalog/areas'+(editing?'/'+encodeURIComponent(area.id):''),{
   method:editing?'PUT':'POST',body:JSON.stringify(area),
  }),
+ deleteArea:(id:string)=>request<{areas:AdminArea[]}>('/api/admin-catalog/areas/'+encodeURIComponent(id),{method:'DELETE'}),
  setAreaActive:(id:string,active:boolean)=>request<{areas:AdminArea[]}>("/api/admin-catalog/areas/"+encodeURIComponent(id)+"/estado",{method:"PATCH",body:JSON.stringify({active})}),
  versions:async()=>((await request<{versions:AdminVersion[]}>('/api/admin-catalog/versions')).versions),
  createVersion:(year:number,name:string,reference:string)=>request<{ok:boolean}>('/api/admin-catalog/versions',{

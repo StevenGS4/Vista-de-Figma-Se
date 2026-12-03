@@ -32,10 +32,33 @@ const managerId=async(conn,manager,areaCode)=>{
  if(!rows.length)throw fail('Selecciona un administrador activo o un encargado activo de esta área');
  return id;
 };
+const identifier=value=>'`'+value.replaceAll('`','``')+'`';
+async function areaCanBeDeleted(conn){
+ // Revisar también relaciones con CASCADE o SET NULL antes de borrar.
+ const [references]=await conn.query(`SELECT TABLE_NAME AS tableName,COLUMN_NAME AS columnName,
+  REFERENCED_COLUMN_NAME AS referencedColumn FROM information_schema.KEY_COLUMN_USAGE
+  WHERE TABLE_SCHEMA=DATABASE() AND REFERENCED_TABLE_SCHEMA=DATABASE() AND REFERENCED_TABLE_NAME='areas'
+    AND NOT (TABLE_NAME='usuarios' AND COLUMN_NAME='area_id')`);
+ const checks=references.map(({tableName,columnName,referencedColumn})=>
+  `NOT EXISTS (SELECT 1 FROM ${identifier(tableName)} linked
+   WHERE linked.${identifier(columnName)}=a.${identifier(referencedColumn)})`);
+ checks.push(
+  'NOT EXISTS (SELECT 1 FROM areas child WHERE child.superior_id=a.id)',
+  'NOT EXISTS (SELECT 1 FROM inventarios i WHERE i.area_id=a.id)',
+  'NOT EXISTS (SELECT 1 FROM transferencias t WHERE t.area_id=a.id)',
+  'NOT EXISTS (SELECT 1 FROM prestamos p WHERE p.area_solicitante_id=a.id)',
+  'NOT EXISTS (SELECT 1 FROM series_areas sa WHERE sa.area_id=a.id)',
+  'NOT EXISTS (SELECT 1 FROM propuestas_baja b WHERE b.area_codigo=a.codigo)',
+  `NOT EXISTS (SELECT 1 FROM auditoria h WHERE h.entidad IN ('expedientes','inventarios','transferencias','prestamos')
+    AND JSON_UNQUOTE(JSON_EXTRACT(CASE WHEN JSON_VALID(h.detalle) THEN h.detalle END,'$.areaId'))=a.codigo)`
+ );
+ return checks.join(' AND ');
+}
 const readAreas=async(conn)=>{
+ const canDelete=await areaCanBeDeleted(conn);
  const [rows]=await conn.query(`SELECT a.codigo AS id,a.nombre AS name,a.activo AS active,
  COALESCE(p.codigo,'') AS parentId,COALESCE(p.nombre,'Oficina de Representación') AS parent,
- a.encargado_usuario_id AS managerId,
+ a.encargado_usuario_id AS managerId,(${canDelete}) AS canDelete,
  COALESCE(CONCAT_WS(' ',NULLIF(u.tratamiento,''),u.nombres,u.apellido_paterno,u.apellido_materno),'Sin asignar') AS manager
  FROM areas a LEFT JOIN areas p ON p.id=a.superior_id
  LEFT JOIN usuarios u ON u.id=a.encargado_usuario_id
@@ -69,6 +92,28 @@ adminCatalogRouter.patch('/areas/:code/estado',wrap(async(req,res)=>{
   }
   await conn.commit();
  }catch(error){await conn.rollback();throw error;}finally{conn.release();}
+ res.json({areas:await readAreas(pool)});
+}));
+adminCatalogRouter.delete('/areas/:code',wrap(async(req,res)=>{
+ const conn=await pool.getConnection();
+ try{
+  await conn.beginTransaction();
+  const [[area]]=await conn.execute('SELECT id,codigo,nombre FROM areas WHERE codigo=? FOR UPDATE',[code(req.params.code)]);
+  if(!area)throw fail('Área no encontrada',404);
+  const canDelete=await areaCanBeDeleted(conn);
+  const [[eligible]]=await conn.execute(`SELECT 1 FROM areas a WHERE a.id=? AND ${canDelete}`,[area.id]);
+  if(!eligible)throw fail('El área tiene vínculos o historial. Puedes deshabilitarla desde el catálogo.',409);
+  const [users]=await conn.execute('UPDATE usuarios SET area_id=NULL WHERE area_id=?',[area.id]);
+  await conn.execute('DELETE FROM areas WHERE id=?',[area.id]);
+  await auditCatalog(conn,req.auth.user,'areas',area.id,'ELIMINAR_AREA',
+   `${area.codigo} · ${area.nombre} · ${users.affectedRows} usuarios desvinculados`);
+  await conn.commit();
+ }catch(error){
+  await conn.rollback();
+  if(error.code==='ER_ROW_IS_REFERENCED_2'||error.code==='ER_LOCK_DEADLOCK')
+   throw fail('El área tiene vínculos o se está modificando. Actualiza el catálogo antes de volver a intentarlo.',409);
+  throw error;
+ }finally{conn.release();}
  res.json({areas:await readAreas(pool)});
 }));
 adminCatalogRouter.get('/encargados',wrap(async(req,res)=>{
