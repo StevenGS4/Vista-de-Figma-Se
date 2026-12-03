@@ -1736,8 +1736,8 @@ function TransferHistory({
     })),
   ].sort((left,right)=>left.date.localeCompare(right.date));
   return (
-    <div className="history-page grid gap-4">
-      <div className="record-form-top">
+    <div className="transfer-history">
+      <div className="record-form-top transfer-history__header">
         <div>
           <button className="text-button" onClick={onBack}><ArrowLeft size={17} /> Volver a la solicitud</button>
           <h2>Historial de la transferencia</h2>
@@ -1745,11 +1745,11 @@ function TransferHistory({
         </div>
         <TransferStatusBadge status={transfer.status} />
       </div>
-      {failed && <p role="alert">No se pudo actualizar el historial de origen y evidencias.</p>}
-      {!audit&&!failed&&<p role="status">Consultando el historial…</p>}
-      <section className="surface timeline-card grid gap-3">
-        <h3>Fechas y responsables</h3>
-        <dl className="grid gap-3 sm:grid-cols-2">
+      {failed && <p className="transfer-history__status" role="alert">No se pudo actualizar el historial de origen y evidencias.</p>}
+      {!audit&&!failed&&<p className="transfer-history__status" role="status">Consultando el historial…</p>}
+      <section className="surface transfer-history__card">
+        <div className="transfer-history__section-head"><FileClock size={19} aria-hidden="true" /><h3>Fechas y responsables</h3></div>
+        <dl className="transfer-history__facts">
           {[
             ["Inventario de Trámite más antiguo",oldest&&formatDate(oldest)],
             ["Creación de la transferencia",audit?.createdAt],
@@ -1760,8 +1760,11 @@ function TransferHistory({
           ].map(([label,value])=><div key={label} className="min-w-0 break-words"><dt className="font-semibold">{label}</dt><dd>{value||unknown}</dd></div>)}
         </dl>
       </section>
-      <section className="surface timeline-card grid gap-3">
-        <h3>Origen de los expedientes ({records.length})</h3>
+      <section className="surface transfer-history__card">
+        <div className="transfer-history__section-head">
+          <FolderArchive size={19} aria-hidden="true" /><h3>Origen de los expedientes</h3>
+          {audit && <span className="transfer-history__count" aria-label={`${records.length} expedientes`}>{records.length}</span>}
+        </div>
         {audit&&!records.length&&<p>Sin expedientes de origen disponibles.</p>}
         {records.map(record=>{
           const details=[
@@ -1786,31 +1789,35 @@ function TransferHistory({
             ["Descripción del expediente",record.description],
             ["Observaciones del expediente",record.observations],
           ];
-          return <details key={record.id} className="rounded-lg border border-[#c8d4cc] bg-[#f8f7f2] p-3">
-            <summary className="cursor-pointer break-words text-sm"><strong>{record.recordNumber} · {record.title}</strong>
-              <span className="block text-[#435951]">{record.registeredDate?"Alta · "+record.registeredDate:record.openDate?"Apertura · "+formatDate(record.openDate):unknown}</span>
+          return <details key={record.id} className="transfer-history__record">
+            <summary>
+              <span className="transfer-history__number">{record.recordNumber}</span>
+              <span><strong>{record.title}</strong>
+                <small>{record.registeredDate?"Alta · "+record.registeredDate:record.openDate?"Apertura · "+formatDate(record.openDate):unknown}</small>
+              </span>
+              <ChevronDown size={18} aria-hidden="true" />
             </summary>
-            <dl className="mt-3 grid gap-3 border-t border-[#c8d4cc] pt-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
+            <dl className="transfer-history__facts transfer-history__facts--record">
               {details.map(([label,value])=><div key={label} className="min-w-0 break-words"><dt className="font-semibold">{label}</dt><dd className="whitespace-pre-wrap">{value||unknown}</dd></div>)}
             </dl>
           </details>;
         })}
       </section>
-      <section className="surface timeline-card">
-        <div className="timeline-card__heading"><History size={20} /><h3>Línea de tiempo</h3></div>
-        <div className="transfer-timeline">
+      <section className="surface transfer-history__card">
+        <div className="transfer-history__section-head"><History size={19} aria-hidden="true" /><h3>Línea de tiempo</h3></div>
+        <ol className="transfer-history__timeline">
           {events.map(event=>(
-            <div className="timeline-event" key={event.id}>
-              <span className="timeline-event__marker"><History size={14} aria-hidden="true" /></span>
-              <div className="min-w-0">
+            <li className="transfer-history__event" key={event.id}>
+              <span className="transfer-history__marker"><History size={14} aria-hidden="true" /></span>
+              <div className="transfer-history__entry">
                 <h4>{event.type}</h4>
-                <p>{event.actor||unknown} · {event.date||unknown}</p>
+                <p className="transfer-history__byline">{event.actor||unknown} · {event.date||unknown}</p>
                 {event.detail&&<p className="whitespace-pre-wrap break-words">{event.detail}</p>}
                 {event.fileId&&<a className="text-button" href={transferApi.documentUrl(transfer.id,event.fileId)}><Download size={15} /> Descargar evidencia</a>}
               </div>
-            </div>
+            </li>
           ))}
-        </div>
+        </ol>
       </section>
     </div>
   );
