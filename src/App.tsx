@@ -1,5 +1,5 @@
 import { useLiveConnection, useLiveRevision } from "./liveEvents";
-import { FormEvent, Suspense, lazy, useEffect, useMemo, useState } from "react";
+import { FormEvent, Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import { authApi, usersApi, tramiteApi, transferApi, concentrationApi, loanApi, areasApi, homeApi, type LoanSummary, type PersonalLoan } from "./api";
 import {
   Archive,
@@ -674,6 +674,15 @@ function Header({
   user: UserRecord;
 }) {
   const [profileOpen, setProfileOpen] = useState(false);
+  const profileMenu=useRef<HTMLDivElement>(null);
+  useEffect(()=>{
+    if(!profileOpen)return;
+    const close=(event:PointerEvent)=>{
+      if(event.target instanceof Node&&!profileMenu.current?.contains(event.target))setProfileOpen(false);
+    };
+    document.addEventListener("pointerdown",close);
+    return ()=>document.removeEventListener("pointerdown",close);
+  },[profileOpen]);
   return (
     <header className="app-header">
       <button aria-label="Abrir navegación" className="mobile-menu" onClick={onMenu}>
@@ -692,8 +701,8 @@ function Header({
           allowed={allowed} onNavigate={onNavigate} onSearchRecord={onSearchRecord} onSearchFolio={onSearchFolio} onRefresh={onRefresh}
           manualOpen={manualOpen} onManual={onManual} />
         <span className="header-divider" />
-        <div className="profile-menu">
-          <button className="profile-trigger" onClick={() => setProfileOpen((current) => !current)}>
+        <div ref={profileMenu} className="profile-menu">
+          <button className="profile-trigger" aria-expanded={profileOpen} onClick={() => setProfileOpen((current) => !current)}>
             <span className="profile-avatar">{initials(user)}</span>
             <span className="profile-copy">
               <strong>{fullName(user)}</strong>
@@ -1067,7 +1076,7 @@ function Application({
                 protectedRecordIds={
                   new Set(
                     transfers
-                      .filter((transfer) => transfer.status !== "Cancelada")
+                      .filter((transfer) => !["Cancelada","Con observaciones"].includes(transfer.status))
                       .flatMap((transfer) => transfer.recordIds),
                   )
                 }

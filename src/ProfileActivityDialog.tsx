@@ -7,7 +7,7 @@ import type { ArchivalRecord } from "./records";
 import type { DocumentaryTransfer } from "./transfers";
 import { type HomeModule } from "./HomeDashboard";
 import { assignedTransferTasks, homeToday, lastActiveInventory, personalLoanTiming } from "./homePending";
-import { useProfileNotices, type ProfileNotice } from "./profileNotices";
+import { displayNoticeDetail, useProfileNotices, type ProfileNotice } from "./profileNotices";
 
 export type ProfileActivityView = "notifications" | "pending" | "loans";
 const views = {
@@ -85,7 +85,7 @@ function Notifications({ notices, markRead, loading, error }: {
         const Icon = read ? Check : Bell;
         return <article className="profile-activity-item" key={notice.id}>
           <span className={"activity-item__icon activity-item__icon--" + notice.color}><Icon size={16} aria-hidden="true"/></span>
-          <div><strong>{notice.title}</strong><small>{notice.detail}</small></div>
+          <div><strong>{notice.title}</strong><small>{displayNoticeDetail(notice)}</small></div>
           <span className={read ? "profile-status" : "profile-status profile-status--pending"}>{read ? "Revisada" : "Pendiente"}</span>
           {report ? <button type="button" className="text-button" aria-expanded={expanded}
             onClick={async () => { if (read || await markRead(notice.id)) setOpenReport(expanded ? undefined : notice.id); }}>
@@ -207,7 +207,7 @@ export default function ProfileActivityDialog({view,user,role,permissions,allowe
         {!loading && !error && !tasks.length && !last && !activeLoans.length && <p className="profile-activity-empty">No tienes pendientes.</p>}
         {tasks.map(({transfer,task}) => <article className="profile-activity-item home-pending--blue" key={transfer.id}>
           <span className="activity-item__icon activity-item__icon--green"><FolderArchive size={16} aria-hidden="true"/></span>
-          <div><strong>{task.label}</strong><small>Transferencia {transfer.folio}</small></div>
+          <div><strong>{task.label}</strong><small>{transfer.seriesNames?.join(", ") || "Transferencia primaria"}</small></div>
           <button type="button" className="button button--secondary" onClick={()=>onOpenTransfer(transfer.folio)}>Ver transferencia</button>
         </article>)}
         {last && <article className="profile-activity-item">

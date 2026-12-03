@@ -17,6 +17,11 @@ export const transfersRouter = express.Router();
 transfersRouter.use(requireAuth);
 const problem=(message,status=400)=>Object.assign(new Error(message),{status});
 const isoDate=dateInTepic;
+const visibleEvidence=kind=>['NOTA_TRASLADO','ACUSE_TRASLADO','ENTREGA','FORMATO_FIRMADO'].includes(kind);
+const reviewOverdue=t=>{
+ const sent=isoDate(t.enviada_en||t.creada_en);
+ return Boolean(sent && (Date.parse(todayInTepic())-Date.parse(sent))/86400000>=7);
+};
 const text=(value,max=1500)=>String(value??'').trim().slice(0,max);
 const maxTransferRecords=1000;
 const onlyIds=(recordIds,limit=maxTransferRecords)=>{
@@ -31,7 +36,7 @@ async function rawTransfer(conn,id,lock=false){
  const [rows]=await conn.execute(`SELECT t.*,a.codigo AS areaCode FROM transferencias t
  JOIN areas a ON a.id=t.area_id WHERE t.id=?${lock?' FOR UPDATE':''}`,[id]);
  const transfer=rows[0];
- if(transfer && await hasDocument(conn,id,'CANCELACION'))transfer.estado='CANCELADA';
+ if(transfer && transfer.estado!=='OBSERVACIONES' && await hasDocument(conn,id,'CANCELACION'))transfer.estado='CANCELADA';
  return transfer||null;
 }
 async function history(conn,id){
@@ -79,9 +84,10 @@ async function readTransfer(conn,t,user){
   LEFT JOIN usuarios um ON um.id=ar.encargado_usuario_id
   WHERE tr.id=?`,[t.id]);
  const actorNames=actors[0]||{};
- const [records]=await conn.execute(`SELECT e.id,sr.nombre AS seriesName FROM transferencia_expedientes_v ti
+ const [records]=await conn.execute(`SELECT e.id,sr.nombre AS seriesName,sr.codigo AS seriesCode,sc.codigo AS sectionCode,sc.nombre AS sectionName FROM transferencia_expedientes_v ti
  JOIN expedientes e ON e.id=ti.expediente_id
  LEFT JOIN series_cadido sr ON sr.id=e.serie_id
+ LEFT JOIN secciones_cadido sc ON sc.id=sr.seccion_id
  WHERE ti.transferencia_id=? AND e.deleted_at IS NULL ORDER BY ti.inventario_id,e.consecutivo`,[t.id]);
  const [receptions]=await conn.execute(`SELECT r.estado,DATE_FORMAT(r.fecha,'%Y-%m-%d') AS date,
  r.responsable_id,r.observaciones,
@@ -91,6 +97,10 @@ async function readTransfer(conn,t,user){
  WHERE r.transferencia_id=? ORDER BY r.id DESC LIMIT 1`,[t.id]);
  const rec=receptions[0];
  const canViewInternal=canViewInternalTransferDocuments(user);
+ const cancellationRequest=documents.findLast(doc=>doc.kind==='PETICION_CANCELACION');
+ const cancellationResponse=documents.findLast(doc=>doc.kind==='RESPUESTA_CANCELACION'||doc.kind==='CANCELACION');
+ const pendingCancellation=Boolean(cancellationRequest&&(!cancellationResponse||BigInt(cancellationResponse.id)<BigInt(cancellationRequest.id)));
+
  return {
  id:'TR-'+t.id,folio:t.folio,areaId:t.areaCode,requestedBy:String(t.solicitante_id),
  requesterName:actorNames.requesterName||'',
@@ -98,17 +108,27 @@ async function readTransfer(conn,t,user){
  reviewerName:actorNames.reviewerName||'',
  assignedAreaManagerName:actorNames.assignedAreaManagerName||'',
  createdAt:isoDate(t.creada_en),submittedAt:isoDate(t.enviada_en),
- status:documents.some(d=>d.kind==='CANCELACION')?'Cancelada':transferStates[t.estado],recordIds:records.map(r=>'REG-'+r.id),
+ status:t.estado==='OBSERVACIONES'?'Con observaciones':documents.some(doc=>doc.kind==='CANCELACION')?'Cancelada':transferStates[t.estado],recordIds:records.map(r=>'REG-'+r.id),
+ classification:[...new Map(records.map(record=>[record.seriesCode,{section:record.sectionCode,sectionName:record.sectionName,series:record.seriesCode,seriesName:record.seriesName}])).values()].filter(item=>item.series),
+ deliveryStarted:documents.some(doc=>visibleEvidence(doc.kind)),
+ deliveryComplete:documents.some(doc=>doc.kind==='FORMATO_FIRMADO'),
+ pendingCancellation,cancellationReason:cancellationRequest?.detail||'',
+ cancellationResponse:cancellationResponse?.detail||'',
+ deadlineExtension:documents.findLast(doc=>doc.kind==='SOLICITUD_AMPLIACION')?.detail||'',
+ verdict:documents.findLast(doc=>doc.kind==='DICTAMEN_FAVORABLE')?.detail||'',
+ submitterRole:documents.find(doc=>doc.kind==='ROL_SOLICITANTE')?.detail||'',
+ bypassedAreaReview:Boolean(documents.find(doc=>doc.kind==='VISTO_BUENO_OMITIDO')),
+ areaReviewOverdue:t.estado==='PENDIENTE_VB'&&reviewOverdue(t),
  seriesNames:[...new Set(records.map(record=>record.seriesName?.trim()).filter(Boolean))],
  reviewerId:t.aceptada_por?String(t.aceptada_por):'',
  areaApproverId:t.visto_bueno_por?String(t.visto_bueno_por):'',
  areaApprovedAt:isoDate(t.visto_bueno_en),reviewedAt:isoDate(t.aceptada_en),
- acceptedAt:isoDate(t.aceptada_en),observation:canViewInternal?(t.observaciones||''):'',
+ acceptedAt:isoDate(t.aceptada_en),observation:t.observaciones||'',
  receptionStatus:!rec?'Pendiente':rec.estado==='RECIBIDA'?'Recibida':
   rec.estado==='DIFERENCIAS'?'Diferencias pendientes':'Pendiente',
  receptionDate:rec?.date||'',receptionResponsible:rec?String(rec.responsable_id):'',
  receptionResponsibleName:rec?.responsibleName||'',
- documents:documents.filter(doc=>canViewTransferDocument(user,doc.kind)).map(doc=>({...doc,date:dateInTepic(doc.date)})),
+ documents:documents.filter(doc=>visibleEvidence(doc.kind)&&canViewTransferDocument(user,doc.kind)).map(doc=>({...doc,date:dateInTepic(doc.date)})),
  receptionNotes:canViewInternal?(rec?.observaciones||''):'',
  history:(await history(conn,t.id)).map(event=>canViewInternal?event:{...event,detail:''}),
  };
@@ -167,8 +187,8 @@ async function reserveEligibleRecords(conn,ids,user,testMode){
  if(!testMode && rows.some(row=>!row.closed||!row.due))
   throw problem('Los expedientes deben estar cerrados y haber cumplido su plazo de Trámite contado desde el cierre',409);
  const [reserved]=await conn.query(`SELECT te.expediente_id
-  FROM transferencia_expedientes te
-  WHERE te.expediente_id IN (${marks}) AND NOT EXISTS (
+  FROM transferencia_expedientes te JOIN transferencias tr ON tr.id=te.transferencia_id
+  WHERE te.expediente_id IN (${marks}) AND tr.estado<>'OBSERVACIONES' AND NOT EXISTS (
    SELECT 1 FROM transferencia_documentos d WHERE d.transferencia_id=te.transferencia_id AND d.tipo='CANCELACION'
   ) LIMIT 1 FOR UPDATE`,ids);
  if(reserved.length)throw problem('Un expediente ya está incluido en otra transferencia',409);
@@ -210,9 +230,11 @@ transfersRouter.post('/',async(req,res,next)=>{
   const user=req.auth.user;ensureAuth(user);
   if(!canSubmitTransfer(user))throw problem('El rol actual no puede solicitar transferencias',403);
   const ids=onlyIds(req.body?.recordIds);
-  const receiptDetail=text(req.body?.receipt?.detail,2000);
-  const receiptPdf=decodePdf(req.body?.receipt?.pdf);
-  if(receiptDetail.length<5||!receiptPdf)throw problem('Captura la referencia y adjunta el PDF del acuse de solicitud');
+  const requestedRole=req.body?.role;
+  if(requestedRole && (!user.roles.includes(requestedRole)||!canSubmitTransfer({...user,roles:[requestedRole]})))
+   throw problem('Rol de origen no autorizado',403);
+  const role=requestedRole||user.roles.find(role=>['Administrador / Coordinador','Encargado de área','Personal de área'].includes(role));
+  const bypass=role!=='Personal de área';
   conn=await pool.getConnection();await conn.beginTransaction();
   const testMode=await transferTestMode(conn,true);
   await reserveEligibleRecords(conn,ids,user,testMode);
@@ -220,14 +242,14 @@ transfersRouter.post('/',async(req,res,next)=>{
   if(!area.length)throw problem('Área no encontrada');
   const folio='TP-'+todayInTepic().slice(0,4)+'-'+randomUUID().slice(0,14).toUpperCase();
   const [created]=await conn.execute(`INSERT INTO transferencias
-  (folio,area_id,solicitante_id,estado,enviada_en) VALUES (?,?,?,'PENDIENTE_VB',NOW())`,
-  [folio,area[0].id,user.id]);
+  (folio,area_id,solicitante_id,estado,enviada_en,visto_bueno_por,visto_bueno_en) VALUES (?,?,?,?,NOW(),?,IF(?,NOW(),NULL))`,
+  [folio,area[0].id,user.id,bypass?'PENDIENTE_ADMIN':'PENDIENTE_VB',bypass?user.id:null,bypass]);
   await conn.query('INSERT INTO transferencia_expedientes(transferencia_id,expediente_id) VALUES ?',
    [ids.map(id=>[created.insertId,id])]);
-  await saveDocument(conn,created.insertId,user,'SOLICITUD','Al titular del área generadora: se solicita autorización para trasladar los expedientes de la relación anexa.');
-  await saveDocument(conn,created.insertId,user,'ACUSE_SOLICITUD',receiptDetail,receiptPdf);
+  await saveDocument(conn,created.insertId,user,'ROL_SOLICITANTE',role);
+  if(bypass)await saveDocument(conn,created.insertId,user,'VISTO_BUENO_OMITIDO','Pasa directamente al dictamen por el rol de origen.');
   await addHistory(conn,created.insertId,user,'PREPARAR','Expedientes seleccionados: '+ids.length);
-  await addHistory(conn,created.insertId,user,'ENVIAR','Solicitud enviada a visto bueno del encargado de área');
+  await addHistory(conn,created.insertId,user,'ENVIAR',bypass?'Solicitud enviada a dictamen administrativo':'Solicitud enviada a visto bueno del encargado de área');
   if(testMode)await addHistory(conn,created.insertId,user,'PREPARAR','Solicitud creada en modo de pruebas: se omitió la validación de cierre y plazo AT.');
   await audit(conn,user,created.insertId,'SOLICITAR',{expedientes:ids,testMode});
   await conn.commit();
@@ -238,33 +260,8 @@ transfersRouter.post('/',async(req,res,next)=>{
   next(e);
  }finally{conn?.release();}
 });
-transfersRouter.post('/:id/resend',async(req,res,next)=>{
- let conn;
- try{
-  const user=req.auth.user;ensureAuth(user);
-  if(!canSubmitTransfer(user))throw problem('No puedes reenviar transferencias',403);
-  conn=await pool.getConnection();await conn.beginTransaction();
-  const id=Number(String(req.params.id).replace(/^TR-/,''));
-  if(!Number.isSafeInteger(id))throw problem('ID incorrecto');
-  const t=await rawTransfer(conn,id,true);
-  if(!t)throw problem('Transferencia no encontrada',404);
-  if(t.estado!=='OBSERVACIONES'||!canManageAreaTransfer(user,t))
-   throw problem('La corrección y el reenvío corresponden al responsable de la transferencia',403);
-  const requested=new Set(onlyIds(req.body?.recordIds,50000));
-  const [joined]=await conn.execute(`SELECT e.id FROM transferencia_expedientes_v ti
-   JOIN expedientes e ON e.id=ti.expediente_id WHERE ti.transferencia_id=?`,[id]);
-  if(joined.length!==requested.size||joined.some(row=>!requested.has(Number(row.id))))
-   throw problem('Conserva los expedientes de la solicitud original al reenviar',409);
-  const correction=text(req.body?.correction,1900);
-  if(correction.length<5)throw problem('Describe la corrección antes de reenviar');
-  const approved=Boolean(t.visto_bueno_por);
-  await conn.execute('UPDATE transferencias SET estado=?,observaciones=NULL,enviada_en=NOW() WHERE id=?',
-   [approved?'PENDIENTE_ADMIN':'PENDIENTE_VB',id]);
-  await saveDocument(conn,id,user,approved?'CORRECCION_FORMATO':'SOLICITUD','Versión corregida: '+correction);
-  await addHistory(conn,id,user,'REENVIAR',approved?'Formato corregido y reenviado a Concentración':'Solicitud reenviada para visto bueno');
-  await audit(conn,user,id,'REENVIAR',{});
-  await conn.commit();res.json({transfer:await readTransfer(pool,await rawTransfer(pool,id),user)});
- }catch(e){if(conn)await conn.rollback();next(e);}finally{conn?.release();}
+transfersRouter.post('/:id/resend',(_req,res)=>{
+ res.status(409).json({error:'Registra una solicitud nueva después de atender las observaciones.'});
 });
 transfersRouter.post('/:id/approve-area',async(req,res,next)=>{
  let conn;
@@ -276,13 +273,15 @@ transfersRouter.post('/:id/approve-area',async(req,res,next)=>{
   const t=await rawTransfer(conn,id,true);
   if(!t)throw problem('Transferencia no encontrada',404);
   if(!canApproveArea(user,t))throw problem('Visto bueno no autorizado o estado incorrecto',403);
-  const [[requestDocs]]=await conn.execute(`SELECT MAX(CASE WHEN tipo='SOLICITUD' THEN id END) AS requestId,
-   MAX(CASE WHEN tipo='ACUSE_SOLICITUD' THEN id END) AS receiptId FROM transferencia_documentos WHERE transferencia_id=?`,[id]);
-  if(requestDocs.requestId && BigInt(requestDocs.receiptId??0)<BigInt(requestDocs.requestId))
-   throw problem('Adjunta el acuse correspondiente a la última Atenta Nota de solicitud',409);
+  if(reviewOverdue(t)){
+   const reason=text(req.body?.reason,1500), days=Number(req.body?.days);
+   if(reason.length<5||!Number.isInteger(days)||days<1||days>365)
+    throw problem('Registra el fundamento de la demora y los días de ampliación antes del visto bueno.',409);
+   const until=new Date(Date.parse(todayInTepic())+days*86400000).toISOString().slice(0,10);
+   await saveDocument(conn,id,user,'SOLICITUD_AMPLIACION',`Ampliación de ${days} días naturales, hasta ${until}. Fundamento: ${reason}`);
+  }
   await conn.execute(`UPDATE transferencias SET estado='PENDIENTE_ADMIN',visto_bueno_por=?,
   visto_bueno_en=NOW(),observaciones=NULL WHERE id=?`,[user.id,id]);
-  await saveDocument(conn,id,user,'AUTORIZACION','El encargado del área autoriza el traslado de los expedientes de la relación anexa.');
   await addHistory(conn,id,user,'VISTO_BUENO','Encargado del área otorga visto bueno sin modificar etapa');
   await audit(conn,user,id,'VISTO_BUENO',{});
   await conn.commit();res.json({transfer:await readTransfer(pool,await rawTransfer(pool,id),user)});
@@ -302,7 +301,8 @@ transfersRouter.post('/:id/observe',async(req,res,next)=>{
   if(!canApproveArea(user,t)&&!canReviewAdmin(user,t))
    throw problem('No tienes autorización para devolver esta solicitud',403);
   await conn.execute("UPDATE transferencias SET estado='OBSERVACIONES',observaciones=? WHERE id=?",[note,id]);
-  await saveDocument(conn,id,user,canReviewAdmin(user,t)?'DICTAMEN_DESFAVORABLE':'OBSERVACION_AREA',note);
+  await releaseTransfer(conn,id);
+  await saveDocument(conn,id,user,'CANCELACION',note);
   await addHistory(conn,id,user,'OBSERVAR',note);
   await audit(conn,user,id,'OBSERVAR',{});
   await conn.commit();res.json({transfer:await readTransfer(pool,await rawTransfer(pool,id),user)});
@@ -335,13 +335,12 @@ transfersRouter.get('/:id/relacion.xlsx',async(req,res,next)=>{
   const records=await readRecords(pool,`WHERE EXISTS (SELECT 1 FROM transferencia_expedientes_v ti
     WHERE ti.expediente_id=e.id AND ti.transferencia_id=?)`,[t.id]);
   if(!records.length)throw problem('La solicitud no contiene expedientes activos',404);
-  const approved=Boolean(t.visto_bueno_por)&&canViewInternalTransferDocuments(req.auth.user);
-  const copy=req.query.copia==='1';
+  const transfer=await readTransfer(pool,t,req.auth.user);
   const book=await makeOfficialTemplateWorkbook(records,'transferencia',{
-   folio:t.folio,approved,approvedAt:isoDate(t.visto_bueno_en),copy,
+   perSeries:true,requester:transfer.requesterName,manager:transfer.assignedAreaManagerName,
+   reviewer:transfer.reviewerName,
   });
-  const type=approved?'transferencia-documental-primaria':'relacion-de-expedientes';
-  res.attachment(t.folio+'-'+type+(copy?'-copia':'')+'.xlsx');
+  res.attachment('transferencia-documental-primaria.xlsx');
   res.set('Cache-Control','private, no-store');
   await book.xlsx.write(res);res.end();
  }catch(e){next(e);}
@@ -357,7 +356,7 @@ transfersRouter.get('/:id/documentos/:documentId',async(req,res,next)=>{
     WHERE ti.transferencia_id=d.transferencia_id AND e.deleted_at IS NULL) AS recordCount
    FROM transferencia_documentos d LEFT JOIN usuarios u ON u.id=d.actor_id
    WHERE d.transferencia_id=? AND d.id=?`,[t.id,req.params.documentId]);
-  if(!doc||!canViewTransferDocument(req.auth.user,doc.tipo))throw problem('Documento no encontrado',404);
+  if(!doc||!visibleEvidence(doc.tipo)||!canViewTransferDocument(req.auth.user,doc.tipo))throw problem('Documento no encontrado',404);
   res.set('Cache-Control','private, no-store');
   if(doc.pdf)return res.attachment(t.folio+'-'+doc.tipo+'.pdf').type('pdf').send(doc.pdf);
   const copy=req.query.copia==='1';
@@ -365,6 +364,49 @@ transfersRouter.get('/:id/documentos/:documentId',async(req,res,next)=>{
    detail:doc.detalle,date:dateInTepic(doc.date),actor:doc.actor,copy,recordCount:doc.recordCount});
   res.attachment(t.folio+'-'+doc.tipo+(copy?'-copia':'')+'.docx').send(word);
  }catch(e){next(e);}
+});
+
+async function releaseTransfer(conn,id){
+ // Conserva la relación histórica, incluso en solicitudes anteriores a la selección individual.
+ await conn.execute(`INSERT IGNORE INTO transferencia_expedientes(transferencia_id,expediente_id)
+  SELECT ti.transferencia_id,e.id FROM transferencia_inventarios ti JOIN expedientes e ON e.inventario_id=ti.inventario_id
+  WHERE ti.transferencia_id=?`,[id]);
+ await conn.execute(`UPDATE inventarios i JOIN transferencia_inventarios ti ON ti.inventario_id=i.id
+  SET i.estado='TRAMITE' WHERE ti.transferencia_id=? AND i.estado='EN_TRANSFERENCIA'`,[id]);
+ await conn.execute('DELETE FROM transferencia_inventarios WHERE transferencia_id=?',[id]);
+}
+
+transfersRouter.post('/:id/solicitud-cancelacion',async(req,res,next)=>{
+ let conn;
+ try{
+  const user=req.auth.user;
+  const visible=await getVisible(user,req.params.id);
+  const detail=text(req.body?.detail,2000), response=req.body?.response===true;
+  if(detail.length<5)throw problem('Escribe el motivo o comentario con al menos 5 caracteres');
+  conn=await pool.getConnection();await conn.beginTransaction();
+  const t=await rawTransfer(conn,visible.id,true);
+  const id=visible.id;
+  if(!t||!canViewTransfer(user,t))throw problem('Transferencia fuera de tu alcance',403);
+  const [[latest]]=await conn.execute(`SELECT tipo FROM transferencia_documentos WHERE transferencia_id=?
+    AND tipo IN ('PETICION_CANCELACION','RESPUESTA_CANCELACION','CANCELACION') ORDER BY id DESC LIMIT 1`,[id]);
+  if(response){
+   if(!user.roles.includes('Administrador / Coordinador'))throw problem('Solo Administración puede responder',403);
+   if(latest?.tipo!=='PETICION_CANCELACION')throw problem('No hay una petición de cancelación pendiente',409);
+  }else{
+   const mine=Number(user.id)===Number(t.solicitante_id)&&user.areaId===t.areaCode;
+   if(!mine&&!canManageAreaTransfer(user,t))throw problem('No puedes solicitar la cancelación de este trámite',403);
+   if(!['PENDIENTE_ADMIN','ACEPTADA'].includes(t.estado))throw problem('La petición está disponible después del visto bueno y antes del traslado',409);
+   if(latest?.tipo==='PETICION_CANCELACION')throw problem('Ya hay una petición pendiente',409);
+   const [[started]]=await conn.execute(`SELECT id FROM transferencia_documentos WHERE transferencia_id=?
+    AND tipo IN ('NOTA_TRASLADO','ACUSE_TRASLADO','ENTREGA','FORMATO_FIRMADO') LIMIT 1`,[id]);
+   const [[reception]]=await conn.execute('SELECT id FROM recepciones WHERE transferencia_id=? LIMIT 1',[id]);
+   if(started||reception)throw problem('El traslado o la recepción ya comenzó',409);
+  }
+  await saveDocument(conn,id,user,response?'RESPUESTA_CANCELACION':'PETICION_CANCELACION',detail);
+  await audit(conn,user,id,response?'RESPONDER_CANCELACION':'SOLICITAR_CANCELACION',{motivo:detail});
+  await conn.commit();
+  res.json({transfer:await readTransfer(pool,await rawTransfer(pool,id),user)});
+ }catch(e){if(conn)await conn.rollback();next(e);}finally{conn?.release();}
 });
 
 transfersRouter.post('/:id/cancelar',async(req,res,next)=>{
@@ -378,15 +420,13 @@ transfersRouter.post('/:id/cancelar',async(req,res,next)=>{
   conn=await pool.getConnection();await conn.beginTransaction();
   const t=await rawTransfer(conn,id,true);
   if(!t)throw problem('Solicitud no encontrada',404);
-  if(t.estado==='CANCELADA')throw problem('La solicitud ya está cancelada',409);
+  if(['CANCELADA','OBSERVACIONES'].includes(t.estado))throw problem('La solicitud ya está cerrada',409);
   const [[received]]=await conn.execute("SELECT id FROM recepciones WHERE transferencia_id=? AND estado='RECIBIDA' LIMIT 1",[id]);
   const [[moved]]=await conn.execute(`SELECT e.id FROM expedientes e JOIN transferencia_expedientes_v ti ON ti.expediente_id=e.id
    WHERE ti.transferencia_id=? AND e.etapa<>'TRAMITE' AND e.deleted_at IS NULL LIMIT 1`,[id]);
   if(received||moved)throw problem('La solicitud ya incorporó expedientes a Concentración',409);
-  await conn.execute(`UPDATE inventarios i JOIN transferencia_inventarios ti ON ti.inventario_id=i.id
-   SET i.estado='TRAMITE' WHERE ti.transferencia_id=? AND i.estado='EN_TRANSFERENCIA'`,[id]);
   const [[selection]]=await conn.execute('SELECT COUNT(*) AS total FROM transferencia_expedientes_v WHERE transferencia_id=?',[id]);
-  await conn.execute('DELETE FROM transferencia_inventarios WHERE transferencia_id=?',[id]);
+  await releaseTransfer(conn,id);
   await saveDocument(conn,id,user,'CANCELACION',
    (detail+'\nExpedientes liberados: '+selection.total).slice(0,2000));
   await audit(conn,user,id,'CANCELAR',{motivo:detail});
@@ -409,9 +449,13 @@ transfersRouter.post('/:id/documentos',async(req,res,next)=>{
   conn=await pool.getConnection();await conn.beginTransaction();
   const t=await rawTransfer(conn,visible.id,true);
   if(!t||!canViewTransfer(user,t))throw problem('Transferencia fuera de tu alcance',403);
-  const areaOperator=canManageAreaTransfer(user,t);
-  const allowed=(t.estado==='PENDIENTE_VB'&&areaOperator&&['ACUSE_SOLICITUD','SOLICITUD_AMPLIACION'].includes(kind))
-   ||(t.estado==='ACEPTADA'&&((areaOperator&&['NOTA_TRASLADO','ACUSE_TRASLADO','ENTREGA'].includes(kind))
+  if(!visibleEvidence(kind))throw problem('Este documento ya no se registra en el sistema',403);
+  const [[origin]]=await conn.execute("SELECT detalle FROM transferencia_documentos WHERE transferencia_id=? AND tipo='ROL_SOLICITANTE' LIMIT 1",[t.id]);
+  const areaOperator=origin?.detalle==='Administrador / Coordinador'
+   ? user.roles.includes('Administrador / Coordinador')&&Number(user.id)===Number(t.solicitante_id)
+   : origin ? user.roles.includes('Encargado de área')&&user.areaId===t.areaCode
+    : canManageAreaTransfer(user,t);
+  const allowed=(t.estado==='ACEPTADA'&&((areaOperator&&['NOTA_TRASLADO','ACUSE_TRASLADO','ENTREGA'].includes(kind))
    ||(canReceiveTransfer(user,t)&&kind==='FORMATO_FIRMADO')));
   if(!allowed)throw problem('El documento no corresponde a tu etapa o función',403);
   if(t.estado==='ACEPTADA'){

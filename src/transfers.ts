@@ -39,6 +39,17 @@ export type DocumentaryTransfer = {
   status: TransferStatus;
   recordIds: string[];
   seriesNames?: string[];
+  classification?: {section:string;sectionName:string;series:string;seriesName:string}[];
+  pendingCancellation?: boolean;
+  cancellationReason?: string;
+  cancellationResponse?: string;
+  deadlineExtension?: string;
+  verdict?: string;
+  submitterRole?: string;
+  deliveryStarted?: boolean;
+  deliveryComplete?: boolean;
+  bypassedAreaReview?: boolean;
+  areaReviewOverdue?: boolean;
   reviewerId: string;
   areaApproverId?: string;
   areaApprovedAt?: string;

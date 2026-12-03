@@ -220,6 +220,12 @@ function fillSummary(sheet,records,location,kind){
     ['25',years.length?String(Math.max(...years)):'SIN DATO'],
     ['26',String(boxes.size)],['29',String(electronic)],
   ]);
+  if(kind==='transferencia'){
+    replacements.set('27',boxes.size ? String(boxes.size*20) : '0');
+    replacements.set('28',boxes.size ? String(Number((boxes.size*0.40).toFixed(2))) : '0');
+    replacements.set('29',electronic ? 'Volumen digital no registrado' : '0');
+    replacements.set('30',electronic ? 'Medio de almacenamiento no registrado' : 'No aplica');
+  }
   if(kind==='tramite'){
     const closed=records.filter(r=>r.closeDate).length;
     replacements.set('23',closed===records.length?String(closed):closed+' cerrados y '+(records.length-closed)+' abiertos');
@@ -272,7 +278,7 @@ export async function makeOfficialTemplateWorkbook(records,kind,transfer,seriesH
   // Transferencia primaria es UNA relación consolidada, no una hoja por inventario.
   // Ordenar por el año del código archivístico (CADIDO) y luego por su nomenclatura,
   // sin perder el vínculo individual de cada expediente con su inventario.
-  if(kind==='transferencia'){
+  if(kind==='transferencia' && !transfer?.perSeries){
     const yearOf=r=>{
       const code=String(r.archiveClassificationCode||r.cadidoCode||'');
       const matched=code.match(/(?:^|[.\-_])((?:19|20|21)\d{2})$/);
@@ -327,7 +333,7 @@ export async function makeOfficialTemplateWorkbook(records,kind,transfer,seriesH
   }
   const groups=new Map();
   for(const record of records){
-    const k=seriesHeader?'SERIE':record.inventoryId||'SIN INVENTARIO';
+    const k=transfer?.perSeries ? [record.cadidoYear,record.cadidoSectionId,record.cadidoCode].join('|') : seriesHeader?'SERIE':record.inventoryId||'SIN INVENTARIO';
     if(!groups.has(k))groups.set(k,[]);
     groups.get(k).push(record);
   }
@@ -340,7 +346,16 @@ export async function makeOfficialTemplateWorkbook(records,kind,transfer,seriesH
   for(let i=0;i<sheets.length;i++){
     const sheet=sheets[i];
     const layout=locate(sheet);
-    const rows=entries[i];
+    const rows=transfer?.perSeries ? [...entries[i]].sort((a,b)=>{
+      const key=r=>String(r.archiveClassificationCode||r.recordNumber||'');
+      return key(a).slice(-4).localeCompare(key(b).slice(-4))||key(a).localeCompare(key(b),'es',{numeric:true});
+    }).map((record,index)=>({...record,consecutive:String(index+1)})) : entries[i];
+    if(transfer?.perSeries && rows[0]?.cadidoCode){
+      sheet.name=(String(i+1)+' '+rows[0].cadidoCode).slice(0,31);
+      fillCell(sheet,'G3','FORMATO DE TRANSFERENCIA DOCUMENTAL PRIMARIA');
+      fillCell(sheet,'U5','HOJA: VÉASE NUMERACIÓN AL PIE');
+      sheet.headerFooter={...sheet.headerFooter,differentFirst:false,differentOddEven:false,oddFooter:'&RHoja &P de &N'};
+    }
     fillHeader(sheet,seriesHeader||rows[0],layout,kind);
     fillRecords(sheet,rows,layout,kind);
     fillSummary(sheet,rows,layout,kind);
@@ -350,6 +365,15 @@ export async function makeOfficialTemplateWorkbook(records,kind,transfer,seriesH
         oddFooter:'&RHoja &P de &N'};
     }
     const extra=Math.max(0,rows.length-(layout.summaryRow-layout.start));
+    if(transfer?.perSeries){
+      const first=rows[0];
+      const signatureRow=layout.summaryRow+extra+6;
+      fillCell(sheet,'B'+signatureRow,[first?.inventoryCreatorName||transfer.requester,'Área generadora'].filter(Boolean).join(' · '));
+      const manager=[transfer.manager||first?.responsible,first?.responsiblePosition].filter(Boolean).join(' · ');
+      fillCell(sheet,'G'+signatureRow,manager||'Pendiente de asignar');
+      fillCell(sheet,'J'+signatureRow,manager||'Pendiente de asignar');
+      fillCell(sheet,'U'+signatureRow,transfer.reviewer ? transfer.reviewer+' · Administrador / Coordinador' : 'Pendiente de dictamen');
+    }
     const oldPrint=String(sheet.pageSetup?.printArea||'');
     const print=oldPrint.replace(/(:[A-Z]+)(\d+)$/,(_,a,b)=>a+(Number(b)+extra));
     sheet.pageSetup={...sheet.pageSetup,printArea:print||(kind==='tramite'?'B2:W'+sheet.rowCount:undefined),
@@ -360,6 +384,9 @@ export async function makeOfficialTemplateWorkbook(records,kind,transfer,seriesH
     for(const sheet of [...book.worksheets]){
       if(sheet!==source)book.removeWorksheet(sheet.id);
     }
+  }
+  if(transfer?.perSeries){
+    for(const sheet of [...book.worksheets])if(!sheets.includes(sheet))book.removeWorksheet(sheet.id);
   }
   return book;
 }

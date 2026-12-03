@@ -21,6 +21,7 @@ const dueDateLabel = (date: string) => date.slice(0,10).split("-").reverse().joi
 const countRecords = (count: number) => count === 1 ? "1 expediente" : `${count} expedientes`;
 const transferInstructions: Record<string, string> = {
   "Adjuntar acuse de solicitud": "Adjunta el PDF del acuse de la última Atenta Nota de solicitud para continuar con el visto bueno.",
+  "Atender solicitud de cancelación": "Revisa el motivo, registra tu respuesta y decide si procede la cancelación.",
   "Dar visto bueno": "Coteja el inventario y sus documentos antes de registrar el visto bueno del área.",
   "Revisar y emitir dictamen": "Revisa los expedientes y la evidencia para registrar el dictamen administrativo.",
   "Registrar nota de traslado": "Registra la Atenta Nota para solicitar el vehículo al Enlace Administrativo.",
@@ -28,7 +29,6 @@ const transferInstructions: Record<string, string> = {
   "Registrar entrega": "Registra la entrega física de los expedientes que corresponde a esta transferencia.",
   "Adjuntar formato firmado": "Adjunta el formato con las firmas que acreditan la entrega física.",
   "Registrar recepción física": "Coteja los expedientes recibidos y registra su recepción y ubicación en Concentración.",
-  "Corregir y reenviar": "Revisa las observaciones, corrige el inventario o los documentos y reenvía la solicitud.",
   "Preparar envío": "Revisa la relación de expedientes y los documentos antes de enviar la solicitud.",
 };
 
@@ -124,7 +124,7 @@ export default function HomeDashboard({user,role,allowedModules,onNavigate,onOpe
             description="Consulta los expedientes que siguen prestados. Registra la devolución cuando los recibas o emite un reporte de atraso si corresponde."
             onClick={()=>onOpenFolio("prestamos",loan.folio)}/>)}
           {pending.map(({transfer,task}) => <PendingCard key={transfer.id} icon={FolderArchive} color="home-pending--blue" title={task.label}
-            summary={`${transfer.folio} · ${areaName(transfer.areaId)} · ${countRecords(transfer.recordIds.length)}`}
+            summary={`${transfer.seriesNames?.join(", ") || "Transferencia primaria"} · ${areaName(transfer.areaId)} · ${countRecords(transfer.recordIds.length)}`}
             description={[`${transfer.status}.`, transferInstructions[task.label],
               transfer.status === "Con observaciones" && transfer.observation ? `Observación: ${transfer.observation}` : ""].filter(Boolean).join(" ")}
             onClick={()=>onOpenFolio("transferencias",transfer.folio)}/>)}

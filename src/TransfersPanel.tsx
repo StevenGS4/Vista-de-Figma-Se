@@ -1,6 +1,5 @@
 import { todayInTepic } from "./tepicTime";
 import { useLiveRevision } from "./liveEvents";
-import type { TransferReceipt } from "./api";
 import { transferTask } from "./transferTask";
 import { FormEvent, ReactNode, useEffect, useMemo, useState } from "react";
 import {
@@ -13,7 +12,6 @@ import {
   ChevronDown,
   ChevronLeft,
   ChevronRight,
-  Clock3,
   Download,
   FileClock,
   FilePenLine,
@@ -54,7 +52,6 @@ const transferSteps = [
   { label: "Archivos de origen", icon: FolderArchive },
   { label: "Seleccionar expedientes", icon: ListChecks },
   { label: "Vista previa", icon: Files },
-  { label: "Acuse y envío", icon: Send },
 ];
 
 const formatDate = (value: string) =>
@@ -117,9 +114,9 @@ function requesterName(transfer: DocumentaryTransfer, users: UserRecord[]) {
   return transfer.requesterName || userName(users, transfer.requestedBy);
 }
 const trackingSteps = [
-  { title: "Solicitud y acuse", kinds: ["SOLICITUD", "ACUSE_SOLICITUD", "SOLICITUD_AMPLIACION"] },
-  { title: "Visto bueno", kinds: ["AUTORIZACION", "OBSERVACION_AREA"] },
-  { title: "Dictamen", kinds: ["DICTAMEN_FAVORABLE", "DICTAMEN_DESFAVORABLE", "CORRECCION_FORMATO"] },
+  { title: "Solicitud", kinds: [] },
+  { title: "Visto bueno", kinds: [] },
+  { title: "Dictamen", kinds: [] },
   { title: "Traslado y entrega", kinds: ["NOTA_TRASLADO", "ACUSE_TRASLADO", "ENTREGA"] },
   { title: "Recepción", kinds: ["FORMATO_FIRMADO", "RECEPCION", "DIFERENCIAS"] },
 ];
@@ -139,7 +136,7 @@ function TransferTray({
   canCreate: boolean;
   currentUser: UserRecord;
   onCreate: () => void;
-  onOpen: (transfer: DocumentaryTransfer, action?: "continue" | "history" | "reception") => void;
+  onOpen: (transfer: DocumentaryTransfer, action?: "history" | "reception") => void;
   permissions: string[];
   role: Role;
   transfers: DocumentaryTransfer[];
@@ -147,7 +144,8 @@ function TransferTray({
 }) {
   const views = ["Pendiente", "Todas", "Con observaciones", "Aceptadas", "Mis transferencias"] as const;
   const [view, setView] = useState<(typeof views)[number]>("Pendiente");
-  const [mineOnly, setMineOnly] = useState(false);
+  const [section, setSection] = useState("");
+  const [seriesFilter, setSeriesFilter] = useState("");
   const [area, setArea] = useState("");
   const [requester, setRequester] = useState("");
   const [from, setFrom] = useState("");
@@ -166,14 +164,13 @@ function TransferTray({
   const matchesView = (transfer: DocumentaryTransfer, currentView: typeof view) => {
     switch (currentView) {
       case "Mis transferencias": return transfer.requestedBy === currentUser.id;
-      case "Pendiente": return ["En preparación", "Pendiente de visto bueno del área", "Pendiente de revisión administrativa"].includes(transfer.status);
+      case "Pendiente": return !["Cancelada","Con observaciones"].includes(transfer.status) && transfer.receptionStatus !== "Recibida";
       case "Con observaciones": return transfer.status === "Con observaciones";
-      case "Aceptadas": return transfer.status === "Aceptada";
+      case "Aceptadas": return transfer.status === "Aceptada" && transfer.receptionStatus === "Recibida";
       case "Todas": return true;
     }
   };
-  const isMyTask = (transfer: DocumentaryTransfer) => transferTask(transfer, currentUser, role, permissions).mine;
-  const pending = visibleByRole.filter(isMyTask).length;
+  const classifications = visibleByRole.flatMap(transfer => transfer.classification ?? []);
   const areas = [...new Set(visibleByRole.map(transfer => transfer.areaId))]
     .sort((left, right) => areaName(left).localeCompare(areaName(right), "es"));
   const isAdmin = role === "Administrador / Coordinador";
@@ -191,11 +188,11 @@ function TransferTray({
   const filtered = visibleByRole.filter(transfer => {
     const date = (transfer.submittedAt || transfer.createdAt || "").slice(0, 10);
     return matchesView(transfer, view) &&
-      (!mineOnly || isMyTask(transfer)) &&
+      ((!section && !seriesFilter) || transfer.classification?.some(item => (!section || item.section===section) && (!seriesFilter || item.series===seriesFilter))) &&
       (!isAdmin || ((!area || transfer.areaId === area) && (!requester || transfer.requestedBy === requester))) &&
       (!from || date >= from) &&
       (!to || Boolean(date && date <= to)) &&
-      (!query || [transfer.folio, areaName(transfer.areaId), requesterName(transfer, users)]
+      (!query || [transfer.folio, ...(transfer.seriesNames ?? []), areaName(transfer.areaId), requesterName(transfer, users)]
         .some(value => value.toLowerCase().includes(query)));
   });
   const showReceptionStatus = view === "Mis transferencias";
@@ -220,11 +217,9 @@ function TransferTray({
         <div className="records-filter-head">
           <div>
             <h3>Bandeja de transferencias</h3>
-            <p>{visibleByRole.filter(item => item.status !== "Cancelada" && item.receptionStatus !== "Recibida").length} solicitudes en curso</p>
+            <p>{visibleByRole.filter(item => matchesView(item, "Pendiente")).length} solicitudes en curso</p>
           </div>
-          {pending > 0 && <button type="button" className="button button--secondary" onClick={() => { setView("Todas"); setMineOnly(true); setPage(1); }}>
-            <Clock3 size={16} /> {pending} {pending === 1 ? "acción pendiente" : "acciones pendientes"}
-          </button>}
+
         </div>
         <nav className="transfer-tabs flex-wrap" aria-label="Vistas de transferencias">
           {views.filter(item => item !== "Mis transferencias" || isAdmin || role === "Encargado de área").map(item => (
@@ -233,7 +228,6 @@ function TransferTray({
               onClick={() => {
                 setView(item);
                 if (item === "Mis transferencias") {
-                  setMineOnly(false);
                   setArea("");
                   setRequester("");
                 }
@@ -251,7 +245,7 @@ function TransferTray({
                 setSearch(event.target.value);
                 setPage(1);
               }}
-              placeholder="Buscar por folio, área o solicitante..."
+              placeholder="Buscar por serie, área o solicitante..."
               value={search}
             />
           </label>
@@ -275,11 +269,11 @@ function TransferTray({
           <label className="grid gap-1 text-xs font-semibold">Hasta
             <input type="date" className="filter-date rounded-lg border px-2 py-2" value={to} onChange={event => { setTo(event.target.value); setPage(1); }} />
           </label>
-          <button type="button" aria-pressed={mineOnly}
-            className={`button button--secondary${pending > 0 ? " !border-amber-400 !bg-amber-50" : ""}`}
-            onClick={() => { setMineOnly(value => !value); setPage(1); }}>Me toca a mí</button>
+          <ClassificationFilters items={classifications} section={section} series={seriesFilter}
+            onSection={value=>{setSection(value);setSeriesFilter("");setPage(1);}}
+            onSeries={value=>{setSeriesFilter(value);setPage(1);}} />
           <Button className="button--secondary" onClick={() => {
-            setSearch(""); setArea(""); setRequester(""); setFrom(""); setTo(""); setMineOnly(false); setPage(1);
+            setSearch(""); setArea(""); setRequester(""); setFrom(""); setTo(""); setSection(""); setSeriesFilter(""); setPage(1);
           }}>Limpiar filtros</Button>
           {invalidDates && <p role="alert" className="w-full text-sm text-[#75163c]">La fecha inicial debe ser anterior o igual a la fecha final.</p>}
         </div>
@@ -299,7 +293,6 @@ function TransferTray({
             <tbody>
               {visible.map((transfer) => {
                 const task = transferTask(transfer, currentUser, role, permissions);
-                const canContinue = task.mine && task.step === 0 && !("kind" in task);
                 const series = transfer.seriesNames?.join(", ") || "Sin serie registrada";
                 const title = `Transferencia primaria · ${areaName(transfer.areaId)}`;
                 return (
@@ -310,7 +303,6 @@ function TransferTray({
                         <button type="button" className="record-number-link max-w-none!" title={title} onClick={() => onOpen(transfer)}>
                           {title}
                         </button>
-                        <span className="truncate text-xs text-[#52605a]" title={transfer.folio}>{transfer.folio}</span>
                       </div>
                     </td>
                     <td>
@@ -340,16 +332,11 @@ function TransferTray({
                     </td>
                     <td>
                       <RowActionsMenu
-                        label={`Acciones para ${transfer.folio}`}
+                        label="Acciones de la transferencia"
                         width={210}
                         actions={[
                           { label: "Ver solicitud", icon: <Files size={16}/>,
                             onSelect: () => onOpen(transfer) },
-                          ...(canContinue ? [{
-                            label: transfer.status === "Con observaciones" ? "Corregir y reenviar" : "Continuar",
-                            icon: <FilePenLine size={15}/>,
-                            onSelect: () => onOpen(transfer, "continue"),
-                          }] : []),
                           ...(transfer.status === "Aceptada" && task.mine && task.step === 4 && !("kind" in task) ? [{
                               label: "Registrar recepción",
                               icon: <PackageCheck size={15}/>,
@@ -395,8 +382,24 @@ function TransferTray({
   );
 }
 
-function TransferProgress({ current, resend }: { current: number; resend: boolean }) {
-  const steps = resend ? transferSteps.slice(0, 3) : transferSteps;
+function ClassificationFilters({items,section,series,onSection,onSeries}: {
+  items: NonNullable<DocumentaryTransfer["classification"]>;
+  section:string;series:string;onSection:(value:string)=>void;onSeries:(value:string)=>void;
+}) {
+  const sections=new Map(items.map(item=>[item.section,item.sectionName]));
+  const options=new Map(items.filter(item=>!section||item.section===section).map(item=>[item.series,item.seriesName]));
+  return <>
+    <label className="form-field"><span>Sección</span><select value={section} onChange={event=>onSection(event.target.value)}>
+      <option value="">Todas las secciones</option>{[...sections].map(([code,name])=><option key={code} value={code}>{name||code}</option>)}
+    </select></label>
+    <label className="form-field"><span>Serie</span><select value={series} onChange={event=>onSeries(event.target.value)}>
+      <option value="">Todas las series</option>{[...options].map(([code,name])=><option key={code} value={code}>{name||code}</option>)}
+    </select></label>
+  </>;
+}
+
+function TransferProgress({ current }: { current: number }) {
+  const steps = transferSteps;
   return (
     <div className="transfer-progress" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
       <div className="transfer-progress__line">
@@ -431,7 +434,7 @@ function InventoryTable({ records }: { records: ArchivalRecord[] }) {
       <table className="data-table transfer-inventory">
         <thead>
           <tr>
-            <th>Asunto e identificación</th>
+            <th>Título o asunto</th><th>Identificación archivística</th>
             <th>Área</th>
             <th>Fechas</th>
             <th>Vigencias</th>
@@ -442,7 +445,8 @@ function InventoryTable({ records }: { records: ArchivalRecord[] }) {
           {visible.map((record) => (
             <tr key={record.id}>
               <td>
-                <span className="inventory-title">{record.title}</span>
+                <strong className="block min-w-56 max-w-lg whitespace-normal text-sm">{record.title}</strong>
+              </td><td>
                 <span className="block break-words text-xs font-normal text-[#52605a]">{[record.archiveClassificationCode, record.recordNumber].filter((value, index, values) => value && values.indexOf(value) === index).join(" · ")}</span>
               </td>
               <td>{areaName(record.areaId)}</td>
@@ -500,14 +504,11 @@ function ConfirmationModal({
   count,
   onCancel,
   onConfirm,
-  resend,
 }: {
   count: number;
   onCancel: () => void;
-  onConfirm: (correction?: string) => Promise<void>;
-  resend: boolean;
+  onConfirm: () => Promise<void>;
 }) {
-  const [correction, setCorrection] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   return (
@@ -516,7 +517,7 @@ function ConfirmationModal({
         <div className="transfer-confirm-modal__icon">
           <Send size={23} />
         </div>
-        <h2>{resend ? "¿Reenviar solicitud?" : "¿Enviar transferencia a revisión?"}</h2>
+        <h2>¿Enviar transferencia a revisión?</h2>
         <p>
           Se incluirán {count} expediente{count === 1 ? "" : "s"} de la selección. El envío
           remitirá la solicitud al responsable de revisión. Los expedientes permanecerán en Archivo de trámite.
@@ -525,24 +526,19 @@ function ConfirmationModal({
           <ShieldCheck size={17} />
           Enviar no cambia la etapa archivística.
         </div>
-        {resend && <label className="form-field transfer-dictamen-field">
-          <span>Corrección realizada <b>*</b></span>
-          <textarea autoFocus rows={4} maxLength={1900} value={correction} onChange={e=>{setCorrection(e.target.value);setError("");}} />
-        </label>}
         {error && <p className="field-error" role="alert">{error}</p>}
         <div className="modal__footer">
           <Button className="button--secondary" onClick={onCancel} disabled={saving}>
             Cancelar
           </Button>
           <Button className="button--primary" disabled={saving} onClick={async()=>{
-            if(resend && correction.trim().length<5){setError("Describe la corrección con al menos 5 caracteres.");return;}
             setSaving(true);setError("");
-            try{await onConfirm(resend?correction.trim():undefined);}
+            try{await onConfirm();}
             catch(error){setError(error instanceof Error?error.message:"No se pudo enviar la solicitud.");}
             finally{setSaving(false);}
           }}>
             <Send size={16} />
-            {resend ? "Confirmar reenvío" : "Confirmar envío"}
+            Confirmar envío
           </Button>
         </div>
       </div>
@@ -551,18 +547,16 @@ function ConfirmationModal({
 }
 
 function TransferWizard({
-  activeTransfer,
   allRecords,
   currentUser,
   onCancel,
   onSubmit,
   transfers,
 }: {
-  activeTransfer: DocumentaryTransfer | null;
   allRecords: ArchivalRecord[];
   currentUser: UserRecord;
   onCancel: () => void;
-  onSubmit: (recordIds: string[], existing: DocumentaryTransfer | null, correction?: string, receipt?: TransferReceipt) => Promise<void>;
+  onSubmit: (recordIds: string[]) => Promise<void>;
   transfers: DocumentaryTransfer[];
 }) {
   const settingsRevision = useLiveRevision("settings");
@@ -576,26 +570,22 @@ function TransferWizard({
   }, [settingsRevision]);
   const [step, setStep] = useState(0);
   const [search, setSearch] = useState("");
-  const [sourceIds, setSourceIds] = useState<string[]>(() => [...new Set(
-    allRecords.filter(record => activeTransfer?.recordIds.includes(record.id)).map(record => record.inventoryId || record.id),
-  )]);
-  const [selectedIds, setSelectedIds] = useState<string[]>(() => activeTransfer?.recordIds ?? []);
-  const [error, setError] = useState("");
-  const [receiptDetail, setReceiptDetail] = useState("");
-  const [receiptFile, setReceiptFile] = useState<File | null>(null);
-  const finalStep = activeTransfer ? 2 : 3;
+  const [sourceIds, setSourceIds] = useState<string[]>([]);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [draftClassification,setDraftClassification]=useState({section:"",series:""});
+  const [classification,setClassification]=useState(draftClassification);
+  const [year,setYear]=useState("");
+  const finalStep=2;
   const [confirmOpen, setConfirmOpen] = useState(false);
   const blockedIds = new Set(
     transfers
       .filter(
         (transfer) =>
-          transfer.id !== activeTransfer?.id &&
           (transfer.status === "Aceptada" ||
           [
             "En preparación",
             "Pendiente de visto bueno del área",
             "Pendiente de revisión administrativa",
-            "Con observaciones",
           ].includes(
             transfer.status,
           )),
@@ -603,15 +593,13 @@ function TransferWizard({
       .flatMap((transfer) => transfer.recordIds),
   );
   const today = todayInTepic();
-  const eligible = allRecords.filter(record => activeTransfer
-    ? activeTransfer.recordIds.includes(record.id)
-    : record.stage === "Archivo de trámite" && record.areaId === currentUser.areaId
+  const eligible = allRecords.filter(record => record.stage === "Archivo de trámite" && record.areaId === currentUser.areaId
       && (record.inventoryCreatedBy ?? record.createdBy) === currentUser.id
       && !blockedIds.has(record.id) && !record.transferReference && record.availability !== "Prestado"
       && (testMode === true || Boolean(record.closeDate && record.tramiteDueDate && record.tramiteDueDate <= today)));
   const shown = eligible.filter((record) => {
     const query = search.toLowerCase();
-    return (
+    return (!year || (record.recordYear || record.archiveClassificationCode?.slice(-4) || record.openDate.slice(0,4)) === year) && (
       !query ||
       record.recordNumber.toLowerCase().includes(query) ||
       record.title.toLowerCase().includes(query) ||
@@ -632,7 +620,6 @@ function TransferWizard({
   const visibleExpedientes = shown.filter(record => sourceIds.includes(record.inventoryId || record.id));
   const selectedSources = eligibleInventories.filter(([id]) => sourceIds.includes(id));
   const goToStep = (target: number) => {
-    setError("");
     setSearch("");
     setStep(target);
   };
@@ -645,7 +632,7 @@ function TransferWizard({
             <ArrowLeft size={17} />
             Volver a la bandeja
           </button>
-          <h2>{activeTransfer ? `Corregir ${activeTransfer.folio}` : "Nueva transferencia"}</h2>
+          <h2>Nueva transferencia</h2>
           <p>
             Prepara el inventario de transferencia primaria sin modificar la etapa de los
             expedientes.
@@ -656,16 +643,7 @@ function TransferWizard({
           Transferencia primaria
         </span>
       </div>
-      {activeTransfer?.status === "Con observaciones" && (
-        <div className="transfer-observation-banner">
-          <MessageSquareText size={18} />
-          <span>
-            <strong>Observación de la revisión</strong>
-            {activeTransfer.observation}
-          </span>
-        </div>
-      )}
-      <TransferProgress current={step} resend={Boolean(activeTransfer)} />
+      <TransferProgress current={step} />
       <section className="surface transfer-wizard">
         {step === 0 && (
           <div className="transfer-step">
@@ -673,14 +651,24 @@ function TransferWizard({
               <span><FolderArchive size={21} /></span>
               <div><h3>Selecciona los archivos de Trámite</h3><p>Marca uno o varios de tus archivos. Después elegirás los expedientes de cada uno.</p></div>
             </div>
+            <form className="mb-4 flex flex-wrap items-end gap-3" onSubmit={event=>{event.preventDefault();setClassification(draftClassification);}}>
+              <ClassificationFilters items={eligible.map(record=>({section:record.cadidoSectionId,sectionName:record.cadidoSectionName||record.cadidoSectionId,series:record.cadidoCode,seriesName:record.cadidoSeriesName||record.cadidoCode}))}
+                section={draftClassification.section} series={draftClassification.series}
+                onSection={section=>setDraftClassification({section,series:""})}
+                onSeries={series=>setDraftClassification(current=>({...current,series}))} />
+              <Button type="submit" className="button--primary">Aplicar filtros</Button>
+              <Button className="button--secondary" onClick={()=>{const empty={section:"",series:""};setDraftClassification(empty);setClassification(empty);}}>Limpiar</Button>
+            </form>
             {settingsError && <p role="alert" className="field-error">{settingsError}</p>}
-            {testMode === null && !settingsError && !activeTransfer && <p role="status">Consultando archivos elegibles…</p>}
-            {!eligibleInventories.length && (testMode !== null || activeTransfer) && <p>No hay archivos con expedientes elegibles.</p>}
+            {testMode === null && !settingsError && <p role="status">Consultando archivos elegibles…</p>}
+            {!eligibleInventories.length && testMode !== null && <p>No hay archivos con expedientes elegibles.</p>}
             <div className="grid gap-3 sm:grid-cols-2">
-              {eligibleInventories.map(([id, records]) => (
+              {eligibleInventories.filter(([, [record]]) =>
+                (!classification.section||record.cadidoSectionId===classification.section) &&
+                (!classification.series||record.cadidoCode===classification.series)).map(([id, records]) => (
                 <label key={id} className={`flex min-w-0 cursor-pointer items-start gap-3 rounded-lg border p-4 ${sourceIds.includes(id) ? "border-emerald-700 bg-emerald-50" : "border-[#c8d4cc] bg-[#fbfaf6]"}`}>
 
-                    <input type="checkbox" className="mt-1 size-4 shrink-0 accent-emerald-800" checked={sourceIds.includes(id)} disabled={Boolean(activeTransfer)}
+                    <input type="checkbox" className="mt-1 size-4 shrink-0 accent-emerald-800" checked={sourceIds.includes(id)}
                       onChange={event => {
                         if (event.target.checked) {
                           setSourceIds(current => [...current, id]);
@@ -694,6 +682,16 @@ function TransferWizard({
                 </label>
               ))}
             </div>
+            {!!selectedSources.length && <section className="mt-4 rounded-lg border border-[#c8d4cc] p-3">
+              <h4>Series seleccionadas</h4>
+              <ul>{selectedSources.map(([id,[record]])=><li key={id} className="flex items-center gap-3 py-1">
+                <span>{record.cadidoSeriesName||record.cadidoCode}</span>
+                <button type="button" className="text-button" onClick={()=>{
+                  setSourceIds(current=>current.filter(source=>source!==id));
+                  setSelectedIds(current=>current.filter(recordId=>!eligible.some(row=>row.id===recordId&&(row.inventoryId||row.id)===id)));
+                }}>Quitar</button>
+              </li>)}</ul>
+            </section>}
           </div>
         )}
         {step === 1 && (
@@ -719,6 +717,10 @@ function TransferWizard({
                   value={search}
                 />
               </label>
+              <label className="form-field"><span>Año</span><select value={year} onChange={event=>setYear(event.target.value)}>
+                <option value="">Todos los años</option>
+                {[...new Set(selectedSources.flatMap(([,rows])=>rows.map(record=>record.recordYear || record.archiveClassificationCode?.slice(-4) || record.openDate.slice(0,4))))].filter(Boolean).sort().reverse().map(value=><option key={value}>{value}</option>)}
+              </select></label>
               <span>{selectedIds.length} expedientes seleccionados</span>
             </div>
             {settingsError && <p role="alert" className="field-error">{settingsError}</p>}
@@ -735,7 +737,7 @@ function TransferWizard({
                       return <tr key={record.id}>
                         <td><input type="checkbox" aria-label={`Transferir expediente ${record.recordNumber}`}
                           style={{ appearance: "auto", width: 18, height: 18, accentColor: "#245348" }}
-                          checked={checked} disabled={Boolean(activeTransfer) || (!checked && selectedIds.length >= 1000)}
+                          checked={checked} disabled={(!checked && selectedIds.length >= 1000)}
                           onChange={event => {
                             const mark = event.target.checked;
                             setSelectedIds(current => mark ? [...current, record.id] : current.filter(id => id !== record.id));
@@ -759,12 +761,7 @@ function TransferWizard({
                 </div>
               )}
             </div>
-            {error && (
-              <div className="validation-summary">
-                <AlertCircle size={17} />
-                {error}
-              </div>
-            )}
+
           </div>
         )}
         {step === 2 && (
@@ -793,29 +790,6 @@ function TransferWizard({
             </div>
           </div>
         )}
-        {step === 3 && (
-          <div className="transfer-step">
-            <div className="step-heading">
-              <span><Files size={21} /></span>
-              <div><h3>Acuse de solicitud</h3><p>Adjunta el acuse de la solicitud de transferencia antes de enviarla al encargado.</p></div>
-            </div>
-            <div className="grid gap-4 rounded-lg border border-[#c8d4cc] bg-[#fbfaf6] p-4 md:grid-cols-2">
-              <label className="form-field"><span>Folio o referencia del acuse</span>
-                <input value={receiptDetail} maxLength={2000} onChange={event => setReceiptDetail(event.target.value)} />
-              </label>
-              <label className="form-field"><span>Acuse en PDF (máximo 4 MB)</span>
-                <input type="file" accept=".pdf,application/pdf" onChange={event => {
-                  const file = event.target.files?.[0] ?? null;
-                  const valid = file && /\.pdf$/i.test(file.name) && file.size <= 4194304 && file.size > 0;
-                  setReceiptFile(valid ? file : null);
-                  setError(file && !valid ? "Adjunta un PDF válido de hasta 4 MB." : "");
-                }} />
-                {receiptFile && <small>Adjunto: {receiptFile.name}</small>}
-              </label>
-            </div>
-            {error && <p className="field-error" role="alert">{error}</p>}
-          </div>
-        )}
         <div className="record-wizard__footer">
           <Button className="button--ghost" onClick={onCancel}>
             Cancelar
@@ -832,18 +806,12 @@ function TransferWizard({
             )}
             {step < finalStep ? (
               <Button className="button--primary" disabled={step === 0 ? !selectedSources.length : !selectedRecords.length}
-                onClick={() => {
-                  if (step === 1 && activeTransfer && selectedRecords.length !== activeTransfer.recordIds.length) {
-                    setError("No se pudieron cargar todos los expedientes de la solicitud original.");
-                    return;
-                  }
-                  goToStep(step + 1);
-                }}>
-                {step === 0 ? "Continuar" : step === 1 ? "Ver vista previa" : "Adjuntar acuse"} <ArrowRight size={17} />
+                onClick={() => goToStep(step + 1)}>
+                {step === 0 ? "Continuar" : "Ver vista previa"} <ArrowRight size={17} />
               </Button>
             ) : (
-              <Button className="button--primary" disabled={!selectedRecords.length || (!activeTransfer && (!receiptFile || receiptDetail.trim().length < 5)) || (Boolean(activeTransfer) && selectedRecords.length !== activeTransfer?.recordIds.length)} onClick={() => setConfirmOpen(true)}>
-                <Send size={17} /> {activeTransfer ? "Reenviar solicitud" : "Confirmar envío"}
+              <Button className="button--primary" disabled={!selectedRecords.length} onClick={() => setConfirmOpen(true)}>
+                <Send size={17} /> Enviar solicitud
               </Button>
             )}
           </div>
@@ -853,21 +821,7 @@ function TransferWizard({
         <ConfirmationModal
           count={selectedRecords.length}
           onCancel={() => setConfirmOpen(false)}
-          onConfirm={async correction => {
-            let receipt: TransferReceipt | undefined;
-            if (!activeTransfer) {
-              if (!receiptFile || receiptDetail.trim().length < 5) throw new Error("Completa el acuse de solicitud.");
-              const pdf = await new Promise<string>((resolve, reject) => {
-                const reader = new FileReader();
-                reader.onload = () => resolve(String(reader.result).split(",")[1]);
-                reader.onerror = () => reject(new Error("No se pudo leer el PDF del acuse."));
-                reader.readAsDataURL(receiptFile);
-              });
-              receipt = { detail: receiptDetail.trim(), pdf };
-            }
-            await onSubmit(selectedRecords.map(record => record.id), activeTransfer, correction, receipt);
-          }}
-          resend={Boolean(activeTransfer)}
+          onConfirm={() => onSubmit(selectedRecords.map(record => record.id))}
         />
       )}
     </div>
@@ -925,7 +879,8 @@ function TransferStorage({ records }: { records: ArchivalRecord[] }) {
 function RequestDetail({
   onDocumentsChange,
   onCancelRequest,
-  onContinue,
+  onRequestCancellation,
+  onAnswerCancellation,
   onAreaApprove,
   canReceive,
   currentUser,
@@ -945,7 +900,8 @@ function RequestDetail({
   onAccept: () => void;
   onAreaApprove: () => void;
   onCancelRequest?: () => void;
-  onContinue: () => void;
+  onRequestCancellation?: () => void;
+  onAnswerCancellation?: () => void;
   onDocumentsChange: (transfer: DocumentaryTransfer) => void;
   onBack: () => void;
   onHistory: () => void;
@@ -966,10 +922,6 @@ function RequestDetail({
   const included = records.filter((record) => transfer.recordIds.includes(record.id));
   const showStorage = received && canSeeStorage && included.some(hasStorageLocation);
   const documents = visibleTransferDocuments(transfer, role);
-  const lastNote = documents.map(doc => doc.kind).lastIndexOf("SOLICITUD");
-  const receipt = documents.slice(lastNote + 1).reverse()
-    .find(doc => doc.kind === "ACUSE_SOLICITUD" && doc.hasFile);
-  const needsReceipt = lastNote >= 0 && !receipt;
   const canReview =
     role === "Administrador / Coordinador" &&
     transfer.status === "Pendiente de revisión administrativa" &&
@@ -991,7 +943,6 @@ function RequestDetail({
       <header className="surface mt-3 mb-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-xl px-5 py-4">
         <div className="grid min-w-0 gap-1">
           <h2 className="break-words text-xl font-semibold text-[#002f2a]">Transferencia primaria · {areaName(transfer.areaId)}</h2>
-          <span className="block break-words text-xs font-normal text-[#52605a]">Folio {transfer.folio}</span>
           <p className="text-sm text-[#435951]">{included.length} expedientes</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -1002,22 +953,13 @@ function RequestDetail({
           </button>
         </div>
       </header>
-      {transfer.status === "Con observaciones" && transfer.observation && role !== "Personal de área" && (
-        <div className="transfer-observation-banner">
-          <MessageSquareText size={18} />
-          <span>
-            <strong>Observaciones de la revisión</strong>
-            {transfer.observation}
-          </span>
-        </div>
-      )}
         <section className="surface mb-5 overflow-hidden rounded-xl text-sm">
           <div className="records-filter-head"><h3>Datos de la solicitud</h3></div>
           <dl className="grid bg-[#edf0e9] px-5 py-4 grid-cols-[max-content_minmax(0,1fr)] gap-x-4 gap-y-2 [&_dd]:min-w-0 [&_dd]:break-words [&_dd]:font-medium [&_dt]:text-[#435951] lg:grid-cols-[max-content_minmax(0,1fr)_max-content_minmax(0,1fr)]">
             <dt>Solicitante</dt><dd>{requesterName(transfer, users)}</dd>
             <dt>Envío</dt><dd>{formatDate(transfer.submittedAt)}</dd>
             <dt>Encargado</dt><dd>{transfer.assignedAreaManagerName || "Sin encargado registrado"}</dd>
-            {transfer.areaApproverId && <><dt>Visto bueno</dt><dd>{transfer.areaApproverName || userName(users, transfer.areaApproverId)}</dd></>}
+            {transfer.bypassedAreaReview ? <><dt>Visto bueno</dt><dd>Omitido por el rol de origen</dd></> : transfer.areaApproverId && <><dt>Visto bueno</dt><dd>{transfer.areaApproverName || userName(users, transfer.areaApproverId)}</dd></>}
             {transfer.status === "Aceptada" && <>
               <dt>Dictamen</dt><dd>{formatDate(transfer.acceptedAt)} · {transfer.reviewerName || userName(users, transfer.reviewerId)}</dd>
               <dt>Recepción</dt><dd><ReceptionBadge status={transfer.receptionStatus} />{transfer.receptionDate && <> · {formatDate(transfer.receptionDate)}</>}{transfer.receptionResponsible && <> · {transfer.receptionResponsibleName || userName(users, transfer.receptionResponsible)}</>}</dd>
@@ -1029,10 +971,25 @@ function RequestDetail({
           <button type="button" key={value} aria-current={detailView === value ? "true" : undefined}
             className={`inline-flex items-center gap-2 rounded-md border px-3 py-2.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1e5b4f] ${detailView === value ? "border-[#789b8a] bg-[#fbfaf6] text-[#002f2a] shadow-sm" : "border-transparent text-[#35584b] hover:bg-[#dce7df]"}`} onClick={() => setDetailView(value)}>
             {value === "overview" && <Files size={16} aria-hidden="true" />}
-            {label}{value === "documents" && <span className="rounded-full bg-[#dce7df] px-1.5 text-xs text-[#244f41]">{documents.length}</span>}
+            {label}{value === "documents" && <span className="rounded-full bg-[#dce7df] px-1.5 text-xs text-[#244f41]">{documents.length+1}</span>}
           </button>
         ))}
       </nav>
+      {transfer.status === "Con observaciones" && <section className="transfer-observation-banner" aria-label="Motivo de cierre">
+        <MessageSquareText size={18}/><div><strong>Solicitud cerrada con observaciones</strong>
+          <p className="whitespace-pre-wrap">{transfer.observation}</p>
+          <p>Atiende estas observaciones y registra una nueva transferencia.</p>
+        </div>
+      </section>}
+      {transfer.cancellationReason && <section className="transfer-observation-banner">
+        <MessageSquareText size={18}/><div className="grow"><strong>Petición de cancelación</strong>
+          <p className="whitespace-pre-wrap">{transfer.cancellationReason}</p>
+          {transfer.cancellationResponse && <p className="whitespace-pre-wrap">Respuesta de Administración: {transfer.cancellationResponse}</p>}
+        </div>
+        {onAnswerCancellation && <Button className="button--primary" onClick={onAnswerCancellation}>Atender solicitud</Button>}
+      </section>}
+      {!transfer.cancellationReason && transfer.status === "Cancelada" && transfer.cancellationResponse &&
+        <p className="transfer-observation-banner">Motivo de cancelación: {transfer.cancellationResponse}</p>}
       {detailView === "overview" && (
         <>
           <section className="surface request-inventory">
@@ -1042,33 +999,14 @@ function RequestDetail({
                 <p>{included.length} expedientes en el inventario de transferencia</p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                {receipt && (
-                  <a className="button button--secondary" href={transferApi.documentUrl(transfer.id, receipt.id)}>
-                    <Download size={15} /> Descargar acuse (PDF)
-                  </a>
-                )}
-                <a className="button button--secondary" href={transferApi.documentUrl(transfer.id)}>
-                  <Download size={15} />
-                  {role !== "Personal de área" && transfer.areaApprovedAt ? "Descargar inventario (Excel)" : "Descargar relación de expedientes (Excel)"}
-                </a>
+                {transfer.status !== "Cancelada" && <a className="button button--secondary" href={transferApi.documentUrl(transfer.id)}>
+                  <Download size={15} /> Descargar transferencia primaria (Excel)
+                </a>}
               </div>
             </div>
-            {!receipt && <p className="px-5 py-3 text-sm text-[#435951]">Sin acuse de solicitud adjunto.</p>}
             <InventoryTable records={included} />
           </section>
           <div className="mt-4 grid gap-3">
-            <TransferDocuments
-              key={transfer.id}
-              transfer={transfer}
-              user={currentUser}
-              role={role}
-              initialKind={task.mine && "kind" in task ? task.kind : undefined}
-              actionLabel={task.mine && "kind" in task ? task.label : undefined}
-              onChange={onDocumentsChange}
-            />
-            {canAreaReview && needsReceipt && (
-              <p className="text-sm">El área debe adjuntar el acuse antes de otorgar el visto bueno.</p>
-            )}
             {canAccept && (
               <p className="text-sm">El dictamen favorable autoriza el traslado. La etapa cambia al confirmar la recepción física.</p>
             )}
@@ -1079,11 +1017,8 @@ function RequestDetail({
                   <RotateCcw size={16} /> Devolver con observaciones
                 </Button>
               )}
-              {task.mine && task.step === 0 && !("kind" in task) && (
-                <Button className="button--primary" onClick={onContinue}>{task.label}</Button>
-              )}
               {canAreaReview && (
-                <Button className="button--primary" onClick={onAreaApprove} disabled={needsReceipt}>
+                <Button className="button--primary" onClick={onAreaApprove}>
                   <Check size={17} /> Dar visto bueno
                 </Button>
               )}
@@ -1101,7 +1036,18 @@ function RequestDetail({
           </div>
         </>
       )}
-      {detailView === "documents" && <TransferDocuments key={transfer.id} transfer={transfer} user={currentUser} role={role} />}
+      {detailView === "documents" && <>
+        <section className="surface p-4">
+          <h3>Relación de expedientes</h3>
+          {transfer.status !== "Cancelada" && <a className="button button--secondary mt-2" href={transferApi.documentUrl(transfer.id)}>
+            <Download size={16}/> Formato de transferencia primaria (Excel)
+          </a>}
+        </section>
+        {transfer.status === "Aceptada" && (documents.length > 0 || task.mine && "kind" in task) &&
+          <TransferDocuments key={transfer.id} transfer={transfer} user={currentUser} role={role}
+            initialKind={task.mine && "kind" in task ? task.kind : undefined}
+            actionLabel={task.mine && "kind" in task ? task.label : undefined} onChange={onDocumentsChange}/>}
+      </>}
       {detailView === "tracking" && <>
       <div className={showStorage ? "grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]" : "grid gap-4"}>
         <section className="surface min-w-0 overflow-hidden rounded-xl">
@@ -1123,20 +1069,22 @@ function RequestDetail({
                     </span>
                     <span className="flex-1">
                       <strong>{title}</strong>
-                      <small className="block text-[#435951]">{current ? "En curso" : done ? "Completado" : "Pendiente"}</small>
+                      <small className="block text-[#435951]">{index===1&&transfer.bypassedAreaReview ? "Omitido por rol" : current ? "En curso" : done ? "Completado" : "Pendiente"}</small>
                     </span>
                     <ChevronDown size={16} aria-hidden="true" className={expanded ? "rotate-180" : ""} />
                   </button>
                   {expanded && <div className="ml-8 mt-2 rounded-lg border border-[#b4c4ba] bg-[#f8f7f2] p-3">
-                    {evidence.length > 0 ? <ul className="grid gap-2">
+                    {index === 0 && transfer.status !== "Cancelada" ? <a className="text-button" href={transferApi.documentUrl(transfer.id)}><Download size={14}/> Relación por serie (Excel)</a>
+                    : index === 1 && transfer.bypassedAreaReview ? <p>Visto bueno omitido por el rol de origen de la solicitud.</p>
+                    : index === 1 && transfer.deadlineExtension ? <p>{transfer.deadlineExtension}</p>
+                    : index === 2 && transfer.verdict ? <p className="whitespace-pre-wrap">{transfer.verdict}</p>
+                    : evidence.length > 0 ? <ul className="grid gap-2">
                       {evidence.map(doc => <li key={doc.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm">
                         <span>{documentNames[doc.kind] ?? doc.kind}{doc.date && <small className="block text-[#435951]">{formatDate(doc.date)}</small>}</span>
                         <a className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-sm font-semibold text-[#1e5b4f] hover:bg-[#dfebe3] focus-visible:outline-2" aria-label={`Descargar ${documentNames[doc.kind] ?? doc.kind}`} href={transferApi.documentUrl(transfer.id, doc.id)}><Download size={14} /> Descargar</a>
                         {doc.detail && <details className="basis-full text-xs"><summary className="cursor-pointer text-[#1e5b4f]">Ver datos</summary><p className="mt-1 whitespace-pre-wrap [overflow-wrap:anywhere]">{doc.detail}</p></details>}
                       </li>)}
                     </ul> : <p className="text-sm">Sin documentos registrados para esta etapa.</p>}
-                    {index === 2 && role !== "Personal de área" && transfer.areaApprovedAt && transfer.status !== "Cancelada" &&
-                      <a className="text-button mt-2" href={transferApi.documentUrl(transfer.id)}><Download size={14} /> Formato de transferencia primaria (Excel)</a>}
                   </div>}
                 </li>;
               })}
@@ -1151,6 +1099,9 @@ function RequestDetail({
         </section>
         {showStorage && <TransferStorage records={included} />}
       </div>
+      {onRequestCancellation && <div className="mt-4 flex justify-end">
+        <Button className="button--danger-outline" onClick={onRequestCancellation}>Solicitar cancelación</Button>
+      </div>}
       </>}
     </div>
   );
@@ -1236,7 +1187,7 @@ const documentNames: Record<string,string> = {
 function visibleTransferDocuments(transfer: DocumentaryTransfer, role: Role) {
   const documents = transfer.documents ?? [];
   return role === "Personal de área"
-    ? documents.filter(doc => doc.kind === "SOLICITUD" || doc.kind === "ACUSE_SOLICITUD")
+    ? []
     : documents;
 }
 
@@ -1255,14 +1206,13 @@ function TransferDocuments({transfer,user,role,initialKind,actionLabel,onChange}
   const [error,setError]=useState("");
   const [busy,setBusy]=useState(false);
   const {confirm,dialog}=useConfirmAction();
-  const areaOperator = (role === "Encargado de área" && transfer.areaId === user.areaId) ||
-    (role === "Administrador / Coordinador" && transfer.requestedBy === user.id);
+  const areaOperator = transfer.submitterRole === "Administrador / Coordinador"
+    ? role === "Administrador / Coordinador" && transfer.requestedBy === user.id
+    : (role === "Encargado de área" && transfer.areaId === user.areaId) ||
+      (!transfer.submitterRole && role === "Administrador / Coordinador" && transfer.requestedBy === user.id);
   const documents = visibleTransferDocuments(transfer, role);
   const hasDocument = (kind: string) => documents.some(doc => doc.kind === kind);
   const options: string[] = [];
-  if (transfer.status === "Pendiente de visto bueno del área") {
-    if (areaOperator) options.push("ACUSE_SOLICITUD", "SOLICITUD_AMPLIACION");
-  }
   if (transfer.status === "Aceptada" && transfer.receptionStatus !== "Recibida") {
     if (areaOperator) {
       options.push("NOTA_TRASLADO");
@@ -1270,12 +1220,10 @@ function TransferDocuments({transfer,user,role,initialKind,actionLabel,onChange}
       if (hasDocument("ACUSE_TRASLADO")) options.push("ENTREGA");
     }
     if (role === "Administrador / Coordinador" &&
-      (hasDocument("ENTREGA") || !hasDocument("DICTAMEN_FAVORABLE"))) options.push("FORMATO_FIRMADO");
+      (hasDocument("ENTREGA") || !transfer.verdict)) options.push("FORMATO_FIRMADO");
   }
   const selected=options.includes(kind) ? kind : "";
-  const lastRequest=documents.map(doc=>doc.kind).lastIndexOf("SOLICITUD");
-  const current=[...documents].reverse().find(doc=>doc.kind===selected &&
-    (selected!=="ACUSE_SOLICITUD" || documents.indexOf(doc)>lastRequest));
+  const current=[...documents].reverse().find(doc=>doc.kind===selected);
   const [editingId,setEditingId]=useState("");
   const [fileVersion,setFileVersion]=useState(0);
   const editing=Boolean(current && current.id===editingId);
@@ -1304,7 +1252,6 @@ function TransferDocuments({transfer,user,role,initialKind,actionLabel,onChange}
         <h3 className="font-semibold">{documentNames[selected]}</h3>
         <Button className="button--secondary" disabled={busy} onClick={() => changeDocument("")}>Cerrar</Button>
       </header>
-    {selected === "SOLICITUD_AMPLIACION" && <p className="text-sm">Solo corresponde si el área generadora no responde.</p>}
     <form className="transfer-documents__form min-w-0 rounded-lg border border-[#c8d4cc] bg-[#fbfaf6] p-4 sm:p-5" style={{ gridTemplateColumns: "minmax(0, 1fr)" }} onSubmit={async event=>{
       event.preventDefault();
       if(busy)return;
@@ -1327,7 +1274,6 @@ function TransferDocuments({transfer,user,role,initialKind,actionLabel,onChange}
       }catch(error){setError(error instanceof Error?error.message:"No se pudo guardar el documento.");}
       finally{setBusy(false);}
     }}>
-      {selected === "ACUSE_SOLICITUD" && <p className="rounded-md border-l-4 border-[#789b8a] bg-[#e9eee8] px-3 py-2 text-sm text-[#35584b]">Adjunta el acuse de la última Atenta Nota antes del visto bueno.</p>}
       {selected === "NOTA_TRASLADO" && <p className="rounded-md border-l-4 border-[#789b8a] bg-[#e9eee8] px-3 py-2 text-sm text-[#35584b]">Se usa después del dictamen favorable para solicitar el vehículo al Enlace Administrativo.</p>}
       {selected === "ACUSE_TRASLADO" && <p className="rounded-md border-l-4 border-[#789b8a] bg-[#e9eee8] px-3 py-2 text-sm text-[#35584b]">Es la copia de recibido de la Atenta Nota de traslado.</p>}
       {selected === "FORMATO_FIRMADO" && <p className="rounded-md border-l-4 border-[#789b8a] bg-[#e9eee8] px-3 py-2 text-sm text-[#35584b]">Adjunta la copia con firmas autógrafas que acredita la entrega.</p>}
@@ -1348,7 +1294,7 @@ function TransferDocuments({transfer,user,role,initialKind,actionLabel,onChange}
       <div className="grid min-w-0 items-start gap-4 md:grid-cols-2">
       <label>Folio y datos de la evidencia<textarea rows={3} required minLength={5} maxLength={2000} value={detail} onChange={e=>setDetail(e.target.value)} /></label>
       <label>PDF de evidencia<input className="min-h-10 file:mr-2 file:rounded file:border-0 file:bg-[#e5eae2] file:px-2 file:py-1 file:text-[#244f41]" key={selected+":"+fileVersion} type="file" accept="application/pdf"
-        required={["ACUSE_SOLICITUD","ACUSE_TRASLADO","FORMATO_FIRMADO"].includes(selected) && !(editing && current?.hasFile)}
+        required={["ACUSE_TRASLADO","FORMATO_FIRMADO"].includes(selected) && !(editing && current?.hasFile)}
         onChange={e=>setFile(e.target.files?.[0] ?? null)} />{editing && current?.hasFile && <span className="text-xs font-normal text-[#435951]">Si dejas este campo vacío, se conserva el PDF guardado.</span>}</label>
       </div>
       <div className="flex flex-wrap justify-end gap-2 border-t border-[#c8d4cc] pt-3">
@@ -1406,33 +1352,45 @@ function TransferDocuments({transfer,user,role,initialKind,actionLabel,onChange}
   </section>;
 }
 
-function CancelTransferModal({onClose,onSave}: {onClose:()=>void;onSave:(reason:string)=>Promise<void>}) {
+function TransferReasonModal({mode,onClose,onSave}: {
+  mode:"cancel"|"request"|"answer"|"extension";onClose:()=>void;
+  onSave:(reason:string,days:number,cancel:boolean)=>Promise<void>;
+}) {
   const [reason,setReason]=useState("");
+  const [days,setDays]=useState(7);
   const [error,setError]=useState("");
   const [saving,setSaving]=useState(false);
+  const title={cancel:"Cancelar solicitud",request:"Solicitar cancelación",answer:"Atender solicitud de cancelación",extension:"Ampliación de plazo para el visto bueno"}[mode];
+  const submit=async(cancel=false)=>{
+    if(saving)return;
+    if(reason.trim().length<5 || (mode==="extension"&&(!Number.isInteger(days)||days<1||days>365))){
+      setError("Indica el fundamento y, si corresponde, entre 1 y 365 días naturales.");return;
+    }
+    setSaving(true);setError("");
+    try{await onSave(reason.trim(),days,cancel);}
+    catch(error){setError(error instanceof Error?error.message:"No se pudo completar la operación.");}
+    finally{setSaving(false);}
+  };
   return <div className="modal-backdrop">
-    <form className="modal decision-modal" role="dialog" aria-modal="true" aria-labelledby="cancel-transfer-title"
-      onSubmit={async event=>{
-        event.preventDefault();
-        if(saving)return;
-        if(reason.trim().length<5){setError("Indica el motivo de cancelación.");return;}
-        setSaving(true);setError("");
-        try{await onSave(reason.trim());}
-        catch(error){setError(error instanceof Error?error.message:"No se pudo cancelar la solicitud.");}
-        finally{setSaving(false);}
-      }}>
-      <div className="modal__header"><h2 id="cancel-transfer-title">Cancelar solicitud</h2></div>
+    <form className="modal decision-modal" role="dialog" aria-modal="true" aria-labelledby="transfer-reason-title"
+      onSubmit={event=>{event.preventDefault();void submit(mode==="cancel");}}>
+      <div className="modal__header"><h2 id="transfer-reason-title">{title}</h2></div>
       <div className="modal__body">
-        <p>Se liberarán los inventarios y el folio quedará registrado como cancelado.</p>
-        <label className="form-field">
-          <span>Motivo de cancelación <b>*</b></span>
-          <textarea autoFocus rows={4} maxLength={2000} value={reason} onChange={e=>{setReason(e.target.value);setError("");}} />
+        {mode==="extension" && <p>Han transcurrido siete días naturales. Explica la demora e indica la ampliación antes de otorgar el visto bueno.</p>}
+        <label className="form-field"><span>{mode==="answer"?"Comentario de Administración":"Fundamento o motivo"}</span>
+          <textarea autoFocus rows={4} maxLength={mode==="extension"?1500:2000} value={reason} onChange={event=>setReason(event.target.value)}/>
         </label>
+        {mode==="extension"&&<label className="form-field"><span>Días naturales de ampliación</span>
+          <input type="number" min={1} max={365} value={days} onChange={event=>setDays(Number(event.target.value))}/>
+        </label>}
         {error && <p className="field-error" role="alert">{error}</p>}
       </div>
       <div className="modal__footer">
         <Button className="button--secondary" disabled={saving} onClick={onClose}>Volver</Button>
-        <Button className="button--danger" type="submit" disabled={saving}>{saving?"Cancelando…":"Confirmar cancelación"}</Button>
+        {mode==="answer" && <Button className="button--danger-outline" disabled={saving} onClick={()=>void submit(true)}>Cancelar solicitud</Button>}
+        <Button className={mode==="cancel"?"button--danger":"button--primary"} type="submit" disabled={saving}>
+          {mode==="answer"?"Enviar comentario":mode==="request"?"Notificar a Administración":mode==="extension"?"Registrar ampliación y visto bueno":"Confirmar cancelación"}
+        </Button>
       </div>
     </form>
   </div>;
@@ -1501,7 +1459,7 @@ function ReceptionForm({
   );
   const [date, setDate] = useState(transfer.receptionDate || todayIso());
   const documents=transfer.documents ?? [];
-  const requiresEvidence = documents.some(doc => doc.kind === "DICTAMEN_FAVORABLE");
+  const requiresEvidence = Boolean(transfer.verdict);
   const missingDelivery = requiresEvidence && !documents.some(doc => doc.kind === "ENTREGA");
   const missingSignedFormat = requiresEvidence && !documents.some(doc => doc.kind === "FORMATO_FIRMADO");
   const missingEvidence = missingDelivery || missingSignedFormat;
@@ -1555,7 +1513,7 @@ function ReceptionForm({
             Volver a la solicitud
           </button>
           <h2>Recepción física</h2>
-          <p>{transfer.folio} · Seguimiento posterior a la aceptación administrativa.</p>
+          <p>{areaName(transfer.areaId)} · Seguimiento posterior a la aceptación administrativa.</p>
         </div>
         <span className="record-mode">
           <Truck size={16} />
@@ -1756,7 +1714,7 @@ function TransferHistory({
             Volver a la solicitud
           </button>
           <h2>Historial administrativo</h2>
-          <p>{transfer.folio} · Trazabilidad de decisiones y seguimiento.</p>
+          <p>{areaName(transfer.areaId)} · Trazabilidad de decisiones y seguimiento.</p>
         </div>
         <TransferStatusBadge status={transfer.status} />
       </div>
@@ -1812,13 +1770,12 @@ export default function TransfersPanel({
   transfers: DocumentaryTransfer[];
   users: UserRecord[];
 }) {
-  const [view, setView] = useState<PanelView>("list");
-  const [selectedId, setSelectedId] = useState<string>();
+  const [view, setView] = useState<PanelView>(()=>transfers.some(transfer=>transfer.folio===initialSearch)?"detail":"list");
+  const [selectedId, setSelectedId] = useState<string>(()=>transfers.find(transfer=>transfer.folio===initialSearch)?.id||"");
   const selected = transfers.find(transfer => transfer.id === selectedId);
-  const setSelected = (transfer: DocumentaryTransfer | null) => setSelectedId(transfer?.id);
-  const [wizardTransfer, setWizardTransfer] = useState<DocumentaryTransfer | null>(null);
+  const setSelected = (transfer: DocumentaryTransfer | null) => setSelectedId(transfer?.id||"");
   const [returnOpen, setReturnOpen] = useState(false);
-  const [cancelOpen, setCancelOpen] = useState(false);
+  const [reasonMode, setReasonMode] = useState<"cancel"|"request"|"answer"|"extension">();
   const [acceptOpen, setAcceptOpen] = useState(false);
   const [message, setMessage] = useState("");
   useEffect(() => {
@@ -1829,8 +1786,7 @@ export default function TransfersPanel({
   const canReceive =
     role === "Administrador / Coordinador" &&
     permissions.includes("update-location");
-  const canCreate =
-    role === "Administrador / Coordinador" || permissions.includes("prepare-transfers");
+  const canCreate = ["Personal de área","Encargado de área","Administrador / Coordinador"].includes(role);
 
   const saveTransferState=(updated:DocumentaryTransfer)=>{
     onTransfersChange(transfers.some(t=>t.id===updated.id)
@@ -1841,13 +1797,11 @@ export default function TransfersPanel({
   const failure=(error:unknown)=>{
     setMessage(error instanceof Error ? error.message : "No se pudo completar la operación.");
   };
-  const submitTransfer=async(recordIds:string[],existing:DocumentaryTransfer|null,correction?:string,receipt?:TransferReceipt)=>{
-      const updated=await transferApi.submit(recordIds,existing,correction,receipt);
+  const submitTransfer=async(recordIds:string[])=>{
+      const updated=await transferApi.submit(recordIds,role);
       saveTransferState(updated);
-      setWizardTransfer(null);
       setView("list");
-      setMessage(updated.folio+(updated.status==="Pendiente de revisión administrativa"
-        ? " reenviada a Concentración para dictamen." : " enviada para visto bueno del área."));
+      setMessage(updated.status==="Pendiente de revisión administrativa" ? "Solicitud enviada para dictamen." : "Solicitud enviada para visto bueno del área.");
   };
   const returnTransfer=async(observation:string)=>{
     if(!selected)return;
@@ -1892,12 +1846,10 @@ export default function TransfersPanel({
   if (view === "wizard")
     return (
       <TransferWizard
-        activeTransfer={wizardTransfer}
         allRecords={records}
         currentUser={currentUser}
         onCancel={() => {
-          setWizardTransfer(null);
-          setView("list");
+              setView("list");
         }}
         onSubmit={submitTransfer}
         transfers={transfers}
@@ -1931,9 +1883,13 @@ export default function TransfersPanel({
           canReceive={canReceive}
           currentUser={currentUser}
           onAccept={() => setAcceptOpen(true)}
-          onAreaApprove={approveAreaTransfer}
-          onContinue={() => { setWizardTransfer(selected); setView("wizard"); }}
-          onCancelRequest={role === "Administrador / Coordinador" && selected.status !== "Cancelada" && selected.receptionStatus !== "Recibida" ? () => setCancelOpen(true) : undefined}
+          onAreaApprove={() => selected.areaReviewOverdue ? setReasonMode("extension") : void approveAreaTransfer()}
+          onRequestCancellation={role !== "Administrador / Coordinador" && !selected.pendingCancellation &&
+            (selected.requestedBy === currentUser.id || role === "Encargado de área" && selected.areaId === currentUser.areaId) &&
+            (selected.status === "Pendiente de revisión administrativa" || selected.status === "Aceptada") &&
+            selected.receptionStatus === "Pendiente" && !selected.deliveryStarted ? () => setReasonMode("request") : undefined}
+          onAnswerCancellation={role === "Administrador / Coordinador" && selected.pendingCancellation ? () => setReasonMode("answer") : undefined}
+          onCancelRequest={role === "Administrador / Coordinador" && !["Cancelada","Con observaciones"].includes(selected.status) && selected.receptionStatus !== "Recibida" ? () => setReasonMode("cancel") : undefined}
           onDocumentsChange={saveTransferState}
           onBack={() => {
             setSelected(null);
@@ -1948,11 +1904,14 @@ export default function TransfersPanel({
           transfer={selected}
           users={users}
         />
-        {cancelOpen && <CancelTransferModal onClose={()=>setCancelOpen(false)} onSave={async reason=>{
-          saveTransferState(await transferApi.cancel(selected.id,reason));
-          setCancelOpen(false);
-          setMessage("Solicitud cancelada.");
-        }} />}
+        {reasonMode && <TransferReasonModal mode={reasonMode} onClose={()=>setReasonMode(undefined)}
+          onSave={async(reason,days,cancel)=>{
+            const updated=reasonMode==="extension" ? await transferApi.areaApprove(selected.id,reason,days)
+              : cancel ? await transferApi.cancel(selected.id,reason)
+              : await transferApi.requestCancellation(selected.id,reason,reasonMode==="answer");
+            saveTransferState(updated);setReasonMode(undefined);
+            setMessage(cancel?"Solicitud cancelada.":reasonMode==="extension"?"Ampliación y visto bueno registrados.":"Administración y el área pueden consultar la actualización.");
+          }}/>}
         {returnOpen && (
           <ReturnModal onCancel={() => setReturnOpen(false)} onConfirm={returnTransfer} />
         )}
@@ -1980,15 +1939,11 @@ export default function TransfersPanel({
         canCreate={canCreate}
         currentUser={currentUser}
         onCreate={() => {
-          setWizardTransfer(null);
-          setView("wizard");
+              setView("wizard");
         }}
         onOpen={(transfer, action) => {
           setSelected(transfer);
-          if (action === "continue") {
-            setWizardTransfer(transfer);
-            setView("wizard");
-          } else if (action === "history") setView("history");
+          if (action === "history") setView("history");
           else if (action === "reception") setView("reception");
           else setView("detail");
         }}

@@ -29,7 +29,9 @@ export async function staffNotices(user, role) {
     FROM transferencias t JOIN areas a ON a.id=t.area_id WHERE t.estado IN ${state}${area}
     AND (t.estado='ACEPTADA' OR t.solicitante_id<>?)
     AND NOT EXISTS (SELECT 1 FROM transferencia_documentos d WHERE d.transferencia_id=t.id AND d.tipo='CANCELACION')
-    AND (t.estado<>'ACEPTADA' OR NOT EXISTS (SELECT 1 FROM recepciones r WHERE r.transferencia_id=t.id AND r.estado='RECIBIDA'))`,
+    AND (t.estado<>'ACEPTADA' OR (
+     EXISTS (SELECT 1 FROM transferencia_documentos d WHERE d.transferencia_id=t.id AND d.tipo='FORMATO_FIRMADO')
+     AND NOT EXISTS (SELECT 1 FROM recepciones r WHERE r.transferencia_id=t.id AND r.estado='RECIBIDA')))`,
     [...scope,user.id]);
    const types={
     PENDIENTE_VB:['vb','Transferencia por autorizar'],
@@ -41,6 +43,36 @@ export async function staffNotices(user, role) {
     notices.push({id:'transfer-'+kind+'-TR-'+row.id,title,detail:row.folio,module:'transferencias',date:dateInTepic(row.date),color:'gold'});
    }
   }
+ }
+ if ([roleNames.ADMIN,roleNames.JEFE_AREA,roleNames.PERSONAL].includes(role)) {
+  const [updates]=await pool.execute(`SELECT d.id,d.tipo,d.detalle,d.creado_en,t.folio
+   FROM transferencia_documentos d JOIN transferencias t ON t.id=d.transferencia_id
+   JOIN areas a ON a.id=t.area_id
+   WHERE (d.tipo='PETICION_CANCELACION' AND ?=1 AND d.actor_id<>?)
+   OR (d.tipo IN ('RESPUESTA_CANCELACION','CANCELACION')
+    AND d.actor_id<>? AND (t.solicitante_id=? OR (?=1 AND a.codigo=?)))
+   ORDER BY d.id DESC LIMIT 100`,[
+    Number(role===roleNames.ADMIN),user.id,user.id,user.id,Number(role===roleNames.JEFE_AREA),user.areaId,
+   ]);
+  const labels={PETICION_CANCELACION:'Petición de cancelación por atender',
+   RESPUESTA_CANCELACION:'Administración respondió a la petición de cancelación',CANCELACION:'Transferencia cerrada'};
+  for(const row of updates)notices.push({
+   id:'transfer-cancel-'+row.id,title:labels[row.tipo],detail:row.detalle.slice(0,180),targetFolio:row.folio,
+   module:'transferencias',date:dateInTepic(row.creado_en),color:'wine',
+  });
+ }
+ if(role===roleNames.JEFE_AREA){
+  const [approved]=await pool.execute(`SELECT t.id,t.folio,t.aceptada_en
+   FROM transferencias t JOIN areas a ON a.id=t.area_id
+   WHERE a.codigo=? AND t.estado='ACEPTADA'
+    AND NOT EXISTS (SELECT 1 FROM transferencia_documentos d WHERE d.transferencia_id=t.id AND
+      (d.tipo IN ('CANCELACION','ENTREGA') OR (d.tipo='ROL_SOLICITANTE' AND d.detalle=?)))
+   ORDER BY t.id DESC LIMIT 100`,[user.areaId,roleNames.ADMIN]);
+  for(const row of approved)notices.push({
+   id:'transfer-delivery-TR-'+row.id,title:'Dictamen favorable. Traslado y entrega pendientes',
+   detail:'Revisa la transferencia y prepara el traslado del área.',targetFolio:row.folio,
+   module:'transferencias',date:dateInTepic(row.aceptada_en),color:'green',
+  });
  }
  if ([roleNames.ADMIN,roleNames.PRESTAMOS].includes(role)) {
   const today=todayInTepic();

@@ -4,6 +4,10 @@ import { homeApi, type StoredNotice } from "./api";
 import type { Role } from "./data";
 
 export type ProfileNotice = StoredNotice;
+export const displayNoticeDetail = (notice: StoredNotice) =>
+  notice.module === "transferencias" && /^TP-\d{4}-/i.test(notice.detail)
+    ? "Consulta el detalle de la transferencia."
+    : notice.detail;
 const noticeRead = "semarnat-notice-reviewed";
 const migrations = new Map<string, Promise<string[]>>();
 
