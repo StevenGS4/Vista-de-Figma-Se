@@ -4,6 +4,9 @@ import { areaName } from "./data";
 import type { ArchivalRecord } from "./records";
 
 const PAGE_SIZE=5;
+const MAX_OPEN=2;
+const toggleExpanded=(items:string[],key:string)=>
+  items.includes(key) ? items.filter(item=>item!==key) : [...items,key].slice(-MAX_OPEN);
 const order=(a:string,b:string)=>a.localeCompare(b,"es",{numeric:true});
 const fold=(value:string)=>value.trim().normalize("NFD").replace(/\p{M}/gu,"").toLocaleLowerCase("es");
 const matches=(record:ArchivalRecord,query:string)=>{
@@ -131,7 +134,7 @@ export default function ConcentrationDirectory({records,initialSearch,canFilterA
             const open=expanded.includes(key);
             return <Fragment key={key}>
               <tr className={open?"concentration-directory__section-row is-open":"concentration-directory__section-row"}><td><button type="button" className="record-number-link concentration-inventory-toggle" aria-expanded={open}
-                onClick={()=>setExpanded(items=>open?items.filter(id=>id!==key):[...items,key])}>
+                onClick={()=>setExpanded(items=>toggleExpanded(items,key))}>
                 <FolderTree size={23} aria-hidden="true"/><strong>{sectionName(group.records[0])}</strong><ChevronDown size={20} className={open?"is-expanded":""} aria-hidden="true"/>
               </button></td>
               <td>{options(group.records,r=>r.areaId,r=>r.areaName||areaName(r.areaId)).map(([,name])=>name).join(", ")||"—"}</td>
@@ -183,7 +186,7 @@ function SeriesDirectory({series,actions,onView}:{
         const open=expanded.includes(key);
         return <Fragment key={key}>
           <tr className={open?"concentration-directory__series-row is-open":"concentration-directory__series-row"}><td><button type="button" className="record-number-link concentration-inventory-toggle" aria-expanded={open}
-            onClick={()=>setExpanded(previous=>open?previous.filter(id=>id!==key):[...previous,key])}>
+            onClick={()=>setExpanded(previous=>toggleExpanded(previous,key))}>
             <FolderTree size={22} aria-hidden="true"/><strong>{seriesName(items[0])}</strong><ChevronDown size={20} className={open?"is-expanded":""} aria-hidden="true"/>
           </button></td>
           <td>{date(items.map(created).filter(Boolean).sort()[0])}</td><td>{date(added(items[0]))}</td>
