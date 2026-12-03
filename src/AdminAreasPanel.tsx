@@ -1,3 +1,4 @@
+import { useConfirmAction } from "./useConfirmAction";
 import { useLiveRevision } from "./liveEvents";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { ArrowLeft, Check, Archive, FolderTree, Pencil, Plus, RotateCcw, ShieldCheck } from "lucide-react";
@@ -9,6 +10,7 @@ type View="list"|"edit"|"assign";
 const blank:AdminArea={id:"",name:"",parent:"",parentId:"",manager:"",managerId:null};
 
 export default function AdminAreasPanel(){
+ const {confirm,dialog}=useConfirmAction();
  const [items,setItems]=useState<AdminArea[]>([]);
  const [managers,setManagers]=useState<AdminManager[]>([]);
  const [versions,setVersions]=useState<AdminVersion[]>([]);
@@ -80,7 +82,15 @@ export default function AdminAreasPanel(){
  };
  const changeAreaState=async(area:AdminArea)=>{
   const active=!area.active;
-  if(!window.confirm(active ? `¿Reactivar ${area.name}?` : `¿Deshabilitar ${area.name}? Se conservarán los expedientes y sus vínculos históricos.`))return;
+  const confirmed=await confirm({
+   title:active?"Reactivar área":"Deshabilitar área",
+   message:active
+    ? `¿Quieres reactivar ${area.name}? Volverá a estar disponible para asignación.`
+    : `¿Quieres deshabilitar ${area.name}? Se conservarán los expedientes y sus vínculos históricos.`,
+   confirmText:active?"Reactivar área":"Deshabilitar área",
+   danger:!active,
+  });
+  if(!confirmed)return;
   clear();setSaving(true);
   try{
    const result=await adminCatalogApi.setAreaActive(area.id,active);
@@ -156,6 +166,7 @@ export default function AdminAreasPanel(){
     </button></div>
   </div></div>;
  return <div className="surface table-surface">
+  {dialog}
   <div className="table-titlebar"><div><h2>Catálogo de áreas</h2>
    <p>Administra áreas, responsables de archivo y series CADIDO autorizadas por edición.</p></div>
    <button className="button button--primary" onClick={()=>edit()}><Plus size={17}/> Registrar área</button>
