@@ -40,7 +40,14 @@ export type TrashRestorePlan = {
 const trashRestorePath = (kind: "inventory" | "record", id: string, action: string) =>
   "/api/tramite/papelera/" + (kind === "inventory" ? "inventarios/" : "expedientes/") + encodeURIComponent(id) + "/" + action;
 
+export type TramiteInfo = {
+  administrativeUnit: string;
+  fund: string;
+  archiveAddress: string;
+  initialSheetNumber: number;
+};
 export const tramiteApi = {
+  information:async()=>(await request<{info:TramiteInfo}>('/api/tramite/informacion')).info,
   previewCodes:async(body:string,signal:AbortSignal)=>(await request<{codes:string[]}>(
     '/api/tramite/previsualizar-claves',{method:'POST',body,signal})).codes,
   columnWidths:async()=>(await request<{widths:Record<string,number>}>('/api/tramite/preferencias-columnas')).widths,
@@ -242,6 +249,8 @@ export type AdminSeries={tramiteYears:number|null;concentrationYears:number|null
 export type AdminManager={id:number;name:string;areaId:string;email:string};
 export type AdminArea=Area & {parentId?:string;managerId?:number|null;active?:number|boolean};
 export const adminCatalogApi={
+ saveTramiteInformation:async(info:TramiteInfo)=>(await request<{info:TramiteInfo}>('/api/admin-catalog/informacion-tramite',
+  {method:'PUT',body:JSON.stringify(info)})).info,
  areas:async()=>((await request<{areas:AdminArea[]}>('/api/admin-catalog/areas')).areas),
  managers:async()=>((await request<{users:AdminManager[]}>('/api/admin-catalog/encargados')).users),
  saveArea:async(area:AdminArea,editing:boolean)=>request<{areas:AdminArea[]}>('/api/admin-catalog/areas'+(editing?'/'+encodeURIComponent(area.id):''),{

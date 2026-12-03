@@ -44,7 +44,7 @@ async function rawTransfer(conn,id,lock=false){
 }
 async function history(conn,id){
  const [rows]=await conn.execute(`SELECT h.id,h.usuario_id,h.accion,h.detalle,h.fecha AS date,
- CONCAT_WS(' ',u.nombres,u.apellido_paterno,u.apellido_materno) AS actorName
+ CONCAT_WS(' ',NULLIF(u.tratamiento,''),u.nombres,u.apellido_paterno,u.apellido_materno) AS actorName
  FROM transferencia_historial h LEFT JOIN usuarios u ON u.id=h.usuario_id WHERE h.transferencia_id=? ORDER BY h.id`,[id]);
  const types={PREPARAR:'Preparación',ENVIAR:'Envío',VISTO_BUENO:'Visto bueno de área',
  OBSERVAR:'Observaciones',REENVIAR:'Reenvío',ACEPTAR:'Aceptación',
@@ -67,10 +67,10 @@ async function readTransfer(conn,t,user){
  // Nombres verificables desde MySQL. El usuario no administrador no necesita
  // permiso de Administración para conocer al solicitante de una solicitud visible.
  const [actors]=await conn.execute(`SELECT
-  CONCAT_WS(' ',us.nombres,us.apellido_paterno,NULLIF(us.apellido_materno,'')) AS requesterName,
-  CONCAT_WS(' ',ua.nombres,ua.apellido_paterno,NULLIF(ua.apellido_materno,'')) AS areaApproverName,
-  CONCAT_WS(' ',ur.nombres,ur.apellido_paterno,NULLIF(ur.apellido_materno,'')) AS reviewerName,
-  CONCAT_WS(' ',um.nombres,um.apellido_paterno,NULLIF(um.apellido_materno,'')) AS assignedAreaManagerName,
+  CONCAT_WS(' ',NULLIF(us.tratamiento,''),us.nombres,us.apellido_paterno,NULLIF(us.apellido_materno,'')) AS requesterName,
+  CONCAT_WS(' ',NULLIF(ua.tratamiento,''),ua.nombres,ua.apellido_paterno,NULLIF(ua.apellido_materno,'')) AS areaApproverName,
+  CONCAT_WS(' ',NULLIF(ur.tratamiento,''),ur.nombres,ur.apellido_paterno,NULLIF(ur.apellido_materno,'')) AS reviewerName,
+  CONCAT_WS(' ',NULLIF(um.tratamiento,''),um.nombres,um.apellido_paterno,NULLIF(um.apellido_materno,'')) AS assignedAreaManagerName,
   CAST(ar.encargado_usuario_id AS CHAR) AS assignedAreaManagerId
   FROM transferencias tr
   LEFT JOIN usuarios us ON us.id=tr.solicitante_id
@@ -87,7 +87,7 @@ async function readTransfer(conn,t,user){
  WHERE ti.transferencia_id=? AND e.deleted_at IS NULL ORDER BY ti.inventario_id,e.consecutivo`,[t.id]);
  const [receptions]=await conn.execute(`SELECT r.estado,DATE_FORMAT(r.fecha,'%Y-%m-%d') AS date,
  r.responsable_id,r.observaciones,
- CONCAT_WS(' ',u.nombres,u.apellido_paterno,NULLIF(u.apellido_materno,'')) AS responsibleName
+ CONCAT_WS(' ',NULLIF(u.tratamiento,''),u.nombres,u.apellido_paterno,NULLIF(u.apellido_materno,'')) AS responsibleName
  FROM recepciones r
  LEFT JOIN usuarios u ON u.id=r.responsable_id
  WHERE r.transferencia_id=? ORDER BY r.id DESC LIMIT 1`,[t.id]);
@@ -360,7 +360,7 @@ transfersRouter.get('/:id/historial-expedientes',async(req,res,next)=>{
    cv.anio AS catalogYear,cv.nombre AS catalogName,
    COALESCE((SELECT MIN(h.fecha) FROM auditoria h WHERE h.entidad='expedientes' AND h.entidad_id=e.id
      AND h.accion='ALTA_EXPEDIENTE'),${creation('expedientes','e')}) AS registeredDate,
-   CONCAT_WS(' ',u.nombres,u.apellido_paterno,u.apellido_materno) AS registeredBy,
+   CONCAT_WS(' ',NULLIF(u.tratamiento,''),u.nombres,u.apellido_paterno,u.apellido_materno) AS registeredBy,
    e.lugar_resguardo AS room,e.estante AS shelf,e.nivel AS level,e.seccion_fisica AS physicalSection
    FROM transferencia_expedientes_v ti JOIN expedientes e ON e.id=ti.expediente_id
    JOIN inventarios i ON i.id=e.inventario_id LEFT JOIN usuarios u ON u.id=e.creado_por
@@ -369,7 +369,7 @@ transfersRouter.get('/:id/historial-expedientes',async(req,res,next)=>{
    LEFT JOIN catalogos_cadido_versiones cv ON cv.id=sr.catalogo_version_id
    WHERE ti.transferencia_id=?`,[t.id]);
   const [documents]=await pool.execute(`SELECT CAST(d.id AS CHAR) AS id,d.tipo AS kind,d.detalle AS detail,d.creado_en AS date,
-   CONCAT_WS(' ',u.nombres,u.apellido_paterno,u.apellido_materno) AS actor
+   CONCAT_WS(' ',NULLIF(u.tratamiento,''),u.nombres,u.apellido_paterno,u.apellido_materno) AS actor
    FROM transferencia_documentos d LEFT JOIN usuarios u ON u.id=d.actor_id
    WHERE d.transferencia_id=? AND d.tipo IN ('VISTO_BUENO_OMITIDO','SOLICITUD_AMPLIACION','DICTAMEN_FAVORABLE',
     'DICTAMEN_DESFAVORABLE','PETICION_CANCELACION','RESPUESTA_CANCELACION','CANCELACION',
@@ -377,7 +377,7 @@ transfersRouter.get('/:id/historial-expedientes',async(req,res,next)=>{
    ORDER BY d.id`,[t.id]);
   const [changes]=await pool.execute(`SELECT DISTINCT CAST(h.id AS CHAR) AS id,h.accion AS kind,h.fecha AS date,
     CASE WHEN h.entidad='inventarios' THEN i.folio ELSE e.numero_expediente END AS reference,
-    CONCAT_WS(' ',u.nombres,u.apellido_paterno,u.apellido_materno) AS actor
+    CONCAT_WS(' ',NULLIF(u.tratamiento,''),u.nombres,u.apellido_paterno,u.apellido_materno) AS actor
    FROM transferencia_expedientes_v ti JOIN expedientes e ON e.id=ti.expediente_id
    JOIN inventarios i ON i.id=ti.inventario_id
    JOIN auditoria h ON (h.entidad='inventarios' AND h.entidad_id=ti.inventario_id AND h.accion IN ('CREAR','ACTUALIZAR'))
@@ -386,7 +386,7 @@ transfersRouter.get('/:id/historial-expedientes',async(req,res,next)=>{
    WHERE ti.transferencia_id=? AND h.fecha<=COALESCE(?,?)
    ORDER BY date,id`,[t.id,t.enviada_en,t.creada_en]);
   const [batches]=await pool.execute(`SELECT CAST(h.id AS CHAR) AS id,h.fecha AS date,h.detalle AS detail,
-   CONCAT_WS(' ',u.nombres,u.apellido_paterno,u.apellido_materno) AS actor
+   CONCAT_WS(' ',NULLIF(u.tratamiento,''),u.nombres,u.apellido_paterno,u.apellido_materno) AS actor
    FROM auditoria h LEFT JOIN usuarios u ON u.id=h.actor_id
    WHERE h.entidad='transferencias' AND h.entidad_id=? AND h.accion='RECEPCION' ORDER BY h.id`,[t.id]);
   const documentEvents=documents.map(doc=>{
@@ -440,7 +440,7 @@ transfersRouter.get('/:id/documentos/:documentId',async(req,res,next)=>{
   const t=await getVisible(req.auth.user,req.params.id);
   if(!/^[1-9][0-9]*$/.test(req.params.documentId))throw problem('Documento inválido');
   const [[doc]]=await pool.execute(`SELECT d.tipo,d.detalle,d.pdf,d.creado_en AS date,
-   CONCAT_WS(' ',u.nombres,u.apellido_paterno,u.apellido_materno) AS actor,
+   CONCAT_WS(' ',NULLIF(u.tratamiento,''),u.nombres,u.apellido_paterno,u.apellido_materno) AS actor,
    (SELECT COUNT(*) FROM transferencia_expedientes_v ti JOIN expedientes e ON e.id=ti.expediente_id
     WHERE ti.transferencia_id=d.transferencia_id AND e.deleted_at IS NULL) AS recordCount
    FROM transferencia_documentos d LEFT JOIN usuarios u ON u.id=d.actor_id

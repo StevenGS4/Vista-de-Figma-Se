@@ -21,7 +21,7 @@ export async function enrichConcentrationRecords(records){
   const ids=chunk.map(r=>Number(r.id.replace(/^REG-/,'')));
   const [rows]=await pool.query(`SELECT e.id,e.archivo_zona,
    DATE_FORMAT(r.fecha,'%Y-%m-%d') AS recepcion_fecha,
-   CONCAT_WS(' ',u.nombres,u.apellido_paterno,u.apellido_materno) AS recepcion_responsable,
+   CONCAT_WS(' ',NULLIF(u.tratamiento,''),u.nombres,u.apellido_paterno,u.apellido_materno) AS recepcion_responsable,
    r.observaciones AS recepcion_observaciones,
    r.estado AS recepcion_estado
    FROM expedientes e

@@ -1,3 +1,4 @@
+import { readTramiteDefaults } from './tramite-defaults.js';
 import { parseDocumentaryValues } from './cadido-workbook.js';
 import { dateInTepic, todayInTepic } from './tepic-time.js';
 import express from 'express';
@@ -322,7 +323,6 @@ function insertSql(table,record){const keys=Object.keys(record);return {
  sql:`INSERT INTO ${table} (${keys.join(',')}) VALUES (${keys.map(()=>'?').join(',')})`,
  vals:Object.values(record)
 };}
-const archiveAddress='Avenida Allende No. 110 Oriente, Colonia Centro, C.P. 63000, Tepic, Nayarit';
 async function nextNumbers(conn,serieId,serieCode,rows,lock=true){
  // El bloqueo de la serie se mantiene hasta COMMIT para serializar altas concurrentes.
  if(lock)await conn.execute('SELECT id FROM series_cadido WHERE id=? FOR UPDATE',[serieId]);
@@ -363,26 +363,24 @@ async function save(req,res,next,editing=false){
   const isAdmin=user.roles.includes(roleNames.ADMIN);
   const rows=Array.isArray(req.body?.rows)?req.body.rows.map(r=>({...r})):[];
   if(!rows.length)throw fail('Agrega al menos un expediente');
-  if(!isAdmin){
-   const requestedArea=user.areaId;
+  if(!isAdmin && rows.some(row=>row.boxNumber && !/^\d{1,6}$/.test(String(row.boxNumber))))throw fail('El número de caja debe tener de 1 a 6 dígitos');
+  if(!editing){
+   const defaults=await readTramiteDefaults(pool);
+   for(const row of rows)Object.assign(row,defaults);
+   const requestedArea=isAdmin?rows[0].areaId:user.areaId;
    const [areaRows]=await pool.execute(`SELECT a.nombre,a.codigo,
-     CONCAT_WS(' ',u.nombres,u.apellido_paterno,u.apellido_materno) AS encargado
+     CONCAT_WS(' ',NULLIF(u.tratamiento,''),u.nombres,u.apellido_paterno,u.apellido_materno) AS encargado
      FROM areas a LEFT JOIN usuarios u ON u.id=a.encargado_usuario_id AND u.estado='ACTIVO'
      WHERE a.codigo=? AND a.activo=1`,[requestedArea]);
    if(!areaRows.length)throw fail('El área asignada no está habilitada',403);
-   if(!areaRows[0].encargado)throw fail('El administrador debe asignar un encargado al área antes de crear inventarios',409);
+   if(!isAdmin&&!areaRows[0].encargado)throw fail('El administrador debe asignar un encargado al área antes de crear inventarios',409);
    const today=todayInTepic();
    for(const r of rows){
     r.areaId=requestedArea;
-    r.administrativeUnit='Oficina de Representación de SEMARNAT en Nayarit';
-    r.responsible=areaRows[0].encargado;
+    r.responsible=areaRows[0].encargado || r.responsible;
     r.responsiblePosition='Encargado del área de '+areaRows[0].nombre;
-    r.fund='Secretaría de Medio Ambiente y Recursos Naturales';
-    if(r.boxNumber && !/^\d{1,6}$/.test(String(r.boxNumber)))throw fail('El número de caja debe tener de 1 a 6 dígitos');
     r.room=String(r.room||'').trim()||'Sótano';
-    r.initialSheetNumber='1';
-    r.archiveAddress=archiveAddress;
-    if(!editing)r.inventoryDate=today;
+    if(!isAdmin)r.inventoryDate=today;
    }
   }
   const header=normalize(rows);
@@ -407,16 +405,13 @@ async function save(req,res,next,editing=false){
    if(inv.serie_id!==cat.serieId||inv.seccion_id!==cat.seccionId||inv.area_id!==cat.areaId)
      throw fail('No se puede cambiar la clasificación común de un inventario existente; crea otro inventario',409);
    inventoryId=inv.id;folio=inv.folio;
-   if(!isAdmin){
-    const [[oldHeader]]=await conn.execute("SELECT DATE_FORMAT(fecha_elaboracion,'%Y-%m-%d') AS originalDate FROM inventarios WHERE id=?",[inv.id]);
-    header.inventoryDate=oldHeader.originalDate;
-    for(const row of rows)row.inventoryDate=oldHeader.originalDate;
-   }
-   await conn.execute(`UPDATE inventarios SET unidad_administrativa=?,responsable_nombre=?,responsable_cargo=?,
-    fondo=?,fecha_elaboracion=?,hoja_inicial=? WHERE id=?`,
-    [text(header.administrativeUnit,220),text(header.responsible,200),text(header.responsiblePosition,200),
-     text(header.fund,160),date(header.inventoryDate,true),num(header.initialSheetNumber||1,'hoja',1,65535),inventoryId]);
-   const [oldRows]=await conn.execute("SELECT id,consecutivo FROM expedientes WHERE inventario_id=? AND deleted_at IS NULL AND etapa='TRAMITE' FOR UPDATE",[inventoryId]);
+   const [[oldHeader]]=await conn.execute(`SELECT DATE_FORMAT(fecha_elaboracion,'%Y-%m-%d') AS originalDate
+    FROM inventarios WHERE id=?`,[inv.id]);
+   if(!isAdmin)for(const row of rows)row.inventoryDate=oldHeader.originalDate;
+   else await conn.execute('UPDATE inventarios SET fecha_elaboracion=? WHERE id=?',[date(header.inventoryDate,true),inventoryId]);
+   const [oldRows]=await conn.execute("SELECT id,consecutivo,domicilio_resguardo FROM expedientes WHERE inventario_id=? AND deleted_at IS NULL AND etapa='TRAMITE' ORDER BY consecutivo,id FOR UPDATE",[inventoryId]);
+   const addresses=new Map(oldRows.map(row=>[rowId(row.id),row.domicilio_resguardo]));
+   for(const row of rows)row.archiveAddress=addresses.has(row.id)?addresses.get(row.id):oldRows[0]?.domicilio_resguardo;
    const oldIds=new Set(oldRows.map(r=>r.id));
    const supplied=new Set();
    for(const r of rows){
@@ -558,6 +553,12 @@ tramiteRouter.put('/preferencias-columnas',async(req,res,next)=>{
    VALUES (?, JSON_OBJECT(?, ?)) ON DUPLICATE KEY UPDATE anchos=JSON_SET(anchos, ?, ?)`,
    [user.id,column,width,path,width]);
   res.json({ok:true});
+ }catch(error){next(error);}
+});
+tramiteRouter.get('/informacion',async(req,res,next)=>{
+ try{
+  access(req.auth.user);
+  res.json({info:await readTramiteDefaults(pool)});
  }catch(error){next(error);}
 });
 tramiteRouter.get('/catalogo',async(req,res,next)=>{

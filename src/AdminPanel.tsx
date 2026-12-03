@@ -2,6 +2,7 @@ import { useLiveRevision } from "./liveEvents";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { homeApi, usersApi, transferApi, type SessionActivityPeriod } from "./api";
 import AreaControlPanel from "./AreaControlPanel";
+import AdminTramiteInfoPanel from "./AdminTramiteInfoPanel";
 import AdminCadidoPanel from "./AdminCadidoPanel";
 import AdminAreasPanel from "./AdminAreasPanel";
 import {
@@ -34,11 +35,12 @@ import {
   roles,
 } from "./data";
 
-type AdminTab = "users" | "areas" | "permissions" | "activity" | "transfer-tests" | "new-cadido";
+type AdminTab = "users" | "areas" | "permissions" | "activity" | "transfer-tests" | "new-cadido" | "tramite-info";
 type AdminView = "list" | "form" | "detail";
 type FieldErrors = Partial<Record<keyof UserFormState | "roles", string>>;
 
 type UserFormState = {
+  title: string;
   firstName: string;
   paternalName: string;
   maternalName: string;
@@ -51,6 +53,7 @@ type UserFormState = {
 };
 
 const emptyForm: UserFormState = {
+  title: "",
   firstName: "",
   paternalName: "",
   maternalName: "",
@@ -109,6 +112,7 @@ function UserForm({
   const [form, setForm] = useState<UserFormState>(
     editing
       ? {
+          title: editing.title ?? "",
           firstName: editing.firstName,
           paternalName: editing.paternalName,
           maternalName: editing.maternalName,
@@ -170,6 +174,7 @@ function UserForm({
     if (isSaving || !validate()) return;
     onSave({
       id: editing?.id ?? `USR-${String(users.length + 1).padStart(3, "0")}`,
+      title: form.title.trim(),
       firstName: form.firstName.trim(),
       paternalName: form.paternalName.trim(),
       maternalName: form.maternalName.trim(),
@@ -218,6 +223,10 @@ function UserForm({
               </div>
             </div>
             <div className="form-grid">
+              <FormField label="Título o cargo antes del nombre">
+                <input value={form.title} maxLength={120} onChange={event=>update("title",event.target.value)}
+                  placeholder="Ej. Lic., Dra., Mtro., Ing. o Jefe de Despacho" />
+              </FormField>
               <FormField label="Nombre" error={errors.firstName} required>
                 <input
                   onChange={(event) => update("firstName", event.target.value)}
@@ -1020,6 +1029,8 @@ export default function AdminPanel({
           <MapPin size={17} />
           Catálogo de áreas
         </button>
+        <button aria-selected={tab === "tramite-info"} className={tab === "tramite-info" ? "is-active" : ""}
+          onClick={() => setTab("tramite-info")} role="tab" type="button">Editar información</button>
         <button aria-selected={tab === "new-cadido"} className={tab === "new-cadido" ? "is-active" : ""}
           onClick={() => setTab("new-cadido")} role="tab" type="button">
           Nuevo CADIDO
@@ -1077,6 +1088,7 @@ export default function AdminPanel({
       )}
       {tab === "areas" && <AdminAreasPanel />}
       {tab === "new-cadido" && <AdminCadidoPanel />}
+      {tab === "tramite-info" && <AdminTramiteInfoPanel />}
       {tab === "transfer-tests" && <TransferTestSettings />}
       {tab === "activity" && <AreaControlPanel mode="admin" />}
       {tab === "permissions" && (

@@ -1,3 +1,4 @@
+import { readTramiteDefaults, validateTramiteDefaults } from './tramite-defaults.js';
 import { cadidoTemplate, readCadidoFile } from './cadido-workbook.js';
 import express from 'express';
 import { pool } from './config/database.js';
@@ -32,12 +33,18 @@ const readAreas=async(conn)=>{
  const [rows]=await conn.query(`SELECT a.codigo AS id,a.nombre AS name,a.activo AS active,
  COALESCE(p.codigo,'') AS parentId,COALESCE(p.nombre,'Oficina de Representación') AS parent,
  a.encargado_usuario_id AS managerId,
- COALESCE(CONCAT_WS(' ',u.nombres,u.apellido_paterno,u.apellido_materno),'Sin asignar') AS manager
+ COALESCE(CONCAT_WS(' ',NULLIF(u.tratamiento,''),u.nombres,u.apellido_paterno,u.apellido_materno),'Sin asignar') AS manager
  FROM areas a LEFT JOIN areas p ON p.id=a.superior_id
  LEFT JOIN usuarios u ON u.id=a.encargado_usuario_id
  ORDER BY a.activo DESC,a.nombre`);
  return rows;
 };
+adminCatalogRouter.put('/informacion-tramite',wrap(async(req,res)=>{
+ const info=validateTramiteDefaults(req.body);
+ await pool.execute(`INSERT INTO configuracion_archivo_tramite (id,contenido) VALUES (1,?)
+  ON DUPLICATE KEY UPDATE contenido=VALUES(contenido)`,[JSON.stringify(info)]);
+ res.json({info:await readTramiteDefaults(pool)});
+}));
 adminCatalogRouter.get('/areas',wrap(async(req,res)=>res.json({areas:await readAreas(pool)})));
 adminCatalogRouter.patch('/areas/:code/estado',wrap(async(req,res)=>{
  const active=req.body?.active;
@@ -47,7 +54,7 @@ adminCatalogRouter.patch('/areas/:code/estado',wrap(async(req,res)=>{
  res.json({areas:await readAreas(pool)});
 }));
 adminCatalogRouter.get('/encargados',wrap(async(req,res)=>{
- const [rows]=await pool.query(`SELECT u.id, CONCAT_WS(' ',u.nombres,u.apellido_paterno,u.apellido_materno) AS name,
+ const [rows]=await pool.query(`SELECT u.id, CONCAT_WS(' ',NULLIF(u.tratamiento,''),u.nombres,u.apellido_paterno,u.apellido_materno) AS name,
  a.codigo AS areaId,u.correo AS email FROM usuarios u
  JOIN areas a ON a.id=u.area_id
  JOIN usuario_roles ur ON ur.usuario_id=u.id

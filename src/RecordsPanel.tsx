@@ -22,7 +22,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { Role, UserRecord, areaName, areas, fullName } from "./data";
-import { tramiteApi } from "./api";
+import { tramiteApi, type TramiteInfo } from "./api";
 import RowActionsMenu from "./RowActionsMenu";
 import TramiteTrash from "./TramiteTrash";
 import { useConfirmAction } from "./useConfirmAction";
@@ -35,7 +35,6 @@ import {
 
 type View = "list" | "form" | "detail" | "trash";
 type Errors = Partial<Record<keyof ArchivalRecord, string>>;
-const TRAMITE_ADDRESS = "Avenida Allende No. 110 Oriente, Colonia Centro, C.P. 63000, Tepic, Nayarit";
 const localDate = todayInTepic;
 const formatInventoryTimestamp = (value: string, includeTime = false) =>
   includeTime ? formatTepicTimestamp(value, "medium") : formatCivilDate(dateInTepic(value));
@@ -544,6 +543,8 @@ function HeaderStep({
             <div><span>Responsable</span><strong>{form.responsible && form.responsible!=="Sin asignar" ? form.responsible : "Pendiente: asignar encargado en Administración"}</strong></div>
             <div><span>Cargo</span><strong>{form.responsiblePosition}</strong></div>
             <div><span>Fondo</span><strong>{form.fund}</strong></div>
+            <div><span>Domicilio de resguardo</span><strong>{form.archiveAddress || "Sin registro"}</strong></div>
+            <div><span>Hoja inicial del inventario</span><strong>{form.initialSheetNumber}</strong></div>
             <div><span>Edición vigente del CADIDO (Catálogo de Disposición Documental)</span><strong>{selectedYear || "Sin CADIDO autorizado"}</strong></div>
           </div>
           {!years.length && <p role="alert" className="field-error">El administrador debe asignar códigos de una edición CADIDO a esta área.</p>}
@@ -986,6 +987,7 @@ function useColumnWidths(userId: UserRecord["id"], columns: readonly (readonly [
 
 function InventoryForm({
   existing,
+  information,
   onCancel,
   onDeleteRecords,
   onSave,
@@ -994,6 +996,7 @@ function InventoryForm({
   user,
 }: {
   existing: ArchivalRecord[];
+  information?: TramiteInfo;
   onCancel: () => void;
   onDeleteRecords: (folio: string, ids: string[]) => Promise<ArchivalRecord[] | null>;
   onSave: (records: ArchivalRecord[]) => Promise<ArchivalRecord[]>;
@@ -1024,13 +1027,13 @@ function InventoryForm({
         responsible: area?.manager && area.manager !== "Sin asignar" ? area.manager : "",
         responsiblePosition: `Encargado del área de ${area?.name || areaName(user.areaId)}`,
         inventoryDate: localDate(),
-        initialSheetNumber:"1",
-        fund:"Secretaría de Medio Ambiente y Recursos Naturales",
-        administrativeUnit:"Oficina de Representación de SEMARNAT en Nayarit",
+        initialSheetNumber:String(information?.initialSheetNumber ?? 1),
+        fund:information?.fund ?? "",
+        administrativeUnit:information?.administrativeUnit ?? "",
         cadidoYear:assignedYear,
         recordYear:localDate().slice(0, 4),
         recordNumber: "",
-        archiveAddress:TRAMITE_ADDRESS,
+        archiveAddress:information?.archiveAddress ?? "",
         room:"",
         archiveZone: `Archivo de trámite — ${areaName(user.areaId)}`,
         supportType: "Físico",
@@ -1256,7 +1259,7 @@ function InventoryForm({
       recordYear:localDate().slice(0, 4),
       recordNumber: "",
       room:"Sótano",
-      archiveAddress:TRAMITE_ADDRESS,
+      archiveAddress:header.archiveAddress,
       createdBy: user.id,
       supportType: "Físico",
       archiveZone: `Archivo de trámite — ${(header.areaName || areaName(header.areaId))}`,
@@ -1329,8 +1332,6 @@ function InventoryForm({
           recordNumber: fullReference(record),
           archiveClassificationCode: /^REG-\d+$/.test(record.id) ? record.archiveClassificationCode || "" : "",
           room: "", shelf: "", level: "", physicalSection: "", position: "", locationBox: "", locationNotes: "",
-          archiveAddress: editing ? record.archiveAddress || TRAMITE_ADDRESS : TRAMITE_ADDRESS,
-          initialSheetNumber: editing ? record.initialSheetNumber : "1",
           totalValidity: String(Number(record.currentValidity) + Number(record.concentrationValidity)),
         };
       }));
@@ -1623,8 +1624,12 @@ function InventoryDetail({
             <strong>{seriesName(header.cadidoSeriesId)}</strong>
           </div>
           <div>
-            <span>Hoja</span>
-            <strong>Hojas numeradas automáticamente al exportar</strong>
+            <span>Hoja inicial del inventario</span>
+            <strong>{header.initialSheetNumber}</strong>
+          </div>
+          <div>
+            <span>Domicilio de resguardo</span>
+            <strong>{header.archiveAddress || "Sin registro"}</strong>
           </div>
         </div>
       </div>
@@ -1729,6 +1734,8 @@ export default function RecordsPanel({
 }) {
   const [supervision, setSupervision] = useState(false);
   const [view, setView] = useState<View>("list");
+  const [newInformation,setNewInformation]=useState<TramiteInfo>();
+  const [loadingInformation,setLoadingInformation]=useState(false);
   const [selectedId, setSelectedId] = useState("");
   const [detailQuery, setDetailQuery] = useState({ filters: emptyFilters, search: "" });
   const [message, setMessage] = useState("");
@@ -1797,6 +1804,7 @@ export default function RecordsPanel({
       {actionError && <div className="validation-summary" role="alert">{actionError}</div>}
       <InventoryForm
         existing={selected}
+        information={newInformation}
         onCancel={() => {
           setSelectedId("");
           setActionError("");
@@ -1853,12 +1861,18 @@ export default function RecordsPanel({
         supervisorLabel={canSupervise ? (isAdmin ? "Ver archivos de todos los usuarios" : "Ver archivos de mi área") : undefined}
         supervisionTitle={supervising ? (isAdmin ? "Archivos de Trámite de los usuarios" : "Archivos de Trámite de mi área") : undefined}
         onToggleSupervision={() => { setActionError(""); setSupervision(value => !value); }}
-        canCreate={canWrite && !supervising && !loadError && permissions.includes("register-records")}
+        canCreate={canWrite && !loadingInformation && !supervising && !loadError && permissions.includes("register-records")}
         canDelete={canWrite && !supervising && !loadError && (role === "Personal de área" || role === "Encargado de área" || isAdmin)}
         canEdit={canWrite && !supervising && !loadError}
         onCreate={() => {
-          setSelectedId("");
-          setView("form");
+          setActionError("");
+          setLoadingInformation(true);
+          void tramiteApi.information().then(info=>{
+            setNewInformation(info);
+            setSelectedId("");
+            setView("form");
+          }).catch(error=>setActionError(error instanceof Error?error.message:"No se pudo cargar la información de Trámite."))
+            .finally(()=>setLoadingInformation(false));
         }}
         onEdit={(id) => {
           setSelectedId(id);

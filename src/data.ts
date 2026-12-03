@@ -8,6 +8,7 @@ export type UserStatus = "Activo" | "Inactivo";
 
 export type UserRecord = {
   id: string;
+  title?: string;
   firstName: string;
   paternalName: string;
   maternalName: string;
@@ -92,7 +93,7 @@ export const initialRolePermissions: Record<Role, string[]> = {
 };
 
 export const fullName = (user: UserRecord) =>
-  [user.firstName, user.paternalName, user.maternalName].filter(Boolean).join(" ");
+  [user.title, user.firstName, user.paternalName, user.maternalName].filter(Boolean).join(" ");
 
 export const initials = (user: UserRecord) =>
   `${user.firstName.charAt(0)}${user.paternalName.charAt(0)}`.toUpperCase();
