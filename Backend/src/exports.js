@@ -1,6 +1,7 @@
 import express from 'express';
 import { pool } from './config/database.js';
 import { requireAuth } from './auth.js';
+import { roleNames } from './auth-policy.js';
 import { readRecords } from './tramite.js';
 import { exportTypes, exportScope, stageForType } from './export-policy.js';
 import { concentrationVisibility } from './concentration-policy.js';
@@ -33,6 +34,7 @@ function inventoryScope(user,type,{bySeries=false}={}){
  if(type==='concentracion'){
   const visibility=concentrationVisibility(user);
   filters.push(visibility.sql);
+  if(!user.roles.includes(roleNames.ADMIN))filters.push("e.disponibilidad<>'PRESTADO'");
   params.push(...visibility.args);
  }
  if(scope!=='GLOBAL'){filters.push('a.codigo=?');params.push(user.areaId);}

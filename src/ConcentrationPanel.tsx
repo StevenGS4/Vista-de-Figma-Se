@@ -851,7 +851,10 @@ export default function ConcentrationPanel({
 }) {
   const [view, setView] = useState<PanelView>("list");
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const selected = records.find(record => record.id === selectedId);
+  const detailLocked = (record: ArchivalRecord) => !disposed && (
+    record.detailLocked || (role !== "Administrador / Coordinador" && record.availability === "Prestado")
+  );
+  const selected = records.find(record => record.id === selectedId && !detailLocked(record));
   const [message, setMessage] = useState("");
   useEffect(() => {
     if (!message) return;
@@ -936,10 +939,14 @@ export default function ConcentrationPanel({
 
   if(!disposed){
     const canSupervise=role==="Administrador / Coordinador"||role==="Encargado de préstamos / Control archivístico";
-    const openRecord=(record:ArchivalRecord,mode:PanelView)=>{setSelectedId(record.id);setView(mode);};
+    const openRecord=(record:ArchivalRecord,mode:PanelView)=>{
+      if(detailLocked(record))return;
+      setSelectedId(record.id);setView(mode);
+    };
     return <ConcentrationDirectory records={concentrationRecords} initialSearch={initialSearch}
       canFilterArea={canSupervise} canFilterOwner={canSupervise||role==="Encargado de área"}
       onView={canViewDetail?record=>openRecord(record,"detail"):undefined}
+      isLocked={detailLocked}
       actions={record=><RowActionsMenu label={`Acciones para ${record.recordNumber}`} width={178} actions={[
         ...(canViewDetail?[{label:"Ver detalle",icon:<Files size={16}/>,onSelect:()=>openRecord(record,"detail")}]:[]),
         ...(canEditLocation&&record.availability!=="Prestado"&&record.receptionConfirmed?

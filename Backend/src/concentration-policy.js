@@ -11,6 +11,17 @@ export function concentrationVisibility(user) {
  };
 }
 
+export function restrictLoanedConcentrationRecord(user,record) {
+ if (user.roles.includes(roleNames.ADMIN) || record.stage!=='Archivo de concentración' || record.availability!=='Prestado')
+  return record;
+ const {id,title,recordNumber,stage,availability,areaId,areaName,areaActive,createdBy,createdByName,
+  cadidoSectionId,cadidoSectionName,cadidoSeriesId,cadidoSeriesName,cadidoCode,cadidoYear,
+  recordYear,inventoryDate,openDate,receptionDate,transferDate,transferAcceptedDate}=record;
+ return {id,title,recordNumber,stage,availability,areaId,areaName,areaActive,createdBy,createdByName,
+  cadidoSectionId,cadidoSectionName,cadidoSeriesId,cadidoSeriesName,cadidoCode,cadidoYear,
+  recordYear,inventoryDate,openDate,receptionDate,transferDate,transferAcceptedDate,documentaryValues:[],detailLocked:true};
+}
+
 export function concentrationScope(user) {
  if (!user || user.mustChangePassword) return null;
  if (user.roles?.includes(roleNames.ADMIN) || user.roles?.includes(roleNames.PRESTAMOS)) return 'GLOBAL';

@@ -1,5 +1,5 @@
 import { Fragment, useMemo, useState, type ReactNode } from "react";
-import { Archive, ChevronDown, ChevronLeft, ChevronRight, Files, FolderTree, Search, SlidersHorizontal } from "lucide-react";
+import { Archive, ChevronDown, ChevronLeft, ChevronRight, Files, FolderTree, LockKeyhole, Search, SlidersHorizontal } from "lucide-react";
 import { areaName } from "./data";
 import type { ArchivalRecord } from "./records";
 
@@ -47,9 +47,9 @@ function Select({label,value,onChange,items,all}:{
 const initial={year:"",section:"",series:"",area:"",owner:"",edition:"",availability:"",from:"",to:""};
 type Filters=typeof initial;
 
-export default function ConcentrationDirectory({records,initialSearch,canFilterArea,canFilterOwner,actions,onView}:{
+export default function ConcentrationDirectory({records,initialSearch,canFilterArea,canFilterOwner,actions,onView,isLocked}:{
   records:ArchivalRecord[];initialSearch:string;canFilterArea:boolean;canFilterOwner:boolean;
-  actions:(record:ArchivalRecord)=>ReactNode;onView?:(record:ArchivalRecord)=>void;
+  actions:(record:ArchivalRecord)=>ReactNode;onView?:(record:ArchivalRecord)=>void;isLocked:(record:ArchivalRecord)=>boolean;
 }){
   const [query,setQuery]=useState(initialSearch);
   const [filters,setFilters]=useState<Filters>(initial);
@@ -140,7 +140,7 @@ export default function ConcentrationDirectory({records,initialSearch,canFilterA
               <td>{options(group.records,r=>r.areaId,r=>r.areaName||areaName(r.areaId)).map(([,name])=>name).join(", ")||"—"}</td>
               <td>{date(added(group.records[0]))}</td><td>{group.series.size}</td><td>{group.records.length}</td></tr>
               {open&&<tr><td colSpan={5} className="tramite-series-panel concentration-directory__section-content">
-                <SeriesDirectory series={group.series} actions={actions} onView={onView}/>
+                <SeriesDirectory series={group.series} actions={actions} onView={onView} isLocked={isLocked}/>
               </td></tr>}
             </Fragment>;
           })}</tbody>
@@ -166,8 +166,8 @@ export default function ConcentrationDirectory({records,initialSearch,canFilterA
   </>;
 }
 
-function SeriesDirectory({series,actions,onView}:{
-  series:Map<string,ArchivalRecord[]>;actions:(record:ArchivalRecord)=>ReactNode;onView?:(record:ArchivalRecord)=>void;
+function SeriesDirectory({series,actions,onView,isLocked}:{
+  series:Map<string,ArchivalRecord[]>;actions:(record:ArchivalRecord)=>ReactNode;onView?:(record:ArchivalRecord)=>void;isLocked:(record:ArchivalRecord)=>boolean;
 }){
   const [filter,setFilter]=useState("");
   const [showFilter,setShowFilter]=useState(false);
@@ -193,7 +193,7 @@ function SeriesDirectory({series,actions,onView}:{
           <td>{items[0].title}</td><td>{items.length}</td></tr>
           {open&&<tr><td colSpan={5} className="concentration-directory__expedients">
             <h4 className="concentration-directory__expedient-heading"><Files size={21} aria-hidden="true"/>{seriesName(items[0])}</h4>
-            <Expedients records={items} actions={actions} onView={onView}/>
+            <Expedients records={items} actions={actions} onView={onView} isLocked={isLocked}/>
           </td></tr>}
         </Fragment>;
       })}</tbody>
@@ -201,8 +201,8 @@ function SeriesDirectory({series,actions,onView}:{
   </div>;
 }
 
-function Expedients({records,actions,onView}:{
-  records:ArchivalRecord[];actions:(record:ArchivalRecord)=>ReactNode;onView?:(record:ArchivalRecord)=>void;
+function Expedients({records,actions,onView,isLocked}:{
+  records:ArchivalRecord[];actions:(record:ArchivalRecord)=>ReactNode;onView?:(record:ArchivalRecord)=>void;isLocked:(record:ArchivalRecord)=>boolean;
 }){
   const [query,setQuery]=useState("");
   const [year,setYear]=useState("");
@@ -222,14 +222,18 @@ function Expedients({records,actions,onView}:{
       <table className="data-table concentration-expedient-table">
         <thead><tr><th>Expediente</th><th>Número</th><th>Folio</th><th>Legajos</th><th>Elaboración</th>
           <th>Actualización</th><th>Transferencia</th><th>Disponibilidad</th><th>Acciones</th></tr></thead>
-        <tbody>{visible.map(record=><tr key={record.id}>
-          <td>{onView?<button type="button" className="record-number-link" onClick={()=>onView(record)}>{record.title}</button>:<strong>{record.title}</strong>}</td>
+        <tbody>{visible.map(record=>{
+          const locked=isLocked(record);
+          return <tr key={record.id}>
+          <td>{onView&&!locked?<button type="button" className="record-number-link" onClick={()=>onView(record)}>{record.title}</button>:<strong>{record.title}</strong>}</td>
           <td>{record.recordNumber||"—"}</td><td>{record.inventoryId||"—"}</td><td>{record.filesCount||"—"}</td>
-          <td>{date(created(record))}</td><td>{date(record.recordUpdatedAt)}</td><td>{date(record.transferDate)}</td>
+          <td>{locked?"—":date(created(record))}</td><td>{locked?"—":date(record.recordUpdatedAt)}</td><td>{locked?"—":date(record.transferDate)}</td>
           <td><span className={`record-badge record-badge--${record.availability==="Prestado"?"wine":"green"}`}>
             {record.availability==="Prestado"?"En préstamo":"En archivo"}</span></td>
-          <td>{actions(record)}</td>
-        </tr>)}
+          <td>{locked?<span className="inline-flex items-center gap-2" title="Detalle disponible al registrar la devolución">
+            <LockKeyhole size={15} aria-hidden="true"/> Bloqueado
+          </span>:actions(record)}</td>
+        </tr>;})}
         {!visible.length&&<tr><td colSpan={9}>No hay expedientes que coincidan con estos filtros.</td></tr>}</tbody>
       </table>
     </div>

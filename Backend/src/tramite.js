@@ -1,4 +1,4 @@
-import { concentrationVisibility } from './concentration-policy.js';
+import { concentrationVisibility, restrictLoanedConcentrationRecord } from './concentration-policy.js';
 import { readTramiteDefaults } from './tramite-defaults.js';
 import { parseDocumentaryValues } from './cadido-workbook.js';
 import { dateInTepic, todayInTepic } from './tepic-time.js';
@@ -586,7 +586,8 @@ tramiteRouter.get('/inventarios',async(req,res,next)=>{
   const scope=mode==='GLOBAL'?'1=1':mode==='AREA'?'(a.codigo=? OR i.creado_por=?)':'i.creado_por=?';
   const params=mode==='GLOBAL'?[]:mode==='AREA'?[user.areaId,user.id]:[user.id];
   const visibility=concentrationVisibility(user);
-  res.set('Cache-Control','private, no-store').json({records:await readRecords(pool,'WHERE '+scope+' AND '+visibility.sql,[...params,...visibility.args])});
+  const records=await readRecords(pool,'WHERE '+scope+' AND '+visibility.sql,[...params,...visibility.args]);
+  res.set('Cache-Control','private, no-store').json({records:records.map(record=>restrictLoanedConcentrationRecord(user,record))});
  }catch(e){next(e);}
 });
 tramiteRouter.post('/previsualizar-claves',async(req,res,next)=>{

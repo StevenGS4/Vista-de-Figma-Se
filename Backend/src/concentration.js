@@ -4,7 +4,7 @@ import { pool } from './config/database.js';
 import { requireAuth, requireAdmin } from './auth.js';
 import { lockPhysicalLayout, requirePhysicalDestination } from './physical-layout.js';
 import { readRecords } from './tramite.js';
-import { concentrationScope,concentrationVisibility,canEditConcentrationLocation,parseLocation } from './concentration-policy.js';
+import { concentrationScope,concentrationVisibility,restrictLoanedConcentrationRecord,canEditConcentrationLocation,parseLocation } from './concentration-policy.js';
 
 export const concentrationRouter=express.Router();
 concentrationRouter.use(requireAuth);
@@ -62,7 +62,7 @@ async function listFor(user,oneId=null){
  const visibility=concentrationVisibility(user);
  const records=await readRecords(pool,sql+' AND '+visibility.sql+suffix,
   [...args,...visibility.args,...(oneId?[oneId]:[])]);
- return enrichConcentrationRecords(records);
+ return (await enrichConcentrationRecords(records)).map(record=>restrictLoanedConcentrationRecord(user,record));
 }
 concentrationRouter.get('/expedientes',async(req,res,next)=>{
  try {res.set('Cache-Control','private, no-store').json({records:await listFor(req.auth.user)});}

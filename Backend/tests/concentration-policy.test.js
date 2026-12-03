@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { roleNames } from '../src/auth-policy.js';
-import { concentrationScope,canEditConcentrationLocation,canReadConcentrationRecord,parseLocation } from '../src/concentration-policy.js';
+import { concentrationScope,canEditConcentrationLocation,canReadConcentrationRecord,restrictLoanedConcentrationRecord,parseLocation } from '../src/concentration-policy.js';
 
 const area='AR-002';
 const person={id:'11',areaId:area,roles:[roleNames.PERSONAL],mustChangePassword:false};
@@ -36,4 +36,19 @@ test('ubicación requiere zona sala y posiciones válidas; no cambia etapa',()=>
  assert.throws(()=>parseLocation({...location,shelf:256}),/rango/);
  assert.throws(()=>parseLocation({...location,room:''}),/room/);
  assert.throws(()=>parseLocation({...location,physicalSection:0}),/rango/);
+});
+
+test('un expediente prestado muestra solo la ficha de lista a perfiles no administradores',()=>{
+ const record={id:'REG-11',title:'Informe',stage:'Archivo de concentración',availability:'Prestado',
+  description:'Contenido del detalle',room:'Sala 1',concentrationData:{p:'X'}};
+ for(const user of [person,manager,clerk]){
+  const summary=restrictLoanedConcentrationRecord(user,record);
+  assert.equal(summary.detailLocked,true);
+  assert.equal(summary.title,record.title);
+  assert.equal(summary.availability,'Prestado');
+  for(const field of ['description','room','concentrationData'])assert.equal(Object.hasOwn(summary,field),false);
+ }
+ assert.equal(restrictLoanedConcentrationRecord(admin,record),record);
+ const returned={...record,availability:'En archivo'};
+ assert.equal(restrictLoanedConcentrationRecord(person,returned),returned);
 });

@@ -68,6 +68,7 @@ export type ArchivalRecord = {
   createdBy: string;
   createdByName?: string;
   recordUpdatedAt?: string;
+  detailLocked?: boolean;
   inventoryCreatedBy?: string;
   inventoryCreatorName?: string;
   transferReference: string;
