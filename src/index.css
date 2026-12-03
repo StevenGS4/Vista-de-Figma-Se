@@ -8949,23 +8949,24 @@
 .concentration-directory .concentration-directory__section-row > td { padding: 14px 18px; background: #f4faf6; }
 .concentration-directory .concentration-directory__section-row.is-open > td { background: #d8eee2; }
 .concentration-directory .concentration-directory__section-row > td:first-child { border-left: 4px solid #367b64; }
-.concentration-directory .concentration-directory__section-content {
+.concentration-directory__table > tbody > tr > td.concentration-directory__section-content {
+  border-inline-start: 4px solid var(--gold-600);
   padding: 18px 16px 22px clamp(16px, 2.5vw, 30px);
-  background: #faf2f4;
+  background: #f1f1ec;
 }
 .concentration-directory .concentration-directory__series { padding: 0; background: transparent; }
 .concentration-directory .tramite-series-table { min-width: 610px; border-collapse: separate; border-spacing: 0 9px; background: transparent; }
-.concentration-directory .tramite-series-table > thead > tr > th { background: #f1dfe6; color: #66283d; }
+.concentration-directory .tramite-series-table > thead > tr > th { background: #e6e7df; color: #35433b; }
 .concentration-directory .tramite-series-table > thead > tr > th:first-child { width: 54%; }
 .concentration-directory .concentration-directory__series-row > td {
   padding: 12px 14px;
-  background: #fffafc;
-  border-block: 1px solid #e2cbd4;
+  background: #fcfcf9;
+  border-block: 1px solid #d6d9cf;
 }
-.concentration-directory .concentration-directory__series-row > td:first-child { border-left: 4px solid #bd8395; border-radius: 8px 0 0 8px; }
-.concentration-directory .concentration-directory__series-row > td:last-child { border-right: 1px solid #e2cbd4; border-radius: 0 8px 8px 0; }
-.concentration-directory .concentration-directory__series-row.is-open > td { background: #efdbe4; color: #63273e; border-color: #c38fa3; }
-.concentration-directory .concentration-directory__series-row.is-open .concentration-inventory-toggle { color: #63273e; }
+.concentration-directory .concentration-directory__series-row > td:first-child { border-left: 4px solid var(--gold-600); border-radius: 8px 0 0 8px; }
+.concentration-directory .concentration-directory__series-row > td:last-child { border-right: 1px solid #d6d9cf; border-radius: 0 8px 8px 0; }
+.concentration-directory .concentration-directory__series-row.is-open > td { background: #e9ebe2; color: #25443a; border-color: #b5bdac; }
+.concentration-directory .concentration-directory__series-row.is-open .concentration-inventory-toggle { color: #25443a; }
 .concentration-directory .concentration-inventory-toggle {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
