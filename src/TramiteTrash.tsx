@@ -123,6 +123,7 @@ export default function TramiteTrash({
       const first = item.records[0];
       const id = item.kind === "inventory" ? item.folio : first.id;
       const plan = await tramiteApi.previewTrashRestore(item.kind, id);
+      const titlesById = new Map(item.records.map(record => [record.id, record.title || record.description || ""]));
       const agreed = await confirm({
         title: item.kind === "inventory" ? "Restaurar archivo de trámite" : "Restaurar expediente",
         message: plan.merged
@@ -134,7 +135,9 @@ export default function TramiteTrash({
             ["Folio del inventario", plan.folio]]} />
           <ul className="tramite-restore-rows" aria-label="Renglones que se restaurarán" tabIndex={0}>
             {plan.rows.map(row => <li key={row.id}><TrashFacts fields={[
-              ["Número de expediente", row.number], ["Renglón de destino", row.position],
+              ["Número de expediente", row.number],
+              ["Nombre del expediente", titlesById.get(row.id) ?? ""],
+              ["Renglón de destino", row.position],
               ["Clave archivística", row.code],
             ]} /></li>)}
           </ul>
