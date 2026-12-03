@@ -8765,3 +8765,28 @@
 .reception-panel .reception-record-list label:focus-within { outline: 2px solid #295d4e; outline-offset: -2px; }
 .reception-panel .reception-record-list small { margin-top: 2px; font-size: 12px; }
 .reception-record-empty { padding: 10px 12px; border: 1px dashed #d2dfd4; border-radius: 8px; }
+
+.transfer-storage { min-width: 0; overflow: hidden; border-radius: 12px; }
+.transfer-storage__heading { display: flex; align-items: center; gap: 8px; }
+.transfer-storage__heading svg { flex-shrink: 0; }
+.transfer-storage__heading h4 { font-size: 14px; font-weight: 700; color: #194f44; }
+.transfer-storage__count { margin-inline-start: auto; padding: 2px 9px; border-radius: 999px; background: #e6efe8; color: #235748; font-size: 12px; font-weight: 700; }
+.transfer-storage__groups { display: grid; gap: 16px; padding: clamp(10px, 2vw, 18px); background: #edf2ed; }
+.transfer-storage__group {
+  display: grid; min-width: 0; gap: 12px; padding: clamp(11px, 2vw, 16px);
+  border: 1px solid #ccd9d0; border-radius: 10px; background: #fbfaf7; overflow-wrap: anywhere;
+}
+.transfer-storage__records { display: grid; gap: 7px; margin: 0; padding: 0; list-style: none; }
+.transfer-storage__records > li { padding: 9px 11px; border: 1px solid #dce6dd; border-radius: 7px; background: #f1f5f0; }
+.transfer-storage__records strong { color: #183f34; font-size: 14px; }
+.transfer-storage__records dl { display: flex; flex-wrap: wrap; gap: 5px 18px; margin: 5px 0 0; }
+.transfer-storage__records dl > div { min-width: 0; }
+.transfer-storage__records dt { color: #425c50; font-size: 11px; }
+.transfer-storage__records dd { margin: 0; font-size: 13px; }
+.transfer-storage__address { display: flex; align-items: flex-start; gap: 8px; padding: 11px; border-left: 3px solid #679282; border-radius: 6px; background: #edf3ed; color: #214b3d; font-size: 13px; }
+.transfer-storage__address svg { flex: none; }
+.transfer-storage__address p { margin: 0; }
+.transfer-storage__details summary { cursor: pointer; font-size: 13px; font-weight: 650; color: #285d4e; }
+.transfer-storage__details ul { display: grid; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
+.transfer-storage__details li { display: flex; flex-wrap: wrap; gap: 4px 12px; border-top: 1px solid #dce6dd; padding: 6px 0; font-size: 12px; }
+.transfer-storage__details small { flex-basis: 100%; }

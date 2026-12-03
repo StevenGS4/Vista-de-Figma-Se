@@ -20,6 +20,7 @@ import {
   History,
   Inbox,
   ListChecks,
+  MapPin,
   MessageSquareText,
   PackageCheck,
   Plus,
@@ -861,36 +862,56 @@ function TransferStorage({ records }: { records: ArchivalRecord[] }) {
     else groups.set(key, [record]);
   }
   return (
-    <section className="surface min-w-0 overflow-hidden rounded-xl">
-      <div className="records-filter-head"><h3>Ubicación actual en Concentración</h3></div>
-      <div className="grid gap-4 bg-[#e5eae2] p-4 sm:p-5">
-      {!groups.size && <p className="mt-2 text-sm">No hay una ubicación disponible para los expedientes visibles.</p>}
-      {[...groups.entries()].map(([key, group]) => {
-        const record = group[0];
-        const boxes = [...new Set(group.map(item => item.locationBox || item.boxNumber).filter(Boolean))];
-        return (
-          <div key={key} className="grid min-w-0 gap-3 [overflow-wrap:anywhere]">
-            <div className="rounded-lg border border-[#b4c4ba] bg-[#f8f7f2] p-3 text-sm">
-              <p>{[record.archiveZone, record.room].filter(Boolean).join(" · ")}</p>
-              <p className="font-semibold">Estante {record.shelf} · Nivel {record.level} · Sección {record.physicalSection}</p>
-              {record.position && <p>Posición {record.position}</p>}
-              {boxes.length > 0 && <p>{boxes.length === 1 ? "Caja" : "Cajas"} {boxes.join(", ")}</p>}
-              <p>{group.length} {group.length === 1 ? "expediente" : "expedientes"} en esta ubicación</p>
-            </div>
-            <LocationShelf level={record.level} section={record.physicalSection} />
-            <details className="text-sm">
-              <summary className="cursor-pointer text-[#1e5b4f]">Ver ubicación por expediente</summary>
-              <ul className="mt-2 grid max-h-48 gap-1 overflow-auto">
+    <section className="surface transfer-storage">
+      <div className="records-filter-head">
+        <div className="transfer-storage__heading"><MapPin size={19} aria-hidden="true" /><h3>Ubicación actual en Concentración</h3></div>
+      </div>
+      <div className="transfer-storage__groups">
+        {!groups.size && <p>No hay una ubicación disponible para los expedientes visibles.</p>}
+        {[...groups.entries()].map(([key, group]) => {
+          const record = group[0];
+          const boxes = [...new Set(group.map(item => item.locationBox || item.boxNumber).filter(Boolean))];
+          return (
+            <article key={key} className="transfer-storage__group">
+              <div className="transfer-storage__heading">
+                <Files size={17} aria-hidden="true" />
+                <h4>Expedientes en esta ubicación</h4>
+                <span className="transfer-storage__count">{group.length}</span>
+              </div>
+              <ul className="transfer-storage__records" aria-label="Expedientes en esta ubicación">
                 {group.map(item => <li key={item.id}>
-                  {item.recordNumber || item.id} · {item.locationBox || item.boxNumber ? `Caja ${item.locationBox || item.boxNumber}` : "Sin caja registrada"}
-                  {item.locationNotes && <small className="block">{item.locationNotes}</small>}
+                  <strong>{item.title || "Sin asunto registrado"}</strong>
+                  <dl>
+                    <div><dt>Número de expediente</dt><dd>{item.recordNumber || "Sin número"}</dd></div>
+                    <div><dt>Clave archivística</dt><dd>{item.archiveClassificationCode || "Sin clave"}</dd></div>
+                    <div><dt>Folios</dt><dd>{item.foliosCount || "Sin registro"}</dd></div>
+                  </dl>
                 </li>)}
               </ul>
-            </details>
-          </div>
-        );
-      })}
-      {located.length > 0 && located.length < records.length && <p className="text-sm">Hay expedientes visibles sin ubicación completa.</p>}
+              <div className="transfer-storage__address">
+                <MapPin size={18} aria-hidden="true" />
+                <div>
+                  <p>{[record.archiveZone, record.room].filter(Boolean).join(" · ")}</p>
+                  <p><strong>Estante {record.shelf} · Nivel {record.level} · Sección {record.physicalSection}</strong></p>
+                  {record.position && <p>Posición {record.position}</p>}
+                  {boxes.length > 0 && <p>{boxes.length === 1 ? "Caja" : "Cajas"} {boxes.join(", ")}</p>}
+                </div>
+              </div>
+              <LocationShelf level={record.level} section={record.physicalSection} />
+              <details className="transfer-storage__details">
+                <summary>Ver caja y notas por expediente</summary>
+                <ul>
+                  {group.map(item => <li key={item.id}>
+                    <strong>{item.title || item.recordNumber || "Expediente"}</strong>
+                    <span>{item.locationBox || item.boxNumber ? `Caja ${item.locationBox || item.boxNumber}` : "Sin caja registrada"}</span>
+                    {item.locationNotes && <small>{item.locationNotes}</small>}
+                  </li>)}
+                </ul>
+              </details>
+            </article>
+          );
+        })}
+        {located.length > 0 && located.length < records.length && <p>Hay expedientes visibles sin ubicación completa.</p>}
       </div>
     </section>
   );
@@ -943,7 +964,7 @@ function RequestDetail({
   const included = records.filter((record) => transfer.recordIds.includes(record.id));
   const showStorage = received && canSeeStorage && included.some(hasStorageLocation);
   const documents = visibleTransferDocuments(transfer, role);
-  const signedDelivery = documents.findLast(doc => doc.kind === "ENTREGA_FIRMADA" || doc.kind === "FORMATO_FIRMADO");
+  const signedDelivery = documents.filter(doc => doc.kind === "ENTREGA_FIRMADA" || doc.kind === "FORMATO_FIRMADO").at(-1);
   const canReview =
     role === "Administrador / Coordinador" &&
     transfer.status === "Pendiente de revisión administrativa" &&
