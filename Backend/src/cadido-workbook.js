@@ -38,13 +38,29 @@ export async function readCadidoFile(base64,{complete=false}={}) {
  if(!sheet || !headers.slice(0,complete?6:5).every((name,i)=>sheet.getRow(1).getCell(i+1).text.trim()===name))
   throw invalid('La hoja CADIDO debe conservar los encabezados de la plantilla');
  if(sheet.rowCount>10001) throw invalid('Importa hasta 10,000 series por archivo');
- const rows=[], seen=new Set();
+ const entries=[];
  sheet.eachRow((row,index)=>{
   if(index===1) return;
   const cells=headers.map((_,i)=>row.getCell(i+1));
   if(cells.some(cell=>cell.formula)) throw invalid('Fila '+index+': usa valores, no fórmulas');
-  const [code,name,section,at,ac,rawValues]=cells.map(cell=>cell.text.trim());
-  if(!code&&!name&&!section&&!at&&!ac&&!rawValues) return;
+  entries.push({index,cells:cells.map(cell=>cell.text.trim())});
+ });
+ return validateRows(entries,complete);
+}
+
+export function readManualCadido(rows) {
+ if(!Array.isArray(rows)||rows.length>10000)
+  throw invalid('Captura hasta 10,000 series por edición');
+ return validateRows(rows.map((row,index)=>({
+  index:index+1,
+  cells:[row?.code,row?.name,row?.section,row?.at,row?.ac,row?.documentaryValues].map(value=>String(value??'').trim()),
+ })),true);
+}
+
+function validateRows(entries,complete) {
+ const rows=[], seen=new Set();
+ for(const {index,cells:[code,name,section,at,ac,rawValues]} of entries){
+  if(!code&&!name&&!section&&!at&&!ac&&!rawValues) continue;
   const key=code.toUpperCase();
   if(!/^\d{1,2}[CS]\.\d{1,3}$/.test(key)||!name||name.length>300||!section||section.length>220)
    throw invalid('Fila '+index+': verifica el código, el nombre de la serie y la sección');
@@ -56,7 +72,7 @@ export async function readCadidoFile(base64,{complete=false}={}) {
   if(!documentaryValues)throw invalid('Fila '+index+': valores documentales inválidos');
   seen.add(key);
   rows.push({code:key,name,section,documentaryValues,at:at===''?null:Number(at),ac:ac===''?null:Number(ac)});
- });
+ }
  if(!rows.length) throw invalid('Agrega al menos una serie a la plantilla');
  return rows;
 }

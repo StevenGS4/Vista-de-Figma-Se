@@ -31,7 +31,7 @@ export default function AdminTramiteInfoPanel() {
     }
   }
 
-  return <section className="surface form-surface admin-cadido-import">
+  return <section className="surface form-surface admin-catalog-surface admin-tramite-info">
     <header className="surface-heading">
       <div className="heading-icon"><Settings size={22} aria-hidden="true" /></div>
       <div><h2>Editar información</h2><p>Datos que se completan al crear un inventario en Archivo de Trámite.</p></div>

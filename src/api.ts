@@ -248,7 +248,11 @@ export type AdminVersion={id:number;year:number;name:string;reference:string|nul
 export type AdminSeries={tramiteYears:number|null;concentrationYears:number|null;id:number;code:string;name:string;section:string;sectionName:string;active:number;enabled:number;records:number};
 export type AdminManager={id:number;name:string;areaId:string;email:string};
 export type AdminArea=Area & {parentId?:string;managerId?:number|null;active?:number|boolean};
+export type CadidoManualRow={code:string;name:string;section:string;at:string;ac:string;documentaryValues:string[]};
 export const adminCatalogApi={
+ createManualCadido:(year:number,edition:{name:string;reference:string},rows:CadidoManualRow[])=>request<{created:number}>(
+  '/api/admin-catalog/series/importar',{method:'POST',body:JSON.stringify({year,edition,rows})}),
+
  saveTramiteInformation:async(info:TramiteInfo)=>(await request<{info:TramiteInfo}>('/api/admin-catalog/informacion-tramite',
   {method:'PUT',body:JSON.stringify(info)})).info,
  areas:async()=>((await request<{areas:AdminArea[]}>('/api/admin-catalog/areas')).areas),

@@ -1,7 +1,10 @@
-import { useState, type FormEvent } from "react";
-import { Download, FileSpreadsheet, Upload } from "lucide-react";
-import { adminCatalogApi } from "./api";
+import { useRef, useState, type FormEvent } from "react";
+import { Download, FileSpreadsheet, Pencil, Plus, Trash2, Upload } from "lucide-react";
+import { adminCatalogApi, type CadidoManualRow } from "./api";
 import { todayInTepic } from "./tepicTime";
+
+const blankRow: CadidoManualRow = {code:"",name:"",section:"",at:"",ac:"",documentaryValues:[]};
+const documentaryValues = ["Administrativo","Legal","Fiscal","Contable","Técnico"];
 
 export default function AdminCadidoPanel() {
   const [file, setFile] = useState<File>();
@@ -9,27 +12,64 @@ export default function AdminCadidoPanel() {
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
 
+  const [rows,setRows]=useState<CadidoManualRow[]>([]);
+  const [draft,setDraft]=useState(blankRow);
+  const [rowIndex,setRowIndex]=useState<number|null>(null);
+  const [rowError,setRowError]=useState("");
+  const dialog=useRef<HTMLDialogElement>(null);
+
+  function openRow(index: number | null) {
+    setRowIndex(index);
+    setDraft(index===null?blankRow:rows[index]);
+    setRowError("");
+    dialog.current?.showModal();
+  }
+
+  function saveRow(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const code=draft.code.trim().toUpperCase();
+    if(!/^\d{1,2}[CS]\.\d{1,3}$/.test(code)||!draft.name.trim()||!draft.section.trim()||!draft.documentaryValues.length){
+      setRowError("Revisa el código, la sección, la serie y los valores documentales.");
+      return;
+    }
+    if(rows.some((row,index)=>index!==rowIndex&&row.code===code)){
+      setRowError("Ya capturaste ese código en esta edición.");
+      return;
+    }
+    const saved={...draft,code,name:draft.name.trim(),section:draft.section.trim()};
+    setRows(current=>rowIndex===null?[...current,saved]:current.map((row,index)=>index===rowIndex?saved:row));
+    dialog.current?.close();
+  }
+
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!file || saving) return;
+    const submitter=(event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
+    const manual=submitter?.value==="manual";
+    if (saving || (manual ? !rows.length : !file)) return;
     const form = event.currentTarget;
     const fields = new FormData(form);
     setSaving(true);
     setError("");
     setMessage("");
     try {
-      if (!file.name.toLowerCase().endsWith(".xlsx") || file.size > 2_000_000)
-        throw new Error("Selecciona un Excel .xlsx de hasta 2 MB.");
-      const data = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result).split(",")[1]);
-        reader.onerror = () => reject(new Error("No se pudo leer el Excel."));
-        reader.readAsDataURL(file);
-      });
-      const result = await adminCatalogApi.importSeries(Number(fields.get("year")), data, {
-        name: String(fields.get("name") ?? ""), reference: String(fields.get("reference") ?? ""),
-      });
-      setMessage(`Edición registrada con ${result.created} series. Autoriza sus códigos desde Asignar CADIDO en el catálogo de áreas.`);
+      const year=Number(fields.get("year"));
+      const edition={name:String(fields.get("name")??""),reference:String(fields.get("reference")??"")};
+      let result;
+      if(manual){
+        result=await adminCatalogApi.createManualCadido(year,edition,rows);
+      }else{
+        if(!file || !file.name.toLowerCase().endsWith(".xlsx") || file.size>2_000_000)
+          throw new Error("Selecciona un Excel .xlsx de hasta 2 MB.");
+        const data=await new Promise<string>((resolve,reject)=>{
+          const reader=new FileReader();
+          reader.onload=()=>resolve(String(reader.result).split(",")[1]);
+          reader.onerror=()=>reject(new Error("No se pudo leer el Excel."));
+          reader.readAsDataURL(file);
+        });
+        result=await adminCatalogApi.importSeries(year,data,edition);
+      }
+      setMessage(`Edición ${year} activa con ${result.created} series. Autoriza sus códigos desde Asignar CADIDO en el catálogo de áreas.`);
+      setRows([]);
       form.reset();
       setFile(undefined);
     } catch (cause) {
@@ -39,10 +79,10 @@ export default function AdminCadidoPanel() {
     }
   }
 
-  return <section className="surface form-surface admin-cadido-import">
+  return <section className="surface form-surface admin-catalog-surface admin-cadido-import">
     <header className="surface-heading">
       <div className="heading-icon"><FileSpreadsheet size={22} aria-hidden="true" /></div>
-      <div><h2>Nuevo CADIDO</h2><p>Importa las series, sus vigencias en Trámite y Concentración y sus valores documentales.</p></div>
+      <div><h2>Nuevo CADIDO</h2><p>Define la edición y elige cómo cargar sus series, vigencias y valores documentales.</p></div>
     </header>
     {error && <p className="inline-notice" role="alert">{error}</p>}
     {message && <p className="success-banner" role="status">{message}</p>}
@@ -52,15 +92,54 @@ export default function AdminCadidoPanel() {
         <label className="form-field"><span>Nombre</span><input name="name" maxLength={220} required /></label>
         <label className="form-field"><span>Referencia documental</span><input name="reference" maxLength={350} /></label>
       </div>
+      <div className="admin-cadido-methods">
+      <section className="admin-cadido-method">
+      <h3><Pencil size={17} aria-hidden="true"/> Captura manual</h3>
+      <p>Agrega una serie a la vez y activa la edición cuando termines.</p>
+      <button className="button button--secondary" type="button" disabled={saving} onClick={()=>openRow(null)}><Plus size={16}/> Agregar manualmente</button>
+      {rows.length>0&&<ul className="admin-cadido-draft">
+        {rows.map((row,index)=><li key={row.code}>
+          <div><strong>{row.code} · {row.name}</strong><small>{row.section} · AT {row.at} / AC {row.ac} años · {row.documentaryValues.join(", ")}</small></div>
+          <button className="icon-button" type="button" aria-label={`Editar ${row.code}`} disabled={saving} onClick={()=>openRow(index)}><Pencil size={16}/></button>
+          <button className="icon-button" type="button" aria-label={`Quitar ${row.code}`} disabled={saving} onClick={()=>setRows(current=>current.filter(item=>item.code!==row.code))}><Trash2 size={16}/></button>
+        </li>)}
+      </ul>}
+      <button className="button button--primary" type="submit" value="manual" disabled={!rows.length||saving}>Crear y activar edición</button>
+      </section>
+      <section className="admin-cadido-method">
+      <h3><FileSpreadsheet size={17} aria-hidden="true"/> Importar desde Excel</h3>
       <label className="form-field admin-cadido-file">
         <span><FileSpreadsheet size={17} aria-hidden="true" /> Archivo de la edición (.xlsx)</span>
-        <input type="file" accept=".xlsx" required disabled={saving} onChange={event=>setFile(event.target.files?.[0])} />
+        <input type="file" accept=".xlsx" disabled={saving} onChange={event=>setFile(event.target.files?.[0])} />
       </label>
-      <p className="catalog-note">En la plantilla, separa con comas los valores aplicables a cada serie: Administrativo, Legal, Fiscal, Contable y Técnico.</p>
+      <p className="catalog-note">La plantilla pide las vigencias en Trámite y Concentración y los valores documentales de cada serie.</p>
       <div className="form-actions">
         <button className="button button--secondary" type="button" onClick={()=>void adminCatalogApi.downloadTemplate().catch(cause=>setError(cause.message))}><Download size={16}/> Descargar plantilla</button>
-        <button className="button button--primary" disabled={!file||saving}><Upload size={16}/>{saving?"Importando…":"Crear edición e importar"}</button>
+        <button className="button button--primary" type="submit" value="excel" disabled={!file||saving}><Upload size={16}/>{saving?"Importando…":"Crear edición e importar"}</button>
+      </div>
+      </section>
       </div>
     </form>
+    <dialog ref={dialog} className="admin-cadido-dialog" aria-labelledby="cadido-manual-heading">
+      <form onSubmit={saveRow}>
+        <header><h3 id="cadido-manual-heading">{rowIndex===null?"Agregar serie manualmente":"Editar serie capturada"}</h3></header>
+        {rowError&&<p role="alert" className="inline-notice">{rowError}</p>}
+        <div className="form-grid">
+          <label className="form-field"><span>Código CADIDO</span><input required maxLength={7} placeholder="1C.11" value={draft.code} onChange={e=>setDraft({...draft,code:e.target.value.toUpperCase()})}/></label>
+          <label className="form-field"><span>Nombre de la sección</span><input required maxLength={220} value={draft.section} onChange={e=>setDraft({...draft,section:e.target.value})}/></label>
+          <label className="form-field admin-cadido-full"><span>Nombre de la serie documental</span><input required maxLength={300} value={draft.name} onChange={e=>setDraft({...draft,name:e.target.value})}/></label>
+          <label className="form-field"><span>Vigencia en Trámite (años)</span><input required type="number" min={0} max={65535} step={1} value={draft.at} onChange={e=>setDraft({...draft,at:e.target.value})}/></label>
+          <label className="form-field"><span>Vigencia en Concentración (años)</span><input required type="number" min={0} max={65535} step={1} value={draft.ac} onChange={e=>setDraft({...draft,ac:e.target.value})}/></label>
+        </div>
+        <fieldset className="admin-cadido-values"><legend>Valores documentales</legend>
+          {documentaryValues.map(value=><label key={value}><input type="checkbox" checked={draft.documentaryValues.includes(value)}
+            onChange={e=>setDraft({...draft,documentaryValues:e.target.checked?[...draft.documentaryValues,value]:draft.documentaryValues.filter(item=>item!==value)})}/>{value}</label>)}
+        </fieldset>
+        <div className="form-actions">
+          <button className="button button--secondary" type="button" onClick={()=>dialog.current?.close()}>Cancelar</button>
+          <button className="button button--primary" type="submit">{rowIndex===null?"Agregar serie":"Guardar serie"}</button>
+        </div>
+      </form>
+    </dialog>
   </section>;
 }

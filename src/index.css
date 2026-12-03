@@ -8824,3 +8824,59 @@
 .admin-cadido-file { margin-block: 18px; padding: 16px; border: 1px dashed #86a698; border-radius: 10px; background: #f0f5ef; }
 .admin-cadido-file > span { display: flex; align-items: center; gap: 8px; }
 .admin-cadido-import .form-actions { flex-wrap: wrap; gap: 8px; }
+
+.admin-module .admin-catalog-surface {
+  --admin-panel-padding: clamp(16px, 2.4vw, 26px);
+  width: 100%;
+  max-width: none;
+  padding: 0;
+  border: 1px solid #d3ded5;
+  border-radius: 12px;
+  background: #fcfbf8;
+}
+.admin-module .admin-catalog-surface > .surface-heading,
+.admin-module .admin-catalog-surface > .table-titlebar {
+  padding: 16px var(--admin-panel-padding);
+  background: #eef3ee;
+  color: #174b3d;
+}
+.admin-catalog-surface .table-titlebar p { color: #405c4f; }
+.admin-module .admin-catalog-surface > form,
+.admin-module .admin-catalog-surface > .form-grid,
+.admin-module .admin-catalog-surface > .admin-catalog-actions,
+.admin-module .admin-catalog-surface > .catalog-note {
+  padding-inline: var(--admin-panel-padding);
+}
+.admin-module .admin-catalog-surface > form { padding-block: 16px; }
+.admin-module .admin-catalog-surface > .form-grid { padding-block: 16px 0; }
+.admin-module .admin-catalog-surface .form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,240px),1fr));
+  gap: 14px;
+}
+.admin-catalog-surface .form-field { min-width: 0; }
+.admin-catalog-surface .form-actions { gap: 8px; flex-wrap: wrap; }
+.admin-cadido-assignment-table { max-height: 430px; overflow: auto; }
+.admin-cadido-assignment-table thead { position: sticky; top: 0; z-index: 1; }
+.admin-cadido-methods {
+  display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,310px),1fr));
+  align-items: start; gap: 14px; margin-top: 18px;
+}
+.admin-cadido-method { min-width: 0; padding: 14px; border: 1px solid #d3ded5; border-radius: 9px; background: #fff; }
+.admin-cadido-method h3 { display: flex; align-items: center; gap: 8px; color: #174b3d; font-weight: 700; }
+.admin-cadido-method > p { margin: 6px 0 12px; color: #405c4f; font-size: 13px; }
+.admin-cadido-method > .button { margin-bottom: 8px; }
+.admin-cadido-draft { display: grid; gap: 6px; margin-block: 8px 12px; padding: 0; max-height: 260px; overflow: auto; list-style: none; }
+.admin-cadido-draft li { display: grid; grid-template-columns: minmax(0,1fr) auto auto; gap: 6px; align-items: center; padding: 8px; border: 1px solid #e1e9e2; border-radius: 7px; overflow-wrap: anywhere; }
+.admin-cadido-draft small { display: block; color: #405c4f; }
+.admin-cadido-dialog {
+  width: min(660px,calc(100% - 24px)); max-height: 90vh; margin: auto; padding: 20px;
+  border: 1px solid #b9cdbf; border-radius: 12px; background: #fcfbf8; color: #143d32;
+}
+.admin-cadido-dialog::backdrop { background: #102d25a6; }
+.admin-cadido-dialog header { margin-bottom: 16px; font-size: 17px; font-weight: 700; }
+.admin-cadido-full { grid-column: 1/-1; }
+.admin-cadido-values { display: flex; flex-wrap: wrap; gap: 8px 14px; margin-block: 14px; }
+.admin-cadido-values legend { font-weight: 650; margin-bottom: 6px; }
+.admin-cadido-values label { display: inline-flex; gap: 6px; align-items: center; }
+.admin-cadido-values input { appearance: auto; accent-color: #24644f; }

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import ExcelJS from 'exceljs';
-import { cadidoTemplate, readCadidoFile } from '../src/cadido-workbook.js';
+import { cadidoTemplate, readCadidoFile, readManualCadido } from '../src/cadido-workbook.js';
 
 test('una nueva edición requiere vigencias y valores documentales reconocidos por serie', async () => {
   const workbook = new ExcelJS.Workbook();
@@ -17,4 +17,14 @@ test('una nueva edición requiere vigencias y valores documentales reconocidos p
   await assert.rejects(readCadidoFile(await encode(), {complete:true}), /valores documentales/);
   row.getCell(6).value = 'Inventado';
   await assert.rejects(readCadidoFile(await encode(), {complete:true}), /valores documentales/);
+});
+
+test('la captura manual valida ambos plazos, valores y códigos únicos',()=>{
+ const row={code:'1c.11',name:'Convenios',section:'Legislación',at:'0',ac:'4',documentaryValues:['Legal','Técnico']};
+ assert.deepEqual(readManualCadido([row]),[
+  {code:'1C.11',name:'Convenios',section:'Legislación',at:0,ac:4,documentaryValues:['Legal','Técnico']},
+ ]);
+ assert.throws(()=>readManualCadido([row,row]),/duplicado/);
+ assert.throws(()=>readManualCadido([{...row,ac:''}]),/plazos/);
+ assert.throws(()=>readManualCadido([{...row,documentaryValues:[]}]),/valores documentales/);
 });

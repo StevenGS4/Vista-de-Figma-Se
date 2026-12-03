@@ -108,7 +108,7 @@ export default function AdminAreasPanel(){
  if(loading&&view==="list")return <div className="surface" style={{padding:24}}>Cargando áreas...</div>;
  if(view==="edit")return <div className="admin-form-page">
   <button className="text-button" onClick={back}><ArrowLeft size={17}/>Volver al catálogo</button>
-  <div className="surface form-surface">
+  <div className="surface form-surface admin-catalog-surface">
    <div className="surface-heading"><div className="heading-icon"><Pencil size={22}/></div><div>
     <h2>{editing?"Editar área administrativa":"Registrar área administrativa"}</h2>
     <p>Configura el encargado y los códigos autorizados para esta área.</p>
@@ -137,7 +137,7 @@ export default function AdminAreasPanel(){
   </div></div>;
  if(view==="assign"&&selected)return <div className="admin-form-page">
   <button className="text-button" onClick={back}><ArrowLeft size={17}/>Volver al catálogo</button>
-  <div className="surface form-surface">
+  <div className="surface form-surface admin-catalog-surface">
    <div className="surface-heading"><div className="heading-icon"><FolderTree size={22}/></div><div>
     <h2>Asignar códigos CADIDO</h2><p><strong>{selected.name}</strong> · {selected.id}. Cada edición conserva sus propias series.</p>
    </div></div>{status}
@@ -154,7 +154,7 @@ export default function AdminAreasPanel(){
    </div>
    <p className="catalog-note">Marcar autoriza nuevos expedientes en esta área. Desmarcar impide nuevas altas,
     pero jamás elimina el código ni los expedientes históricos asociados.</p>
-   {loading?<p>Cargando series...</p>:<div className="table-scroll" style={{maxHeight:420,overflowY:"auto"}}>
+   {loading?<p>Cargando series...</p>:<div className="table-scroll admin-cadido-assignment-table">
     <table className="data-table"><thead><tr><th>Habilitar</th><th>Código</th><th>Sección</th><th>Serie</th><th>Plazos AT / AC</th><th>Expedientes históricos</th></tr></thead>
     <tbody>{visible.map(s=><tr key={s.id}><td><input aria-label={"Autorizar "+s.code} type="checkbox"
      checked={chosen.includes(s.id)} disabled={!s.active} onChange={e=>setChosen(prev=>e.target.checked?[...prev,s.id]:prev.filter(x=>x!==s.id))}/></td>
@@ -165,7 +165,7 @@ export default function AdminAreasPanel(){
       <ShieldCheck size={17}/>{saving?"Guardando...":"Guardar asignación ("+chosen.length+")"}
     </button></div>
   </div></div>;
- return <div className="surface table-surface">
+ return <div className="surface table-surface admin-catalog-surface">
   {dialog}
   <div className="table-titlebar"><div><h2>Catálogo de áreas</h2>
    <p>Administra áreas, responsables de archivo y series CADIDO autorizadas por edición.</p></div>

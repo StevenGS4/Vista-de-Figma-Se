@@ -1,5 +1,5 @@
 import { validateTramiteDefaults } from './tramite-defaults.js';
-import { cadidoTemplate, readCadidoFile } from './cadido-workbook.js';
+import { cadidoTemplate, readCadidoFile, readManualCadido } from './cadido-workbook.js';
 import express from 'express';
 import { pool } from './config/database.js';
 import { requireAuth, requireAdmin } from './auth.js';
@@ -150,12 +150,14 @@ adminCatalogRouter.post('/series/importar',wrap(async(req,res)=>{
  const edition=req.body?.edition;
  const name=edition?str(edition.name,220):'';
  if(edition&&(!name||y===2023))throw fail('Indica el nombre y un año distinto a la edición validada 2023');
- const data=await readCadidoFile(req.body?.file,{complete:Boolean(edition)});
+ const manual=req.body?.rows!==undefined;
+ if(manual&&(!edition||req.body?.file))throw fail('Indica los datos de la nueva edición y elige una sola forma de captura');
+ const data=manual?readManualCadido(req.body.rows):await readCadidoFile(req.body?.file,{complete:Boolean(edition)});
  const conn=await pool.getConnection();
  try{
   await conn.beginTransaction();
   if(edition){
-   try{await conn.execute('INSERT INTO catalogos_cadido_versiones(anio,nombre,referencia) VALUES(?,?,?)',
+   try{await conn.execute('INSERT INTO catalogos_cadido_versiones(anio,nombre,referencia,activo) VALUES(?,?,?,1)',
     [y,name,str(edition.reference,350)||null]);}
    catch(error){if(error.code==='ER_DUP_ENTRY')throw fail('Ya existe una edición para ese año',409);throw error;}
   }
@@ -163,8 +165,8 @@ adminCatalogRouter.post('/series/importar',wrap(async(req,res)=>{
   if(!version)throw fail('Selecciona una edición activa antes de importar',404);
   const [existing]=await conn.execute('SELECT id,codigo,anios_tramite,anios_concentracion FROM series_cadido WHERE catalogo_version_id=?',[version.id]);
   const byCode=new Map(existing.map(row=>[row.codigo,row]));
-  const [sections]=await conn.execute('SELECT id,codigo FROM secciones_cadido');
-  const bySection=new Map(sections.map(row=>[row.codigo,row.id]));
+  const [sections]=await conn.execute('SELECT id,codigo,nombre FROM secciones_cadido');
+  const bySection=new Map(sections.map(row=>[row.codigo,row]));
   let created=0, completed=0, unchanged=0;
   for(const item of data){
    const row=byCode.get(item.code);
@@ -181,16 +183,19 @@ adminCatalogRouter.post('/series/importar',wrap(async(req,res)=>{
    }
    if(y===2023)throw fail('La edición validada 2023 no admite códigos nuevos: '+item.code,409);
    const sectionCode=item.code.split('.')[0];
-   if(!bySection.has(sectionCode)){
+   const registeredSection=bySection.get(sectionCode);
+   if(manual&&registeredSection&&registeredSection.nombre.toLocaleLowerCase('es')!==item.section.toLocaleLowerCase('es'))
+    throw fail('La sección '+sectionCode+' está registrada como «'+registeredSection.nombre+'». Usa ese nombre.',409);
+   if(!registeredSection){
     const [section]=await conn.execute('INSERT INTO secciones_cadido(codigo,nombre,es_demostracion) VALUES(?,?,0) ON DUPLICATE KEY UPDATE id=LAST_INSERT_ID(id)',[sectionCode,item.section]);
-    bySection.set(sectionCode,section.insertId);
+    bySection.set(sectionCode,{id:section.insertId,nombre:item.section});
    }
    await conn.execute(`INSERT INTO series_cadido
     (seccion_id,codigo,nombre,activo,es_demostracion,catalogo_version_id,anios_tramite,anios_concentracion,valor_documental_oficial)
-    VALUES(?,?,?,1,0,?,?,?,?)`,[bySection.get(sectionCode),item.code,item.name,version.id,item.at,item.ac,item.documentaryValues.join(", ")||null]);
+    VALUES(?,?,?,1,0,?,?,?,?)`,[bySection.get(sectionCode).id,item.code,item.name,version.id,item.at,item.ac,item.documentaryValues.join(", ")||null]);
    created++;
   }
-  await auditCatalog(conn,req.auth.user,'configuracion',version.id,'IMPORTAR_CADIDO','Edición '+y);
+  await auditCatalog(conn,req.auth.user,'configuracion',version.id,manual?'CREAR_CADIDO_MANUAL':'IMPORTAR_CADIDO','Edición '+y);
   await conn.commit();res.json({created,completed,unchanged});
  }catch(error){await conn.rollback();throw error;}finally{conn.release();}
 }));
