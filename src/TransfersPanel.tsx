@@ -1011,7 +1011,7 @@ function RequestDetail({
       {transfer.cancellationReason && <section className="transfer-observation-banner">
         <span className="transfer-observation-banner__icon"><MessageSquareText size={19} aria-hidden="true" /></span>
         <div className="transfer-observation-banner__body">
-          <h3>Petición de cancelación</h3>
+          <h3>{transfer.pendingCancellation ? "Solicitud de cancelación en revisión" : "Solicitud de cancelación atendida"}</h3>
           <p className="transfer-observation-banner__message">{transfer.cancellationReason}</p>
           {transfer.cancellationResponse && <p className="transfer-observation-banner__message">Respuesta de Administración: {transfer.cancellationResponse}</p>}
         </div>
@@ -1889,7 +1889,7 @@ export default function TransfersPanel({
           currentUser={currentUser}
           onAccept={() => setAcceptOpen(true)}
           onAreaApprove={() => selected.areaReviewOverdue ? setReasonMode("extension") : void approveAreaTransfer()}
-          onRequestCancellation={role !== "Administrador / Coordinador" && !selected.pendingCancellation &&
+          onRequestCancellation={role !== "Administrador / Coordinador" && !selected.pendingCancellation && !selected.cancellationReason &&
             (selected.requestedBy === currentUser.id || role === "Encargado de área" && selected.areaId === currentUser.areaId) &&
             (selected.status === "Pendiente de revisión administrativa" || selected.status === "Aceptada") &&
             selected.receptionStatus === "Pendiente" && !selected.deliveryStarted ? () => setReasonMode("request") : undefined}

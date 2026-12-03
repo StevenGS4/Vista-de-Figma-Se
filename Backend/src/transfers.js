@@ -424,16 +424,16 @@ transfersRouter.post('/:id/solicitud-cancelacion',async(req,res,next)=>{
   const t=await rawTransfer(conn,visible.id,true);
   const id=visible.id;
   if(!t||!canViewTransfer(user,t))throw problem('Transferencia fuera de tu alcance',403);
-  const [[latest]]=await conn.execute(`SELECT tipo FROM transferencia_documentos WHERE transferencia_id=?
-    AND tipo IN ('PETICION_CANCELACION','RESPUESTA_CANCELACION','CANCELACION') ORDER BY id DESC LIMIT 1`,[id]);
   if(response){
    if(!user.roles.includes('Administrador / Coordinador'))throw problem('Solo Administración puede responder',403);
+   const [[latest]]=await conn.execute(`SELECT tipo FROM transferencia_documentos WHERE transferencia_id=?
+    AND tipo IN ('PETICION_CANCELACION','RESPUESTA_CANCELACION','CANCELACION') ORDER BY id DESC LIMIT 1`,[id]);
    if(latest?.tipo!=='PETICION_CANCELACION')throw problem('No hay una petición de cancelación pendiente',409);
   }else{
    const mine=Number(user.id)===Number(t.solicitante_id)&&user.areaId===t.areaCode;
    if(!mine&&!canManageAreaTransfer(user,t))throw problem('No puedes solicitar la cancelación de este trámite',403);
    if(!['PENDIENTE_ADMIN','ACEPTADA'].includes(t.estado))throw problem('La petición está disponible después del visto bueno y antes del traslado',409);
-   if(latest?.tipo==='PETICION_CANCELACION')throw problem('Ya hay una petición pendiente',409);
+   if(await hasDocument(conn,id,'PETICION_CANCELACION'))throw problem('Esta transferencia ya tiene una solicitud de cancelación registrada',409);
    const [[started]]=await conn.execute(`SELECT id FROM transferencia_documentos WHERE transferencia_id=?
     AND tipo IN ('NOTA_TRASLADO','ACUSE_TRASLADO','ENTREGA','FORMATO_FIRMADO','OFICIO_TRANSFERENCIA','ENTREGA_FIRMADA') LIMIT 1`,[id]);
    const [[reception]]=await conn.execute('SELECT id FROM recepciones WHERE transferencia_id=? LIMIT 1',[id]);
