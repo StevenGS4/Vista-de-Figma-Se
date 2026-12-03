@@ -312,7 +312,7 @@ export async function makeOfficialTemplateWorkbook(records,kind,transfer,seriesH
     if(transfer){
       fillCell(source,'G3',transfer.approved?'FORMATO DE TRANSFERENCIA DOCUMENTAL PRIMARIA':'RELACIÓN DE EXPEDIENTES PARA TRANSFERENCIA');
       source.mergeCells('B19:W19');
-      fillCell(source,'B19',['Folio: '+transfer.folio,transfer.copy?'Copia':'Original',
+      fillCell(source,'B19',[transfer.copy?'Copia':'Original',
         transfer.approvedAt&&'Visto bueno: '+date(transfer.approvedAt)].filter(Boolean).join(' · '));
     }
     fillRecords(source,consolidated,singleLayout);

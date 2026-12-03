@@ -18,21 +18,20 @@ const escapeXml=value=>String(value??'').replace(/[\u0000-\u0008\u000b\u000c\u00
 const paragraph=(value,bold=false)=>'<w:p><w:r>'+(bold?'<w:rPr><w:b/></w:rPr>':'')+
  '<w:t xml:space="preserve">'+escapeXml(value)+'</w:t></w:r></w:p>';
 
-export async function makeTransferDocument({folio,area,kind,detail,date,actor,copy,recordCount}){
+export async function makeTransferDocument({area,kind,detail,date,actor,copy,recordCount}){
  const [title,recipient,subject]=documentTypes[kind]||['Registro documental de transferencia','Área generadora','Detalle'];
  const lines=[
   paragraph('Secretaría de Medio Ambiente y Recursos Naturales',true),
   paragraph('Oficina de Representación en Nayarit'),
   paragraph(title,true),
   paragraph(copy?'Copia para control y acuse':'Documento generado por el sistema · pendiente de firma cuando corresponda'),
-  paragraph('Folio de transferencia: '+folio),
   paragraph('Área generadora: '+area),
   paragraph('Fecha de registro: '+date),
   paragraph('Registró: '+(actor||'____________________')),
   paragraph('Destinatario: '+recipient),
   paragraph(subject,true),
   ...String(detail||'').split(/\r?\n/).map(line=>paragraph(line)),
-  paragraph('Anexo: relación de '+recordCount+' expediente(s) del folio '+folio),
+  paragraph('Anexo: relación de '+recordCount+' expediente(s) de la transferencia'),
   paragraph('Nombre, cargo y firma: ___________________________________'),
   ...(copy?[paragraph('Recibió / fecha / sello: ___________________________________')]:[]),
  ].join('');

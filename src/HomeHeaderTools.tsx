@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { type LoanSummary, type OverdueLoanReport, type StoredNotice } from "./api";
 import { Bell, BookOpen, Eye, FileText, MessageSquareWarning, PenLine, Search } from "lucide-react";
-import type { UserRecord, Role } from "./data";
+import { areaName, type UserRecord, type Role } from "./data";
 import type { ArchivalRecord } from "./records";
 import type { DocumentaryTransfer } from "./transfers";
 import { type HomeModule } from "./HomeDashboard";
@@ -93,7 +93,8 @@ export default function HomeHeaderTools({user,role,records,transfers,loans,allow
    ? transfers.filter(t=>{
        if(role==="Personal de área" && t.requestedBy!==user.id)return false;
        if(role==="Encargado de área" && t.areaId!==user.areaId)return false;
-       return t.folio.toLowerCase().includes(query.trim().toLowerCase());
+       return [...(t.seriesNames ?? []), areaName(t.areaId), t.requesterName ?? ""]
+         .some(value=>value.toLowerCase().includes(query.trim().toLowerCase()));
      }).slice(0,4) : [];
  const loanMatches = query.trim().length>=2 && allowed.includes("prestamos")
    ? loans.filter(l=>l.folio.toLowerCase().includes(query.trim().toLowerCase())).slice(0,4) : [];

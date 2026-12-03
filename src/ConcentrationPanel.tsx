@@ -580,7 +580,7 @@ function ConcentrationDetail({
           <h2 data-tour-context="Detalle de expediente en Concentración">{record.title}</h2>
           <span className="block break-words text-xs font-normal text-[#52605a]">{[record.archiveClassificationCode, record.recordNumber].filter((value, index, values) => value && values.indexOf(value) === index).join(" · ")}</span>
           <p>
-            {areaName(record.areaId)} · Transferencia {record.transferReference}
+            {areaName(record.areaId)}
           </p>
         </div>
         <div className="record-detail-hero__status">
@@ -636,7 +636,6 @@ function ConcentrationDetail({
           <DetailField label="Observaciones" value={record.locationNotes} />
         </DetailSection>
         <DetailSection icon={<FileCheck2 size={17} />} title="Transferencia aceptada">
-          <DetailField label="Referencia" value={record.transferReference} />
           <DetailField label="Fecha de transferencia" value={formatDate(record.transferDate)} />
           <DetailField
             label="Fecha de aceptación"

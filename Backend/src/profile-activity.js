@@ -20,7 +20,7 @@ export async function staffNotices(user, role) {
   const labels={VISTO_BUENO:'Visto bueno de área',OBSERVAR:'Observaciones',ACEPTAR:'Aceptación',RECEPCION:'Recepción física',DIFERENCIA:'Recepción física'};
   for (const row of events) notices.push({
    id:'transfer-history-TR-'+row.transferId+'-H-'+row.id,title:labels[row.accion]+' registrada',
-   detail:row.folio,targetFolio:row.folio,module:'transferencias',date:dateInTepic(row.date),color:row.accion==='OBSERVAR'?'wine':'green',
+   detail:"Transferencia documental",targetFolio:row.folio,module:'transferencias',date:dateInTepic(row.date),color:row.accion==='OBSERVAR'?'wine':'green',
   });
   if (role!==roleNames.PERSONAL) {
    const state=role===roleNames.ADMIN?"('PENDIENTE_ADMIN','ACEPTADA')":"('PENDIENTE_VB')";
@@ -40,7 +40,7 @@ export async function staffNotices(user, role) {
    };
    for(const row of tasks){
     const [kind,title]=types[row.estado];
-    notices.push({id:'transfer-'+kind+'-TR-'+row.id,title,detail:row.folio,targetFolio:row.folio,module:'transferencias',date:dateInTepic(row.date),color:'gold'});
+    notices.push({id:'transfer-'+kind+'-TR-'+row.id,title,detail:"Transferencia documental",targetFolio:row.folio,module:'transferencias',date:dateInTepic(row.date),color:'gold'});
    }
   }
  }

@@ -456,11 +456,11 @@ transfersRouter.get('/:id/documentos/:documentId',async(req,res,next)=>{
    }
    return res.end();
   }
-  if(doc.pdf)return res.attachment(t.folio+'-'+doc.tipo+'.pdf').type('pdf').send(doc.pdf);
+  if(doc.pdf)return res.attachment('transferencia-'+doc.tipo+'.pdf').type('pdf').send(doc.pdf);
   const copy=req.query.copia==='1';
-  const word=await makeTransferDocument({folio:t.folio,area:t.areaCode,kind:doc.tipo,
+  const word=await makeTransferDocument({area:t.areaCode,kind:doc.tipo,
    detail:doc.detalle,date:dateInTepic(doc.date),actor:doc.actor,copy,recordCount:doc.recordCount});
-  res.attachment(t.folio+'-'+doc.tipo+(copy?'-copia':'')+'.docx').send(word);
+  res.attachment('transferencia-'+doc.tipo+(copy?'-copia':'')+'.docx').send(word);
  }catch(e){next(e);}
 });
 

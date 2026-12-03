@@ -125,7 +125,6 @@ const trackingSteps = [
 const emptyTrayFilters = {section:"",seriesFilter:"",area:"",requester:"",from:"",to:""};
 
 function TransferTray({
-  initialSearch = "",
   canCreate,
   currentUser,
   onCreate,
@@ -135,7 +134,6 @@ function TransferTray({
   transfers,
   users,
 }: {
-  initialSearch?: string;
   canCreate: boolean;
   currentUser: UserRecord;
   onCreate: () => void;
@@ -152,7 +150,7 @@ function TransferTray({
   const [draft, setDraft] = useState(emptyTrayFilters);
   const {section,seriesFilter,area,requester,from,to} = filters;
   const appliedCount = Object.values(filters).filter(Boolean).length;
-  const [search, setSearch] = useState(initialSearch);
+  const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const pageSize = 5;
   const visibleByRole = useMemo(() => {
@@ -194,7 +192,7 @@ function TransferTray({
       (!isAdmin || ((!area || transfer.areaId === area) && (!requester || transfer.requestedBy === requester))) &&
       (!from || date >= from) &&
       (!to || Boolean(date && date <= to)) &&
-      (!query || [transfer.folio, ...(transfer.seriesNames ?? []), areaName(transfer.areaId), requesterName(transfer, users)]
+      (!query || [...(transfer.seriesNames ?? []), areaName(transfer.areaId), requesterName(transfer, users)]
         .some(value => value.toLowerCase().includes(query)));
   });
   const showReceptionStatus = view === "Mis transferencias";
@@ -242,16 +240,16 @@ function TransferTray({
         <div className="transfer-searchbar transfer-tray-search">
           <label className="search-box">
             <Search size={17} />
-            <input aria-label="Buscar transferencias" value={search}
+            <input aria-label="Buscar transferencias" autoComplete="off" value={search}
               onChange={event=>{setSearch(event.target.value);setPage(1);}}
               placeholder="Buscar por serie, área o solicitante..." />
           </label>
           <button type="button" className="button button--secondary" onClick={()=>setFiltersOpen(current=>!current)}
             aria-expanded={filtersOpen} aria-controls="transfer-tray-filters">
-            Mis filtros{appliedCount ? ` (${appliedCount})` : ""} <ChevronDown size={16} className={filtersOpen ? "rotate-180" : ""}/>
+            Más filtros{appliedCount ? ` (${appliedCount})` : ""} <ChevronDown size={16} className={filtersOpen ? "rotate-180" : ""}/>
           </button>
         </div>
-        <form id="transfer-tray-filters" className="transfer-tray-filters" hidden={!filtersOpen}
+        <form id="transfer-tray-filters" className={isAdmin ? "transfer-tray-filters transfer-tray-filters--admin" : "transfer-tray-filters"} hidden={!filtersOpen}
           onSubmit={event=>{
             event.preventDefault();
             if(invalidDates)return;
@@ -1081,15 +1079,21 @@ function RequestDetail({
           </div>
         </>
       )}
-      {detailView === "documents" && <>
-        <section className="surface p-4">
-          <h3>Relación de expedientes</h3>
-          {transfer.status !== "Cancelada" && <a className="button button--secondary mt-2" href={transferApi.documentUrl(transfer.id)}>
+      {detailView === "documents" && <div className="transfer-document-stack">
+        <section className="surface transfer-document-card">
+          <span className="transfer-document-icon"><ListChecks size={20} aria-hidden="true" /></span>
+          <div className="transfer-document-copy"><h3>Relación de expedientes</h3>
+            <p>{included.length} expedientes en la transferencia</p>
+          </div>
+          {transfer.status !== "Cancelada" && <a className="button button--secondary" href={transferApi.documentUrl(transfer.id)}>
             <Download size={16}/> Formato de transferencia primaria (Excel)
           </a>}
         </section>
-        <EvidenceLinks transfer={transfer} documents={documents}/>
-      </>}
+        <section className="transfer-document-stack" aria-label="Evidencias de la transferencia">
+          {documents.length ? <EvidenceLinks transfer={transfer} documents={documents}/>
+            : <p className="surface transfer-document-empty">Todavía no hay evidencias adjuntas.</p>}
+        </section>
+      </div>}
       {detailView === "tracking" && <>
       <div className={showStorage ? "grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]" : "grid gap-4"}>
         <section className="surface min-w-0 overflow-hidden rounded-xl">
@@ -1232,12 +1236,17 @@ function visibleTransferDocuments(transfer: DocumentaryTransfer, role: Role) {
 }
 
 function EvidenceLinks({transfer,documents}: {transfer:DocumentaryTransfer;documents:NonNullable<DocumentaryTransfer["documents"]>}) {
-  return <ul className="grid gap-2">
-    {documents.map(doc=><li key={doc.id} className="surface flex flex-wrap items-center justify-between gap-3 p-4">
-      <div className="min-w-0 break-words">
+  return <ul className="transfer-document-stack transfer-document-list">
+    {documents.map(doc=><li key={doc.id} className="surface transfer-document-card">
+      <span className="transfer-document-icon"><FilePenLine size={20} aria-hidden="true" /></span>
+      <div className="transfer-document-copy">
         <strong>{doc.kind==="OFICIO_TRANSFERENCIA"?"Oficio del área":doc.kind==="ENTREGA_FIRMADA"?"Entrega firmada por Administración":documentNames[doc.kind]}</strong>
-        <p>{[doc.number,doc.officeDate&&formatDate(doc.officeDate),doc.fileName].filter(Boolean).join(" · ")}</p>
-        {doc.detail && <p className="whitespace-pre-wrap text-sm">{doc.detail}</p>}
+        <dl className="transfer-document-meta">
+          {doc.number&&<div><dt>{doc.kind==="OFICIO_TRANSFERENCIA"?"Número de oficio":"Folio de entrega"}</dt><dd>{doc.number}</dd></div>}
+          {doc.officeDate&&<div><dt>Fecha de oficio</dt><dd>{formatDate(doc.officeDate)}</dd></div>}
+          {doc.fileName&&<div><dt>Archivo</dt><dd>{doc.fileName}</dd></div>}
+        </dl>
+        {doc.detail && <p className="transfer-document-note">{doc.detail}</p>}
       </div>
       <a className="button button--secondary" href={transferApi.documentUrl(transfer.id,doc.id)}><Download size={16}/> Descargar</a>
     </li>)}
@@ -1723,7 +1732,7 @@ function TransferHistory({
     ...(audit?.batches??[]).filter(batch=>batch.recordIds.length).map(batch=>({
       id:"L-"+batch.id,type:batch.state==="Recibida"?"Expedientes recibidos en el lote":"Expedientes cotejados con diferencias",
       date:batch.date,actor:batch.actor,fileId:undefined,
-      detail:batch.recordIds.map(id=>{const record=byId.get(id);return record?`${record.recordNumber} · ${record.title}`:id;}).join("\n"),
+      detail:batch.recordIds.map(id=>{const record=byId.get(id);return record?`${record.recordNumber} · ${record.title}`:"Expediente sin ficha disponible";}).join("\n"),
     })),
   ].sort((left,right)=>left.date.localeCompare(right.date));
   return (
@@ -1732,7 +1741,7 @@ function TransferHistory({
         <div>
           <button className="text-button" onClick={onBack}><ArrowLeft size={17} /> Volver a la solicitud</button>
           <h2>Historial de la transferencia</h2>
-          <p>{transfer.folio} · {areaName(transfer.areaId)}</p>
+          <p>{areaName(transfer.areaId)}</p>
         </div>
         <TransferStatusBadge status={transfer.status} />
       </div>
@@ -1985,7 +1994,6 @@ export default function TransfersPanel({
         </div>
       )}
       <TransferTray
-        initialSearch={initialSearch}
         permissions={permissions}
         canCreate={canCreate}
         currentUser={currentUser}
