@@ -144,11 +144,21 @@ export default function ConcentrationDirectory({records,initialSearch,canFilterA
         </table>
         {!groups.length&&<div className="empty-state"><Files size={30} aria-hidden="true"/><strong>No se encontraron expedientes</strong></div>}
       </div>
-      {groups.length>0&&<div className="concentration-directory__pagination">
-        <span role="status">Secciones {(current-1)*PAGE_SIZE+1}–{Math.min(current*PAGE_SIZE,groups.length)} de {groups.length}</span>
-        <button type="button" className="button button--secondary" aria-label="Página anterior" disabled={current===1} onClick={()=>setPage(current-1)}><ChevronLeft size={20}/></button>
-        <button type="button" className="button button--secondary" aria-label="Página siguiente" disabled={current===pages} onClick={()=>setPage(current+1)}><ChevronRight size={20}/></button>
-      </div>}
+      <div className="pagination">
+        <span role="status">
+          Mostrando secciones {groups.length ? (current - 1) * PAGE_SIZE + 1 : 0}–
+          {Math.min(current * PAGE_SIZE, groups.length)} de {groups.length}
+        </span>
+        <div>
+          <button type="button" aria-label="Página anterior" disabled={current === 1} onClick={() => setPage(current - 1)}>
+            <ChevronLeft size={16} aria-hidden="true" />
+          </button>
+          <span>Página {current} de {pages}</span>
+          <button type="button" aria-label="Página siguiente" disabled={current === pages} onClick={() => setPage(current + 1)}>
+            <ChevronRight size={16} aria-hidden="true" />
+          </button>
+        </div>
+      </div>
     </section>
   </>;
 }
