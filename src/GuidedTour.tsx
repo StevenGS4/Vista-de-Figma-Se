@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight, CircleHelp, X } from "lucide-react";
-import { actionDescription, cleanText, contextDescription, fieldDescription, filterDescription, homeTour, moduleTour } from "./guidedTourContent";
+import { actionDescription, cleanText, contextDescription, fieldDescription, filterDescription, homeTour, moduleTour, tramiteTours } from "./guidedTourContent";
 import "./guidedTour.css";
 
 type Step = { target: HTMLElement | null; title: string; description: string };
@@ -48,6 +48,17 @@ function collectSteps(module: string): Step[] {
 
   const root = modal ?? document.querySelector<HTMLElement>(".workspace");
   if (!root) return steps;
+  if (module === "tramite" && !modal) {
+    const tour = tramiteTours.find(([selector]) => root.querySelector(selector));
+    if (tour) {
+      for (const [selector, title, description] of tour[1]) {
+        const target = [...root.querySelectorAll<HTMLElement>(selector)].find(isVisible);
+        if (target) add(target, title, description);
+      }
+      return steps;
+    }
+  }
+
   const declaredHeading = modal?.getAttribute("aria-labelledby")?.split(/\s+/)
     .map(id => document.getElementById(id)).find((node): node is HTMLElement => Boolean(node && root.contains(node) && isVisible(node)));
   const heading = declaredHeading || (!modal && [...root.querySelectorAll<HTMLElement>(".step-heading h3")].find(isVisible))

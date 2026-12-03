@@ -5,6 +5,7 @@ import {
   ArrowLeft,
   ArrowRight,
   Check,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   Eye,
@@ -34,11 +35,22 @@ import {
 type View = "list" | "form" | "detail" | "trash";
 type Errors = Partial<Record<keyof ArchivalRecord, string>>;
 const TRAMITE_ADDRESS = "Avenida Allende No. 110 Oriente, Colonia Centro, C.P. 63000, Tepic, Nayarit";
-const localDate = () => {
-  const now = new Date();
-  const offset = now.getTimezoneOffset() * 60000;
-  return new Date(now.getTime()-offset).toISOString().slice(0,10);
-};
+const tepicTimeZone = "America/Mazatlan";
+const tepicDate = new Intl.DateTimeFormat("sv-SE", {
+  timeZone: tepicTimeZone, year: "numeric", month: "2-digit", day: "2-digit",
+});
+const tepicDateTime = new Intl.DateTimeFormat("sv-SE", {
+  timeZone: tepicTimeZone, year: "numeric", month: "2-digit", day: "2-digit",
+  hour: "2-digit", minute: "2-digit", second: "2-digit",
+});
+const localDate = () => tepicDate.format(new Date());
+function formatInventoryTimestamp(value: string, includeTime = false) {
+  if (!value || /^\d{4}-\d{2}-\d{2}$/.test(value)) return formatDate(value);
+  const instant = new Date(/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(\.\d+)?$/.test(value)
+    ? value.replace(" ", "T") + "Z" : value);
+  if (Number.isNaN(instant.getTime())) return "Sin registro";
+  return includeTime ? tepicDateTime.format(instant) : formatDate(tepicDate.format(instant));
+}
 const steps = [
   { label: "Datos generales del inventario", icon: Files },
   { label: "Expedientes y revisión", icon: FolderTree },
@@ -87,7 +99,7 @@ function Field({
   required?: boolean;
 }) {
   return (
-    <label className={`form-field ${error ? "has-error" : ""} ${className}`}>
+    <label data-tramite-field={label} className={`form-field ${error ? "has-error" : ""} ${className}`}>
       <span>
         {label}
         {required && <b>*</b>}
@@ -442,9 +454,9 @@ function InventoryList({
                 return (
                   <Fragment key={key}>
                     <tr>
-                      <td><button type="button" className="record-number-link tramite-section-link" title={label} onClick={toggle} aria-expanded={open}>{label}</button></td>
+                      <td><button type="button" className="record-number-link tramite-section-link" title={label} onClick={toggle} aria-expanded={open}><ChevronDown size={15} aria-hidden="true" />{label}</button></td>
                       <td>{(header.areaName || areaName(header.areaId))}</td>
-                      <td>{formatDate(updatedAt.slice(0, 10))}</td>
+                      <td>{formatInventoryTimestamp(updatedAt)}</td>
                       <td><Badge>En trámite</Badge></td>
                       <td><Button className="button--secondary" onClick={toggle}>{open ? "Ocultar series" : "Ver series"}</Button></td>
                     </tr>
@@ -469,7 +481,7 @@ function InventoryList({
                             <td><button type="button" className="record-number-link tramite-series-link"
                               onClick={openSeries}>{seriesLabel(first.header)}</button></td>
                             <td>{latest.title}</td>
-                            <td>{formatDate(updated.slice(0, 10))}</td>
+                            <td>{formatInventoryTimestamp(updated)}</td>
                             <td>{oldest ? formatDate(oldest) : "—"}</td>
                             <td>{rows.length}</td>
                             <td>{files.length === 1
@@ -616,37 +628,44 @@ const sheetColumns = [
   ["Tradición documental", 145], ["Observaciones", 140],
 ] as const;
 
-function SpreadsheetHeader({ widths, resize }: {
-  widths: number[];
-  resize: (index: number, width: number, persist?: boolean) => void;
+type ResizeColumn = (index: number, width: number, persist?: boolean) => void;
+
+function ColumnResize({ label, index, width, resize }: {
+  label: string; index: number; width: number; resize: ResizeColumn;
 }) {
+  return (
+    <button type="button" className="tramite-column-resize" aria-label={`Ajustar ancho de ${label}`}
+      onPointerDown={event => {
+        event.preventDefault();
+        event.currentTarget.setPointerCapture(event.pointerId);
+        event.currentTarget.dataset.start = String(event.clientX);
+        event.currentTarget.dataset.width = String(width);
+      }}
+      onPointerMove={event => {
+        if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+          resize(index, Number(event.currentTarget.dataset.width) + event.clientX - Number(event.currentTarget.dataset.start));
+        }
+      }}
+      onPointerUp={event => {
+        if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+          resize(index, Number(event.currentTarget.dataset.width) + event.clientX - Number(event.currentTarget.dataset.start), true);
+        }
+      }}
+      onKeyDown={event => {
+        if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+        event.preventDefault();
+        resize(index, width + (event.key === "ArrowLeft" ? -10 : 10), true);
+      }} />
+  );
+}
+
+function SpreadsheetHeader({ widths, resize }: { widths: number[]; resize: ResizeColumn }) {
   return (
     <div className="tramite-sheet__header">
       {sheetColumns.map(([label, , fullLabel], index) => <span key={label} title={fullLabel || label}>
         {index === 0 ? <span className="sr-only">{label}</span>
           : label === "Condiciones de acceso" || label === "Tradición documental" ? `${label} *` : label}
-        {index > 0 && <button type="button" className="tramite-column-resize" aria-label={`Ajustar ancho de ${fullLabel || label}`}
-          onPointerDown={event => {
-            event.preventDefault();
-            event.currentTarget.setPointerCapture(event.pointerId);
-            event.currentTarget.dataset.start = String(event.clientX);
-            event.currentTarget.dataset.width = String(widths[index]);
-          }}
-          onPointerMove={event => {
-            if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-              resize(index, Number(event.currentTarget.dataset.width) + event.clientX - Number(event.currentTarget.dataset.start));
-            }
-          }}
-          onPointerUp={event => {
-            if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-              resize(index, Number(event.currentTarget.dataset.width) + event.clientX - Number(event.currentTarget.dataset.start), true);
-            }
-          }}
-          onKeyDown={event => {
-            if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
-            event.preventDefault();
-            resize(index, widths[index] + (event.key === "ArrowLeft" ? -10 : 10), true);
-          }} />}
+        {index > 0 && <ColumnResize label={fullLabel || label} index={index} width={widths[index]} resize={resize} />}
       </span>)}
     </div>
   );
@@ -945,6 +964,39 @@ function matchesEditorFilters(record: ArchivalRecord, filters: EditorFilters, co
     (!filters.total || totalValidity === filters.total) && contains(record.observations, filters.observations);
 }
 
+function useColumnWidths(userId: UserRecord["id"], columns: readonly (readonly [string, number, ...unknown[]])[], prefix = "") {
+  const [columnWidths, setColumnWidths] = useState<number[]>(() => columns.map(([, width]) => width));
+  const resizedColumns = useRef(new Set<number>());
+  const preferenceWrites = useRef(Promise.resolve());
+  const [columnError, setColumnError] = useState("");
+  useEffect(() => {
+    let active = true;
+    tramiteApi.columnWidths().then(widths => {
+      if (active) setColumnWidths(current => current.map((width, index) => {
+        const saved = widths[prefix + columns[index][0]];
+        return !resizedColumns.current.has(index) && Number.isInteger(saved) && saved >= 40 && saved <= 1500 ? saved : width;
+      }));
+    }).catch(() => { if (active) setColumnError("No se pudieron cargar los anchos guardados."); });
+    return () => { active = false; };
+  }, [userId, columns, prefix]);
+  const resizeColumn = (index: number, value: number, persist = false) => {
+    const width = Math.min(1500, Math.max(40, Math.round(value)));
+    resizedColumns.current.add(index);
+    setColumnWidths(current => current.map((previous, i) => i === index ? width : previous));
+    if (persist) {
+      preferenceWrites.current = preferenceWrites.current.then(async () => {
+        try {
+          await tramiteApi.saveColumnWidth(prefix + columns[index][0], width);
+          setColumnError("");
+        } catch {
+          setColumnError("No se pudo guardar el ancho de la columna.");
+        }
+      });
+    }
+  };
+  return { columnWidths, columnError, resizeColumn };
+}
+
 function InventoryForm({
   existing,
   onCancel,
@@ -969,13 +1021,13 @@ function InventoryForm({
   const makeInitial = () => {
     if (editing) return existing.map(item => ({
       ...item,
-      recordYear:item.archiveClassificationCode?.match(/\.(\d{4})$/)?.[1] || item.openDate?.slice(0,4) || String(new Date().getFullYear())
+      recordYear:item.archiveClassificationCode?.match(/\.(\d{4})$/)?.[1] || item.openDate?.slice(0,4) || localDate().slice(0, 4)
     }));
     const base = emptyRecord();
     const inventoryId = `INV-TR-${String(groupInventories(records).length + 1).padStart(3, "0")}`;
     const area = areas.find((item) => item.id === user.areaId);
     const assignedYear=[...new Set(cadidoSeries.filter(x=>x.enabledAreaIds.includes(user.areaId)).map(x=>x.year).filter(Boolean))]
-      .sort((a,b)=>Number(b)-Number(a))[0] || String(new Date().getFullYear());
+      .sort((a,b)=>Number(b)-Number(a))[0] || localDate().slice(0, 4);
     return [
       {
         ...base,
@@ -989,7 +1041,7 @@ function InventoryForm({
         fund:"Secretaría de Medio Ambiente y Recursos Naturales",
         administrativeUnit:"Oficina de Representación de SEMARNAT en Nayarit",
         cadidoYear:assignedYear,
-        recordYear:String(new Date().getFullYear()),
+        recordYear:localDate().slice(0, 4),
         recordNumber: "",
         archiveAddress:TRAMITE_ADDRESS,
         room:"",
@@ -1001,8 +1053,8 @@ function InventoryForm({
     ];
   };
   const [drafts, setDrafts] = useState<ArchivalRecord[]>(makeInitial);
-  const [editorPage, setEditorPage] = useState(1);
   const editorPageSize = 30;
+  const [editorPage, setEditorPage] = useState(() => Math.max(1, Math.ceil(existing.length / editorPageSize)));
   const [editorFiltersOpen, setEditorFiltersOpen] = useState(false);
   const [editorFilterDraft, setEditorFilterDraft] = useState<EditorFilters>({});
   const [editorFilters, setEditorFilters] = useState<EditorFilters>({});
@@ -1021,35 +1073,12 @@ function InventoryForm({
   const [actionError, setActionError] = useState("");
   const [actionMessage, setActionMessage] = useState("");
   const [saving, setSaving] = useState(false);
-  const [columnWidths, setColumnWidths] = useState<number[]>(() => sheetColumns.map(([, width]) => width));
-  const resizedColumns = useRef(new Set<number>());
-  const preferenceWrites = useRef(Promise.resolve());
-  const [columnError, setColumnError] = useState("");
+  const { columnWidths, resizeColumn, columnError } = useColumnWidths(user.id, sheetColumns);
+  const addRowArea = useRef<HTMLDivElement>(null);
+  const startAtEnd = useRef(editing);
   useEffect(() => {
-    let active = true;
-    tramiteApi.columnWidths().then(widths => {
-      if (active) setColumnWidths(current => current.map((width, index) => {
-        const saved = widths[sheetColumns[index][0]];
-        return !resizedColumns.current.has(index) && Number.isInteger(saved) && saved >= 40 && saved <= 1500 ? saved : width;
-      }));
-    }).catch(() => { if (active) setColumnError("No se pudieron cargar los anchos guardados."); });
-    return () => { active = false; };
-  }, [user.id]);
-  const resizeColumn = (index: number, value: number, persist = false) => {
-    const width = Math.min(1500, Math.max(40, Math.round(value)));
-    resizedColumns.current.add(index);
-    setColumnWidths(current => current.map((previous, i) => i === index ? width : previous));
-    if (persist) {
-      preferenceWrites.current = preferenceWrites.current.then(async () => {
-        try {
-          await tramiteApi.saveColumnWidth(sheetColumns[index][0], width);
-          setColumnError("");
-        } catch {
-          setColumnError("No se pudo guardar el ancho de la columna.");
-        }
-      });
-    }
-  };
+    if (startAtEnd.current) addRowArea.current?.scrollIntoView({ block: "end" });
+  }, []);
   const [lastSaved, setLastSaved] = useState("");
   const { confirm, dialog } = useConfirmAction();
   useEffect(() => {
@@ -1237,7 +1266,7 @@ function InventoryForm({
       ),
       id: `DRAFT-${Date.now()}-${Math.random().toString(36).slice(2)}`,
       consecutive: String(nextConsecutive),
-      recordYear:String(new Date().getFullYear()),
+      recordYear:localDate().slice(0, 4),
       recordNumber: "",
       room:"Sótano",
       archiveAddress:TRAMITE_ADDRESS,
@@ -1313,7 +1342,7 @@ function InventoryForm({
       }));
       setDrafts(saved.map(record => ({ ...record, recordYear: expeditionYear(record) })));
       setActiveId(saved[Math.min((visibleEditorPage - 1) * editorPageSize, saved.length - 1)].id);
-      setLastSaved(new Date().toLocaleString("es-MX"));
+      setLastSaved(saved[0].inventoryUpdatedAt || new Date().toISOString());
       setActionMessage("Inventario guardado correctamente.");
     } catch (error) {
       setActionError(error instanceof Error ? error.message : "No fue posible guardar el inventario.");
@@ -1335,7 +1364,6 @@ function InventoryForm({
               ? "Editar inventario de trámite"
               : "Registrar inventario documental"}
           </h2>
-          <p>Un encabezado común con múltiples expedientes individuales relacionados.</p>
         </div>
         <span className="record-mode">
           {editing ? <FilePenLine size={16} /> : <FilePlus2 size={16} />}
@@ -1343,7 +1371,7 @@ function InventoryForm({
         </span>
       </div>
       {(lastSaved || header.inventoryUpdatedAt) && <p className="tramite-last-saved">
-        Último guardado: {lastSaved || header.inventoryUpdatedAt}
+        Último guardado: {formatInventoryTimestamp(lastSaved || header.inventoryUpdatedAt || "", true)}
       </p>}
       <div inert={saving}><Progress current={currentStep} maxVisited={maxVisited} onStep={setCurrentStep} /></div>
       <div className="surface record-wizard">
@@ -1416,7 +1444,7 @@ function InventoryForm({
                     onClick={() => setEditorPage(visibleEditorPage + 1)}><ChevronRight size={16} /></button>
                 </div>
               </div>}
-              <div className="tramite-sheet__actions">
+              <div className="tramite-sheet__actions" ref={addRowArea}>
                 <Button className="button--secondary" onClick={addRow}><Plus size={17} />Agregar otro expediente</Button>
               </div>
             </>
@@ -1465,6 +1493,41 @@ function InventoryForm({
   );
 }
 
+type PreviewColumn = readonly [label: string, width: number, value: (record: ArchivalRecord) => string];
+const previewColumns: readonly PreviewColumn[] = [
+  ["Consecutivo del renglón", 100, r => r.consecutive],
+  ["Número de caja", 100, r => r.boxNumber],
+  ["Año", 70, expeditionYear],
+  ["Número de expediente", 140, r => r.recordNumber],
+  ["Clave archivística", 225, r => r.archiveClassificationCode || ""],
+  ["Asunto o descripción", 220, documentSubject],
+  ["Apertura", 100, r => r.openDate],
+  ["Cierre", 100, r => r.closeDate],
+  ["Legajos", 75, r => r.filesCount],
+  ["Folios", 75, r => r.foliosCount],
+  ["Soporte", 105, r => r.supportType],
+  ["Valor documental", 150, r => r.documentaryValues?.join(", ") || ""],
+  ["Vigencia en Trámite", 135, r => r.currentValidity],
+  ["Vigencia en Concentración", 150, r => r.concentrationValidity],
+  ["Vigencia total", 105, r => r.totalValidity],
+  ["Observaciones", 180, r => r.observations],
+  ["Etapa", 165, r => r.stage],
+];
+const previewCollator = new Intl.Collator("es", { numeric: true, sensitivity: "base" });
+const previewCell = (column: PreviewColumn, record: ArchivalRecord): ReactNode => {
+  const [label, , value] = column;
+  const text = value(record);
+  switch (label) {
+    case "Apertura": return formatDate(text);
+    case "Cierre": return text ? formatDate(text) : "Abierto";
+    case "Vigencia en Trámite":
+      return <>{text}{record.tramiteDueDate && <div>Cumple AT: {formatDate(record.tramiteDueDate)}</div>}</>;
+    case "Observaciones": return text || "Sin observaciones";
+    case "Etapa": return <Badge wine={record.stage === "Archivo de concentración"}>{text}</Badge>;
+    default: return text;
+  }
+};
+
 function InventoryDetail({
   canEdit,
   inventory,
@@ -1472,6 +1535,7 @@ function InventoryDetail({
   onEdit,
   initialFilters,
   initialSearch,
+  userId,
 }: {
   canEdit: boolean;
   inventory: ArchivalRecord[];
@@ -1479,35 +1543,40 @@ function InventoryDetail({
   onEdit: () => void;
   initialFilters: RecordFilters;
   initialSearch: string;
+  userId: UserRecord["id"];
 }) {
   const [search, setSearch] = useState(initialSearch);
   const [filters, setFilters] = useState(initialFilters);
   const [filtersOpen, setFiltersOpen] = useState(Boolean(initialFilters.year || initialFilters.from || initialFilters.to || initialFilters.number));
-  const [sort, setSort] = useState<{ key: "year" | "title" | "recordNumber"; direction: number }>();
+  const [sort, setSort] = useState<{ index: number; direction: number }>();
+  const [columnFilters, setColumnFilters] = useState<Record<number, string>>({});
+  const { columnWidths, resizeColumn, columnError } = useColumnWidths(userId, previewColumns, "Vista previa: ");
   const [page, setPage] = useState(1);
-  const pageSize = 20;
+  const pageSize = 6;
   const header = inventory[0];
   const query = search.trim().toLowerCase();
   const filteredRows = useMemo(() => {
+    const activeColumns = Object.entries(columnFilters).filter(([, term]) => term.trim());
     const matching = inventory.filter(record => matchesFilters(record, filters) &&
+      activeColumns.every(([index, term]) => {
+        const [label, , value] = previewColumns[Number(index)];
+        const raw = String(value(record) ?? "");
+        const displayed = label === "Apertura" ? formatDate(raw)
+          : label === "Cierre" ? (raw ? formatDate(raw) : "Abierto") : raw;
+        return displayed.toLowerCase().includes(term.trim().toLowerCase()) ||
+          raw.toLowerCase().includes(term.trim().toLowerCase());
+      }) &&
       [record.recordNumber, record.title, record.boxNumber, record.archiveClassificationCode || ""]
         .some(value => value.toLowerCase().includes(query)));
     if (sort) {
-      const value = (record: ArchivalRecord) => sort.key === "year" ? expeditionYear(record) : record[sort.key];
-      matching.sort((a, b) => sort.direction * value(a).localeCompare(value(b), "es", { numeric: true }));
+      const value = previewColumns[sort.index][2];
+      matching.sort((a, b) => sort.direction * previewCollator.compare(String(value(a)), String(value(b))));
     }
     return matching;
-  }, [inventory, filters, query, sort]);
+  }, [inventory, filters, query, sort, columnFilters]);
   const pageCount = Math.max(1, Math.ceil(filteredRows.length / pageSize));
   const visiblePage = Math.min(page, pageCount);
   const rows = filteredRows.slice((visiblePage - 1) * pageSize, visiblePage * pageSize);
-  const sortable = (key: "year" | "title" | "recordNumber", label: string) =>
-    <th aria-sort={sort?.key === key ? (sort.direction === 1 ? "ascending" : "descending") : undefined}>
-      <button type="button" className="tramite-sort" onClick={() => {
-        setSort(current => ({ key, direction: current?.key === key ? -current.direction : 1 }));
-        setPage(1);
-      }}>{label} {sort?.key === key ? (sort.direction === 1 ? "↑" : "↓") : "↕"}</button>
-    </th>;
   return (
     <div className="record-detail-page">
       <button className="text-button" onClick={onBack}>
@@ -1569,11 +1638,10 @@ function InventoryDetail({
         <div className="records-filter-head">
           <div>
             <h3>Expedientes del inventario</h3>
-            <p>{inventory.length} filas relacionadas sin repetir el encabezado</p>
           </div>
           <div className="tramite-preview-tools">
             <button type="button" className="button button--secondary" aria-expanded={filtersOpen}
-              onClick={() => setFiltersOpen(open => !open)}>Filtros</button>
+              onClick={() => setFiltersOpen(open => !open)}>Filtros{Object.values(columnFilters).some(value => value.trim()) && " · activos"}</button>
             <label className="search-box">
               <Search size={16} />
               <input onChange={event => { setSearch(event.target.value); setPage(1); }}
@@ -1583,53 +1651,46 @@ function InventoryDetail({
         </div>
         {filtersOpen && <ExpeditionFilters records={inventory} filters={filters} withNumber
           onChange={value => { setFilters(value); setPage(1); }} />}
-        <div className="table-scroll">
-          <table className="data-table">
+        {filtersOpen && <details className="tramite-preview-column-filters">
+          <summary>Filtros por columna</summary>
+          <div className="tramite-editor-filter-grid">
+            {previewColumns.map(([label], index) => <Field key={label} label={label}>
+              <input value={columnFilters[index] || ""} onChange={event => {
+                setColumnFilters(current => ({ ...current, [index]: event.target.value }));
+                setPage(1);
+              }} />
+            </Field>)}
+          </div>
+          <Button className="button--secondary" onClick={() => { setColumnFilters({}); setPage(1); }}>
+            Limpiar filtros por columna
+          </Button>
+        </details>}
+        {columnError && <p role="status">{columnError}</p>}
+        <div className="table-scroll" role="region" aria-label="Expedientes del inventario" tabIndex={0}>
+          <table className="data-table tramite-preview-table" style={{ width: columnWidths.reduce((sum, width) => sum + width, 0) }}>
+            <colgroup>
+              {previewColumns.map(([label], index) => <col key={label} style={{ width: columnWidths[index] }} />)}
+            </colgroup>
             <thead>
               <tr>
-                <th>Consecutivo del renglón</th>
-                <th>Número de caja</th>
-                {sortable("year", "Año")}
-                {sortable("recordNumber", "Número de expediente")}
-                <th>Clave archivística</th>
-                {sortable("title", "Asunto o descripción")}
-                <th>Apertura</th>
-                <th>Cierre</th>
-                <th>Legajos</th>
-                <th>Folios</th>
-                <th>Soporte</th>
-                <th>Valor documental</th>
-                <th>Vigencia en Trámite</th>
-                <th>Vigencia en Concentración</th>
-                <th>Vigencia total</th>
-                <th>Observaciones</th>
-                <th>Etapa</th>
+                {previewColumns.map(([label], index) => (
+                  <th key={label} aria-sort={sort?.index === index ? (sort.direction === 1 ? "ascending" : "descending") : undefined}>
+                    <button type="button" className="tramite-sort" onClick={() => {
+                      setSort(current => ({ index, direction: current?.index === index ? -current.direction : 1 }));
+                      setPage(1);
+                    }}>{label} <span aria-hidden="true">{sort?.index === index ? (sort.direction === 1 ? "↑" : "↓") : "↕"}</span></button>
+                    <ColumnResize label={label} index={index} width={columnWidths[index]} resize={resizeColumn} />
+                  </th>
+                ))}
               </tr>
             </thead>
             <tbody>
-              {rows.map((record) => (
+              {rows.map(record => (
                 <tr key={record.id}>
-                  <td>{record.consecutive}</td>
-                  <td>{record.boxNumber}</td>
-                  <td>{expeditionYear(record)}</td>
-                  <td>{record.recordNumber}</td>
-                  <td>{record.archiveClassificationCode}</td>
-                  <td className="whitespace-pre-wrap">{documentSubject(record)}</td>
-                  <td>{formatDate(record.openDate)}</td>
-                  <td>{record.closeDate ? formatDate(record.closeDate) : "Abierto"}</td>
-                  <td>{record.filesCount}</td>
-                  <td>{record.foliosCount}</td>
-                  <td>{record.supportType}</td>
-                  <td>{Array.isArray(record.documentaryValues) ? record.documentaryValues.join(", ") : "—"}</td>
-                  <td>{record.currentValidity}{record.tramiteDueDate && <div>Cumple AT: {formatDate(record.tramiteDueDate)}</div>}</td>
-                  <td>{record.concentrationValidity}</td>
-                  <td>{record.totalValidity}</td>
-                  <td>{record.observations || "Sin observaciones"}</td>
-                  <td>
-                    <Badge wine={record.stage === "Archivo de concentración"}>{record.stage}</Badge>
-                  </td>
+                  {previewColumns.map(column => <td key={column[0]}>{previewCell(column, record)}</td>)}
                 </tr>
               ))}
+              {!rows.length && <tr><td colSpan={previewColumns.length}>No hay expedientes que coincidan con los filtros.</td></tr>}
             </tbody>
           </table>
         </div>
@@ -1639,11 +1700,11 @@ function InventoryDetail({
             {Math.min(visiblePage * pageSize, filteredRows.length)} de {filteredRows.length}
           </span>
           <div>
-            <button disabled={visiblePage === 1} onClick={() => setPage(visiblePage - 1)}>
+            <button type="button" aria-label="Página anterior" disabled={visiblePage === 1} onClick={() => setPage(visiblePage - 1)}>
               <ChevronLeft size={16} />
             </button>
             <span>Página {visiblePage} de {pageCount}</span>
-            <button disabled={visiblePage === pageCount} onClick={() => setPage(visiblePage + 1)}>
+            <button type="button" aria-label="Página siguiente" disabled={visiblePage === pageCount} onClick={() => setPage(visiblePage + 1)}>
               <ChevronRight size={16} />
             </button>
           </div>
@@ -1768,6 +1829,7 @@ export default function RecordsPanel({
           )
         }
         inventory={selected}
+        userId={user.id}
         initialFilters={detailQuery.filters}
         initialSearch={detailQuery.search}
         onBack={() => {

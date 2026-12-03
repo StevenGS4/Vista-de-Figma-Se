@@ -186,3 +186,30 @@
   gap: 10px 14px;
 }
 .tramite-editor-filter-grid .form-field { min-width: 0; }
+
+.tramite-section-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-align: left;
+}
+.tramite-section-link svg { flex: none; }
+.tramite-section-link[aria-expanded="true"] svg { transform: rotate(180deg); }
+
+.tramite-preview-table { table-layout: fixed; }
+.tramite-preview-table :is(th, td) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  padding-inline: 9px;
+}
+.tramite-preview-table th { position: relative; }
+.tramite-preview-table .tramite-column-resize {
+  inset: 0 0 0 auto;
+  border-inline-end: 1px solid var(--gray-200);
+}
+.tramite-preview-table .tramite-column-resize:is(:hover, :focus-visible) {
+  background: var(--gray-200);
+}
+.tramite-preview-column-filters { padding: 12px 16px; }
+.tramite-preview-column-filters summary { cursor: pointer; }
+.tramite-preview-column-filters .tramite-editor-filter-grid { margin-block: 12px; }

@@ -174,3 +174,58 @@ export const fieldDescription = (title: string, input: HTMLElement) => {
   if (input.matches('[type="checkbox"],[type="radio"]')) return `Activa «${title}» si se aplica a la operación que tienes abierta. Comprueba qué fila o conjunto de registros abarca y revisa la selección antes de guardar. Si la marcaste por error, vuelve a cambiarla y verifica el resultado en el resumen o en la vista previa disponible.`;
   return `Captura «${title}» con base en el expediente, folio o documento de respaldo que estés revisando. Verifica la escritura, las fechas y las referencias antes de continuar. Si el campo es obligatorio y el sistema señala una validación, corrige el dato y revisa el formulario antes de volver a enviarlo.`;
 };
+
+export const tramiteTours: readonly (readonly [string, readonly (readonly [string, string, string])[]])[] = [
+  [".tramite-trash", [
+    [".tramite-trash h2", "Papelera de reciclaje", "Aquí aparecen los inventarios y expedientes eliminados que tu cuenta puede consultar. Usa Volver al listado para regresar a los archivos activos."],
+    [".tramite-trash .search-box", "Buscar un elemento eliminado", "Busca por la referencia o el nombre que recuerdes. Los resultados se agrupan por día de eliminación."],
+    [".tramite-trash__item", "Recuperar documentación", "Comprueba si la ficha corresponde a un expediente o a un inventario completo. Usa la opción de restaurar cuando esté disponible. Los elementos pueden recuperarse durante el periodo indicado en la papelera."],
+  ]],
+  [".record-detail-page .tramite-preview-table", [
+    [".inventory-detail-header", "Encabezado del inventario", "Revisa el área que produjo los expedientes, el responsable, su cargo, el fondo y la sección y serie documental. Estos datos aplican al inventario completo. La fecha del encabezado corresponde a su elaboración."],
+    [".inventory-detail-header .button--primary", "Editar o agregar expedientes", "Si tienes permiso y el inventario admite cambios, este botón abre el editor en la última página, junto a Agregar otro expediente. Para corregir una fila anterior, vuelve a su página o búscala con los filtros del editor."],
+    [".tramite-preview-tools", "Buscar y filtrar expedientes", "Busca por número, título, caja o clave archivística. En Filtros puedes acotar por año, fechas o número de expediente. Abre Filtros por columna para combinar criterios de otras columnas. Los filtros afectan únicamente lo que ves en esta consulta."],
+    [".tramite-preview-table th:first-child .tramite-sort", "Ordenar por encabezado", "Pulsa Consecutivo del renglón para ordenar los expedientes por su posición. Pulsa de nuevo para invertir el orden. Puedes hacer lo mismo con los demás encabezados. En campos alfanuméricos, el 2 se ordena antes del 10."],
+    [".tramite-preview-table .tramite-column-resize", "Ajustar el ancho de las columnas", "Arrastra el borde derecho de un encabezado para ampliar o reducir la columna. Con teclado, selecciona el control Ajustar ancho con Tab y usa las flechas izquierda y derecha. Los anchos se guardan para tu cuenta por separado de los del editor."],
+    [".record-detail-page .pagination", "Seis expedientes por página", "Usa las flechas para avanzar o retroceder. El contador indica qué filas estás viendo y el total de resultados. Si cambias la búsqueda, un filtro o el orden, la consulta vuelve a la primera página."],
+    [".record-detail-page > .text-button", "Volver al listado", "Regresa al listado por sección para consultar otro inventario."],
+  ]],
+  [".record-form-page .tramite-sheet__header", [
+    [".record-form-page .step-heading", "Expedientes y revisión", "Cada fila corresponde a un expediente. En un inventario existente, el editor abre en la última página para facilitar las altas. Usa la barra horizontal para ver los campos que quedan a la derecha. Puedes volver al paso de Datos generales desde el indicador superior."],
+    [".tramite-last-saved", "Último guardado", "Esta fecha y hora corresponden al último cambio registrado en el inventario y se muestran en horario de Tepic, Nayarit."],
+    [".tramite-editor-filter-toolbar", "Localizar una fila para editar", "Abre Filtros y escribe los datos que recuerdes, como año, número, asunto o clave. Pulsa Filtrar para aplicar los criterios y Limpiar filtros para recuperar el listado completo."],
+    [".tramite-sheet__header .tramite-column-resize", "Ajustar anchos en captura", "Arrastra el borde derecho de una columna. También puedes seleccionar Ajustar ancho con Tab y usar las flechas izquierda y derecha. Tu cuenta conserva los anchos del editor."],
+    ['[data-tramite-field="Número de caja"]', "Consecutivo y caja", "El consecutivo indica la posición de la fila en el inventario. En Número de caja, captura la referencia de la caja que contiene el expediente si corresponde."],
+    ['[data-tramite-field="Año del código archivístico"]', "Año de clasificación", "Indica el año que debe formar parte de la clave archivística. Este dato se captura por separado de la apertura y el cierre del expediente."],
+    ['[data-tramite-field="Número de expediente"]', "Número de expediente", "Captura la referencia de la carátula o del control de tu área. Puedes reutilizarla en otro año. Dentro del mismo inventario, el número debe distinguir al expediente de los demás del mismo año."],
+    ['[data-tramite-field="Código de clasificación archivística"]', "Clave archivística automática", "El sistema genera esta clave a partir de la serie del CADIDO, el año de clasificación y el consecutivo archivístico. La clave permite identificar y buscar el expediente. Si la vista previa no coincide con lo esperado, revisa la serie y el año antes de guardar."],
+    ['[data-tramite-field="Asunto o descripción"]', "Asunto o descripción", "Escribe el tema concreto que permite identificar el expediente, tal como aparece en la carátula o el control del área. Incluye referencias relevantes para distinguir asuntos parecidos."],
+    ['[data-tramite-field="Inicio / Apertura"]', "Apertura y cierre", "Captura la fecha en que inició el expediente. Deja Cierre vacío mientras siga abierto. Cuando concluya, registra una fecha de cierre igual o posterior a la apertura."],
+    ['[data-tramite-field="Número de legajos"]', "Legajos y folios", "Indica cuántos legajos integran el expediente y cuántos folios tiene, de acuerdo con el control documental del área."],
+    ['[data-tramite-field="Soporte documental"]', "Soporte documental", "Elige Físico para documentos en papel u otro soporte físico, Electrónico para documentos digitales, o Mixto cuando el expediente incluye ambos."],
+    [".tramite-cell--values", "Valor documental según el CADIDO", "El valor administrativo, legal o fiscal/contable se toma de la serie cuando el CADIDO lo define. Si aparece bloqueado, comprueba la serie seleccionada en Datos generales para verificar la clasificación."],
+    ['[data-tramite-field="Años en archivo de trámite"]', "Vigencias según el CADIDO", "El CADIDO define cuánto tiempo se conserva la serie en Trámite y en Concentración. Los plazos definidos por el catálogo se muestran bloqueados. La vigencia total reúne ambos plazos."],
+    ['[data-tramite-field="Condiciones de acceso"]', "Condiciones de acceso", "Selecciona Pública, Confidencial o Reservada conforme a la clasificación autorizada del expediente. Este campo es obligatorio."],
+    ['[data-tramite-field="Tradición documental"]', "Tradición documental", "Indica si conservas el original, una copia o ambos, según el contenido del expediente. Este campo es obligatorio."],
+    ['[data-tramite-field="Observaciones"]', "Observaciones", "Anota una aclaración concreta que ayude a interpretar o cotejar el expediente."],
+    [".tramite-delete-row", "Eliminar una fila", "La papelera de la fila actúa sobre ese expediente. Comprueba su número antes de confirmar. Si eliminas el último expediente guardado, el inventario completo puede pasar a la papelera."],
+    [".tramite-sheet__actions", "Agregar otro expediente", "Agrega una fila al final con la misma clasificación del inventario. Completa los datos del nuevo expediente y guarda para registrar los cambios."],
+    [".record-wizard__footer .button--primary", "Guardar el inventario", "Pulsa Guardar inventario para registrar las filas nuevas y las correcciones. Si aparece un error, revisa la fila y el campo señalados. Verifica el mensaje de éxito y la hora de Último guardado."],
+  ]],
+  [".record-form-page", [
+    [".record-form-page .step-heading", "Datos generales del inventario", "En el primer paso revisa los datos comunes a todo el inventario. El sistema completa el área, el fondo, la fecha de elaboración y los datos institucionales del responsable."],
+    [".record-form-page .transfer-summary-grid", "Datos automáticos del área", "Comprueba el responsable, el cargo y la edición vigente del CADIDO. Si falta el responsable o ninguna serie está autorizada, el administrador debe completar la configuración del área."],
+    ['[data-tramite-field="Sección documental"]', "Sección documental", "Elige la función general que agrupa los expedientes. El listado ofrece las secciones con series habilitadas para tu área en la edición vigente."],
+    ['[data-tramite-field="Serie documental"]', "Serie documental", "Elige la actividad específica que da origen a los expedientes. La serie determina su clasificación archivística y los valores y plazos que establece el CADIDO."],
+    [".record-wizard__footer .button--primary", "Pasar a la captura", "Pulsa Continuar cuando hayas comprobado la clasificación. En el segundo paso podrás capturar los expedientes y guardar el inventario."],
+  ]],
+  [".tramite-inventory-list", [
+    [".records-page-heading h2", "Archivos de Trámite", "El listado agrupa los inventarios activos por sección y área generadora. Si tu rol permite supervisar, usa el botón del encabezado para consultar los archivos de otros usuarios o volver a los tuyos."],
+    [".records-page-heading .button--primary", "Registrar un inventario", "Abre la captura para elegir una sección y serie autorizadas y registrar sus expedientes. Si ya tienes el inventario que corresponde a esa serie, puedes abrirlo y agregar filas desde su editor."],
+    [".inventory-list-filters", "Acotar el listado", "Busca por expediente, asunto, caja o CADIDO. Combina la búsqueda con la edición, la sección o la serie. Usa Todos los activos para salir de la vista de recientes. En la vista de supervisión también puedes filtrar por área y usuario."],
+    [".tramite-filter-actions .button--secondary", "Más filtros", "Abre los filtros de año y periodo. Selecciona qué fecha se usa para el periodo y captura Desde o Hasta según la consulta. Usa Limpiar filtros para quitar esos criterios."],
+    [".tramite-section-link", "Mostrar u ocultar series", "Pulsa el nombre de la sección o Ver series para desplegar sus series documentales. La flecha cambia de orientación al abrirse. Pulsa de nuevo para contraer el grupo."],
+    [".tramite-series-link", "Abrir una serie", "Pulsa el nombre o la fila de la serie para abrir la vista previa. Si la serie reúne varios inventarios, usa la última columna para elegir el inventario específico y abrir su menú."],
+    [".tramite-list-tools", "Acciones del listado", "Desde el menú de este encabezado puedes abrir la papelera cuando tu rol dispone de esa acción. El menú de cada serie ofrece las acciones disponibles para su inventario."],
+  ]],
+];
