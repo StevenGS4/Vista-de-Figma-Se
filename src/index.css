@@ -8686,3 +8686,37 @@
 .transfer-history__entry p { margin: 5px 0 0; font-size: 13px; }
 .transfer-history__entry .transfer-history__byline { color: #455f54; font-size: 12px; }
 .transfer-history__entry a { margin-top: 8px; }
+
+.reception-page { display: grid; gap: 18px; min-width: 0; }
+.reception-page .record-form-top { align-items: flex-start; flex-wrap: wrap; gap: 12px; margin-bottom: 0; }
+.reception-page .reception-form {
+  display: grid;
+  gap: clamp(16px, 2.3vw, 28px);
+  padding: clamp(14px, 2.5vw, 28px);
+}
+.reception-page .step-heading { margin: 0; }
+.reception-panel {
+  min-width: 0;
+  display: grid;
+  gap: 14px;
+  padding: clamp(12px, 2vw, 20px);
+  border: 1px solid #cdd9d1;
+  border-radius: 11px;
+  background: #fbfaf7;
+}
+.reception-panel h3 { font-size: 16px; font-weight: 700; color: #194f44; }
+.reception-panel--records > p { color: #435951; font-size: 13px; }
+.reception-record-filters { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
+.reception-record-filters .form-field { flex: 1 1 170px; min-width: 0; }
+.reception-record-filters select { width: 100%; min-width: 0; }
+.reception-registered { border-top: 1px solid #d5dfd7; padding-top: 12px; }
+.reception-registered summary { cursor: pointer; font-size: 13px; font-weight: 700; color: #34584b; }
+.reception-registered ul { margin-top: 8px; }
+.reception-page .reception-form .concentration-location-form__footer {
+  margin: 0;
+  padding: 14px 0 0;
+  border-top: 1px solid #d5dfd7;
+  background: transparent;
+  flex-wrap: wrap;
+  gap: 8px;
+}

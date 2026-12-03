@@ -1,7 +1,7 @@
 import { todayInTepic } from "./tepicTime";
 import { useLiveRevision } from "./liveEvents";
 import { transferTask } from "./transferTask";
-import { FormEvent, ReactNode, useEffect, useMemo, useState } from "react";
+import { FormEvent, ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertCircle,
   Archive,
@@ -908,7 +908,6 @@ function RequestDetail({
   onBack,
   onHistory,
   onReceive,
-  reception,
   onReturn,
   permissions,
   records,
@@ -927,7 +926,6 @@ function RequestDetail({
   onBack: () => void;
   onHistory: () => void;
   onReceive: () => void;
-  reception?: ReactNode;
   onReturn: () => void;
   permissions: string[];
   records: ArchivalRecord[];
@@ -1069,13 +1067,12 @@ function RequestDetail({
                   Oficio pendiente de adjuntar por {transfer.submitterRole==="Administrador / Coordinador"
                     ? requesterName(transfer,users) : transfer.assignedAreaManagerName || "el encargado del área"}.
                 </p>}
-              {canReceive && !reception && task.mine && task.step === 4 && !("kind" in task) && (
+              {canReceive && task.mine && task.step === 4 && !("kind" in task) && (
                 <Button className="button--primary" onClick={onReceive}>
                   <PackageCheck size={16} /> Registrar recepción
                 </Button>
               )}
             </div>
-            {reception}
           </div>
         </>
       )}
@@ -1422,6 +1419,11 @@ function ReceptionForm({
   transfer: DocumentaryTransfer;
   records: ArchivalRecord[];
 }) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    heading.current?.focus();
+    heading.current?.scrollIntoView({ block: "nearest" });
+  }, []);
   const [status, setStatus] = useState<ReceptionStatus>(
     transfer.receptionStatus === "Pendiente" ? "Recibida" : transfer.receptionStatus,
   );
@@ -1476,14 +1478,14 @@ function ReceptionForm({
     setError("");
   };
   return (
-    <div className="reception-page w-full min-w-0">
+    <div className="reception-page">
       <div className="record-form-top">
         <div>
           <button className="text-button" onClick={onBack}>
             <ArrowLeft size={17} />
             Volver a la solicitud
           </button>
-          <h2>Recepción física</h2>
+          <h2 ref={heading} tabIndex={-1}>Recepción física</h2>
           <p>{areaName(transfer.areaId)} · Seguimiento posterior a la aceptación administrativa.</p>
         </div>
         <span className="record-mode">
@@ -1544,11 +1546,11 @@ function ReceptionForm({
             <Button className="button--secondary" onClick={onBack}>Volver a Vista</Button>
           </div>
         )}
-        <section className="surface grid gap-3 rounded-lg p-4" data-tour-context="Seleccionar grupo para recepción">
+        <section className="reception-panel reception-panel--records" data-tour-context="Seleccionar grupo para recepción">
           <h3>Expedientes pendientes de ubicar</h3>
           <p role="status">{pending.length} pendientes · {done.size} registrados · {ids.length} seleccionados</p>
           {batchMessage && <p role="status">{batchMessage}</p>}
-          <div className="flex flex-wrap items-end gap-3">
+          <div className="reception-record-filters">
             <ClassificationFilters items={pending.map(record=>({section:record.cadidoSectionId,sectionName:record.cadidoSectionName||record.cadidoSectionId,series:record.cadidoCode,seriesName:record.cadidoSeriesName||record.cadidoCode}))}
               section={section} series={series} onSection={value=>{setSection(value);setSeries("");}} onSeries={setSeries} />
             <Button className="button--secondary" disabled={!visible.length}
@@ -1562,13 +1564,14 @@ function ReceptionForm({
               <span><strong>{record.title}</strong><small>{record.recordNumber} · {record.cadidoSeriesName||record.cadidoCode}</small></span>
             </label></li>)}
           </ul>
-          {!!done.size&&<details open><summary>Ver expedientes ya registrados ({done.size})</summary>
+          {!!done.size&&<details className="reception-registered" open><summary>Ver expedientes ya registrados ({done.size})</summary>
             <ul className="reception-record-list">{records.filter(record=>done.has(record.id)).map(record=><li key={record.id}>
               <label><input type="checkbox" checked disabled/><span><strong>{record.title}</strong>
                 <small>{[record.room,record.shelf&&`Estante ${record.shelf}`,record.level&&`Nivel ${record.level}`,record.physicalSection&&`Sección ${record.physicalSection}`].filter(Boolean).join(" · ")||"Ubicación registrada"}</small></span></label>
             </li>)}</ul>
           </details>}
         </section>
+        <section className="reception-panel" aria-label="Resultado de la recepción">
         <div className="reception-options">
           {(["Recibida", "Diferencias pendientes"] as ReceptionStatus[]).map((item) => (
             <label className={status === item ? "is-selected" : ""} key={item}>
@@ -1621,7 +1624,8 @@ function ReceptionForm({
             />
           </label>
         </div>
-        {status==="Recibida" && <section className="surface transfer-reception-location">
+        </section>
+        {status==="Recibida" && <section className="surface reception-panel transfer-reception-location">
           <div className="step-heading"><span><FolderArchive size={21}/></span><div>
             <h3>Ubicación física del inventario recibido</h3>
             <p>Captura la ubicación una sola vez. Se aplicará automáticamente a los {transfer.recordIds.length} expedientes de esta transferencia, sin repetir el formulario.</p>
@@ -1932,6 +1936,12 @@ export default function TransfersPanel({
   if (view === "history" && selected)
     return <TransferHistory onBack={() => setView("detail")} transfer={selected} users={users} />;
 
+  if (view === "reception" && selected && canReceive && selected.status === "Aceptada" && selected.receptionStatus !== "Recibida")
+    return (
+      <ReceptionForm key={selected.id} currentUser={currentUser} onBack={()=>setView("detail")} onSave={saveReception}
+        records={records.filter(record=>selected.recordIds.includes(record.id))} transfer={selected} />
+    );
+
   if ((view === "detail" || view === "reception") && selected)
     return (
       <>
@@ -1960,10 +1970,6 @@ export default function TransfersPanel({
           }}
           onHistory={() => setView("history")}
           onReceive={() => setView("reception")}
-          reception={view==="reception" && canReceive && selected.status==="Aceptada" && selected.receptionStatus!=="Recibida" && (
-            <ReceptionForm currentUser={currentUser} onBack={()=>setView("detail")} onSave={saveReception}
-              records={records.filter(record=>selected.recordIds.includes(record.id))} transfer={selected} />
-          )}
           onReturn={() => setReturnOpen(true)}
           permissions={permissions}
           records={records}
