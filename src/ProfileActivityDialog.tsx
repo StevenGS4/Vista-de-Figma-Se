@@ -33,7 +33,8 @@ function PageControls({ page, pages, total, onChange }: {
   </nav>;
 }
 
-function Notifications({ notices, markRead, loading, error }: {
+function Notifications({ notices, markRead, onOpenNotice, loading, error }: {
+  onOpenNotice: (notice: ProfileNotice) => void;
   notices: ProfileNotice[]; markRead: (id: string) => Promise<boolean>; loading: boolean; error: string;
 }) {
   const [search, setSearch] = useState("");
@@ -90,7 +91,9 @@ function Notifications({ notices, markRead, loading, error }: {
           {report ? <button type="button" className="text-button" aria-expanded={expanded}
             onClick={async () => { if (read || await markRead(notice.id)) setOpenReport(expanded ? undefined : notice.id); }}>
             {expanded ? "Ocultar reporte" : "Ver reporte"}
-          </button> : !read && <button type="button" className="text-button" onClick={() => void markRead(notice.id)}>Marcar revisada</button>}
+          </button> : <button type="button" className="text-button" onClick={async () => {
+            if (read || await markRead(notice.id)) onOpenNotice(notice);
+          }}>Abrir notificación</button>}
           {report && expanded && <div className="profile-notice-report">
             <strong>{report.number} · {report.loanFolio}</strong>
             <p>Devolución prevista: {displayDate(report.dueDate)}. {report.reason}</p>
@@ -104,22 +107,24 @@ function Notifications({ notices, markRead, loading, error }: {
   </>;
 }
 
-function MyLoans({ loans, today, loading, error }: { loans: PersonalLoan[]; today: string; loading: boolean; error: string }) {
+function MyLoans({ loans, today, loading, error, targetFolio }: { loans: PersonalLoan[]; today: string; loading: boolean; error: string; targetFolio?: string }) {
+  const [focused, setFocused] = useState(Boolean(targetFolio));
   const [view, setView] = useState<"pending" | "returned">("pending");
   const [page, setPage] = useState(1);
-  const filtered = loans.filter(loan => (loan.status === "DEVUELTO") === (view === "returned"))
+  const filtered = loans.filter(loan => focused ? loan.folio === targetFolio : (loan.status === "DEVUELTO") === (view === "returned"))
     .sort((a,b) => view === "returned"
       ? (b.returnedDate ?? "").localeCompare(a.returnedDate ?? "")
       : (a.dueDate || "9999").localeCompare(b.dueDate || "9999"));
+  const displayedView = focused ? (filtered[0]?.status === "DEVUELTO" ? "returned" : "pending") : view;
   const pageSize = 4;
   const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const current = Math.min(page, pages);
   return <>
     <nav className="primary-builder__tabs" aria-label="Estado de mis préstamos">
-      <button type="button" aria-pressed={view === "pending"} className={view === "pending" ? "is-active" : ""}
-        onClick={() => { setView("pending"); setPage(1); }}>Por devolver</button>
-      <button type="button" aria-pressed={view === "returned"} className={view === "returned" ? "is-active" : ""}
-        onClick={() => { setView("returned"); setPage(1); }}>Devueltos</button>
+      <button type="button" aria-pressed={displayedView === "pending"} className={displayedView === "pending" ? "is-active" : ""}
+        onClick={() => { setFocused(false); setView("pending"); setPage(1); }}>Por devolver</button>
+      <button type="button" aria-pressed={displayedView === "returned"} className={displayedView === "returned" ? "is-active" : ""}
+        onClick={() => { setFocused(false); setView("returned"); setPage(1); }}>Devueltos</button>
     </nav>
     {filtered.slice((current - 1) * pageSize, current * pageSize).map(loan => {
       const timing = personalLoanTiming(loan,today);
@@ -146,12 +151,13 @@ function MyLoans({ loans, today, loading, error }: { loans: PersonalLoan[]; toda
         </div> : <p className="profile-activity-empty">{loan.record || "Expediente sin identificar"}</p>}
       </article>;
     })}
-    {!loading && !error && !filtered.length && <p className="profile-activity-empty">{view === "pending" ? "No tienes préstamos por devolver." : "No tienes préstamos devueltos."}</p>}
+    {!loading && !error && !filtered.length && <p className="profile-activity-empty">{focused ? "El préstamo de esta notificación ya no está disponible." : view === "pending" ? "No tienes préstamos por devolver." : "No tienes préstamos devueltos."}</p>}
     {filtered.length > 0 && <PageControls page={current} pages={pages} total={filtered.length} onChange={setPage} />}
   </>;
 }
 
-export default function ProfileActivityDialog({view,user,role,permissions,allowed,records,transfers,onClose,onOpenTransfer,onOpenRecord}: {
+export default function ProfileActivityDialog({view,user,role,permissions,allowed,records,transfers,onClose,onOpenTransfer,onOpenRecord,onOpenNotice,targetFolio}: {
+  onOpenNotice: (notice: ProfileNotice) => void; targetFolio?: string;
   view: ProfileActivityView; user: UserRecord; role: Role; permissions: string[]; allowed: HomeModule[];
   records: ArchivalRecord[]; transfers: DocumentaryTransfer[];
   onClose: () => void; onOpenTransfer: (folio:string) => void; onOpenRecord: (record:ArchivalRecord) => void;
@@ -202,7 +208,7 @@ export default function ProfileActivityDialog({view,user,role,permissions,allowe
       {busy && <p role="status">Cargando…</p>}
       {message && <p className="field-error" role="alert">{message}</p>}
       {view === "notifications" && <Notifications notices={serverNotices.notices.filter(notice => allowed.includes(notice.module))}
-        markRead={serverNotices.markRead} loading={busy} error={message} />}
+        markRead={serverNotices.markRead} onOpenNotice={onOpenNotice} loading={busy} error={message} />}
       {view === "pending" && <>
         {!loading && !error && !tasks.length && !last && !activeLoans.length && <p className="profile-activity-empty">No tienes pendientes.</p>}
         {tasks.map(({transfer,task}) => <article className="profile-activity-item home-pending--blue" key={transfer.id}>
@@ -221,7 +227,7 @@ export default function ProfileActivityDialog({view,user,role,permissions,allowe
           <span className="profile-status profile-status--pending">{personalLoanTiming(loan,today).label}</span>
         </article>)}
       </>}
-      {view === "loans" && <MyLoans loans={personalLoans} today={today} loading={loading} error={error} />}
+      {view === "loans" && <MyLoans targetFolio={targetFolio} loans={personalLoans} today={today} loading={loading} error={error} />}
     </div>
   </dialog>;
 }

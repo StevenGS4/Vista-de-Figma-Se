@@ -889,6 +889,8 @@ function Application({
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [globalQuery, setGlobalQuery] = useState("");
+  const [profileLoanFolio,setProfileLoanFolio] = useState("");
+  const [folioNavigation,setFolioNavigation] = useState(0);
   const [profileActivity,setProfileActivity] = useState<ProfileActivityView | null>(null);
   const loanRevision = useLiveRevision("loans");
   const [personalLoans,setPersonalLoans] = useState<PersonalLoan[]>([]);
@@ -982,6 +984,7 @@ function Application({
     if (!allowed.includes(module)) return;
     setManualOpen(false);
     setGlobalQuery(folio);
+    setFolioNavigation(value => value + 1);
     setActive(module);
   };
   const changeRole = (next: Role) => {
@@ -1008,9 +1011,20 @@ function Application({
         onMobileClose={() => setMobileOpen(false)}
         onNavigate={navigate}
       />
-      {profileActivity && <ProfileActivityDialog view={profileActivity} user={currentUser} role={role}
+      {profileActivity && <ProfileActivityDialog key={profileActivity} view={profileActivity} targetFolio={profileLoanFolio} user={currentUser} role={role}
         permissions={currentPermissions} allowed={allowed} records={archivalRecords} transfers={transfers}
-        onClose={() => setProfileActivity(null)}
+        onClose={() => { setProfileLoanFolio(""); setProfileActivity(null); }}
+        onOpenNotice={notice => {
+          const folio = notice.targetFolio || notice.detail.split(" · ")[0];
+          if (notice.id.startsWith("requester-")) {
+            setProfileLoanFolio(folio);
+            setProfileActivity("loans");
+          } else {
+            setProfileActivity(null);
+            if (notice.module === "transferencias" || notice.module === "prestamos") openFolio(notice.module, folio);
+            else navigate(notice.module);
+          }
+        }}
         onOpenTransfer={folio => { setProfileActivity(null); openFolio("transferencias",folio); }}
         onOpenRecord={record => { setProfileActivity(null); openSearchResult(record); }} />}
       <div className="app-main">
@@ -1098,7 +1112,7 @@ function Application({
           ) : active === "transferencias" ? (
             <Suspense fallback={moduleFallback}>
               <TransfersPanel
-                key={"transferencias-"+globalQuery}
+                key={"transferencias-"+globalQuery+"-"+folioNavigation}
                 initialSearch={globalQuery}
                 currentUser={currentUser}
                 onRecordsChange={onRecordsChange}
@@ -1118,7 +1132,7 @@ function Application({
           ) : (
             <Suspense fallback={moduleFallback}>
               <LoansPanel
-                key={"prestamos-"+globalQuery}
+                key={"prestamos-"+globalQuery+"-"+folioNavigation}
                 initialSearch={globalQuery}
                 currentUser={currentUser}
                 loans={loans}

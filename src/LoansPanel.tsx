@@ -1418,9 +1418,10 @@ export default function LoansPanel({
   records: ArchivalRecord[];
   role: Role;
 }) {
-  const [view, setView] = useState<PanelView>("list");
+  const initialLoanId = loans.find(loan => loan.folio === initialSearch)?.id;
+  const [view, setView] = useState<PanelView>(() => initialLoanId ? "detail" : "list");
   const [selectedRecords, setSelectedRecords] = useState<ArchivalRecord[]>([]);
-  const [selectedLoanId, setSelectedLoanId] = useState<string>();
+  const [selectedLoanId, setSelectedLoanId] = useState<string | undefined>(initialLoanId);
   const selectedLoan = loans.find(loan => loan.id === selectedLoanId);
   const setSelectedLoan = (loan: ArchivalLoan | null) => setSelectedLoanId(loan?.id);
   const [message, setMessage] = useState("");
