@@ -943,7 +943,7 @@ function RequestDetail({
   const included = records.filter((record) => transfer.recordIds.includes(record.id));
   const showStorage = received && canSeeStorage && included.some(hasStorageLocation);
   const documents = visibleTransferDocuments(transfer, role);
-  const signedDelivery = documents.filter(doc => doc.kind === "ENTREGA_FIRMADA" || doc.kind === "FORMATO_FIRMADO").at(-1);
+  const signedDelivery = documents.findLast(doc => doc.kind === "ENTREGA_FIRMADA" || doc.kind === "FORMATO_FIRMADO");
   const canReview =
     role === "Administrador / Coordinador" &&
     transfer.status === "Pendiente de revisión administrativa" &&

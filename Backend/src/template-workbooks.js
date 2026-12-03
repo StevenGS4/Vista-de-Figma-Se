@@ -250,6 +250,7 @@ function cloneSheet(book,source,name) {
   const model=structuredClone(source.model);
   model.name=copy.name;
   model.id=copy.id;
+  model.mergeCells=model.merges;
   copy.model=model;
   for(const pic of source.getImages()){
     // Las imágenes de logotipos están registradas en la colección media del libro.
@@ -367,17 +368,22 @@ export async function makeOfficialTemplateWorkbook(records,kind,transfer,seriesH
     const extra=Math.max(0,rows.length-(layout.summaryRow-layout.start));
     if(transfer?.perSeries){
       const first=rows[0];
-      const signatureRow=layout.summaryRow+extra+6;
-      fillCell(sheet,'B'+signatureRow,[first?.inventoryCreatorName||transfer.requester,'Área generadora'].filter(Boolean).join(' · '));
-      const manager=[transfer.manager||first?.responsible,first?.responsiblePosition].filter(Boolean).join(' · ');
-      fillCell(sheet,'G'+signatureRow,manager||'Pendiente de asignar');
-      fillCell(sheet,'J'+signatureRow,manager||'Pendiente de asignar');
-      fillCell(sheet,'U'+signatureRow,transfer.reviewer ? transfer.reviewer+' · Administrador / Coordinador' : 'Pendiente de dictamen');
-      for(const column of ['B','G','J','U']){
-        const cell=sheet.getCell(column+signatureRow);
+      // Los recuadros inferiores combinados sustituyen la leyenda de nombre y cargo.
+      const captionRow=layout.summaryRow+extra+12;
+      const manager=transfer.manager||first?.responsible;
+      const signers=[
+        ['B',first?.inventoryCreatorName||transfer.requester,'Área generadora'],
+        ['G',manager||'Pendiente de asignar',manager&&first?.responsiblePosition],
+        ['J',manager||'Pendiente de asignar',manager&&first?.responsiblePosition],
+        ['U',transfer.reviewer||'Pendiente de dictamen',transfer.reviewer&&'Administrador / Coordinador'],
+      ];
+      for(const [column,name,position] of signers){
+        const address=column+captionRow;
+        sheet.getCell(column+(captionRow-6)).value=null;
+        fillCell(sheet,address,[name,position].filter(Boolean).join('\n'));
+        const cell=sheet.getCell(address);
         cell.alignment={...cell.alignment,horizontal:'center',vertical:'middle',wrapText:true};
       }
-      sheet.getRow(signatureRow).height=Math.max(sheet.getRow(signatureRow).height||0,34);
     }
     const oldPrint=String(sheet.pageSetup?.printArea||'');
     const print=oldPrint.replace(/(:[A-Z]+)(\d+)$/,(_,a,b)=>a+(Number(b)+extra));

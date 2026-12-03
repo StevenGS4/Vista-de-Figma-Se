@@ -139,3 +139,29 @@ test('concentración incluye la ubicación física solo cuando se solicita',asyn
  assert.deepEqual(sheet.getRow(10).values.slice(25,32),['Bodega A','Sala 1','2','1','3','C-01','Colocada al frente']);
  assert.equal(sheet.getCell('AE11').value,'');
 });
+
+test('la relación por serie identifica a los firmantes en los recuadros de abajo',async()=>{
+ const records=[
+  ...Array.from({length:15},(_,i)=>({...sample,recordNumber:'A'+i,cadidoCode:'1C.6',inventoryCreatorName:'Elena Ruiz'})),
+  {...sample,cadidoCode:'1C.7',inventoryCreatorName:'Daniel López'},
+ ];
+ const book=await reload(await makeOfficialTemplateWorkbook(records,'transferencia',{
+  perSeries:true,manager:'María Díaz',reviewer:'Ana Pérez',
+ }));
+ assert.equal(book.worksheets.length,2);
+ const expected=[['Elena Ruiz',3],['Daniel López',0]];
+ for(const [index,sheet] of book.worksheets.entries()){
+  const [author,extra]=expected[index];
+  for(const [column,header,caption] of [
+   ['B','ELABORÓ',author+'\nÁrea generadora'],
+   ['G','REVISÓ','María Díaz\nJefatura'],
+   ['J','VALIDÓ','María Díaz\nJefatura'],
+   ['U','AUTORIZÓ','Ana Pérez\nAdministrador / Coordinador'],
+  ]){
+   assert.equal(sheet.getCell(column+(40+extra)).value,header);
+   assert.equal(sheet.getCell(column+(41+extra)).value,null);
+   assert.equal(sheet.getCell(column+(47+extra)).value,caption);
+   assert.equal(sheet.getCell(column+(49+extra)).master.address,column+(47+extra));
+  }
+ }
+});
