@@ -1694,68 +1694,110 @@ function TransferHistory({
   transfer: DocumentaryTransfer;
   users: UserRecord[];
 }) {
-  const [origin,setOrigin]=useState<Awaited<ReturnType<typeof transferApi.historyRecords>>>([]);
-  const [originMessage,setOriginMessage]=useState("Consultando los expedientes de origen…");
+  const [audit,setAudit]=useState<Awaited<ReturnType<typeof transferApi.historyRecords>>>();
+  const [failed,setFailed]=useState(false);
+  const revision=useLiveRevision("transfers");
   useEffect(()=>{
     let current=true;
-    transferApi.historyRecords(transfer.id).then(records=>{
-      if(current){setOrigin(records);setOriginMessage(records.length?"":"Sin expedientes de origen disponibles.");}
-    }).catch(()=>{if(current)setOriginMessage("No se pudo consultar el origen de los expedientes.");});
+    transferApi.historyRecords(transfer.id).then(result=>{
+      if(current){setAudit(result);setFailed(false);}
+    }).catch(()=>{if(current)setFailed(true);});
     return ()=>{current=false;};
-  },[transfer.id]);
-  const oldest=origin.map(record=>record.inventoryDate).filter(Boolean).sort()[0];
+  },[transfer.id,revision]);
+  const unknown="Sin registro histórico";
+  const records=audit?.records??[];
+  const oldest=records.map(record=>record.inventoryDate).filter(Boolean).sort()[0];
+  const byId=new Map(records.map(record=>[record.id,record]));
+  const labels:Record<string,string>={
+    VISTO_BUENO_OMITIDO:"Visto bueno omitido por rol", SOLICITUD_AMPLIACION:"Ampliación de plazo",
+    DICTAMEN_FAVORABLE:"Dictamen favorable", DICTAMEN_DESFAVORABLE:"Dictamen desfavorable",
+    PETICION_CANCELACION:"Solicitud de cancelación", RESPUESTA_CANCELACION:"Respuesta a la cancelación",
+    CANCELACION:"Resolución de cierre", OFICIO_TRANSFERENCIA:"Oficio de transferencia primaria",
+    ENTREGA_FIRMADA:"Entrega firmada por Administración", RECEPCION:"Constancia de recepción", DIFERENCIAS:"Diferencias en recepción",
+    CREAR:"Creación del inventario", ACTUALIZAR:"Actualización del inventario",
+  };
+  const events=[
+    ...transfer.history.map(event=>({id:event.id,type:event.type,date:event.date,actor:event.actorName||userName(users,event.actor),detail:event.detail,fileId:undefined})),
+    ...(audit?.documents??[]).map(doc=>({id:"D-"+doc.id,type:labels[doc.kind]||documentNames[doc.kind]||doc.kind,date:doc.date,actor:doc.actor,detail:doc.detail,fileId:doc.fileId})),
+    ...(audit?.changes??[]).map(change=>({id:"A-"+change.id,type:labels[change.kind]||change.kind,date:change.date,actor:change.actor,detail:change.reference,fileId:undefined})),
+    ...(audit?.batches??[]).filter(batch=>batch.recordIds.length).map(batch=>({
+      id:"L-"+batch.id,type:batch.state==="Recibida"?"Expedientes recibidos en el lote":"Expedientes cotejados con diferencias",
+      date:batch.date,actor:batch.actor,fileId:undefined,
+      detail:batch.recordIds.map(id=>{const record=byId.get(id);return record?`${record.recordNumber} · ${record.title}`:id;}).join("\n"),
+    })),
+  ].sort((left,right)=>left.date.localeCompare(right.date));
   return (
-    <div className="history-page">
+    <div className="history-page grid gap-4">
       <div className="record-form-top">
         <div>
-          <button className="text-button" onClick={onBack}>
-            <ArrowLeft size={17} />
-            Volver a la solicitud
-          </button>
-          <h2>Historial administrativo</h2>
-          <p>{areaName(transfer.areaId)} · Trazabilidad de decisiones y seguimiento.</p>
+          <button className="text-button" onClick={onBack}><ArrowLeft size={17} /> Volver a la solicitud</button>
+          <h2>Historial de la transferencia</h2>
+          <p>{transfer.folio} · {areaName(transfer.areaId)}</p>
         </div>
         <TransferStatusBadge status={transfer.status} />
       </div>
-      <section className="surface timeline-card">
-        <h3>Origen de los expedientes</h3>
-        {oldest&&<p>Elaboración más antigua del inventario en Trámite · {formatDate(oldest)}</p>}
-        <p>Solicitud enviada por {requesterName(transfer,users)} · {formatDate(transfer.submittedAt||transfer.createdAt)}</p>
-        {originMessage&&<p>{originMessage}</p>}
-        {!!origin.length&&<div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <thead><tr><th>Expediente</th><th>Nombre</th><th>Elaboración del inventario</th><th>Fecha de alta</th><th>Registrado por</th></tr></thead>
-            <tbody>{origin.map(record=><tr key={record.id}>
-              <td>{record.recordNumber}</td><td>{record.title}</td><td>{formatDate(record.inventoryDate)}</td>
-              <td>{record.registeredDate||"Sin registro histórico"}</td><td>{record.registeredBy||"Sin registro histórico"}</td>
-            </tr>)}</tbody>
-          </table>
-        </div>}
-        {transfer.verdict&&<div><h4>Dictamen favorable · {formatDate(transfer.reviewedAt||"")}</h4><p className="whitespace-pre-wrap">{transfer.verdict}</p></div>}
-        {transfer.observation&&<div><h4>Observaciones</h4><p className="whitespace-pre-wrap">{transfer.observation}</p></div>}
+      {failed && <p role="alert">No se pudo actualizar el historial de origen y evidencias.</p>}
+      {!audit&&!failed&&<p role="status">Consultando el historial…</p>}
+      <section className="surface timeline-card grid gap-3">
+        <h3>Fechas y responsables</h3>
+        <dl className="grid gap-3 sm:grid-cols-2">
+          {[
+            ["Inventario de Trámite más antiguo",oldest&&formatDate(oldest)],
+            ["Creación de la transferencia",audit?.createdAt],
+            ["Envío de la solicitud",[audit?.submittedAt,requesterName(transfer,users),transfer.submitterRole].filter(Boolean).join(" · ")],
+            ["Visto bueno",transfer.bypassedAreaReview?"Omitido por el rol de origen":[audit?.approvedAt,transfer.areaApproverName].filter(Boolean).join(" · ")],
+            ["Dictamen",[audit?.dictatedAt,transfer.reviewerName].filter(Boolean).join(" · ")],
+            ["Recepción física",[transfer.receptionDate&&formatDate(transfer.receptionDate),transfer.receptionResponsibleName].filter(Boolean).join(" · ")],
+          ].map(([label,value])=><div key={label} className="min-w-0 break-words"><dt className="font-semibold">{label}</dt><dd>{value||unknown}</dd></div>)}
+        </dl>
+      </section>
+      <section className="surface timeline-card grid gap-3">
+        <h3>Origen de los expedientes ({records.length})</h3>
+        {audit&&!records.length&&<p>Sin expedientes de origen disponibles.</p>}
+        {records.map(record=>{
+          const details=[
+            ["Clave archivística",record.archiveCode],
+            ["Inventario de Trámite",[record.inventory,record.inventoryDate&&formatDate(record.inventoryDate)].filter(Boolean).join(" · ")],
+            ["Elaboró el inventario",record.inventoryAuthor],
+            ["Responsable del inventario",[record.inventoryResponsible,record.inventoryPosition].filter(Boolean).join(" · ")],
+            ["Registró el expediente",record.registeredBy],
+            ["Alta en Trámite",record.registeredDate],
+            ["Tiempo del alta al envío",record.daysBeforeSubmission===null?unknown:record.daysBeforeSubmission===0?"Menos de un día":record.daysBeforeSubmission+" días completos"],
+            ["Sección",[record.sectionCode,record.sectionName].filter(Boolean).join(" · ")],
+            ["Fecha de registro de la sección",record.sectionCreated],
+            ["Serie",[record.seriesCode,record.seriesName].filter(Boolean).join(" · ")],
+            ["Fecha de registro de la serie",record.seriesCreated],
+            ["Edición CADIDO",[record.catalogYear,record.catalogName].filter(Boolean).join(" · ")],
+            ["Apertura",record.openDate&&formatDate(record.openDate)],
+            ["Cierre",record.closeDate&&formatDate(record.closeDate)],
+            ["Soporte",record.support],
+            ["Folios y legajos",`${record.folios??"—"} folios · ${record.legajos??"—"} legajos`],
+            ["Vigencia en Trámite",record.retention==null?"":record.retention+" años"],
+            ["Ubicación actual",[record.room,record.shelf&&"Estante "+record.shelf,record.level&&"Nivel "+record.level,record.physicalSection&&"Sección "+record.physicalSection,record.box&&"Caja "+record.box].filter(Boolean).join(" · ")],
+            ["Descripción del expediente",record.description],
+            ["Observaciones del expediente",record.observations],
+          ];
+          return <details key={record.id} className="rounded-lg border border-[#c8d4cc] bg-[#f8f7f2] p-3">
+            <summary className="cursor-pointer break-words text-sm"><strong>{record.recordNumber} · {record.title}</strong>
+              <span className="block text-[#435951]">{record.registeredDate?"Alta · "+record.registeredDate:record.openDate?"Apertura · "+formatDate(record.openDate):unknown}</span>
+            </summary>
+            <dl className="mt-3 grid gap-3 border-t border-[#c8d4cc] pt-3 text-sm sm:grid-cols-2 lg:grid-cols-3">
+              {details.map(([label,value])=><div key={label} className="min-w-0 break-words"><dt className="font-semibold">{label}</dt><dd className="whitespace-pre-wrap">{value||unknown}</dd></div>)}
+            </dl>
+          </details>;
+        })}
       </section>
       <section className="surface timeline-card">
-        <div className="timeline-card__heading">
-          <History size={20} />
-          <div>
-            <h3>Línea de tiempo</h3>
-            <p>Los eventos se conservan en orden cronológico.</p>
-          </div>
-        </div>
+        <div className="timeline-card__heading"><History size={20} /><h3>Línea de tiempo</h3></div>
         <div className="transfer-timeline">
-          {transfer.history.map((event, index) => (
+          {events.map(event=>(
             <div className="timeline-event" key={event.id}>
-              <span
-                className={`timeline-event__marker timeline-event__marker--${event.type.toLowerCase().replace(" ", "-")}`}
-              >
-                {index + 1}
-              </span>
-              <div>
-                <span>{event.type}</span>
-                {event.detail && <h4>{event.detail}</h4>}
-                <p>
-                  {event.actorName || userName(users, event.actor)} · {event.date}
-                </p>
+              <span className="timeline-event__marker"><History size={14} aria-hidden="true" /></span>
+              <div className="min-w-0">
+                <h4>{event.type}</h4>
+                <p>{event.actor||unknown} · {event.date||unknown}</p>
+                {event.detail&&<p className="whitespace-pre-wrap break-words">{event.detail}</p>}
+                {event.fileId&&<a className="text-button" href={transferApi.documentUrl(transfer.id,event.fileId)}><Download size={15} /> Descargar evidencia</a>}
               </div>
             </div>
           ))}

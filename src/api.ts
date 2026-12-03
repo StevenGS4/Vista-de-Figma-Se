@@ -86,8 +86,18 @@ export const transferApi={
  uploadSignedEvidence:async(id:string,kind:string,number:string,date:string,detail:string,files:{name:string;data:string}[])=>
   (await request<{transfer:DocumentaryTransfer}>('/api/transferencias/'+encodeURIComponent(id)+'/evidencia-firmada',
    {method:'POST',body:JSON.stringify({kind,number,date,detail,files})})).transfer,
- historyRecords:async(id:string)=>(await request<{records:{id:string;recordNumber:string;title:string;inventoryDate:string;registeredDate:string;registeredBy:string}[]}>(
-  '/api/transferencias/'+encodeURIComponent(id)+'/historial-expedientes')).records,
+ historyRecords:(id:string)=>request<{
+   createdAt:string;submittedAt:string;approvedAt:string;dictatedAt:string;
+   records:{id:string;recordNumber:string;title:string;archiveCode:string;description:string;observations:string;
+     box:string;folios:number;legajos:number;support:string;retention:number;openDate:string;closeDate:string;
+     inventory:string;inventoryDate:string;inventoryResponsible:string;inventoryPosition:string;inventoryAuthor:string;
+     seriesCode:string;seriesName:string;sectionCode:string;sectionName:string;seriesCreated:string;sectionCreated:string;
+     catalogYear:number;catalogName:string;registeredDate:string;registeredBy:string;daysBeforeSubmission:number|null;
+     room:string;shelf:string;level:string;physicalSection:string}[];
+   documents:{id:string;kind:string;detail:string;date:string;actor:string;fileId?:string}[];
+   changes:{id:string;kind:string;reference:string;date:string;actor:string}[];
+   batches:{id:string;date:string;actor:string;state:string;recordIds:string[]}[];
+ }>('/api/transferencias/'+encodeURIComponent(id)+'/historial-expedientes'),
  receptionBoxes:async(id:string)=>(await request<{boxes:ReceptionSourceBox[]}>(
    '/api/transferencias/'+encodeURIComponent(id)+'/reception-boxes'
  )).boxes,

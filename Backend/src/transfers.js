@@ -1,4 +1,4 @@
-import { dateInTepic, sqlTimeInTepic, todayInTepic } from './tepic-time.js';
+import { dateInTepic, sqlTimeInTepic, todayInTepic, utcTimestamp } from './tepic-time.js';
 import express from 'express';
 import { randomUUID } from 'node:crypto';
 import { makeTransferDocument } from './transfer-documents.js';
@@ -333,18 +333,79 @@ transfersRouter.post('/:id/accept',async(req,res,next)=>{
 transfersRouter.get('/:id/historial-expedientes',async(req,res,next)=>{
  try{
   const t=await getVisible(req.auth.user,req.params.id);
-  const [columns]=await pool.execute(`SELECT COLUMN_NAME AS name FROM information_schema.COLUMNS
-    WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='expedientes'`);
-  const created=['creado_en','created_at','fecha_creacion','registrado_en'].find(name=>columns.some(column=>column.name===name));
+  const [columns]=await pool.execute(`SELECT TABLE_NAME AS tableName,COLUMN_NAME AS name FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('expedientes','secciones_cadido','series_cadido')`);
+  const creation=(table,alias)=>{
+   const name=['creado_en','created_at','fecha_creacion','registrado_en'].find(name=>
+    columns.some(column=>column.tableName===table&&column.name===name));
+   return name?alias+'.'+name:'NULL';
+  };
   const [records]=await pool.execute(`SELECT DISTINCT CONCAT('REG-',e.id) AS id,e.numero_expediente AS recordNumber,
-   e.titulo_asunto AS title,DATE_FORMAT(i.fecha_elaboracion,'%Y-%m-%d') AS inventoryDate,
+   e.titulo_asunto AS title,e.codigo_clasificacion AS archiveCode,e.descripcion AS description,e.observaciones AS observations,
+   e.numero_caja AS box,e.folios,e.legajos,e.soporte AS support,e.anios_tramite AS retention,
+   DATE_FORMAT(e.apertura,'%Y-%m-%d') AS openDate,DATE_FORMAT(e.cierre,'%Y-%m-%d') AS closeDate,
+   i.folio AS inventory,DATE_FORMAT(i.fecha_elaboracion,'%Y-%m-%d') AS inventoryDate,
+   i.responsable_nombre AS inventoryResponsible,i.responsable_cargo AS inventoryPosition,
+   CONCAT_WS(' ',author.nombres,author.apellido_paterno,author.apellido_materno) AS inventoryAuthor,
+   sr.codigo AS seriesCode,sr.nombre AS seriesName,sc.codigo AS sectionCode,sc.nombre AS sectionName,
+   ${creation('series_cadido','sr')} AS seriesCreated,${creation('secciones_cadido','sc')} AS sectionCreated,
+   cv.anio AS catalogYear,cv.nombre AS catalogName,
    COALESCE((SELECT MIN(h.fecha) FROM auditoria h WHERE h.entidad='expedientes' AND h.entidad_id=e.id
-     AND h.accion='ALTA_EXPEDIENTE'),${created?'e.'+created:'NULL'}) AS registeredDate,
-   CONCAT_WS(' ',u.nombres,u.apellido_paterno,u.apellido_materno) AS registeredBy
+     AND h.accion='ALTA_EXPEDIENTE'),${creation('expedientes','e')}) AS registeredDate,
+   CONCAT_WS(' ',u.nombres,u.apellido_paterno,u.apellido_materno) AS registeredBy,
+   e.lugar_resguardo AS room,e.estante AS shelf,e.nivel AS level,e.seccion_fisica AS physicalSection
    FROM transferencia_expedientes_v ti JOIN expedientes e ON e.id=ti.expediente_id
    JOIN inventarios i ON i.id=e.inventario_id LEFT JOIN usuarios u ON u.id=e.creado_por
-   WHERE ti.transferencia_id=? ORDER BY inventoryDate,id`,[t.id]);
-  res.json({records:records.map(row=>({...row,registeredDate:sqlTimeInTepic(row.registeredDate)}))});
+   LEFT JOIN usuarios author ON author.id=i.creado_por
+   LEFT JOIN series_cadido sr ON sr.id=e.serie_id LEFT JOIN secciones_cadido sc ON sc.id=sr.seccion_id
+   LEFT JOIN catalogos_cadido_versiones cv ON cv.id=sr.catalogo_version_id
+   WHERE ti.transferencia_id=?`,[t.id]);
+  const [documents]=await pool.execute(`SELECT CAST(d.id AS CHAR) AS id,d.tipo AS kind,d.detalle AS detail,d.creado_en AS date,
+   CONCAT_WS(' ',u.nombres,u.apellido_paterno,u.apellido_materno) AS actor
+   FROM transferencia_documentos d LEFT JOIN usuarios u ON u.id=d.actor_id
+   WHERE d.transferencia_id=? AND d.tipo IN ('VISTO_BUENO_OMITIDO','SOLICITUD_AMPLIACION','DICTAMEN_FAVORABLE',
+    'DICTAMEN_DESFAVORABLE','PETICION_CANCELACION','RESPUESTA_CANCELACION','CANCELACION',
+    'OFICIO_TRANSFERENCIA','ENTREGA_FIRMADA','NOTA_TRASLADO','ACUSE_TRASLADO','ENTREGA','FORMATO_FIRMADO','RECEPCION','DIFERENCIAS')
+   ORDER BY d.id`,[t.id]);
+  const [changes]=await pool.execute(`SELECT DISTINCT CAST(h.id AS CHAR) AS id,h.accion AS kind,h.fecha AS date,
+    CASE WHEN h.entidad='inventarios' THEN i.folio ELSE e.numero_expediente END AS reference,
+    CONCAT_WS(' ',u.nombres,u.apellido_paterno,u.apellido_materno) AS actor
+   FROM transferencia_expedientes_v ti JOIN expedientes e ON e.id=ti.expediente_id
+   JOIN inventarios i ON i.id=ti.inventario_id
+   JOIN auditoria h ON (h.entidad='inventarios' AND h.entidad_id=ti.inventario_id AND h.accion IN ('CREAR','ACTUALIZAR'))
+     OR (h.entidad='expedientes' AND h.entidad_id=ti.expediente_id AND h.accion<>'ALTA_EXPEDIENTE')
+   LEFT JOIN usuarios u ON u.id=h.actor_id
+   WHERE ti.transferencia_id=? AND h.fecha<=COALESCE(?,?)
+   ORDER BY date,id`,[t.id,t.enviada_en,t.creada_en]);
+  const [batches]=await pool.execute(`SELECT CAST(h.id AS CHAR) AS id,h.fecha AS date,h.detalle AS detail,
+   CONCAT_WS(' ',u.nombres,u.apellido_paterno,u.apellido_materno) AS actor
+   FROM auditoria h LEFT JOIN usuarios u ON u.id=h.actor_id
+   WHERE h.entidad='transferencias' AND h.entidad_id=? AND h.accion='RECEPCION' ORDER BY h.id`,[t.id]);
+  const documentEvents=documents.map(doc=>{
+   const signed=signedKinds.includes(doc.kind)?JSON.parse(doc.detail):null;
+   return {...doc,date:sqlTimeInTepic(doc.date),detail:signed
+    ? [signed.number,signed.officeDate,signed.fileName,signed.detail].filter(Boolean).join(' · ') : doc.detail,
+    fileId:signed?doc.id:undefined};
+  });
+  const daysBetween=(from,to)=>{
+   const elapsed=Date.parse(utcTimestamp(to))-Date.parse(utcTimestamp(from));
+   return elapsed>=0?Math.floor(elapsed/86400000):null;
+  };
+  res.json({
+   createdAt:sqlTimeInTepic(t.creada_en),submittedAt:sqlTimeInTepic(t.enviada_en),
+   approvedAt:sqlTimeInTepic(t.visto_bueno_en),dictatedAt:sqlTimeInTepic(t.aceptada_en),
+   records:records.sort((left,right)=>
+    (left.registeredDate||left.openDate||left.inventoryDate||'9999').localeCompare(right.registeredDate||right.openDate||right.inventoryDate||'9999')
+    ||left.id.localeCompare(right.id,'es',{numeric:true})).map(row=>({...row,registeredDate:sqlTimeInTepic(row.registeredDate),
+    seriesCreated:sqlTimeInTepic(row.seriesCreated),sectionCreated:sqlTimeInTepic(row.sectionCreated),
+    daysBeforeSubmission:daysBetween(row.registeredDate,t.enviada_en)})),
+   documents:documentEvents,
+   changes:changes.map(row=>({...row,date:sqlTimeInTepic(row.date)})),
+   batches:batches.map(row=>{
+    const data=typeof row.detail==='string'?JSON.parse(row.detail):row.detail;
+    return {id:row.id,date:sqlTimeInTepic(row.date),actor:row.actor,state:data?.estado||'',recordIds:(data?.expedientes||[]).map(id=>'REG-'+id)};
+   }),
+  });
  }catch(e){next(e);}
 });
 
