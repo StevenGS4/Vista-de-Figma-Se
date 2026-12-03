@@ -579,7 +579,7 @@ transfersRouter.post('/:id/evidencia-firmada',async(req,res,next)=>{
   const [[area]]=await conn.execute('SELECT encargado_usuario_id FROM areas WHERE id=?',[t.area_id]);
   const canAttachOffice=origin?.detalle==='Administrador / Coordinador'
     ? admin&&Number(user.id)===Number(t.solicitante_id)
-    : (admin&&!Number(t.areaActive)) || (user.roles.includes('Encargado de área')&&user.areaId===t.areaCode
+    : (admin&&(!Number(t.areaActive)||Number(user.id)===Number(area?.encargado_usuario_id))) || (user.roles.includes('Encargado de área')&&user.areaId===t.areaCode
       &&(!area?.encargado_usuario_id||Number(user.id)===Number(area.encargado_usuario_id)))
       || (!origin && admin&&Number(user.id)===Number(t.solicitante_id));
   if(kind==='OFICIO_TRANSFERENCIA'?!canAttachOffice:!canReceiveTransfer(user,t))throw problem('No tienes autorización para registrar esta evidencia',403);

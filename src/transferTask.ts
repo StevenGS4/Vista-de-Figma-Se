@@ -5,7 +5,7 @@ export function transferTask(transfer: DocumentaryTransfer, user: UserRecord, ro
   const own = transfer.requestedBy === user.id;
   const manager = role === "Encargado de área" && transfer.areaId === user.areaId;
   const admin = role === "Administrador / Coordinador";
-  const areaOperator = transfer.submitterRole === "Administrador / Coordinador" ? admin && own : (admin && transfer.areaInactive) || (manager && (!transfer.assignedAreaManagerId || transfer.assignedAreaManagerId === user.id)) || (!transfer.submitterRole && admin && own);
+  const areaOperator = transfer.submitterRole === "Administrador / Coordinador" ? admin && own : (admin && (transfer.areaInactive || transfer.assignedAreaManagerId === user.id)) || (manager && (!transfer.assignedAreaManagerId || transfer.assignedAreaManagerId === user.id)) || (!transfer.submitterRole && admin && own);
   const areaOwner = transfer.submitterRole === "Administrador / Coordinador" || !transfer.submitterRole && admin && own ? "Administrador" : "Encargado del área";
   const document = (step: number, kind: string, label: string, mine: boolean, owner: string) =>
     ({ step, kind, label, mine, owner });

@@ -25,12 +25,11 @@ const managerId=async(conn,manager,areaCode)=>{
  if(manager===null||manager===''||manager===undefined)return null;
  const id=positive(manager);
  const [rows]=await conn.execute(`SELECT u.id FROM usuarios u
- JOIN areas a ON a.id=u.area_id
+ LEFT JOIN areas a ON a.id=u.area_id
  JOIN usuario_roles ur ON ur.usuario_id=u.id
  JOIN roles r ON r.id=ur.rol_id
- WHERE u.id=? AND u.estado='ACTIVO' AND a.codigo=?
- AND r.codigo='JEFE_AREA' LIMIT 1`,[id,areaCode]);
- if(!rows.length)throw fail('El encargado debe ser usuario activo de esta área con rol Encargado de área');
+ WHERE u.id=? AND u.estado='ACTIVO' AND (r.codigo='ADMIN' OR (r.codigo='JEFE_AREA' AND a.codigo=?)) LIMIT 1`,[id,areaCode]);
+ if(!rows.length)throw fail('Selecciona un administrador activo o un encargado activo de esta área');
  return id;
 };
 const readAreas=async(conn)=>{
@@ -74,11 +73,12 @@ adminCatalogRouter.patch('/areas/:code/estado',wrap(async(req,res)=>{
 }));
 adminCatalogRouter.get('/encargados',wrap(async(req,res)=>{
  const [rows]=await pool.query(`SELECT u.id, CONCAT_WS(' ',NULLIF(u.tratamiento,''),u.nombres,u.apellido_paterno,u.apellido_materno) AS name,
- a.codigo AS areaId,u.correo AS email FROM usuarios u
- JOIN areas a ON a.id=u.area_id
+ COALESCE(a.codigo,'') AS areaId,u.correo AS email,MAX(r.codigo='ADMIN') AS isAdmin FROM usuarios u
+ LEFT JOIN areas a ON a.id=u.area_id
  JOIN usuario_roles ur ON ur.usuario_id=u.id
  JOIN roles r ON r.id=ur.rol_id
- WHERE u.estado='ACTIVO' AND r.codigo='JEFE_AREA'
+ WHERE u.estado='ACTIVO' AND r.codigo IN ('JEFE_AREA','ADMIN')
+ GROUP BY u.id,u.tratamiento,u.nombres,u.apellido_paterno,u.apellido_materno,u.correo,a.codigo,a.nombre
  ORDER BY a.nombre,u.nombres`);
  res.json({users:rows});
 }));
@@ -87,9 +87,7 @@ adminCatalogRouter.post('/areas',wrap(async(req,res)=>{
  if(!/^[A-Z0-9][A-Z0-9_-]{1,31}$/.test(areaCode)||!name)throw fail('Código o nombre de área inválido');
  let conn;try{
   conn=await pool.getConnection();await conn.beginTransaction();
-  let parent=null;
-  if(req.body?.parentId){parent=(await validArea(conn,code(req.body.parentId))).id;}
-  const [created]=await conn.execute('INSERT INTO areas(codigo,nombre,superior_id,activo) VALUES(?,?,?,1)',[areaCode,name,parent]);
+  const [created]=await conn.execute('INSERT INTO areas(codigo,nombre,superior_id,activo) VALUES(?,?,NULL,1)',[areaCode,name]);
   const manager=await managerId(conn,req.body?.managerId,areaCode);
   if(manager)await conn.execute('UPDATE areas SET encargado_usuario_id=? WHERE codigo=?',[manager,areaCode]);
   await auditCatalog(conn,req.auth.user,'areas',created.insertId,'CREAR_AREA',name);
@@ -102,14 +100,8 @@ adminCatalogRouter.put('/areas/:code',wrap(async(req,res)=>{
  let conn;try{
   conn=await pool.getConnection();await conn.beginTransaction();
   const a=await validArea(conn,old);
-  let parent=null;
-  if(req.body?.parentId){
-   const p=await validArea(conn,code(req.body.parentId));
-   if(p.id===a.id)throw fail('Un área no puede depender de sí misma');
-   parent=p.id;
-  }
   const manager=await managerId(conn,req.body?.managerId,old);
-  await conn.execute('UPDATE areas SET nombre=?,superior_id=?,encargado_usuario_id=? WHERE id=?',[name,parent,manager,a.id]);
+  await conn.execute('UPDATE areas SET nombre=?,superior_id=NULL,encargado_usuario_id=? WHERE id=?',[name,manager,a.id]);
   await auditCatalog(conn,req.auth.user,'areas',a.id,'EDITAR_AREA',name);
   await conn.commit();res.json({areas:await readAreas(pool)});
  }catch(e){if(conn)await conn.rollback();throw e;}finally{conn?.release();}

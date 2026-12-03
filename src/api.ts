@@ -246,7 +246,7 @@ export const areasApi={
 
 export type AdminVersion={id:number;year:number;name:string;reference:string|null;active:number};
 export type AdminSeries={tramiteYears:number|null;concentrationYears:number|null;id:number;code:string;name:string;section:string;sectionName:string;active:number;enabled:number;records:number};
-export type AdminManager={id:number;name:string;areaId:string;email:string};
+export type AdminManager={id:number;name:string;areaId:string;email:string;isAdmin:number};
 export type AdminArea=Area & {parentId?:string;managerId?:number|null;active?:number|boolean};
 export type CadidoManualRow={code:string;name:string;section:string;at:string;ac:string;documentaryValues:string[]};
 export const adminCatalogApi={

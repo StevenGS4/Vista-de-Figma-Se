@@ -96,7 +96,10 @@ export default function AdminCadidoPanel() {
       <section className="admin-cadido-method">
       <h3><Pencil size={17} aria-hidden="true"/> Captura manual</h3>
       <p>Agrega una serie a la vez y activa la edición cuando termines.</p>
-      <button className="button button--secondary" type="button" disabled={saving} onClick={()=>openRow(null)}><Plus size={16}/> Agregar manualmente</button>
+      <div className="admin-cadido-manual-actions">
+        <button className="button button--secondary" type="button" disabled={saving} onClick={()=>openRow(null)}><Plus size={16}/> Agregar manualmente</button>
+        <button className="button button--primary" type="submit" value="manual" disabled={!rows.length||saving}>Crear y activar edición</button>
+      </div>
       {rows.length>0&&<ul className="admin-cadido-draft">
         {rows.map((row,index)=><li key={row.code}>
           <div><strong>{row.code} · {row.name}</strong><small>{row.section} · AT {row.at} / AC {row.ac} años · {row.documentaryValues.join(", ")}</small></div>
@@ -104,7 +107,6 @@ export default function AdminCadidoPanel() {
           <button className="icon-button" type="button" aria-label={`Quitar ${row.code}`} disabled={saving} onClick={()=>setRows(current=>current.filter(item=>item.code!==row.code))}><Trash2 size={16}/></button>
         </li>)}
       </ul>}
-      <button className="button button--primary" type="submit" value="manual" disabled={!rows.length||saving}>Crear y activar edición</button>
       </section>
       <section className="admin-cadido-method">
       <h3><FileSpreadsheet size={17} aria-hidden="true"/> Importar desde Excel</h3>

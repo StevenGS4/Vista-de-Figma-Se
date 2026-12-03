@@ -119,18 +119,16 @@ export default function AdminAreasPanel(){
       value={form.id} onChange={e=>setForm({...form,id:e.target.value.toUpperCase()})} placeholder="Ej. AR-006"/></label>
      <label className="form-field"><span>Nombre del área *</span><input required maxLength={200}
       value={form.name} onChange={e=>setForm({...form,name:e.target.value})}/></label>
-     <label className="form-field"><span>Área superior</span><select value={form.parentId||""}
-      onChange={e=>setForm({...form,parentId:e.target.value})}><option value="">Oficina de Representación</option>
-      {items.filter(x=>x.id!==form.id && x.active).map(a=><option key={a.id} value={a.id}>{a.name}</option>)}
+     <label className="form-field"><span>Área superior</span><select disabled defaultValue="">
+      <option value="">Oficina de Representación</option>
      </select></label>
      <label className="form-field"><span>Encargado de área</span><select value={form.managerId??""}
       onChange={e=>setForm({...form,managerId:e.target.value?Number(e.target.value):null})}>
-      <option value="">Sin asignar</option>{managers.filter(x=>x.areaId===form.id)
-       .map(u=><option key={u.id} value={u.id}>{u.name} ({u.email})</option>)}
+      <option value="">Sin asignar</option>{managers.filter(x=>x.isAdmin || x.areaId===form.id)
+       .map(u=><option key={u.id} value={u.id}>{u.name}{u.isAdmin ? " · Administrador" : ""} ({u.email})</option>)}
      </select></label>
     </div>
-    <p className="catalog-note">Solo se muestran usuarios activos de esta área con rol «Encargado de área».
-     Si acabas de crear el área, guarda primero, registra un usuario en la pestaña Usuarios y luego vuelve para asignarlo.</p>
+    <p className="catalog-note">Puedes asignar a un administrador activo o a un usuario activo de esta área con rol «Encargado de área».</p>
     <div className="form-actions"><button className="button button--secondary" type="button" onClick={back}>Cancelar</button>
      <button className="button button--primary" disabled={saving} type="submit">{saving?"Guardando...":"Guardar área"}</button></div>
    </form>
