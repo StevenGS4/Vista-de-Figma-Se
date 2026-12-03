@@ -6,6 +6,7 @@ import { pool } from './config/database.js';
 import { requireAuth } from './auth.js';
 import { inventoryScope,hasInventoryAccess,hasCommonHeader,validSupport } from './inventory-policy.js';
 import { roleNames } from './auth-policy.js';
+import { resequenceRows, resequenceArchive } from './tramite-resequence.js';
 import { allocateNumbers, parseArchiveNumber } from './archive-numbering.js';
 
 const cadido2023 = JSON.parse(readFileSync(new URL('../data/cadido_valoracion_2023.json', import.meta.url), 'utf8'));
@@ -51,13 +52,28 @@ async function getInventory(conn,folio,locked=false){
  WHERE i.folio=? AND i.deleted_at IS NULL${locked?' FOR UPDATE':''}`,[folio]);
  return rows[0]||null;
 }
+let orderColumnsReady=false;
+async function hasTramiteOrder(conn){
+ if(orderColumnsReady)return true;
+ const [[row]]=await conn.query(`SELECT COUNT(*) AS total FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='expedientes'
+  AND COLUMN_NAME IN ('orden_tramite','orden_clave_tramite','clave_papelera_tramite')`);
+ orderColumnsReady=Number(row.total)===3;
+ return orderColumnsReady;
+}
+
 export async function readRecords(conn,where='',params=[],includeDeleted=false){
+ const withOrder=await hasTramiteOrder(conn);
+ const consecutive=withOrder
+  ? 'CASE WHEN e.deleted_at IS NOT NULL THEN COALESCE(e.orden_tramite,e.consecutivo) ELSE e.consecutivo END'
+  : 'e.consecutivo';
+ const code=withOrder ? 'COALESCE(e.clave_papelera_tramite,e.codigo_clasificacion)' : 'e.codigo_clasificacion';
  const [rows]=await conn.execute(`SELECT
  i.id AS dbInventoryId,i.folio AS inventoryId,DATE_FORMAT(i.fecha_elaboracion,'%Y-%m-%d') AS inventoryDate,
  i.responsable_cargo AS responsiblePosition,i.hoja_inicial AS initialSheetNumber,
  i.unidad_administrativa AS administrativeUnit,a.codigo AS areaId,a.nombre AS areaName,i.responsable_nombre AS responsible,
- i.fondo AS fund,CAST(e.consecutivo AS CHAR) AS consecutive,e.id AS dbId,
- e.numero_expediente AS recordNumber,e.codigo_clasificacion AS archiveClassificationCode,e.numero_caja AS boxNumber,e.titulo_asunto AS title,
+ i.fondo AS fund,CAST(${consecutive} AS CHAR) AS consecutive,e.id AS dbId,
+ e.numero_expediente AS recordNumber,${code} AS archiveClassificationCode,e.numero_caja AS boxNumber,e.titulo_asunto AS title,
  e.descripcion AS description,e.domicilio_resguardo AS archiveAddress,e.observaciones AS observations,
  sc.codigo AS cadidoSectionId,sc.nombre AS cadidoSectionName,sr.id AS dbSeriesId,sr.codigo AS cadidoCode,sr.nombre AS cadidoSeriesName,
  cv.anio AS cadidoYear,sr.anios_tramite AS seriesAT,sr.anios_concentracion AS seriesAC,
@@ -170,7 +186,7 @@ async function ensureNoHistory(conn,ids){
  }
 }
 async function safeInventory(conn,folio,user,mode,includeDeleted=false){
- const [rows]=await conn.execute(`SELECT i.id,i.folio,i.area_id,i.creado_por,i.estado,i.deleted_at,
+ const [rows]=await conn.execute(`SELECT i.id,i.folio,i.area_id,i.creado_por,i.estado,i.deleted_at,i.serie_id,
   a.codigo AS area_code FROM inventarios i JOIN areas a ON a.id=i.area_id
   WHERE i.folio=? ${includeDeleted?'':'AND i.deleted_at IS NULL'} FOR UPDATE`,[folio]);
  const inv=rows[0];if(!inv)throw fail('Inventario no encontrado',404);
@@ -299,7 +315,9 @@ const archiveAddress='Avenida Allende No. 110 Oriente, Colonia Centro, C.P. 6300
 async function nextNumbers(conn,serieId,serieCode,rows,lock=true){
  // El bloqueo de la serie se mantiene hasta COMMIT para serializar altas concurrentes.
  if(lock)await conn.execute('SELECT id FROM series_cadido WHERE id=? FOR UPDATE',[serieId]);
+ const withOrder=await hasTramiteOrder(conn);
  const [existing]=await conn.execute(`SELECT id,codigo_clasificacion,
+   ${withOrder ? "clave_papelera_tramite,orden_clave_tramite," : ""}
    COALESCE(codigo_clasificacion,CASE WHEN numero_expediente LIKE 'SEMARNAT.%' THEN numero_expediente END) AS archival_code,
    YEAR(apertura) AS open_year FROM expedientes WHERE serie_id=?${lock?" FOR UPDATE":""}`,[serieId]);
  const stored=new Map(existing.map(record=>[rowId(record.id),record]));
@@ -308,8 +326,22 @@ async function nextNumbers(conn,serieId,serieCode,rows,lock=true){
  let assigned;
  try{assigned=allocateNumbers(existing.map(r=>r.archival_code).filter(Boolean),rows,serieCode,years);}
  catch(e){throw fail(e.message);}
+ const ranks=new Map();
+ for(const record of existing){
+  const parsed=parseArchiveNumber(record.clave_papelera_tramite || record.archival_code,serieCode);
+  if(parsed)ranks.set(parsed.year,Math.max(ranks.get(parsed.year)||0,Number(record.orden_clave_tramite ?? parsed.index)));
+ }
  rows.forEach((r,i)=>{
-  r.archiveClassificationCode=assigned[i] ?? stored.get(r.id)?.codigo_clasificacion ?? '';
+  const previous=stored.get(r.id);
+  r.archiveClassificationCode=assigned[i] ?? previous?.codigo_clasificacion ?? '';
+  const parsed=parseArchiveNumber(r.archiveClassificationCode,serieCode);
+  r.archiveOrder=null;
+  if(!parsed)return;
+  if(assigned[i]){
+   const rank=(ranks.get(parsed.year)||0)+1;
+   ranks.set(parsed.year,rank);
+   r.archiveOrder=rank;
+  }else r.archiveOrder=previous?.orden_clave_tramite ?? parsed.index;
  });
 }
 async function save(req,res,next,editing=false){
@@ -420,20 +452,15 @@ async function save(req,res,next,editing=false){
    if(cat.documentaryValues)row.documentaryValues=cat.documentaryValues;
    if(!Array.isArray(row.documentaryValues)||!row.documentaryValues.length)throw fail('Selecciona valores documentales');
   }
-  if(!isAdmin){
-   const [assigned]=await conn.execute('SELECT consecutivo FROM expedientes WHERE inventario_id=?',[inventoryId]);
-   const reserved=new Set(assigned.map(x=>Number(x.consecutivo)));
-   let next=0;
-   for(const r of rows){
-    if(editing && /^REG-\d+$/.test(r.id)){
-     const [[old]]=await conn.execute('SELECT consecutivo FROM expedientes WHERE id=? AND inventario_id=?',[Number(r.id.slice(4)),inventoryId]);
-     if(!old)throw fail('Expediente existente no encontrado',404);
-     r.consecutive=String(old.consecutivo);
-    }else{
-     while(reserved.has(++next)){}
-     reserved.add(next);r.consecutive=String(next);
-    }
-   }
+  const withOrder=await hasTramiteOrder(conn);
+  const [assignedRows]=await conn.execute(`SELECT id,consecutivo${withOrder ? ',orden_tramite' : ''} FROM expedientes WHERE inventario_id=?`,[inventoryId]);
+  const assignedRowsById=new Map(assignedRows.map(row=>[rowId(row.id),row]));
+  let lastNumber=assignedRows.reduce((max,row)=>Math.max(max,Number(row.consecutivo)),0);
+  let lastOrder=assignedRows.reduce((max,row)=>Math.max(max,Number(row.orden_tramite ?? row.consecutivo)),0);
+  for(const r of rows){
+   const previous=assignedRowsById.get(r.id);
+   r.consecutive=String(previous?.consecutivo ?? ++lastNumber);
+   r.rowOrder=previous ? Number(previous.orden_tramite ?? previous.consecutivo) : ++lastOrder;
   }
   // El número de expediente lo captura el usuario. La clave CADIDO se
   // asigna aparte por serie/año y es independiente de ese número.
@@ -449,6 +476,10 @@ async function save(req,res,next,editing=false){
    const fields=rowFields(r,inventoryId,cat.serieId,editing && /^REG-\d+$/.test(r.id)
      ? (await conn.execute('SELECT creado_por FROM expedientes WHERE id=?',[Number(r.id.slice(4))]))[0][0]?.creado_por || user.id
      : user.id);
+   if(withOrder){
+    fields.orden_tramite=r.rowOrder;
+    fields.orden_clave_tramite=r.archiveOrder ?? null;
+   }
    let expId;
    if(editing&&/^REG-\d+$/.test(r.id)){
      expId=Number(r.id.slice(4));
@@ -470,6 +501,12 @@ async function save(req,res,next,editing=false){
        [expId,access||null,tradition||null,m||null,n||null,p||null,access||null,tradition||null,
         m!==undefined,m||null,n!==undefined,n||null,p!==undefined,p||null]);
    }
+  }
+  if(withOrder){
+   await resequenceRows(conn,inventoryId);
+   const [deleted]=await conn.execute(`SELECT id FROM expedientes WHERE inventario_id=?
+    AND deleted_at IS NOT NULL AND clave_papelera_tramite IS NULL AND codigo_clasificacion IS NOT NULL`,[inventoryId]);
+   if(deleted.length)await resequenceArchive(conn,cat.serieId,cat.codigo,deleted.map(row=>row.id));
   }
   await conn.execute('INSERT INTO auditoria(actor_id,entidad,entidad_id,accion,detalle) VALUES (?,?,?,?,?)',
     [user.id,'inventarios',inventoryId,editing?'ACTUALIZAR':'CREAR',JSON.stringify({folio,expedientes:rows.length})]);
@@ -586,6 +623,7 @@ async function recycleSelectedRecords(req,res,next,onlyOne=false){
   if(ids.length!==requested.length)throw fail('Hay expedientes repetidos en la selección',400);
   conn=await pool.getConnection();await conn.beginTransaction();
   const inv=await safeInventory(conn,req.params.folio,user,mode);
+  const [[series]]=await conn.execute('SELECT codigo FROM series_cadido WHERE id=? FOR UPDATE',[inv.serie_id]);
   const [existing]=await conn.execute('SELECT id FROM expedientes WHERE inventario_id=? AND deleted_at IS NULL FOR UPDATE',[inv.id]);
   const allIds=new Set(existing.map(r=>Number(r.id)));
   if(ids.some(id=>!allIds.has(id)))throw fail('Uno o varios expedientes no pertenecen al archivo activo',409);
@@ -599,6 +637,10 @@ async function recycleSelectedRecords(req,res,next,onlyOne=false){
     for(const id of ids){
       await conn.execute('UPDATE expedientes SET deleted_at=NOW(),deleted_by=? WHERE id=? AND inventario_id=? AND deleted_at IS NULL',[user.id,id,inv.id]);
       await audit(conn,user.id,'expedientes',id,'MOVER_PAPELERA',JSON.stringify({folio:inv.folio}));
+    }
+    if(await hasTramiteOrder(conn)){
+     await resequenceRows(conn,inv.id);
+     await resequenceArchive(conn,inv.serie_id,series.codigo,ids);
     }
   }
   await conn.commit();
@@ -630,17 +672,34 @@ tramiteRouter.post('/papelera/expedientes/:id/restaurar',async(req,res,next)=>{
   if(!/^REG-[1-9]\d*$/.test(req.params.id))throw fail('Expediente inválido');
   const id=Number(req.params.id.slice(4));
   conn=await pool.getConnection();await conn.beginTransaction();
-  const [rows]=await conn.execute(`SELECT e.id,e.etapa,e.deleted_at,i.folio,i.id AS invId,i.deleted_at AS inventory_deleted
-    FROM expedientes e JOIN inventarios i ON i.id=e.inventario_id WHERE e.id=? FOR UPDATE`,[id]);
-  if(!rows.length||rows[0].etapa!=='TRAMITE'||!rows[0].deleted_at)throw fail('El expediente no está en la papelera',404);
-  const [[expiry]]=await conn.execute('SELECT deleted_at > DATE_SUB(NOW(), INTERVAL 60 DAY) AS restorable FROM expedientes WHERE id=?',[id]);
-  if(!Number(expiry.restorable))throw fail('Este expediente cumplió sus 60 días de recuperación y no puede restaurarse',409);
-  const inv=await safeInventory(conn,rows[0].folio,user,mode,true);
+  const [[target]]=await conn.execute(`SELECT i.folio FROM expedientes e
+    JOIN inventarios i ON i.id=e.inventario_id WHERE e.id=?`,[id]);
+  if(!target)throw fail('El expediente no está en la papelera',404);
+  const inv=await safeInventory(conn,target.folio,user,mode,true);
   if(inv.deleted_at)throw fail('Restaura primero el inventario completo',409);
+  const [[series]]=await conn.execute('SELECT codigo FROM series_cadido WHERE id=? FOR UPDATE',[inv.serie_id]);
+  const withOrder=await hasTramiteOrder(conn);
+  const [[row]]=await conn.execute(`SELECT etapa,deleted_at,${withOrder ? "clave_papelera_tramite," : ""}
+    deleted_at > DATE_SUB(NOW(), INTERVAL 60 DAY) AS restorable
+    FROM expedientes WHERE id=? AND inventario_id=? FOR UPDATE`,[id,inv.id]);
+  if(!row||row.etapa!=='TRAMITE'||!row.deleted_at)throw fail('El expediente no está en la papelera',404);
+  if(!Number(row.restorable))throw fail('Este expediente cumplió sus 60 días de recuperación y no puede restaurarse',409);
+  const original=parseArchiveNumber(row.clave_papelera_tramite,series.codigo);
+  if(original)await conn.execute('UPDATE expedientes SET codigo_clasificacion=? WHERE id=?',
+    ['~tramite-'+id+'.'+original.year,id]);
   await conn.execute('UPDATE expedientes SET deleted_at=NULL,deleted_by=NULL WHERE id=?',[id]);
+  if(withOrder){
+   await resequenceRows(conn,inv.id);
+   await resequenceArchive(conn,inv.serie_id,series.codigo,[id]);
+  }
   await audit(conn,user.id,'expedientes',id,'RESTAURAR',JSON.stringify({folio:inv.folio}));
   await conn.commit();res.json({ok:true});
- }catch(e){if(conn)await conn.rollback();next(e);}finally{conn?.release();}
+ }catch(e){
+  if(conn)await conn.rollback();
+  if(e.code==='ER_DUP_ENTRY' && /\buq_expediente_numero_anual\b/.test(e.sqlMessage??''))
+   return next(fail('No se puede restaurar: ya hay un expediente activo con el mismo número y año en este inventario',409));
+  next(e);
+ }finally{conn?.release();}
 });
 tramiteRouter.delete('/papelera/inventarios/:folio',async(req,res,next)=>{
  let conn;

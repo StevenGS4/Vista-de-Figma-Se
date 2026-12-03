@@ -353,7 +353,7 @@ function InventoryList({
           <p>{supervisionTitle ? "Consulta los archivos activos registrados por otros usuarios." : "Consulta y registra tus inventarios documentales."}</p>
         </div>
         <div className="flex flex-wrap gap-2">
-        {supervisorLabel && <Button className="button--secondary" onClick={onToggleSupervision}><Eye size={16} /> {supervisionTitle ? "Volver a mis archivos" : supervisorLabel}</Button>}
+        {supervisorLabel && <Button className="button--secondary tramite-supervision-toggle" onClick={onToggleSupervision}><Eye size={16} /> {supervisionTitle ? "Volver a mis archivos" : supervisorLabel}</Button>}
         {canCreate && (
           <Button className="button--primary" onClick={onCreate}>
             <Plus size={17} />
@@ -1008,7 +1008,7 @@ function InventoryForm({
 }: {
   existing: ArchivalRecord[];
   onCancel: () => void;
-  onDeleteRecords: (folio: string, ids: string[]) => Promise<boolean>;
+  onDeleteRecords: (folio: string, ids: string[]) => Promise<ArchivalRecord[] | null>;
   onSave: (records: ArchivalRecord[]) => Promise<ArchivalRecord[]>;
   records: ArchivalRecord[];
   role: Role;
@@ -1301,14 +1301,21 @@ function InventoryForm({
         onCancel();
         return;
       }
-      if (persisted.length && editing) {
-        const inventoryGone=await onDeleteRecords(header.inventoryId,persisted);
-        if (inventoryGone) return;
-      }
+      const saved = persisted.length && editing ? await onDeleteRecords(header.inventoryId, persisted) : [];
+      if (!saved) return;
+      const savedById = new Map(saved.map(record => [record.id, record]));
+      if (saved[0]?.inventoryUpdatedAt) setLastSaved(saved[0].inventoryUpdatedAt);
       const removeIds = new Set(ids);
       const next = drafts.filter(item => !removeIds.has(item.id));
       if (!next.length) { onCancel(); return; }
-      setDrafts(editing ? next : next.map((item, index) => ({ ...item, consecutive: String(index + 1) })));
+      setDrafts(next.map((item, index) => {
+        const updated = savedById.get(item.id);
+        return {
+          ...item,
+          consecutive: updated?.consecutive ?? String(index + 1),
+          archiveClassificationCode: updated?.archiveClassificationCode ?? item.archiveClassificationCode,
+        };
+      }));
       if (removeIds.has(activeId))setActiveId(next[0].id);
       setActionMessage("Expediente(s) eliminado(s) correctamente.");
     } catch(error) {
@@ -1769,15 +1776,13 @@ export default function RecordsPanel({
   };
   const deleteRecords = async (folio: string, ids: string[]) => {
     const response = await tramiteApi.removeRecords(folio,ids);
-    const removed = new Set(ids);
-    onRecordsChange(records.filter(record =>
-      response.inventoryDeleted ? record.inventoryId !== folio : !removed.has(record.id)));
     if(response.inventoryDeleted){
       setSelectedId("");
       setView("list");
       setMessage("Último expediente eliminado. Archivo de trámite enviado a la papelera por 60 días.");
     }
-    return response.inventoryDeleted;
+    const fresh = await refreshTrash();
+    return response.inventoryDeleted ? null : fresh.filter(record => record.inventoryId === folio);
   };
   const refreshTrash = async () => {
     const fresh=await tramiteApi.list();
@@ -1785,6 +1790,7 @@ export default function RecordsPanel({
       ...records.filter(record => record.stage === "Archivo de concentración"),
       ...fresh,
     ]);
+    return fresh;
   };
   const save = async (rows: ArchivalRecord[]) => {
     const saved = await tramiteApi.save(rows, Boolean(selectedId));
@@ -1795,7 +1801,7 @@ export default function RecordsPanel({
     return saved;
   };
   if (view === "trash") {
-    return <TramiteTrash onBack={() => setView("list")} onChange={refreshTrash}/>;
+    return <TramiteTrash onBack={() => setView("list")} onChange={async () => { await refreshTrash(); }}/>;
   }
   if (view === "form")
     return (

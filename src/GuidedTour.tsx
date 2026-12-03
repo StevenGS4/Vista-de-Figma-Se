@@ -53,7 +53,19 @@ function collectSteps(module: string): Step[] {
     if (tour) {
       for (const [selector, title, description] of tour[1]) {
         const target = [...root.querySelectorAll<HTMLElement>(selector)].find(isVisible);
-        if (target) add(target, title, description);
+        if (target?.matches(".tramite-supervision-toggle")) {
+          const label = cleanText(target.textContent);
+          const help = label === "Ver archivos de mi área"
+            ? "Consulta los inventarios activos registrados por el personal de tu área. Puedes acotar el listado por usuario."
+            : label === "Ver archivos de todos los usuarios"
+              ? "Consulta los inventarios activos de otros usuarios. Usa los filtros de área y usuario para acotar la consulta."
+              : "Regresa al listado de los inventarios activos que registraste con tu cuenta.";
+          add(target, label, help);
+        } else if (target) {
+          if (selector === ".records-page-heading h2" && target.textContent?.trim() !== "Mis archivos de Trámite")
+            add(target, title, "Consulta los archivos activos de otras personas dentro del alcance de tu cuenta. Los inventarios se agrupan por sección y área generadora.");
+          else add(target, title, description);
+        }
       }
       return steps;
     }

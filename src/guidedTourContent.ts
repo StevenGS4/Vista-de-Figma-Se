@@ -220,9 +220,10 @@ export const tramiteTours: readonly (readonly [string, readonly (readonly [strin
     [".record-wizard__footer .button--primary", "Pasar a la captura", "Pulsa Continuar cuando hayas comprobado la clasificación. En el segundo paso podrás capturar los expedientes y guardar el inventario."],
   ]],
   [".tramite-inventory-list", [
-    [".records-page-heading h2", "Archivos de Trámite", "El listado agrupa los inventarios activos por sección y área generadora. Si tu rol permite supervisar, usa el botón del encabezado para consultar los archivos de otros usuarios o volver a los tuyos."],
+    [".records-page-heading h2", "Archivos de Trámite", "Aquí encuentras tus inventarios activos, agrupados por sección y área generadora. Abre una sección para consultar las series y sus expedientes."],
+    [".tramite-supervision-toggle", "Cambiar de vista", "Usa este botón para alternar entre tus archivos y el listado de supervisión. Cuando consultes los archivos de otras personas, usa los filtros de área o usuario que aparecen en el listado."],
     [".records-page-heading .button--primary", "Registrar un inventario", "Abre la captura para elegir una sección y serie autorizadas y registrar sus expedientes. Si ya tienes el inventario que corresponde a esa serie, puedes abrirlo y agregar filas desde su editor."],
-    [".inventory-list-filters", "Acotar el listado", "Busca por expediente, asunto, caja o CADIDO. Combina la búsqueda con la edición, la sección o la serie. Usa Todos los activos para salir de la vista de recientes. En la vista de supervisión también puedes filtrar por área y usuario."],
+    [".inventory-list-filters", "Acotar el listado", "Busca por expediente, asunto, caja o CADIDO. Combina la búsqueda con la edición, la sección o la serie. Usa Todos los activos para salir de la vista de recientes."],
     [".tramite-filter-actions .button--secondary", "Más filtros", "Abre los filtros de año y periodo. Selecciona qué fecha se usa para el periodo y captura Desde o Hasta según la consulta. Usa Limpiar filtros para quitar esos criterios."],
     [".tramite-section-link", "Mostrar u ocultar series", "Pulsa el nombre de la sección o Ver series para desplegar sus series documentales. La flecha cambia de orientación al abrirse. Pulsa de nuevo para contraer el grupo."],
     [".tramite-series-link", "Abrir una serie", "Pulsa el nombre o la fila de la serie para abrir la vista previa. Si la serie reúne varios inventarios, usa la última columna para elegir el inventario específico y abrir su menú."],
