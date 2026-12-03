@@ -7,6 +7,7 @@ import { activeTransferExists, resequenceArchive, resequenceRows } from './trami
 import { makeOfficialTemplateWorkbook } from './template-workbooks.js';
 import { pool } from './config/database.js';
 import { requireAuth } from './auth.js';
+import { lockPhysicalLayout, requirePhysicalDestination } from './physical-layout.js';
 import { validateSharedReceptionLocation } from './reception-locations.js';
 import {
  transferStates,canSubmitTransfer,canApproveArea,canReviewAdmin,
@@ -638,6 +639,7 @@ transfersRouter.post('/:id/reception',async(req,res,next)=>{
   if(typeof date!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!Number.isFinite(Date.parse(date+'T00:00:00Z')))
    throw problem('Fecha de recepción inválida');
   conn=await pool.getConnection();await conn.beginTransaction();
+  const configured=state==='Recibida'?await lockPhysicalLayout(conn):null;
   const t=await rawTransfer(conn,id,true);
   if(!t)throw problem('Transferencia no encontrada',404);
   if(!canReceiveTransfer(user,t))throw problem('Solo el administrador puede recibir una transferencia aceptada',403);
@@ -665,6 +667,7 @@ transfersRouter.post('/:id/reception',async(req,res,next)=>{
    let location;
    try{location=validateSharedReceptionLocation(req.body?.location,linked.map(row=>row.id));}
    catch(error){throw problem(error.message);}
+   await requirePhysicalDestination(conn,configured,location);
    // Una ubicación capturada por el ADMIN; se aplica a todos los expedientes.
    // Cualquier error revierte la ubicación y la recepción completas.
    let updated;

@@ -50,9 +50,9 @@ export function parseLocation(data) {
  return {
   archiveZone:required('archiveZone',160),
   room:required('room',150),
-  shelf:index('shelf',25),
-  level:index('level',4),
-  physicalSection:index('physicalSection',4),
+  shelf:index('shelf',255),
+  level:index('level',255),
+  physicalSection:index('physicalSection',255),
   position:optional('position',45),
   locationBox:optional('locationBox',60),
   locationNotes:optional('locationNotes',50000)

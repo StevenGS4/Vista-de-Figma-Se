@@ -22,6 +22,7 @@ import {
 import RowActionsMenu from "./RowActionsMenu";
 import { Role, UserRecord, areaName, areas } from "./data";
 import { concentrationApi } from "./api";
+import PhysicalLocationFields, { hasPhysicalAddress, roomId, usePhysicalRooms } from "./PhysicalLocationFields";
 import LocationShelf from "./LocationShelf";
 import {
   ArchivalRecord,
@@ -33,9 +34,6 @@ import {
 } from "./records";
 
 type PanelView = "list" | "detail" | "location" | "inventory-data";
-type LocationErrors = Partial<
-  Record<"archiveZone" | "room" | "shelf" | "level" | "physicalSection", string>
->;
 
 const disposedDate = (record: ArchivalRecord) => record.recordDeletedAt?.slice(0, 10) || "";
 const concentrationDate = (record: ArchivalRecord) => record.receptionDate || record.transferDate || record.inventoryDate || "";
@@ -735,25 +733,16 @@ function EditLocation({
   record: ArchivalRecord;
 }) {
   const [form, setForm] = useState({ ...record });
-  const [errors, setErrors] = useState<LocationErrors>({});
-
+  const physicalRooms=usePhysicalRooms();
+  const currentShelf=physicalRooms.rooms.find(room=>roomId(room)===roomId(form))?.shelves[form.shelf];
+  const valid=hasPhysicalAddress(physicalRooms.rooms,form);
   const update = (field: keyof ArchivalRecord, value: string) => {
-    setForm((current) => ({ ...current, [field]: value }));
-    setErrors((current) => ({ ...current, [field]: undefined }));
+    setForm(current=>({...current,[field]:value}));
   };
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    const next: LocationErrors = {};
-    if (!form.archiveZone.trim()) next.archiveZone = "Ingresa el archivo o zona.";
-    if (!form.room.trim()) next.room = "Ingresa la sala.";
-    if (!form.shelf || Number(form.shelf) < 1 || Number(form.shelf) > 25)
-      next.shelf = "Selecciona un estante entre 1 y 25.";
-    if (!["1", "2", "3", "4"].includes(form.level)) next.level = "Selecciona un nivel válido.";
-    if (!["1", "2", "3", "4"].includes(form.physicalSection))
-      next.physicalSection = "Selecciona una sección física válida.";
-    setErrors(next);
-    if (Object.keys(next).length) return;
+    if (!valid) return;
     onSave({ ...form, stage: "Archivo de concentración" });
   };
 
@@ -794,48 +783,10 @@ function EditLocation({
         </div>
         <div className="location-layout">
           <div className="record-form-grid">
-            <LocationField error={errors.archiveZone} label="Archivo o zona" required>
-              <input
-                value={form.archiveZone}
-                onChange={(event) => update("archiveZone", event.target.value)}
-              />
-            </LocationField>
-            <LocationField error={errors.room} label="Sala" required>
-              <input value={form.room} onChange={(event) => update("room", event.target.value)} />
-            </LocationField>
-            <LocationField error={errors.shelf} label="Estante" required>
-              <select value={form.shelf} onChange={(event) => update("shelf", event.target.value)}>
-                <option value="">Selecciona</option>
-                {Array.from({ length: 25 }, (_, index) => String(index + 1)).map((item) => (
-                  <option key={item} value={item}>
-                    Estante {item}
-                  </option>
-                ))}
-              </select>
-            </LocationField>
-            <LocationField error={errors.level} label="Nivel" required>
-              <select value={form.level} onChange={(event) => update("level", event.target.value)}>
-                <option value="">Selecciona</option>
-                {[1, 2, 3, 4].map((item) => (
-                  <option key={item} value={item}>
-                    Nivel {item}
-                  </option>
-                ))}
-              </select>
-            </LocationField>
-            <LocationField error={errors.physicalSection} label="Sección física" required>
-              <select
-                value={form.physicalSection}
-                onChange={(event) => update("physicalSection", event.target.value)}
-              >
-                <option value="">Selecciona</option>
-                {[1, 2, 3, 4].map((item) => (
-                  <option key={item} value={item}>
-                    Sección {item}
-                  </option>
-                ))}
-              </select>
-            </LocationField>
+            <PhysicalLocationFields rooms={physicalRooms.rooms} value={form}
+              disabled={physicalRooms.loading||Boolean(physicalRooms.error)}
+              onChange={address=>setForm(current=>({...current,...address}))}/>
+            {physicalRooms.error&&<p className="field-error" role="alert">{physicalRooms.error}</p>}
             <LocationField label="Posición u orden">
               <input
                 value={form.position}
@@ -857,7 +808,7 @@ function EditLocation({
               />
             </LocationField>
           </div>
-          <LocationShelf level={form.level} section={form.physicalSection} />
+          {currentShelf&&<LocationShelf level={form.level} section={form.physicalSection} levels={currentShelf}/>}
         </div>
         <div className="location-summary">
           <MapPin size={18} />
@@ -870,10 +821,10 @@ function EditLocation({
           <Button className="button--secondary" onClick={onCancel}>
             Cancelar
           </Button>
-          <Button className="button--primary" type="submit">
+          <button className="button button--primary" type="submit" disabled={!valid}>
             <Check size={17} />
             Guardar ubicación
-          </Button>
+          </button>
         </div>
       </form>
     </div>

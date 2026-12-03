@@ -401,3 +401,22 @@ export const disposalApi = {
   window.setTimeout(()=>URL.revokeObjectURL(url),30000);
  },
 };
+
+export type PhysicalRoom = {
+ archiveZone:string; room:string; shelves:Record<string,Record<string,number[]>>;
+};
+export type PhysicalAddress = {archiveZone:string;room:string;shelf:string;level:string;physicalSection:string};
+export type PhysicalSelection = {archiveZone:string;room:string;shelf:number;level?:number;section?:number};
+export type PhysicalOccupant = {
+ id:string;number:string;title:string;code:string;folio:string;availability:string;level:number;section:number;
+};
+const physicalPath='/api/ubicaciones-fisicas';
+export const physicalLayoutApi={
+ list:async()=>(await request<{rooms:PhysicalRoom[]}>(physicalPath)).rooms,
+ occupancy:async(source:PhysicalSelection)=>(await request<{records:PhysicalOccupant[]}>(physicalPath+'/ocupacion',
+  {method:'POST',body:JSON.stringify(source)})).records,
+ change:async(source:PhysicalSelection,action:'add'|'remove')=>(await request<{rooms:PhysicalRoom[]}>(physicalPath,
+  {method:'PATCH',body:JSON.stringify({...source,action})})).rooms,
+ move:async(source:PhysicalSelection,destination:PhysicalAddress,ids:string[])=>(await request<{records:PhysicalOccupant[]}>(physicalPath+'/reubicar',
+  {method:'POST',body:JSON.stringify({source,destination,ids})})).records,
+};

@@ -33,7 +33,7 @@ test('ubicación requiere zona sala y posiciones válidas; no cambia etapa',()=>
  position:'C-04',locationBox:'8',locationNotes:'Sin novedades',stage:'Archivo de trámite',availability:'Prestado'};
  assert.deepEqual(parseLocation(location),{archiveZone:'Zona general',room:'Sala 1',shelf:25,level:4,
  physicalSection:1,position:'C-04',locationBox:'8',locationNotes:'Sin novedades'});
- assert.throws(()=>parseLocation({...location,shelf:26}),/rango/);
+ assert.throws(()=>parseLocation({...location,shelf:256}),/rango/);
  assert.throws(()=>parseLocation({...location,room:''}),/room/);
  assert.throws(()=>parseLocation({...location,physicalSection:0}),/rango/);
 });

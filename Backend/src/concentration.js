@@ -1,6 +1,7 @@
 import express from 'express';
 import { pool } from './config/database.js';
 import { requireAuth, requireAdmin } from './auth.js';
+import { lockPhysicalLayout, requirePhysicalDestination } from './physical-layout.js';
 import { readRecords } from './tramite.js';
 import { concentrationScope,concentrationVisibility,canEditConcentrationLocation,parseLocation } from './concentration-policy.js';
 
@@ -131,6 +132,7 @@ concentrationRouter.put('/expedientes/:id/ubicacion',async(req,res,next)=>{
   if(!Number.isSafeInteger(id))throw fail('ID inválido');
   conn=await pool.getConnection();
   await conn.beginTransaction();
+  await requirePhysicalDestination(conn,await lockPhysicalLayout(conn),location);
   const [found]=await conn.execute(`SELECT e.id,e.etapa,e.disponibilidad,i.estado AS inventory_state,t.estado AS transfer_state
     FROM expedientes e
     JOIN inventarios i ON i.id=e.inventario_id

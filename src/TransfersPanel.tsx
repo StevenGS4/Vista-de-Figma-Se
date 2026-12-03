@@ -35,6 +35,7 @@ import {
 } from "lucide-react";
 import { useConfirmAction } from "./useConfirmAction";
 import RowActionsMenu from "./RowActionsMenu";
+import PhysicalLocationFields, { hasPhysicalAddress, roomId, usePhysicalRooms } from "./PhysicalLocationFields";
 import LocationShelf from "./LocationShelf";
 import { Role, UserRecord, areaName, fullName } from "./data";
 import { transferApi, tramiteApi, concentrationApi, ReceptionLocation, type ReceptionSourceBox } from "./api";
@@ -1505,6 +1506,8 @@ function ReceptionForm({
   const allBoxesLocked=existingBoxes.length>0&&missingBoxCount===0;
   const uniformBox=allBoxesLocked&&existingBoxes.length===1;
   const boxNeedsManual=missingBoxCount>0;
+  const physicalRooms=usePhysicalRooms();
+  const currentShelf=physicalRooms.rooms.find(room=>roomId(room)===roomId(location))?.shelves[location.shelf];
   const updateLocation=(key:keyof ReceptionLocation,value:string)=>{
     setLocation(current=>({...current,[key]:value}));
     setError("");
@@ -1667,31 +1670,14 @@ function ReceptionForm({
         {status==="Recibida" && <section className="surface reception-panel transfer-reception-location">
           <div className="step-heading"><span><FolderArchive size={21}/></span><div>
             <h3>Ubicación física del inventario recibido</h3>
-            <p>Captura la ubicación una sola vez. Se aplicará automáticamente a los {transfer.recordIds.length} expedientes de esta transferencia, sin repetir el formulario.</p>
+            <p>Selecciona el destino físico de los expedientes del grupo.</p>
           </div></div>
           <div className="reception-location-layout">
             <div className="record-form-grid reception-location-fields">
-            <label className="form-field"><span>Archivo o zona *</span>
-              <input required maxLength={160} value={location.archiveZone} onChange={e=>updateLocation("archiveZone",e.target.value)}/>
-            </label>
-            <label className="form-field"><span>Lugar / sala *</span>
-              <input required maxLength={150} value={location.room} onChange={e=>updateLocation("room",e.target.value)}/>
-            </label>
-            <label className="form-field"><span>Estante *</span>
-              <select required value={location.shelf} onChange={e=>updateLocation("shelf",e.target.value)}>
-                <option value="">Seleccionar</option>{Array.from({length:25},(_,i)=>i+1).map(n=><option key={n} value={n}>{n}</option>)}
-              </select>
-            </label>
-            <label className="form-field"><span>Nivel *</span>
-              <select required value={location.level} onChange={e=>updateLocation("level",e.target.value)}>
-                <option value="">Seleccionar</option>{[1,2,3,4].map(n=><option key={n} value={n}>{n}</option>)}
-              </select>
-            </label>
-            <label className="form-field"><span>Sección física *</span>
-              <select required value={location.physicalSection} onChange={e=>updateLocation("physicalSection",e.target.value)}>
-                <option value="">Seleccionar</option>{[1,2,3,4].map(n=><option key={n} value={n}>{n}</option>)}
-              </select>
-            </label>
+            <PhysicalLocationFields rooms={physicalRooms.rooms} value={location}
+              disabled={physicalRooms.loading||Boolean(physicalRooms.error)}
+              onChange={address=>{setLocation(current=>({...current,...address}));setError("");}}/>
+            {physicalRooms.error&&<p className="field-error" role="alert">{physicalRooms.error}</p>}
             <label className="form-field"><span>{allBoxesLocked?"Caja(s) original(es)":"Caja o referencia"}</span>
               <input
                 maxLength={60}
@@ -1714,7 +1700,7 @@ function ReceptionForm({
               <textarea rows={2} value={location.locationNotes} onChange={e=>updateLocation("locationNotes",e.target.value)}/>
             </label>
             </div>
-            <LocationShelf level={location.level} section={location.physicalSection}/>
+            {currentShelf&&<LocationShelf level={location.level} section={location.physicalSection} levels={currentShelf}/>}
           </div>
           <p className="catalog-note">El estante, nivel y sección se aplicarán al grupo seleccionado. Las cajas registradas en Trámite se conservarán por expediente.</p>
         </section>}
@@ -1727,7 +1713,7 @@ function ReceptionForm({
           <Button className="button--secondary" onClick={onBack}>
             Cancelar
           </Button>
-          <Button className="button--primary" type="submit" disabled={saving || !ids.length || (status==="Recibida" && (missingEvidence || boxesLoading || Boolean(boxesError)))}>
+          <Button className="button--primary" type="submit" disabled={saving || !ids.length || (status==="Recibida" && (missingEvidence || boxesLoading || Boolean(boxesError) || !hasPhysicalAddress(physicalRooms.rooms,location)))}>
             <Check size={17} />
             {saving ? "Guardando…" : "Guardar recepción"}
           </Button>

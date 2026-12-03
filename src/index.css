@@ -8882,3 +8882,21 @@
 .admin-cadido-values legend { font-weight: 650; margin-bottom: 6px; }
 .admin-cadido-values label { display: inline-flex; gap: 6px; align-items: center; }
 .admin-cadido-values input { appearance: auto; accent-color: #24644f; }
+
+.physical-layout-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+.physical-shelf-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+.physical-shelf-buttons .button[aria-pressed="true"] { background: #174b3d; color: white; }
+.physical-shelf-map { width: 100%; border-spacing: 4px; border-collapse: separate; font-size: .75rem; }
+.physical-shelf-map th, .physical-shelf-map td { min-width: 56px; padding: 6px; text-align: center; }
+.physical-shelf-map td { background: #f7faf8; border: 1px solid #cadbd2; border-radius: 5px; }
+.physical-shelf-map td.is-selected { color: #174b3d; background: #d9eade; border-color: #33735e; }
+.physical-shelf-map svg { margin-inline: auto; }
+
+@media (max-width: 760px) {
+  .physical-layout-grid { grid-template-columns: minmax(0, 1fr); }
+}

@@ -4,6 +4,7 @@ const routes = [
   [/^\/tramite\/(inventarios|papelera)(\/|$)/, ['records', 'activity'], /\/vista-restauracion\/?$/],
   [/^\/transferencias\/configuracion\/?$/, ['settings', 'activity']],
   [/^\/transferencias(\/|$)/, ['transfers', 'records', 'notices', 'activity']],
+  [/^\/ubicaciones-fisicas(\/|$)/, ['settings', 'records', 'transfers', 'activity'], /\/ocupacion\/?$/],
   [/^\/concentracion(\/|$)/, ['records', 'activity']],
   [/^\/prestamos(\/|$)/, ['loans', 'records', 'notices', 'activity']],
   [/^\/bajas(\/|$)/, ['disposals', 'records', 'activity']],
