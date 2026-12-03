@@ -961,10 +961,13 @@ function RequestDetail({
         <ArrowLeft size={17} />
         Volver a la bandeja
       </button>
-      <header className="surface mt-3 mb-5 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-xl px-5 py-4">
-        <div className="grid min-w-0 gap-1">
+      <header className="surface transfer-request-hero">
+        <div className="transfer-request-identity">
+          <span className="transfer-panel-icon"><FolderArchive size={21} aria-hidden="true" /></span>
+          <div className="min-w-0">
           <h2 className="break-words text-xl font-semibold text-[#002f2a]">Transferencia primaria · {areaName(transfer.areaId)}</h2>
           <p className="text-sm text-[#435951]">{included.length} expedientes</p>
+          </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <TransferStatusBadge status={transfer.status} />
@@ -974,24 +977,30 @@ function RequestDetail({
           </button>
         </div>
       </header>
-        <section className="surface mb-5 overflow-hidden rounded-xl text-sm">
-          <div className="records-filter-head"><h3>Datos de la solicitud</h3></div>
-          <dl className="grid bg-[#edf0e9] px-5 py-4 grid-cols-[max-content_minmax(0,1fr)] gap-x-4 gap-y-2 [&_dd]:min-w-0 [&_dd]:break-words [&_dd]:font-medium [&_dt]:text-[#435951] lg:grid-cols-[max-content_minmax(0,1fr)_max-content_minmax(0,1fr)]">
-            <dt>Solicitante</dt><dd>{requesterName(transfer, users)}</dd>
-            <dt>Envío</dt><dd>{formatDate(transfer.submittedAt)}</dd>
-            <dt>Encargado</dt><dd>{transfer.assignedAreaManagerName || "Sin encargado registrado"}</dd>
-            {transfer.bypassedAreaReview ? <><dt>Visto bueno</dt><dd>Omitido por el rol de origen</dd></> : transfer.areaApproverId && <><dt>Visto bueno</dt><dd>{transfer.areaApproverName || userName(users, transfer.areaApproverId)}</dd></>}
-            {transfer.status === "Aceptada" && <>
-              <dt>Dictamen</dt><dd>{formatDate(transfer.acceptedAt)} · {transfer.reviewerName || userName(users, transfer.reviewerId)}</dd>
-              <dt>Recepción</dt><dd><ReceptionBadge status={transfer.receptionStatus} />{transfer.receptionDate && <> · {formatDate(transfer.receptionDate)}</>}{transfer.receptionResponsible && <> · {transfer.receptionResponsibleName || userName(users, transfer.receptionResponsible)}</>}</dd>
-            </>}
-          </dl>
-        </section>
+      <section className="surface transfer-request-facts">
+        <div className="transfer-panel-heading"><ListChecks size={18} aria-hidden="true" /><h3>Datos de la solicitud</h3></div>
+        <dl>
+          {([
+            ["Solicitante", requesterName(transfer, users), UserRound],
+            ["Envío", formatDate(transfer.submittedAt), Send],
+            ["Encargado", transfer.assignedAreaManagerName || "Sin encargado registrado", UserRound],
+            ...(transfer.bypassedAreaReview || transfer.areaApproverId ? [[
+              "Visto bueno", transfer.bypassedAreaReview ? "Omitido por el rol de origen" : transfer.areaApproverName || userName(users, transfer.areaApproverId || ""), ShieldCheck,
+            ] as const] : []),
+            ...(transfer.status === "Aceptada" ? [
+              ["Dictamen", [formatDate(transfer.acceptedAt), transfer.reviewerName || userName(users, transfer.reviewerId)].filter(Boolean).join(" · "), FilePenLine] as const,
+              ["Recepción", <><ReceptionBadge status={transfer.receptionStatus} />{transfer.receptionDate && <> · {formatDate(transfer.receptionDate)}</>}{transfer.receptionResponsible && <> · {transfer.receptionResponsibleName || userName(users, transfer.receptionResponsible)}</>}</>, PackageCheck] as const,
+            ] : []),
+          ] as const).map(([label,value,Icon])=><div key={String(label)}>
+            <dt><Icon size={15} aria-hidden="true" /> {label}</dt><dd>{value}</dd>
+          </div>)}
+        </dl>
+      </section>
       <nav className="mb-4 flex flex-wrap gap-2 rounded-xl border border-[#c8d4cc] bg-[#e9eee8] p-2" aria-label="Detalle de la transferencia">
         {([["overview", "Vista"], ["tracking", "Seguimiento"], ["documents", "Documentos de la transferencia"]] as const).map(([value, label]) => (
           <button type="button" key={value} aria-current={detailView === value ? "true" : undefined}
             className={`inline-flex items-center gap-2 rounded-md border px-3 py-2.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1e5b4f] ${detailView === value ? "border-[#789b8a] bg-[#fbfaf6] text-[#002f2a] shadow-sm" : "border-transparent text-[#35584b] hover:bg-[#dce7df]"}`} onClick={() => setDetailView(value)}>
-            {value === "overview" && <Files size={16} aria-hidden="true" />}
+            {value === "overview" ? <Files size={16} aria-hidden="true" /> : value === "tracking" ? <ListChecks size={16} aria-hidden="true" /> : <FolderArchive size={16} aria-hidden="true" />}
             {label}{value === "documents" && <span className="rounded-full bg-[#dce7df] px-1.5 text-xs text-[#244f41]">{documents.length+1}</span>}
           </button>
         ))}
@@ -1547,16 +1556,23 @@ function ReceptionForm({
           </div>
         )}
         <section className="reception-panel reception-panel--records" data-tour-context="Seleccionar grupo para recepción">
-          <h3>Expedientes pendientes de ubicar</h3>
-          <p role="status">{pending.length} pendientes · {done.size} registrados · {ids.length} seleccionados</p>
+          <div className="reception-record-heading">
+            <div className="transfer-panel-heading"><FolderArchive size={19} aria-hidden="true" /><h3>Expedientes pendientes de ubicar</h3></div>
+            <div className="reception-record-totals" role="status">
+              <span><FileClock size={15} aria-hidden="true" /> {pending.length} pendientes</span>
+              <span><CheckCircle2 size={15} aria-hidden="true" /> {done.size} registrados</span>
+              <span><ListChecks size={15} aria-hidden="true" /> {ids.length} seleccionados</span>
+            </div>
+          </div>
           {batchMessage && <p role="status">{batchMessage}</p>}
           <div className="reception-record-filters">
             <ClassificationFilters items={pending.map(record=>({section:record.cadidoSectionId,sectionName:record.cadidoSectionName||record.cadidoSectionId,series:record.cadidoCode,seriesName:record.cadidoSeriesName||record.cadidoCode}))}
               section={section} series={series} onSection={value=>{setSection(value);setSeries("");}} onSeries={setSeries} />
             <Button className="button--secondary" disabled={!visible.length}
-              onClick={()=>setSelection(current=>[...new Set([...current,...visible.map(record=>record.id)])])}>Seleccionar filtrados</Button>
-            <Button className="button--secondary" onClick={()=>setSelection([])}>Limpiar selección</Button>
+              onClick={()=>setSelection(current=>[...new Set([...current,...visible.map(record=>record.id)])] )}><ListChecks size={15} aria-hidden="true" /> Seleccionar filtrados</Button>
+            <Button className="button--secondary" onClick={()=>setSelection([])}><X size={15} aria-hidden="true" /> Limpiar selección</Button>
           </div>
+          {!visible.length && <p className="reception-record-empty">{pending.length ? "No hay expedientes con estos filtros." : "No quedan expedientes por ubicar."}</p>}
           <ul className="reception-record-list">
             {visible.map(record=><li key={record.id}><label>
               <input type="checkbox" checked={ids.includes(record.id)} onChange={event=>setSelection(current=>
