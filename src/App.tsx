@@ -1,3 +1,4 @@
+import { WorkspacePreferencesProvider, useInterfaceText, useWorkspacePreferences } from "./WorkspacePreferences";
 import { useLiveConnection, useLiveRevision } from "./liveEvents";
 import { FormEvent, Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
 import { authApi, usersApi, tramiteApi, transferApi, concentrationApi, loanApi, areasApi, homeApi, type LoanSummary, type PersonalLoan } from "./api";
@@ -32,6 +33,7 @@ import {
   PanelLeftOpen,
   Search,
   ShieldCheck,
+  Settings,
   UserRound,
   Users,
   X,
@@ -169,6 +171,24 @@ const modules = {
     icon: React.ComponentType<{ size?: number }>;
   }
 >;
+
+const englishModules: Record<ModuleId, [string, string, string]> = {
+  inicio: ["Home", "Home", "Overview of your work and recent activity."],
+  tramite: ["Active Records", "Active Records", "Register and track active records by department."],
+  concentracion: ["Records Center", "Records Center", "Browse transferred records and manage their physical location."],
+  transferencias: ["Records Transfers", "Transfers", "Prepare, review and track primary transfers."],
+  prestamos: ["Loans and Returns", "Loans", "Track borrowed records, availability and returns."],
+  inventarios: ["Excel Inventories", "Excel Inventories", "Generate inventories from registered records."],
+  bajas: ["Records Disposal", "Disposal", "Submit disposal proposals and review their outcomes."],
+  "control-area": ["Department Oversight", "Department Oversight", "Review staff, inventories, transfers and activity in your department."],
+  administracion: ["Administration", "Administration", "Manage users, departments, roles and permissions."],
+};
+const englishRoles: Record<Role,string> = {
+  "Personal de área":"Department Staff",
+  "Encargado de área":"Department Lead",
+  "Encargado de préstamos / Control archivístico":"Loans Officer / Records Control",
+  "Administrador / Coordinador":"Administrator / Coordinator",
+};
 
 const moduleOrder = Object.keys(modules) as ModuleId[];
 
@@ -553,10 +573,11 @@ function Sidebar({
   onMobileClose: () => void;
   onNavigate: (id: ModuleId) => void;
 }) {
+  const t = useInterfaceText();
   return (
     <>
       {mobileOpen && (
-        <button aria-label="Cerrar navegación" className="nav-overlay" onClick={onMobileClose} />
+        <button aria-label={t("Cerrar navegación","Close navigation")} className="nav-overlay" onClick={onMobileClose} />
       )}
       <aside
         className={`sidebar ${collapsed ? "sidebar--collapsed" : ""} ${mobileOpen ? "is-open" : ""}`}
@@ -568,12 +589,12 @@ function Sidebar({
           </div>
           {!collapsed && (
             <div className="sidebar__title">
-              <strong>Control Archivístico</strong>
+              <strong>{t("Control Archivístico","Records Management")}</strong>
               <span>SEMARNAT Nayarit</span>
             </div>
           )}
           <button
-            aria-label="Cerrar navegación"
+            aria-label={t("Cerrar navegación","Close navigation")}
             className="sidebar__mobile-close"
             onClick={onMobileClose}
           >
@@ -592,9 +613,10 @@ function Sidebar({
             />
           )}
         </div>
-        <nav className="sidebar__nav" aria-label="Navegación principal">
-          {!collapsed && <span className="nav-section-label">MENÚ PRINCIPAL</span>}
+        <nav className="sidebar__nav" aria-label={t("Navegación principal","Main navigation")}>
+          {!collapsed && <span className="nav-section-label">{t("MENÚ PRINCIPAL","MAIN MENU")}</span>}
           {allowed.map((id) => {
+            const label = t(modules[id].short,englishModules[id][1]);
             const item = modules[id];
             const ItemIcon = item.icon;
             return (
@@ -606,22 +628,22 @@ function Sidebar({
                   onNavigate(id);
                   onMobileClose();
                 }}
-                title={collapsed ? item.short : undefined}
+                title={collapsed ? label : undefined}
               >
                 <ItemIcon size={19} />
-                {!collapsed && <span>{item.short}</span>}
+                {!collapsed && <span>{label}</span>}
                 {active === id && !collapsed && <ChevronRight size={15} />}
               </button>
             );
           })}
         </nav>
         <div className="sidebar__bottom">
-          <button onClick={onLogout} title={collapsed ? "Cerrar sesión" : undefined}>
+          <button onClick={onLogout} title={collapsed ? t("Cerrar sesión","Sign out") : undefined}>
             <LogOut size={18} />
-            {!collapsed && <span>Cerrar sesión</span>}
+            {!collapsed && <span>{t("Cerrar sesión","Sign out")}</span>}
           </button>
           <button
-            aria-label={collapsed ? "Expandir menú" : "Contraer menú"}
+            aria-label={collapsed ? t("Expandir menú","Expand menu") : t("Contraer menú","Collapse menu")}
             className="collapse-button"
             onClick={onCollapse}
           >
@@ -637,6 +659,7 @@ function Sidebar({
 function Header({
   active,
   onProfileActivity,
+  onSettings,
   onChangePassword,
   onLogout,
   onMenu,
@@ -655,6 +678,7 @@ function Header({
   onManual,
 }: {
   active: ModuleId;
+  onSettings: () => void;
   onProfileActivity: (view: ProfileActivityView) => void;
   records: ArchivalRecord[];
   transfers: DocumentaryTransfer[];
@@ -673,6 +697,8 @@ function Header({
   role: Role;
   user: UserRecord;
 }) {
+  const t = useInterfaceText();
+  const moduleTitle = t(modules[active].label,englishModules[active][0]);
   const [profileOpen, setProfileOpen] = useState(false);
   const profileMenu=useRef<HTMLDivElement>(null);
   useEffect(()=>{
@@ -685,15 +711,15 @@ function Header({
   },[profileOpen]);
   return (
     <header className="app-header">
-      <button aria-label="Abrir navegación" className="mobile-menu" onClick={onMenu}>
+      <button aria-label={t("Abrir navegación","Open navigation")} className="mobile-menu" onClick={onMenu}>
         <Menu size={21} />
       </button>
       <div className="app-header__page">
-        <h1>{modules[active].label}</h1>
+        <h1>{moduleTitle}</h1>
         <div>
-          <span>Sistema archivístico</span>
+          <span>{t("Sistema archivístico","Records management system")}</span>
           <ChevronRight size={12} />
-          <strong>{modules[active].label}</strong>
+          <strong>{moduleTitle}</strong>
         </div>
       </div>
       <div className="app-header__actions">
@@ -720,7 +746,7 @@ function Header({
                 </div>
               </div>
               <div className="profile-popover__section">
-                <span>Rol activo</span>
+                <span>{t("Rol activo","Active role")}</span>
                 {user.roles.map((item) => (
                   <button
                     className={role === item ? "is-selected" : ""}
@@ -730,20 +756,23 @@ function Header({
                       setProfileOpen(false);
                     }}
                   >
-                    <span>{item}</span>
+                    <span>{t(item,englishRoles[item])}</span>
                     {role === item && <Check size={15} />}
                   </button>
                 ))}
               </div>
               {([
-                ["notifications", "Mis notificaciones", Bell],
-                ["pending", "Mis pendientes", Clock3],
-                ["loans", "Mis préstamos", BriefcaseBusiness],
+                ["notifications", t("Mis notificaciones","My notifications"), Bell],
+                ["pending", t("Mis pendientes","My tasks"), Clock3],
+                ["loans", t("Mis préstamos","My loans"), BriefcaseBusiness],
               ] as const).map(([view, label, Icon]) => (
                 <button key={view} className="profile-logout" onClick={() => { setProfileOpen(false); onProfileActivity(view); }}>
                   <Icon size={17} /> {label}
                 </button>
               ))}
+              <button type="button" className="profile-logout" onClick={() => { profileMenu.current?.querySelector("button")?.focus(); setProfileOpen(false); onSettings(); }}>
+                <Settings size={17} /> {t("Configuración","Settings")}
+              </button>
               <button
                 className="profile-logout"
                 onClick={() => {
@@ -752,11 +781,11 @@ function Header({
                 }}
               >
                 <KeyRound size={17} />
-                Cambiar contraseña
+                {t("Cambiar contraseña","Change password")}
               </button>
               <button className="profile-logout" onClick={onLogout}>
                 <LogOut size={17} />
-                Cerrar sesión
+                {t("Cerrar sesión","Sign out")}
               </button>
             </div>
           )}
@@ -857,6 +886,7 @@ function Application({
   currentUser,
   loans,
   onLogout,
+  onSettings,
   onChangePassword,
   onLoansChange,
   onRecordsChange,
@@ -872,6 +902,7 @@ function Application({
   recordsLoadError: string;
   currentUser: UserRecord;
   loans: ArchivalLoan[];
+  onSettings: () => void;
   onLogout: () => void;
   onChangePassword: () => void;
   onLoansChange: (loans: ArchivalLoan[]) => void;
@@ -883,6 +914,8 @@ function Application({
   users: UserRecord[];
   rolePermissions: Record<Role, string[]>;
 }) {
+  const t = useInterfaceText();
+  const preferences = useWorkspacePreferences();
   const [active, setActive] = useState<ModuleId>("inicio");
   const [manualOpen, setManualOpen] = useState(false);
   const [role, setRole] = useState<Role>(currentUser.roles[0]);
@@ -1027,8 +1060,10 @@ function Application({
         }}
         onOpenTransfer={folio => { setProfileActivity(null); openFolio("transferencias",folio); }}
         onOpenRecord={record => { setProfileActivity(null); openSearchResult(record); }} />}
-      <div className="app-main">
+      <div className="app-main" data-workspace-background={preferences.background}
+        data-soft-light={preferences.softLight} data-reduce-motion={preferences.reduceMotion}>
         <Header
+          onSettings={onSettings}
           active={active}
           onProfileActivity={view => { setProfileActivity(view); void refreshHomeEvents(); }}
           onChangePassword={onChangePassword}
@@ -1051,7 +1086,8 @@ function Application({
           manualOpen={manualOpen}
           onManual={() => setManualOpen(open => !open)}
         />
-        <main className={manualOpen ? "workspace workspace--manual" : "workspace"}>
+        <main className={manualOpen ? "workspace workspace--manual" : "workspace"}
+          style={preferences.textSize === 100 ? undefined : { zoom: preferences.textSize / 100 }}>
           {active !== "tramite" &&
             active !== "concentracion" &&
             active !== "transferencias" &&
@@ -1060,13 +1096,13 @@ function Application({
             active !== "bajas" && (
               <div className="page-intro">
                 <div>
-                  <h2>{modules[active].label}</h2>
-                  <p>{modules[active].description}</p>
+                  <h2>{t(modules[active].label,englishModules[active][0])}</h2>
+                  <p>{t(modules[active].description,englishModules[active][2])}</p>
                 </div>
                 {active === "administracion" && (
                   <span className="access-chip">
                     <ShieldCheck size={15} />
-                    Acceso de administrador
+                    {t("Acceso de administrador","Administrator access")}
                   </span>
                 )}
               </div>
@@ -1312,7 +1348,9 @@ export default function App() {
   return currentUser ? (
     <>
       {!currentUser.mustChangePassword && (
-        <Application
+        <WorkspacePreferencesProvider key={currentUser.id} userId={currentUser.id}>
+          {onSettings => <Application
+          onSettings={onSettings}
           archivalRecords={archivalRecords}
           recordsLoadError={recordsLoadError}
           currentUser={currentUser}
@@ -1327,7 +1365,8 @@ export default function App() {
           transfers={transfers}
           users={users}
           rolePermissions={rolePermissions}
-        />
+          />}
+        </WorkspacePreferencesProvider>
       )}
       {currentUser.mustChangePassword && (
         <MandatoryPasswordChange

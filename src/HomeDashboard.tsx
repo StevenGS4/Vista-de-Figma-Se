@@ -1,3 +1,4 @@
+import { useInterfaceText } from "./WorkspacePreferences";
 import { tepicHour, formatTepicTimestamp } from "./tepicTime";
 import { useLiveRevision } from "./liveEvents";
 import { useEffect, useState } from "react";
@@ -51,6 +52,7 @@ export default function HomeDashboard({user,role,allowedModules,onNavigate,onOpe
   transfers:DocumentaryTransfer[];personalLoans:PersonalLoan[];permissions:string[];onOpenLoans:()=>void;records:ArchivalRecord[];
 }) {
   const activityRevision = useLiveRevision("activity");
+  const t = useInterfaceText();
   const [activity,setActivity]=useState<HomeActivity[]>([]);
   const [loading,setLoading]=useState(true);
   const [error,setError]=useState("");
@@ -100,26 +102,26 @@ export default function HomeDashboard({user,role,allowedModules,onNavigate,onOpe
     : [];
   return <div className="dashboard">
     <div className="home-greeting" role="status">
-      <h3>{greetingForHour(hour)}, {user.firstName}.</h3>
-      <p>Estos son tus movimientos y asuntos que requieren atención.</p>
+      <h3>{t(greetingForHour(hour),hour < 12 ? "Good morning" : hour < 19 ? "Good afternoon" : "Good evening")}, {user.firstName}.</h3>
+      <p>{t("Estos son tus movimientos y asuntos que requieren atención.", "Here is your recent activity and the work that needs your attention.")}</p>
     </div>
     <div className="dashboard-grid dashboard-grid--focused">
       <aside className="surface pending-panel">
-        <div className="section-heading"><div><h2>Pendientes operativos</h2><p>Revisa las tareas que requieren tu atención y consulta el estado de tus trámites.</p></div></div>
+        <div className="section-heading"><div><h2>{t("Pendientes operativos", "Tasks")}</h2><p>{t("Revisa las tareas que requieren tu atención y consulta el estado de tus trámites.", "Review tasks and check the status of your requests.")}</p></div></div>
         <div className="pending-list">
-          {canOpenDisposals && loadingDisposals && <p className="home-empty-line" role="status">Consultando propuestas de baja…</p>}
-          {canOpenDisposals && disposalsError && <p className="home-empty-line" role="alert">No se pudieron consultar las propuestas de baja.</p>}
+          {canOpenDisposals && loadingDisposals && <p className="home-empty-line" role="status">{t("Consultando propuestas de baja…", "Loading disposal proposals…")}</p>}
+          {canOpenDisposals && disposalsError && <p className="home-empty-line" role="alert">{t("No se pudieron consultar las propuestas de baja.", "Could not load disposal proposals.")}</p>}
           {pending.length===0 && reminders.length===0 && overdue.length===0 && pendingDisposals.length===0 &&
             !lastInventory && !(canOpenDisposals && (loadingDisposals || disposalsError)) &&
-            <div className="empty-state compact-empty"><Check size={25}/><strong>Sin pendientes detectados</strong><p>No hay acciones vencidas o esperando revisión en los datos consultados.</p></div>}
+            <div className="empty-state compact-empty"><Check size={25}/><strong>{t("Sin pendientes detectados", "No pending tasks")}</strong><p>{t("No hay acciones vencidas o esperando revisión en los datos consultados.", "There are no overdue tasks or requests awaiting review.")}</p></div>}
           {reminders.map(loan => {
             const outstanding = loan.records.filter(record => !record.returnedDate);
-            return <PendingCard key={loan.folio} icon={Clock3} color="home-pending--amber" title="Devolver préstamo"
+            return <PendingCard key={loan.folio} icon={Clock3} color="home-pending--amber" title={t("Devolver préstamo", "Return borrowed records")}
               summary={`${loan.folio} · ${personalLoanTiming(loan,today).label}`}
               description={`Fecha prevista: ${dueDateLabel(loan.dueDate ?? "")}. Consulta ${outstanding.length ? countRecords(outstanding.length) + " por devolver" : "el préstamo"} y coordina la entrega al archivo.`}
               onClick={onOpenLoans}/>;
           })}
-          {overdue.map(loan => <PendingCard key={loan.id} icon={Clock3} color="home-pending--amber" title="Dar seguimiento a préstamo vencido"
+          {overdue.map(loan => <PendingCard key={loan.id} icon={Clock3} color="home-pending--amber" title={t("Dar seguimiento a préstamo vencido", "Follow up on an overdue loan")}
             summary={`${loan.folio} · Venció el ${dueDateLabel(loan.expectedReturnDate)}`}
             description="Consulta los expedientes que siguen prestados. Registra la devolución cuando los recibas o emite un reporte de atraso si corresponde."
             onClick={()=>onOpenFolio("prestamos",loan.folio)}/>)}
@@ -135,18 +137,18 @@ export default function HomeDashboard({user,role,allowedModules,onNavigate,onOpe
               ? "Coteja la relación de expedientes y registra la resolución cuando recibas el dictamen."
               : "Consulta la relación enviada y verifica si Administración ya registró el dictamen."}`}
             onClick={()=>onOpenDisposal(proposal.id)}/>)}
-          {lastInventory && <PendingCard icon={Archive} title="Consultar último inventario en trámite"
+          {lastInventory && <PendingCard icon={Archive} title={t("Consultar último inventario en trámite", "View the latest active records inventory")}
             summary={[lastInventory.inventoryId,lastInventory.cadidoSeriesName || lastInventory.cadidoCode,countRecords(lastInventoryCount)].filter(Boolean).join(" · ")}
             description={`Inventario elaborado el ${dueDateLabel(lastInventory.inventoryDate)}. Abre el listado para revisar los expedientes activos de esta serie.`}
             onClick={()=>onOpenInventory(lastInventory.inventoryId)}/>}
         </div>
       </aside>
       <section className="surface activity-panel">
-        <div className="section-heading"><div><h2>Actividad reciente</h2><p>Tus últimos cinco movimientos registrados en la bitácora.</p></div></div>
+        <div className="section-heading"><div><h2>{t("Actividad reciente", "Recent activity")}</h2><p>{t("Tus últimos cinco movimientos registrados en la bitácora.", "Your last five logged actions.")}</p></div></div>
         <div className="activity-list">
-          {loading && <p className="home-empty-line">Consultando movimientos…</p>}
+          {loading && <p className="home-empty-line">{t("Consultando movimientos…", "Loading activity…")}</p>}
           {error && <p className="home-empty-line" role="alert">{error}</p>}
-          {!loading && !error && activity.length===0 && <p className="home-empty-line">Aún no has realizado movimientos registrados.</p>}
+          {!loading && !error && activity.length===0 && <p className="home-empty-line">{t("Aún no has realizado movimientos registrados.", "No activity has been recorded yet.")}</p>}
           {activity.map(item=>{const Icon=activityIcon(item.action);const target=allowedModules.includes(item.module as HomeModule)?item.module as HomeModule:null;return (
             <button type="button" className="activity-item home-activity-button" key={item.id} disabled={!target} onClick={()=>target&&onNavigate(target)}>
               <span className={"activity-item__icon activity-item__icon--"+activityColor(item.action)}><Icon size={17}/></span>

@@ -1,3 +1,4 @@
+import { useInterfaceText } from "./WorkspacePreferences";
 import { useLiveRevision } from "./liveEvents";
 import { useEffect, useRef, useState } from "react";
 import { Archive, Bell, BriefcaseBusiness, Check, ChevronLeft, ChevronRight, Clock3, FileText, FolderArchive, Search, X } from "lucide-react";
@@ -163,6 +164,7 @@ export default function ProfileActivityDialog({view,user,role,permissions,allowe
   onClose: () => void; onOpenTransfer: (folio:string) => void; onOpenRecord: (record:ArchivalRecord) => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const t = useInterfaceText();
   const [personalLoans,setLoans] = useState<PersonalLoan[]>([]);
   const [loading,setLoading] = useState(true);
   const [error,setError] = useState("");
@@ -194,23 +196,28 @@ export default function ProfileActivityDialog({view,user,role,permissions,allowe
   const tasks = allowed.includes("transferencias") ? assignedTransferTasks(user,role,transfers,permissions) : [];
   const last = allowed.includes("tramite") ? lastActiveInventory(user,records) : undefined;
   const activeLoans = personalLoans.filter(loan => loan.status !== "DEVUELTO");
+  const viewText = {
+    notifications: ["My notifications","Review your notifications and open related records."],
+    pending: ["My tasks","Review actions that need your attention."],
+    loans: ["My loans","Review your borrowed records and return dates."],
+  } as const;
   const { title, description, icon: Icon } = views[view];
 
   return <dialog ref={dialog} className="modal profile-activity-dialog" aria-labelledby="profile-activity-title" onClose={onClose}>
     <header className="modal__header profile-activity-header">
       <div className="profile-activity-heading">
         <span className="activity-item__icon activity-item__icon--green"><Icon size={20} aria-hidden="true"/></span>
-        <div><h2 id="profile-activity-title">{title}</h2><p>{description}</p></div>
+        <div><h2 id="profile-activity-title">{t(title,viewText[view][0])}</h2><p>{t(description,viewText[view][1])}</p></div>
       </div>
-      <button type="button" className="header-icon" aria-label="Cerrar" onClick={() => dialog.current?.close()}><X size={20}/></button>
+      <button type="button" className="header-icon" aria-label={t("Cerrar","Close")} onClick={() => dialog.current?.close()}><X size={20}/></button>
     </header>
     <div className="modal__body profile-activity-body">
-      {busy && <p role="status">Cargando…</p>}
+      {busy && <p role="status">{t("Cargando…","Loading…")}</p>}
       {message && <p className="field-error" role="alert">{message}</p>}
       {view === "notifications" && <Notifications notices={serverNotices.notices.filter(notice => allowed.includes(notice.module))}
         markRead={serverNotices.markRead} onOpenNotice={onOpenNotice} loading={busy} error={message} />}
       {view === "pending" && <>
-        {!loading && !error && !tasks.length && !last && !activeLoans.length && <p className="profile-activity-empty">No tienes pendientes.</p>}
+        {!loading && !error && !tasks.length && !last && !activeLoans.length && <p className="profile-activity-empty">{t("No tienes pendientes.","You have no pending tasks.")}</p>}
         {tasks.map(({transfer,task}) => <article className="profile-activity-item home-pending--blue" key={transfer.id}>
           <span className="activity-item__icon activity-item__icon--green"><FolderArchive size={16} aria-hidden="true"/></span>
           <div><strong>{task.label}</strong><small>{transfer.seriesNames?.join(", ") || "Transferencia primaria"}</small></div>

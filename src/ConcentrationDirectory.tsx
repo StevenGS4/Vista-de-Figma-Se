@@ -1,3 +1,4 @@
+import { useInterfaceText } from "./WorkspacePreferences";
 import { Fragment, useMemo, useState, type ReactNode } from "react";
 import { Archive, ChevronDown, ChevronLeft, ChevronRight, Files, FolderTree, LockKeyhole, Search, SlidersHorizontal } from "lucide-react";
 import { areaName } from "./data";
@@ -51,6 +52,7 @@ export default function ConcentrationDirectory({records,initialSearch,canFilterA
   records:ArchivalRecord[];initialSearch:string;canFilterArea:boolean;canFilterOwner:boolean;
   actions:(record:ArchivalRecord)=>ReactNode;onView?:(record:ArchivalRecord)=>void;isLocked:(record:ArchivalRecord)=>boolean;
 }){
+  const t = useInterfaceText();
   const [query,setQuery]=useState(initialSearch);
   const [filters,setFilters]=useState<Filters>(initial);
   const [more,setMore]=useState(false);
@@ -88,48 +90,48 @@ export default function ConcentrationDirectory({records,initialSearch,canFilterA
   const hasExtra=Boolean(filters.area||filters.owner||filters.edition||filters.availability||filters.from||filters.to);
   return <>
     <div className="records-page-heading"><div>
-      <h2>Archivo de concentración</h2>
-      <p>Consulta los expedientes transferidos por sección y serie documental.</p>
+      <h2>{t("Archivo de concentración","Records Center")}</h2>
+      <p>{t("Consulta los expedientes transferidos por sección y serie documental.","Browse transferred records by section and series.")}</p>
     </div></div>
     <section className="surface records-table-card concentration-directory">
       <header className="records-filter-head concentration-directory__heading">
         <Archive size={24} aria-hidden="true"/>
-        <h3>Secciones documentales</h3>
+        <h3>{t("Secciones documentales","Records Sections")}</h3>
       </header>
       <div className="records-filters concentration-directory__filters">
         <label className="search-box records-search"><Search size={20} aria-hidden="true"/>
-          <input type="search" aria-label="Buscar por título o número de expediente" placeholder="Nombre o número de expediente"
+          <input type="search" aria-label={t("Buscar por título o número de expediente","Search by record title or number")} placeholder={t("Nombre o número de expediente","Record title or number")}
             value={query} onChange={e=>{setQuery(e.target.value);setPage(1);}}/>
         </label>
-        <Select label="Año" items={years(records)} value={filters.year} onChange={v=>change("year",v)} all="Todos los años"/>
-        <Select label="Sección" items={sections} value={filters.section} onChange={v=>change("section",v)} all="Todas las secciones"/>
-        <Select label="Serie" items={options(related,seriesKey,seriesName)} value={filters.series} onChange={v=>change("series",v)} all="Todas las series"/>
+        <Select label={t("Año","Year")} items={years(records)} value={filters.year} onChange={v=>change("year",v)} all={t("Todos los años","All years")}/>
+        <Select label={t("Sección","Section")} items={sections} value={filters.section} onChange={v=>change("section",v)} all={t("Todas las secciones","All sections")}/>
+        <Select label={t("Serie","Series")} items={options(related,seriesKey,seriesName)} value={filters.series} onChange={v=>change("series",v)} all={t("Todas las series","All series")}/>
         <button type="button" className="button button--secondary" aria-expanded={more} aria-controls="concentration-extra"
           onClick={()=>setMore(open=>!open)}>
-          <SlidersHorizontal size={19} aria-hidden="true"/>{more?"Ocultar filtros":"Más filtros"}
-          {hasExtra&&<span className="tramite-filter-dot" aria-label="Hay filtros adicionales aplicados"/>}
+          <SlidersHorizontal size={19} aria-hidden="true"/>{more?t("Ocultar filtros","Hide filters"):t("Más filtros","More filters")}
+          {hasExtra&&<span className="tramite-filter-dot" aria-label={t("Hay filtros adicionales aplicados","Additional filters are active")}/>}
         </button>
         {(query||Object.values(filters).some(Boolean))&&<button type="button" className="button button--secondary"
-          onClick={()=>{setQuery("");setFilters(initial);setPage(1);}}>Limpiar filtros</button>}
+          onClick={()=>{setQuery("");setFilters(initial);setPage(1);}}>{t("Limpiar filtros","Clear filters")}</button>}
       </div>
       <div id="concentration-extra" className="concentration-directory__extra" hidden={!more}>
-        {(canFilterArea||areas.length>1)&&<Select label="Área generadora" items={areas} value={filters.area} onChange={v=>change("area",v)} all="Todas las áreas"/>}
-        {canFilterOwner&&<Select label="Usuario que registró el expediente"
+        {(canFilterArea||areas.length>1)&&<Select label={t("Área generadora","Originating department")} items={areas} value={filters.area} onChange={v=>change("area",v)} all={t("Todas las áreas","All departments")}/>}
+        {canFilterOwner&&<Select label={t("Usuario que registró el expediente","Registered by")}
           items={options(ownArea,r=>r.createdBy,r=>r.createdByName||`Usuario ${r.createdBy}`)}
-          value={filters.owner} onChange={v=>change("owner",v)} all="Todos los usuarios"/>}
-        <Select label="Edición CADIDO" items={options(records,r=>r.cadidoYear||"",r=>r.cadidoYear||"")} value={filters.edition}
-          onChange={v=>change("edition",v)} all="Todas las ediciones"/>
-        <Select label="Disponibilidad" items={[["En archivo","En archivo"],["Prestado","En préstamo"]]}
-          value={filters.availability} onChange={v=>change("availability",v)} all="Todas las disponibilidades"/>
-        <label className="form-field"><span>Ingreso a Concentración desde</span><input type="date" value={filters.from}
+          value={filters.owner} onChange={v=>change("owner",v)} all={t("Todos los usuarios","All users")}/>}
+        <Select label={t("Edición CADIDO","CADIDO edition")} items={options(records,r=>r.cadidoYear||"",r=>r.cadidoYear||"")} value={filters.edition}
+          onChange={v=>change("edition",v)} all={t("Todas las ediciones","All editions")}/>
+        <Select label={t("Disponibilidad","Availability")} items={[["En archivo",t("En archivo","In storage")],["Prestado",t("En préstamo","On loan")]]}
+          value={filters.availability} onChange={v=>change("availability",v)} all={t("Todas las disponibilidades","Any availability")}/>
+        <label className="form-field"><span>{t("Ingreso a Concentración desde","Received from")}</span><input type="date" value={filters.from}
           max={filters.to||undefined} onChange={e=>change("from",e.target.value)}/></label>
-        <label className="form-field"><span>Ingreso a Concentración hasta</span><input type="date" value={filters.to}
+        <label className="form-field"><span>{t("Ingreso a Concentración hasta","Received through")}</span><input type="date" value={filters.to}
           min={filters.from||undefined} onChange={e=>change("to",e.target.value)}/></label>
       </div>
-      {filters.from&&filters.to&&filters.from>filters.to&&<p className="field-error" role="alert">La fecha inicial debe ser anterior o igual a la final.</p>}
+      {filters.from&&filters.to&&filters.from>filters.to&&<p className="field-error" role="alert">{t("La fecha inicial debe ser anterior o igual a la final.","The start date must be on or before the end date.")}</p>}
       <div className="table-scroll">
         <table className="data-table records-table tramite-inventory-list concentration-directory__table">
-          <thead><tr><th>Sección</th><th>Área generadora</th><th>Ingreso más reciente</th><th>Series</th><th>Expedientes</th></tr></thead>
+          <thead><tr><th>{t("Sección","Section")}</th><th>{t("Área generadora","Originating department")}</th><th>{t("Ingreso más reciente","Most recent receipt")}</th><th>{t("Series","Series")}</th><th>{t("Expedientes","Records")}</th></tr></thead>
           <tbody>{groups.slice((current-1)*PAGE_SIZE,current*PAGE_SIZE).map(([key,group])=>{
             const open=expanded.includes(key);
             return <Fragment key={key}>
@@ -145,19 +147,19 @@ export default function ConcentrationDirectory({records,initialSearch,canFilterA
             </Fragment>;
           })}</tbody>
         </table>
-        {!groups.length&&<div className="empty-state"><Files size={30} aria-hidden="true"/><strong>No se encontraron expedientes</strong></div>}
+        {!groups.length&&<div className="empty-state"><Files size={30} aria-hidden="true"/><strong>{t("No se encontraron expedientes","No records found")}</strong></div>}
       </div>
       <div className="pagination">
         <span role="status">
-          Mostrando secciones {groups.length ? (current - 1) * PAGE_SIZE + 1 : 0}–
-          {Math.min(current * PAGE_SIZE, groups.length)} de {groups.length}
+          {t("Mostrando secciones","Showing sections")} {groups.length ? (current - 1) * PAGE_SIZE + 1 : 0}–
+          {Math.min(current * PAGE_SIZE, groups.length)} {t("de","of")} {groups.length}
         </span>
         <div>
-          <button type="button" aria-label="Página anterior" disabled={current === 1} onClick={() => setPage(current - 1)}>
+          <button type="button" aria-label={t("Página anterior","Previous page")} disabled={current === 1} onClick={() => setPage(current - 1)}>
             <ChevronLeft size={16} aria-hidden="true" />
           </button>
-          <span>Página {current} de {pages}</span>
-          <button type="button" aria-label="Página siguiente" disabled={current === pages} onClick={() => setPage(current + 1)}>
+          <span>{t("Página","Page")} {current} {t("de","of")} {pages}</span>
+          <button type="button" aria-label={t("Página siguiente","Next page")} disabled={current === pages} onClick={() => setPage(current + 1)}>
             <ChevronRight size={16} aria-hidden="true" />
           </button>
         </div>
@@ -169,19 +171,20 @@ export default function ConcentrationDirectory({records,initialSearch,canFilterA
 function SeriesDirectory({series,actions,onView,isLocked}:{
   series:Map<string,ArchivalRecord[]>;actions:(record:ArchivalRecord)=>ReactNode;onView?:(record:ArchivalRecord)=>void;isLocked:(record:ArchivalRecord)=>boolean;
 }){
+  const t = useInterfaceText();
   const [filter,setFilter]=useState("");
   const [showFilter,setShowFilter]=useState(false);
   const [expanded,setExpanded]=useState<string[]>([]);
   return <div className="concentration-directory__series">
     <div className="concentration-directory__mini">
       <button type="button" className="button button--secondary" aria-expanded={showFilter} onClick={()=>setShowFilter(v=>!v)}>
-        <SlidersHorizontal size={19} aria-hidden="true"/> Filtrar por serie {filter&&"· Activo"}
+        <SlidersHorizontal size={19} aria-hidden="true"/> {t("Filtrar por serie","Filter by series")} {filter&&t("· Activo","· Active")}
       </button>
-      {showFilter&&<Select label="Serie de esta sección" items={[...series].map(([key,items])=>[key,seriesName(items[0])])}
-        value={filter} onChange={setFilter} all="Todas las series de la sección"/>}
+      {showFilter&&<Select label={t("Serie de esta sección","Series in this section")} items={[...series].map(([key,items])=>[key,seriesName(items[0])])}
+        value={filter} onChange={setFilter} all={t("Todas las series de la sección","All series in this section")}/>}
     </div>
     <table className="data-table tramite-series-table">
-      <thead><tr><th>Serie</th><th>Expediente más antiguo</th><th>Ingreso más reciente</th><th>Último expediente agregado</th><th>Expedientes</th></tr></thead>
+      <thead><tr><th>{t("Serie","Series")}</th><th>{t("Expediente más antiguo","Oldest record")}</th><th>{t("Ingreso más reciente","Most recent receipt")}</th><th>{t("Último expediente agregado","Most recently added record")}</th><th>{t("Expedientes","Records")}</th></tr></thead>
       <tbody>{[...series].filter(([key])=>!filter||!series.has(filter)||key===filter).map(([key,items])=>{
         const open=expanded.includes(key);
         return <Fragment key={key}>
@@ -204,6 +207,7 @@ function SeriesDirectory({series,actions,onView,isLocked}:{
 function Expedients({records,actions,onView,isLocked}:{
   records:ArchivalRecord[];actions:(record:ArchivalRecord)=>ReactNode;onView?:(record:ArchivalRecord)=>void;isLocked:(record:ArchivalRecord)=>boolean;
 }){
+  const t = useInterfaceText();
   const [query,setQuery]=useState("");
   const [year,setYear]=useState("");
   const [more,setMore]=useState(false);
@@ -211,17 +215,17 @@ function Expedients({records,actions,onView,isLocked}:{
   return <>
     <div className="concentration-directory__mini">
       <label className="search-box"><Search size={20} aria-hidden="true"/>
-        <input type="search" value={query} onChange={e=>setQuery(e.target.value)} aria-label="Buscar expediente en esta serie" placeholder="Buscar en esta serie"/>
+        <input type="search" value={query} onChange={e=>setQuery(e.target.value)} aria-label={t("Buscar expediente en esta serie","Search for a record in this series")} placeholder={t("Buscar en esta serie","Search in this series")}/>
       </label>
       <button className="button button--secondary" type="button" aria-expanded={more} onClick={()=>setMore(v=>!v)}>
-        <SlidersHorizontal size={19} aria-hidden="true"/> Filtrar por año {year&&`· ${year}`}
+        <SlidersHorizontal size={19} aria-hidden="true"/> {t("Filtrar por año","Filter by year")} {year&&`· ${year}`}
       </button>
-      {more&&<Select label="Año del expediente" items={years(records)} value={year} onChange={setYear} all="Todos los años"/>}
+      {more&&<Select label={t("Año del expediente","Record year")} items={years(records)} value={year} onChange={setYear} all={t("Todos los años","All years")}/>}
     </div>
     <div className="table-scroll">
       <table className="data-table concentration-expedient-table">
-        <thead><tr><th>Expediente</th><th>Número</th><th>Folio</th><th>Legajos</th><th>Elaboración</th>
-          <th>Actualización</th><th>Transferencia</th><th>Disponibilidad</th><th>Acciones</th></tr></thead>
+        <thead><tr><th>{t("Expediente","Record")}</th><th>{t("Número","Number")}</th><th>{t("Folio","Reference")}</th><th>{t("Legajos","Folders")}</th><th>{t("Elaboración","Created")}</th>
+          <th>{t("Actualización","Updated")}</th><th>{t("Transferencia","Transferred")}</th><th>{t("Disponibilidad","Availability")}</th><th>{t("Acciones","Actions")}</th></tr></thead>
         <tbody>{visible.map(record=>{
           const locked=isLocked(record);
           return <tr key={record.id}>
@@ -229,12 +233,12 @@ function Expedients({records,actions,onView,isLocked}:{
           <td>{record.recordNumber||"—"}</td><td>{record.inventoryId||"—"}</td><td>{record.filesCount||"—"}</td>
           <td>{locked?"—":date(created(record))}</td><td>{locked?"—":date(record.recordUpdatedAt)}</td><td>{locked?"—":date(record.transferDate)}</td>
           <td><span className={`record-badge record-badge--${record.availability==="Prestado"?"wine":"green"}`}>
-            {record.availability==="Prestado"?"En préstamo":"En archivo"}</span></td>
-          <td>{locked?<span className="inline-flex items-center gap-2" title="Detalle disponible al registrar la devolución">
-            <LockKeyhole size={15} aria-hidden="true"/> Bloqueado
+            {record.availability==="Prestado"?t("En préstamo","On loan"):t("En archivo","In storage")}</span></td>
+          <td>{locked?<span className="inline-flex items-center gap-2" title={t("Detalle disponible al registrar la devolución","Details available after return")}>
+            <LockKeyhole size={15} aria-hidden="true"/> {t("Bloqueado","Locked")}
           </span>:actions(record)}</td>
         </tr>;})}
-        {!visible.length&&<tr><td colSpan={9}>No hay expedientes que coincidan con estos filtros.</td></tr>}</tbody>
+        {!visible.length&&<tr><td colSpan={9}>{t("No hay expedientes que coincidan con estos filtros.","No records match these filters.")}</td></tr>}</tbody>
       </table>
     </div>
   </>;
