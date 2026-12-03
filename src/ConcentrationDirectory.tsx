@@ -1,5 +1,5 @@
 import { Fragment, useMemo, useState, type ReactNode } from "react";
-import { ChevronDown, ChevronLeft, ChevronRight, Files, FolderTree, Search, SlidersHorizontal } from "lucide-react";
+import { Archive, ChevronDown, ChevronLeft, ChevronRight, Files, FolderTree, Search, SlidersHorizontal } from "lucide-react";
 import { areaName } from "./data";
 import type { ArchivalRecord } from "./records";
 
@@ -89,8 +89,12 @@ export default function ConcentrationDirectory({records,initialSearch,canFilterA
       <p>Consulta los expedientes transferidos por sección y serie documental.</p>
     </div></div>
     <section className="surface records-table-card concentration-directory">
+      <header className="records-filter-head concentration-directory__heading">
+        <Archive size={24} aria-hidden="true"/>
+        <h3>Secciones documentales</h3>
+      </header>
       <div className="records-filters concentration-directory__filters">
-        <label className="search-box records-search"><Search size={17} aria-hidden="true"/>
+        <label className="search-box records-search"><Search size={20} aria-hidden="true"/>
           <input type="search" aria-label="Buscar por título o número de expediente" placeholder="Nombre o número de expediente"
             value={query} onChange={e=>{setQuery(e.target.value);setPage(1);}}/>
         </label>
@@ -99,7 +103,7 @@ export default function ConcentrationDirectory({records,initialSearch,canFilterA
         <Select label="Serie" items={options(related,seriesKey,seriesName)} value={filters.series} onChange={v=>change("series",v)} all="Todas las series"/>
         <button type="button" className="button button--secondary" aria-expanded={more} aria-controls="concentration-extra"
           onClick={()=>setMore(open=>!open)}>
-          <SlidersHorizontal size={16} aria-hidden="true"/>{more?"Ocultar filtros":"Más filtros"}
+          <SlidersHorizontal size={19} aria-hidden="true"/>{more?"Ocultar filtros":"Más filtros"}
           {hasExtra&&<span className="tramite-filter-dot" aria-label="Hay filtros adicionales aplicados"/>}
         </button>
         {(query||Object.values(filters).some(Boolean))&&<button type="button" className="button button--secondary"
@@ -126,13 +130,13 @@ export default function ConcentrationDirectory({records,initialSearch,canFilterA
           <tbody>{groups.slice((current-1)*PAGE_SIZE,current*PAGE_SIZE).map(([key,group])=>{
             const open=expanded.includes(key);
             return <Fragment key={key}>
-              <tr><td><button type="button" className="record-number-link concentration-inventory-toggle" aria-expanded={open}
+              <tr className={open?"concentration-directory__section-row is-open":"concentration-directory__section-row"}><td><button type="button" className="record-number-link concentration-inventory-toggle" aria-expanded={open}
                 onClick={()=>setExpanded(items=>open?items.filter(id=>id!==key):[...items,key])}>
-                <FolderTree size={17} aria-hidden="true"/><strong>{sectionName(group.records[0])}</strong><ChevronDown size={16} className={open?"is-expanded":""} aria-hidden="true"/>
+                <FolderTree size={23} aria-hidden="true"/><strong>{sectionName(group.records[0])}</strong><ChevronDown size={20} className={open?"is-expanded":""} aria-hidden="true"/>
               </button></td>
               <td>{options(group.records,r=>r.areaId,r=>r.areaName||areaName(r.areaId)).map(([,name])=>name).join(", ")||"—"}</td>
               <td>{date(added(group.records[0]))}</td><td>{group.series.size}</td><td>{group.records.length}</td></tr>
-              {open&&<tr><td colSpan={5} className="tramite-series-panel">
+              {open&&<tr><td colSpan={5} className="tramite-series-panel concentration-directory__section-content">
                 <SeriesDirectory series={group.series} actions={actions} onView={onView}/>
               </td></tr>}
             </Fragment>;
@@ -142,8 +146,8 @@ export default function ConcentrationDirectory({records,initialSearch,canFilterA
       </div>
       {groups.length>0&&<div className="concentration-directory__pagination">
         <span role="status">Secciones {(current-1)*PAGE_SIZE+1}–{Math.min(current*PAGE_SIZE,groups.length)} de {groups.length}</span>
-        <button type="button" className="button button--secondary" aria-label="Página anterior" disabled={current===1} onClick={()=>setPage(current-1)}><ChevronLeft size={16}/></button>
-        <button type="button" className="button button--secondary" aria-label="Página siguiente" disabled={current===pages} onClick={()=>setPage(current+1)}><ChevronRight size={16}/></button>
+        <button type="button" className="button button--secondary" aria-label="Página anterior" disabled={current===1} onClick={()=>setPage(current-1)}><ChevronLeft size={20}/></button>
+        <button type="button" className="button button--secondary" aria-label="Página siguiente" disabled={current===pages} onClick={()=>setPage(current+1)}><ChevronRight size={20}/></button>
       </div>}
     </section>
   </>;
@@ -158,7 +162,7 @@ function SeriesDirectory({series,actions,onView}:{
   return <div className="concentration-directory__series">
     <div className="concentration-directory__mini">
       <button type="button" className="button button--secondary" aria-expanded={showFilter} onClick={()=>setShowFilter(v=>!v)}>
-        <SlidersHorizontal size={15} aria-hidden="true"/> Filtrar por serie {filter&&"· Activo"}
+        <SlidersHorizontal size={19} aria-hidden="true"/> Filtrar por serie {filter&&"· Activo"}
       </button>
       {showFilter&&<Select label="Serie de esta sección" items={[...series].map(([key,items])=>[key,seriesName(items[0])])}
         value={filter} onChange={setFilter} all="Todas las series de la sección"/>}
@@ -168,13 +172,14 @@ function SeriesDirectory({series,actions,onView}:{
       <tbody>{[...series].filter(([key])=>!filter||!series.has(filter)||key===filter).map(([key,items])=>{
         const open=expanded.includes(key);
         return <Fragment key={key}>
-          <tr><td><button type="button" className="record-number-link concentration-inventory-toggle" aria-expanded={open}
+          <tr className={open?"concentration-directory__series-row is-open":"concentration-directory__series-row"}><td><button type="button" className="record-number-link concentration-inventory-toggle" aria-expanded={open}
             onClick={()=>setExpanded(previous=>open?previous.filter(id=>id!==key):[...previous,key])}>
-            <FolderTree size={16} aria-hidden="true"/><strong>{seriesName(items[0])}</strong><ChevronDown size={16} className={open?"is-expanded":""} aria-hidden="true"/>
+            <FolderTree size={22} aria-hidden="true"/><strong>{seriesName(items[0])}</strong><ChevronDown size={20} className={open?"is-expanded":""} aria-hidden="true"/>
           </button></td>
           <td>{date(items.map(created).filter(Boolean).sort()[0])}</td><td>{date(added(items[0]))}</td>
           <td>{items[0].title}</td><td>{items.length}</td></tr>
           {open&&<tr><td colSpan={5} className="concentration-directory__expedients">
+            <h4 className="concentration-directory__expedient-heading"><Files size={21} aria-hidden="true"/>{seriesName(items[0])}</h4>
             <Expedients records={items} actions={actions} onView={onView}/>
           </td></tr>}
         </Fragment>;
@@ -192,11 +197,11 @@ function Expedients({records,actions,onView}:{
   const visible=records.filter(r=>matches(r,query)&&(!year||yearOf(r)===year));
   return <>
     <div className="concentration-directory__mini">
-      <label className="search-box"><Search size={16} aria-hidden="true"/>
+      <label className="search-box"><Search size={20} aria-hidden="true"/>
         <input type="search" value={query} onChange={e=>setQuery(e.target.value)} aria-label="Buscar expediente en esta serie" placeholder="Buscar en esta serie"/>
       </label>
       <button className="button button--secondary" type="button" aria-expanded={more} onClick={()=>setMore(v=>!v)}>
-        <SlidersHorizontal size={15} aria-hidden="true"/> Filtrar por año {year&&`· ${year}`}
+        <SlidersHorizontal size={19} aria-hidden="true"/> Filtrar por año {year&&`· ${year}`}
       </button>
       {more&&<Select label="Año del expediente" items={years(records)} value={year} onChange={setYear} all="Todos los años"/>}
     </div>
