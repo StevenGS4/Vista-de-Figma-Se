@@ -7,7 +7,7 @@ export function transferTask(transfer: DocumentaryTransfer, user: UserRecord, ro
   const own = transfer.requestedBy === user.id;
   const manager = role === "Encargado de área" && transfer.areaId === user.areaId;
   const admin = role === "Administrador / Coordinador";
-  const areaOperator = transfer.submitterRole === "Administrador / Coordinador" ? admin && own : manager || (!transfer.submitterRole && admin && own);
+  const areaOperator = transfer.submitterRole === "Administrador / Coordinador" ? admin && own : (manager && (!transfer.assignedAreaManagerId || transfer.assignedAreaManagerId === user.id)) || (!transfer.submitterRole && admin && own);
   const areaOwner = transfer.submitterRole === "Administrador / Coordinador" || !transfer.submitterRole && admin && own ? "Administrador" : "Encargado del área";
   const document = (step: number, kind: string, label: string, mine: boolean, owner: string) =>
     ({ step, kind, label, mine, owner });
@@ -21,15 +21,9 @@ export function transferTask(transfer: DocumentaryTransfer, user: UserRecord, ro
   if (transfer.status === "Pendiente de revisión administrativa")
     return { step: 2, label: "Revisar y emitir dictamen", owner: "Administrador", mine: admin && permissions.some(permission => ["review-transfers", "accept-transfers"].includes(permission)) };
   if (transfer.status === "Aceptada") {
-    if (role === "Personal de área") return transfer.deliveryComplete
-      ? { step: 4, label: "Recepción física pendiente", owner: "Administrador", mine: false }
-      : { step: 3, label: "Traslado y entrega", owner: areaOwner, mine: false };
-    if (transfer.verdict || has("DICTAMEN_FAVORABLE")) {
-      const area = areaOwner;
-      if (!has("NOTA_TRASLADO")) return document(3, "NOTA_TRASLADO", "Registrar nota de traslado", areaOperator, area);
-      if (!has("ACUSE_TRASLADO")) return document(3, "ACUSE_TRASLADO", "Adjuntar acuse de traslado", areaOperator, area);
-      if (!has("ENTREGA")) return document(3, "ENTREGA", "Registrar entrega", areaOperator, area);
-      if (!has("FORMATO_FIRMADO")) return document(4, "FORMATO_FIRMADO", "Adjuntar formato firmado", admin, "Administrador");
+    if ((transfer.verdict || has("DICTAMEN_FAVORABLE")) && !transfer.deliveryComplete) {
+      if (!transfer.officeAttached) return document(3, "OFICIO_TRANSFERENCIA", "Adjuntar oficio de transferencia primaria", areaOperator, areaOwner);
+      return document(4, "ENTREGA_FIRMADA", "Registrar entrega firmada", admin, "Administrador");
     }
     return { step: 4, label: "Registrar recepción física", owner: "Administrador", mine: admin && permissions.includes("update-location") };
   }

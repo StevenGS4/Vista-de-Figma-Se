@@ -1,4 +1,4 @@
-import { dateInTepic, todayInTepic } from './tepic-time.js';
+import { dateInTepic, sqlTimeInTepic, todayInTepic } from './tepic-time.js';
 import express from 'express';
 import { randomUUID } from 'node:crypto';
 import { makeTransferDocument } from './transfer-documents.js';
@@ -17,7 +17,9 @@ export const transfersRouter = express.Router();
 transfersRouter.use(requireAuth);
 const problem=(message,status=400)=>Object.assign(new Error(message),{status});
 const isoDate=dateInTepic;
-const visibleEvidence=kind=>['NOTA_TRASLADO','ACUSE_TRASLADO','ENTREGA','FORMATO_FIRMADO'].includes(kind);
+const signedKinds=['OFICIO_TRANSFERENCIA','ENTREGA_FIRMADA'];
+const visibleEvidence=kind=>signedKinds.includes(kind)||['NOTA_TRASLADO','ACUSE_TRASLADO','ENTREGA','FORMATO_FIRMADO'].includes(kind);
+const canDownloadEvidence=(user,kind)=>signedKinds.includes(kind)||canViewTransferDocument(user,kind);
 const reviewOverdue=t=>{
  const sent=isoDate(t.enviada_en||t.creada_en);
  return Boolean(sent && (Date.parse(todayInTepic())-Date.parse(sent))/86400000>=7);
@@ -40,22 +42,14 @@ async function rawTransfer(conn,id,lock=false){
  return transfer||null;
 }
 async function history(conn,id){
- const [rows]=await conn.execute(`SELECT id,usuario_id,accion,detalle,fecha AS date
- FROM transferencia_historial WHERE transferencia_id=? ORDER BY id`,[id]);
+ const [rows]=await conn.execute(`SELECT h.id,h.usuario_id,h.accion,h.detalle,h.fecha AS date,
+ CONCAT_WS(' ',u.nombres,u.apellido_paterno,u.apellido_materno) AS actorName
+ FROM transferencia_historial h LEFT JOIN usuarios u ON u.id=h.usuario_id WHERE h.transferencia_id=? ORDER BY h.id`,[id]);
  const types={PREPARAR:'Preparación',ENVIAR:'Envío',VISTO_BUENO:'Visto bueno de área',
  OBSERVAR:'Observaciones',REENVIAR:'Reenvío',ACEPTAR:'Aceptación',
  RECEPCION:'Recepción física',DIFERENCIA:'Recepción física'};
  return rows.map(r=>({id:'H-'+r.id,type:types[r.accion]||'Revisión',
- date:dateInTepic(r.date),actor:String(r.usuario_id),detail:r.detalle||''}));
-}
-function decodePdf(encoded){
- if(!encoded)return null;
- if(typeof encoded!=='string'||encoded.length>5600000||!/^[A-Za-z0-9+/]+={0,2}$/.test(encoded))
-  throw problem('El PDF debe pesar hasta 4 MB');
- const pdf=Buffer.from(encoded,'base64');
- if(pdf.length>4194304||pdf.subarray(0,5).toString()!=='%PDF-')
-  throw problem('Adjunta un PDF válido de hasta 4 MB');
- return pdf;
+ date:sqlTimeInTepic(r.date),actorName:r.actorName,actor:String(r.usuario_id),detail:r.detalle||''}));
 }
 async function saveDocument(conn,id,user,kind,detail,pdf=null){
  await conn.execute(`INSERT INTO transferencia_documentos
@@ -68,14 +62,15 @@ async function hasDocument(conn,id,kind){
 async function readTransfer(conn,t,user){
  const [documents]=await conn.execute(`SELECT CAST(id AS CHAR) AS id,tipo AS kind,detalle AS detail,
   creado_en AS date,pdf IS NOT NULL AS hasFile
-  FROM transferencia_documentos WHERE transferencia_id=? ORDER BY id`,[t.id]);
+  FROM transferencia_documentos WHERE transferencia_id=? AND tipo<>'EVIDENCIA_FRAGMENTO' ORDER BY id`,[t.id]);
  // Nombres verificables desde MySQL. El usuario no administrador no necesita
  // permiso de Administración para conocer al solicitante de una solicitud visible.
  const [actors]=await conn.execute(`SELECT
   CONCAT_WS(' ',us.nombres,us.apellido_paterno,NULLIF(us.apellido_materno,'')) AS requesterName,
   CONCAT_WS(' ',ua.nombres,ua.apellido_paterno,NULLIF(ua.apellido_materno,'')) AS areaApproverName,
   CONCAT_WS(' ',ur.nombres,ur.apellido_paterno,NULLIF(ur.apellido_materno,'')) AS reviewerName,
-  CONCAT_WS(' ',um.nombres,um.apellido_paterno,NULLIF(um.apellido_materno,'')) AS assignedAreaManagerName
+  CONCAT_WS(' ',um.nombres,um.apellido_paterno,NULLIF(um.apellido_materno,'')) AS assignedAreaManagerName,
+  CAST(ar.encargado_usuario_id AS CHAR) AS assignedAreaManagerId
   FROM transferencias tr
   LEFT JOIN usuarios us ON us.id=tr.solicitante_id
   LEFT JOIN usuarios ua ON ua.id=tr.visto_bueno_por
@@ -107,11 +102,15 @@ async function readTransfer(conn,t,user){
  areaApproverName:actorNames.areaApproverName||'',
  reviewerName:actorNames.reviewerName||'',
  assignedAreaManagerName:actorNames.assignedAreaManagerName||'',
+ assignedAreaManagerId:actorNames.assignedAreaManagerId||'',
  createdAt:isoDate(t.creada_en),submittedAt:isoDate(t.enviada_en),
  status:t.estado==='OBSERVACIONES'?'Con observaciones':documents.some(doc=>doc.kind==='CANCELACION')?'Cancelada':transferStates[t.estado],recordIds:records.map(r=>'REG-'+r.id),
  classification:[...new Map(records.map(record=>[record.seriesCode,{section:record.sectionCode,sectionName:record.sectionName,series:record.seriesCode,seriesName:record.seriesName}])).values()].filter(item=>item.series),
  deliveryStarted:documents.some(doc=>visibleEvidence(doc.kind)),
- deliveryComplete:documents.some(doc=>doc.kind==='FORMATO_FIRMADO'),
+ deliveryComplete:documents.some(doc=>['ENTREGA_FIRMADA','FORMATO_FIRMADO'].includes(doc.kind)),
+ officeAttached:documents.some(doc=>['OFICIO_TRANSFERENCIA','ENTREGA','FORMATO_FIRMADO'].includes(doc.kind)),
+ receivedRecordIds:[...new Set(documents.filter(doc=>doc.kind==='UBICACION_LOTE').flatMap(doc=>JSON.parse(doc.detail).map(rowId=> 'REG-'+rowId)))],
+
  pendingCancellation,cancellationReason:cancellationRequest?.detail||'',
  cancellationResponse:cancellationResponse?.detail||'',
  deadlineExtension:documents.findLast(doc=>doc.kind==='SOLICITUD_AMPLIACION')?.detail||'',
@@ -128,9 +127,12 @@ async function readTransfer(conn,t,user){
   rec.estado==='DIFERENCIAS'?'Diferencias pendientes':'Pendiente',
  receptionDate:rec?.date||'',receptionResponsible:rec?String(rec.responsable_id):'',
  receptionResponsibleName:rec?.responsibleName||'',
- documents:documents.filter(doc=>visibleEvidence(doc.kind)&&canViewTransferDocument(user,doc.kind)).map(doc=>({...doc,date:dateInTepic(doc.date)})),
+ documents:documents.filter(doc=>visibleEvidence(doc.kind)&&canDownloadEvidence(user,doc.kind)).map(doc=>({
+  ...doc,date:dateInTepic(doc.date),
+  ...(signedKinds.includes(doc.kind)?{...JSON.parse(doc.detail),hasFile:true}:{}),
+ })),
  receptionNotes:canViewInternal?(rec?.observaciones||''):'',
- history:(await history(conn,t.id)).map(event=>canViewInternal?event:{...event,detail:''}),
+ history:await history(conn,t.id),
  };
 }
 async function visibleTransfers(user){
@@ -328,6 +330,24 @@ transfersRouter.post('/:id/accept',async(req,res,next)=>{
  }catch(e){if(conn)await conn.rollback();next(e);}finally{conn?.release();}
 });
 
+transfersRouter.get('/:id/historial-expedientes',async(req,res,next)=>{
+ try{
+  const t=await getVisible(req.auth.user,req.params.id);
+  const [columns]=await pool.execute(`SELECT COLUMN_NAME AS name FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='expedientes'`);
+  const created=['creado_en','created_at','fecha_creacion','registrado_en'].find(name=>columns.some(column=>column.name===name));
+  const [records]=await pool.execute(`SELECT DISTINCT CONCAT('REG-',e.id) AS id,e.numero_expediente AS recordNumber,
+   e.titulo_asunto AS title,DATE_FORMAT(i.fecha_elaboracion,'%Y-%m-%d') AS inventoryDate,
+   COALESCE((SELECT MIN(h.fecha) FROM auditoria h WHERE h.entidad='expedientes' AND h.entidad_id=e.id
+     AND h.accion='ALTA_EXPEDIENTE'),${created?'e.'+created:'NULL'}) AS registeredDate,
+   CONCAT_WS(' ',u.nombres,u.apellido_paterno,u.apellido_materno) AS registeredBy
+   FROM transferencia_expedientes_v ti JOIN expedientes e ON e.id=ti.expediente_id
+   JOIN inventarios i ON i.id=e.inventario_id LEFT JOIN usuarios u ON u.id=e.creado_por
+   WHERE ti.transferencia_id=? ORDER BY inventoryDate,id`,[t.id]);
+  res.json({records:records.map(row=>({...row,registeredDate:sqlTimeInTepic(row.registeredDate)}))});
+ }catch(e){next(e);}
+});
+
 transfersRouter.get('/:id/relacion.xlsx',async(req,res,next)=>{
  try{
   const t=await getVisible(req.auth.user,req.params.id);
@@ -356,8 +376,25 @@ transfersRouter.get('/:id/documentos/:documentId',async(req,res,next)=>{
     WHERE ti.transferencia_id=d.transferencia_id AND e.deleted_at IS NULL) AS recordCount
    FROM transferencia_documentos d LEFT JOIN usuarios u ON u.id=d.actor_id
    WHERE d.transferencia_id=? AND d.id=?`,[t.id,req.params.documentId]);
-  if(!doc||!visibleEvidence(doc.tipo)||!canViewTransferDocument(req.auth.user,doc.tipo))throw problem('Documento no encontrado',404);
+  if(!doc||!visibleEvidence(doc.tipo)||!canDownloadEvidence(req.auth.user,doc.tipo))throw problem('Documento no encontrado',404);
   res.set('Cache-Control','private, no-store');
+  if(signedKinds.includes(doc.tipo)){
+   const file=JSON.parse(doc.detalle);
+   const [parts]=await pool.execute(`SELECT id FROM transferencia_documentos WHERE transferencia_id=?
+    AND tipo='EVIDENCIA_FRAGMENTO' AND detalle=? ORDER BY id`,[t.id,req.params.documentId]);
+   if(parts.length!==file.parts)throw problem('La evidencia está incompleta',409);
+   res.attachment(file.fileName).set('Content-Length',String(file.size));
+   for(const part of parts){
+    if(res.destroyed)return;
+    const [[chunk]]=await pool.execute('SELECT pdf FROM transferencia_documentos WHERE id=? AND transferencia_id=?',[part.id,t.id]);
+    if(!chunk?.pdf){res.destroy();return;}
+    if(!res.write(chunk.pdf))await new Promise(resolve=>{
+     const done=()=>{res.off('drain',done);res.off('close',done);resolve();};
+     res.once('drain',done);res.once('close',done);
+    });
+   }
+   return res.end();
+  }
   if(doc.pdf)return res.attachment(t.folio+'-'+doc.tipo+'.pdf').type('pdf').send(doc.pdf);
   const copy=req.query.copia==='1';
   const word=await makeTransferDocument({folio:t.folio,area:t.areaCode,kind:doc.tipo,
@@ -398,7 +435,7 @@ transfersRouter.post('/:id/solicitud-cancelacion',async(req,res,next)=>{
    if(!['PENDIENTE_ADMIN','ACEPTADA'].includes(t.estado))throw problem('La petición está disponible después del visto bueno y antes del traslado',409);
    if(latest?.tipo==='PETICION_CANCELACION')throw problem('Ya hay una petición pendiente',409);
    const [[started]]=await conn.execute(`SELECT id FROM transferencia_documentos WHERE transferencia_id=?
-    AND tipo IN ('NOTA_TRASLADO','ACUSE_TRASLADO','ENTREGA','FORMATO_FIRMADO') LIMIT 1`,[id]);
+    AND tipo IN ('NOTA_TRASLADO','ACUSE_TRASLADO','ENTREGA','FORMATO_FIRMADO','OFICIO_TRANSFERENCIA','ENTREGA_FIRMADA') LIMIT 1`,[id]);
    const [[reception]]=await conn.execute('SELECT id FROM recepciones WHERE transferencia_id=? LIMIT 1',[id]);
    if(started||reception)throw problem('El traslado o la recepción ya comenzó',409);
   }
@@ -434,61 +471,61 @@ transfersRouter.post('/:id/cancelar',async(req,res,next)=>{
   res.json({transfer:await readTransfer(pool,await rawTransfer(pool,id),user)});
  }catch(e){if(conn)await conn.rollback();next(e);}finally{conn?.release();}
 });
-transfersRouter.post('/:id/documentos',async(req,res,next)=>{
+transfersRouter.post('/:id/evidencia-firmada',async(req,res,next)=>{
  let conn;
  try{
   const user=req.auth.user;
   const visible=await getVisible(user,req.params.id);
-  const kind=req.body?.kind,detail=text(req.body?.detail,2000);
-  const documentId=req.body?.documentId;
-  const remove=req.body?.remove===true;
-  if(documentId!=null&&!/^[1-9][0-9]*$/.test(String(documentId)))throw problem('Documento inválido');
-  if(remove&&!documentId)throw problem('Documento inválido');
-  if(!remove&&detail.length<5)throw problem('Captura el folio o los datos del documento');
-  const pdf=decodePdf(req.body?.pdf);
+  const {kind,files,number,date}=req.body??{};
+  const detail=text(req.body?.detail,1000);
+  const reference=text(number,120);
+  if(!signedKinds.includes(kind)||!reference||
+    kind==='OFICIO_TRANSFERENCIA'&&(!/^\d{4}-\d{2}-\d{2}$/.test(date||'')||new Date(date+'T00:00:00Z').toJSON()?.slice(0,10)!==date||date>todayInTepic()||!detail))
+   throw problem('Captura los datos obligatorios del oficio o del registro de entrega');
+  if(!Array.isArray(files)||!files.length||files.length>20)throw problem('Adjunta entre 1 y 20 archivos');
+  const decoded=files.map(file=>{
+   const fileName=text(file?.name,150).replace(/[/\\\x00-\x1f]/g,'_');
+   if(typeof file?.data!=='string'||!file.data.length||file.data.length%4!==0||/[^a-zA-Z0-9+/=]/.test(file.data))
+    throw problem('Archivo inválido');
+   const bytes=Buffer.from(file.data,'base64');
+   if(!(/\.pdf$/i.test(fileName)&&bytes.subarray(0,5).toString()==='%PDF-')&&
+     !(/\.xlsx$/i.test(fileName)&&bytes.subarray(0,4).equals(Buffer.from([80,75,3,4]))))
+    throw problem('Adjunta un archivo PDF o XLSX válido');
+   return {fileName,bytes};
+  });
+  if(decoded.reduce((sum,file)=>sum+file.bytes.length,0)>100*1024*1024)throw problem('Las evidencias superan 100 MB en total',413);
   conn=await pool.getConnection();await conn.beginTransaction();
   const t=await rawTransfer(conn,visible.id,true);
-  if(!t||!canViewTransfer(user,t))throw problem('Transferencia fuera de tu alcance',403);
-  if(!visibleEvidence(kind))throw problem('Este documento ya no se registra en el sistema',403);
+  if(!t||!canViewTransfer(user,t)||t.estado!=='ACEPTADA')throw problem('El dictamen favorable debe estar registrado',409);
+  const admin=user.roles.includes('Administrador / Coordinador');
   const [[origin]]=await conn.execute("SELECT detalle FROM transferencia_documentos WHERE transferencia_id=? AND tipo='ROL_SOLICITANTE' LIMIT 1",[t.id]);
-  const areaOperator=origin?.detalle==='Administrador / Coordinador'
-   ? user.roles.includes('Administrador / Coordinador')&&Number(user.id)===Number(t.solicitante_id)
-   : origin ? user.roles.includes('Encargado de área')&&user.areaId===t.areaCode
-    : canManageAreaTransfer(user,t);
-  const allowed=(t.estado==='ACEPTADA'&&((areaOperator&&['NOTA_TRASLADO','ACUSE_TRASLADO','ENTREGA'].includes(kind))
-   ||(canReceiveTransfer(user,t)&&kind==='FORMATO_FIRMADO')));
-  if(!allowed)throw problem('El documento no corresponde a tu etapa o función',403);
-  if(t.estado==='ACEPTADA'){
-   const [[received]]=await conn.execute("SELECT id FROM recepciones WHERE transferencia_id=? AND estado='RECIBIDA' LIMIT 1",[t.id]);
-   if(received)throw problem('La entrega ya fue recibida y su documentación quedó cerrada',409);
+  const [[area]]=await conn.execute('SELECT encargado_usuario_id FROM areas WHERE id=?',[t.area_id]);
+  const canAttachOffice=origin?.detalle==='Administrador / Coordinador'
+    ? admin&&Number(user.id)===Number(t.solicitante_id)
+    : origin ? user.roles.includes('Encargado de área')&&user.areaId===t.areaCode
+      &&(!area?.encargado_usuario_id||Number(user.id)===Number(area.encargado_usuario_id)) : canManageAreaTransfer(user,t);
+  if(kind==='OFICIO_TRANSFERENCIA'?!canAttachOffice:!canReceiveTransfer(user,t))throw problem('No tienes autorización para registrar esta evidencia',403);
+  if(await hasDocument(conn,t.id,kind))throw problem('Esta evidencia ya fue registrada',409);
+  if(kind==='ENTREGA_FIRMADA'&&!await hasDocument(conn,t.id,'OFICIO_TRANSFERENCIA')&&!await hasDocument(conn,t.id,'ENTREGA'))
+   throw problem('Debes contar con el oficio del área antes de registrar la entrega',409);
+  if((kind==='OFICIO_TRANSFERENCIA'&&await hasDocument(conn,t.id,'ENTREGA_FIRMADA'))||await hasDocument(conn,t.id,'FORMATO_FIRMADO'))throw problem('La entrega ya cuenta con un formato firmado',409);
+  const chunkSize=512*1024;
+  for(const {fileName,bytes} of decoded){
+   const metadata={fileName,number:reference,officeDate:kind==='OFICIO_TRANSFERENCIA'?date:'',detail,size:bytes.length,parts:Math.ceil(bytes.length/chunkSize)};
+   const manifest=JSON.stringify(metadata);
+   if(manifest.length>2000)throw problem('Acorta los datos del oficio o el nombre del archivo');
+   const [created]=await conn.execute(`INSERT INTO transferencia_documentos(transferencia_id,tipo,actor_id,detalle)
+    VALUES (?,?,?,?)`,[t.id,kind,user.id,manifest]);
+   for(let offset=0;offset<bytes.length;offset+=chunkSize)
+    await saveDocument(conn,t.id,user,'EVIDENCIA_FRAGMENTO',String(created.insertId),bytes.subarray(offset,offset+chunkSize));
   }
-  const [[current]]=await conn.execute(`SELECT CAST(d.id AS CHAR) AS id,d.pdf IS NOT NULL AS hasFile
-   FROM transferencia_documentos d WHERE d.transferencia_id=? AND d.tipo=?
-    AND (d.tipo<>'ACUSE_SOLICITUD' OR d.id>COALESCE((SELECT MAX(n.id) FROM transferencia_documentos n
-     WHERE n.transferencia_id=d.transferencia_id AND n.tipo='SOLICITUD'),0))
-   ORDER BY d.id DESC LIMIT 1`,[t.id,kind]);
-  if(documentId && current?.id!==String(documentId))throw problem('Selecciona la evidencia vigente del folio',409);
-  if(!documentId && current)throw problem('Ya existe una evidencia vigente de este tipo. Usa Editar.',409);
-  if(remove){
-   const dependent={NOTA_TRASLADO:'ACUSE_TRASLADO',ACUSE_TRASLADO:'ENTREGA',ENTREGA:'FORMATO_FIRMADO'}[kind];
-   if(dependent&&await hasDocument(conn,t.id,dependent))throw problem('Ya hay evidencia posterior que depende de este documento',409);
-   await conn.execute('DELETE FROM transferencia_documentos WHERE transferencia_id=? AND id=?',[t.id,documentId]);
-  }else{
-   if(['ACUSE_SOLICITUD','ACUSE_TRASLADO','FORMATO_FIRMADO'].includes(kind)&&!pdf&&!current?.hasFile)
-    throw problem('Adjunta la evidencia en PDF');
-   if(kind==='ACUSE_TRASLADO'&&!await hasDocument(conn,t.id,'NOTA_TRASLADO'))throw problem('Registra primero la Atenta Nota de traslado');
-   if(kind==='ENTREGA'&&!await hasDocument(conn,t.id,'ACUSE_TRASLADO'))throw problem('Registra primero el acuse de traslado');
-   if(kind==='FORMATO_FIRMADO'&&await hasDocument(conn,t.id,'DICTAMEN_FAVORABLE')&&!await hasDocument(conn,t.id,'ENTREGA'))
-    throw problem('Registra primero la entrega con el representante del área',409);
-   if(documentId)await conn.execute('UPDATE transferencia_documentos SET detalle=?,pdf=COALESCE(?,pdf) WHERE transferencia_id=? AND id=?',
-    [detail,pdf,t.id,documentId]);
-   else await saveDocument(conn,t.id,user,kind,detail,pdf);
-  }
-  await audit(conn,user,t.id,remove?'ELIMINAR_EVIDENCIA':documentId?'EDITAR_EVIDENCIA':'GUARDAR_EVIDENCIA',{tipo:kind,documentId});
-  await conn.commit();
-  res.json({transfer:await readTransfer(pool,await rawTransfer(pool,t.id),user)});
+  const label=kind==='OFICIO_TRANSFERENCIA'?'Oficio de transferencia adjuntado':'Entrega firmada y sellada por Administración';
+  await addHistory(conn,t.id,user,'PREPARAR',label+' · '+reference);
+  await audit(conn,user,t.id,kind,{referencia:reference,archivos:files.length});
+  await conn.commit();res.json({transfer:await readTransfer(pool,await rawTransfer(pool,t.id),user)});
  }catch(e){if(conn)await conn.rollback();next(e);}finally{conn?.release();}
 });
+
 // Cajas originales: el número capturado en Trámite prevalece en Recepción.
 transfersRouter.get('/:id/reception-boxes',async(req,res,next)=>{
  try{
@@ -529,18 +566,24 @@ transfersRouter.post('/:id/reception',async(req,res,next)=>{
   if(date<(isoDate(t.aceptada_en)))throw problem('La recepción no puede ser anterior a la aceptación');
   const [latest]=await conn.execute('SELECT estado FROM recepciones WHERE transferencia_id=? ORDER BY id DESC LIMIT 1',[id]);
   if(latest[0]?.estado==='RECIBIDA')throw problem('La recepción física ya está registrada',409);
+  const [allLinked]=await conn.execute(`SELECT DISTINCT e.id FROM expedientes e
+   JOIN transferencia_expedientes_v ti ON ti.expediente_id=e.id
+   WHERE ti.transferencia_id=? AND e.etapa IN ('TRAMITE','CONCENTRACION') AND e.deleted_at IS NULL
+   ORDER BY e.id FOR UPDATE`,[id]);
+  const [savedBatches]=await conn.execute("SELECT detalle FROM transferencia_documentos WHERE transferencia_id=? AND tipo='UBICACION_LOTE'",[id]);
+  const already=new Set(savedBatches.flatMap(row=>JSON.parse(row.detalle)).map(String));
+  const pending=allLinked.filter(row=>!already.has(String(row.id)));
+  if(!pending.length)throw problem('No hay expedientes pendientes de recepción',409);
+  const chosen=req.body?.recordIds===undefined ? pending.map(row=>Number(row.id)) : onlyIds(req.body.recordIds);
+  const selected=new Set(chosen.map(String));
+  const linked=pending.filter(row=>selected.has(String(row.id)));
+  if(linked.length!==chosen.length)throw problem('La selección incluye expedientes ya registrados o ajenos a la transferencia',409);
+  const complete=state==='Recibida'&&linked.length===pending.length;
   let receivedCount=0;
   if(state==='Recibida'){
    const managed=await hasDocument(conn,id,'DICTAMEN_FAVORABLE');
-   if(managed&&!await hasDocument(conn,id,'ENTREGA'))
-    throw problem('Falta el registro de entrega con representante del área. Lo registra el responsable del traslado.',409);
-   if(managed&&!await hasDocument(conn,id,'FORMATO_FIRMADO'))
-    throw problem('Falta adjuntar el PDF del formato con firmas autógrafas en Documentos de la transferencia.',409);
-   const [linked]=await conn.execute(`SELECT e.id FROM expedientes e
-     JOIN transferencia_expedientes_v ti ON ti.expediente_id=e.id
-     WHERE ti.transferencia_id=? AND e.etapa IN ('TRAMITE','CONCENTRACION') AND e.deleted_at IS NULL
-     ORDER BY e.id FOR UPDATE`,[id]);
-   if(!linked.length)throw problem('No hay expedientes para recibir',409);
+   if(managed&&!await hasDocument(conn,id,'ENTREGA_FIRMADA')&&!await hasDocument(conn,id,'FORMATO_FIRMADO'))
+    throw problem('Registra primero la entrega con la evidencia firmada y sellada por Administración.',409);
    let location;
    try{location=validateSharedReceptionLocation(req.body?.location,linked.map(row=>row.id));}
    catch(error){throw problem(error.message);}
@@ -580,16 +623,18 @@ transfersRouter.post('/:id/reception',async(req,res,next)=>{
    // affectedRows puede ser menor que el conteo cuando una ubicación idéntica ya estaba guardada.
    const [verified]=await conn.execute(`SELECT e.id FROM expedientes e
      JOIN transferencia_expedientes_v ti ON ti.expediente_id=e.id
-     WHERE ti.transferencia_id=? AND e.etapa='CONCENTRACION'
+     WHERE ti.transferencia_id=? AND e.id IN (${linked.map(()=>'?').join(',')}) AND e.etapa='CONCENTRACION'
        AND e.archivo_zona=? AND e.lugar_resguardo=? AND e.estante=? AND e.nivel=? AND e.seccion_fisica=?
        AND (e.posicion <=> ?)
        AND (e.caja_ubicacion <=> COALESCE(NULLIF(TRIM(e.numero_caja),''),?))
        AND (e.notas_ubicacion <=> ?)`,
-     [id,location.archiveZone,location.room,location.shelf,location.level,location.physicalSection,
+     [id,...linked.map(row=>row.id),location.archiveZone,location.room,location.shelf,location.level,location.physicalSection,
       location.position,location.locationBox,location.locationNotes]);
-   if(verified.length!==receivedCount)throw problem('No se pudo asignar la ubicación a todos los expedientes',409);
+   if(new Set(verified.map(row=>String(row.id))).size!==receivedCount)throw problem('No se pudo asignar la ubicación a todos los expedientes',409);
+   for(let start=0;start<linked.length;start+=70)
+    await saveDocument(conn,id,user,'UBICACION_LOTE',JSON.stringify(linked.slice(start,start+70).map(row=>String(row.id))));
   }
-  await conn.execute('INSERT INTO recepciones(transferencia_id,fecha,responsable_id,estado,observaciones) VALUES (?,?,?,?,?)',
+  if(complete||state==='Diferencias pendientes')await conn.execute('INSERT INTO recepciones(transferencia_id,fecha,responsable_id,estado,observaciones) VALUES (?,?,?,?,?)',
    [id,date+' 12:00:00',user.id,state==='Recibida'?'RECIBIDA':'DIFERENCIAS',note||null]);
   await saveDocument(conn,id,user,state==='Recibida'?'RECEPCION':'DIFERENCIAS',
    state==='Recibida'
@@ -598,8 +643,8 @@ transfersRouter.post('/:id/reception',async(req,res,next)=>{
         'Estante '+req.body.location.shelf,'Nivel '+req.body.location.level,'Sección '+req.body.location.physicalSection].join(' · '),
        'Evidencia: consultar formato firmado adjunto al folio cuando corresponda.',note].filter(Boolean).join('\n').slice(0,2000)
     : 'Fecha de cotejo: '+date+'\n'+note.slice(0,1900));
-  await addHistory(conn,id,user,state==='Recibida'?'RECEPCION':'DIFERENCIA',note||(state==='Recibida'?'Recepción física cotejada y ubicaciones asignadas por el administrador':'Diferencias pendientes'));
-  await audit(conn,user,id,'RECEPCION',{estado:state,expedientesUbicados:receivedCount,ubicacionesCapturadas:state==='Recibida'?1:0});
+  await addHistory(conn,id,user,state==='Recibida'?'RECEPCION':'DIFERENCIA',state==='Recibida' ? `Ubicación registrada para ${receivedCount} expedientes. ${complete?'Recepción completa.':'Quedan '+(pending.length-receivedCount)+' pendientes.'} ${note}`.trim() : note);
+  await audit(conn,user,id,'RECEPCION',{estado:state,expedientesUbicados:receivedCount,expedientes:linked.map(row=>String(row.id)),ubicacionesCapturadas:state==='Recibida'?1:0});
   await conn.commit();res.json({transfer:await readTransfer(pool,await rawTransfer(pool,id),user)});
  }catch(e){
   if(conn)await conn.rollback();

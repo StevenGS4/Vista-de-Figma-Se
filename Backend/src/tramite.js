@@ -492,6 +492,8 @@ async function save(req,res,next,editing=false){
      const insertion=insertSql('expedientes',fields);
      const [result]=await conn.execute(insertion.sql,insertion.vals);
      expId=result.insertId;
+     await conn.execute('INSERT INTO auditoria(actor_id,entidad,entidad_id,accion,detalle) VALUES (?,?,?,?,?)',
+       [user.id,'expedientes',expId,'ALTA_EXPEDIENTE',JSON.stringify({ inventarioId:inventoryId })]);
    }
    await replaceValues(conn,expId,r.documentaryValues);
    if(r.concentrationData!==undefined){

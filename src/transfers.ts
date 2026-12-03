@@ -22,6 +22,7 @@ export type TransferHistoryEvent = {
     | "Recepción física";
   date: string;
   actor: string;
+  actorName?: string;
   detail: string;
 };
 
@@ -32,6 +33,7 @@ export type DocumentaryTransfer = {
   requestedBy: string;
   requesterName?: string;
   assignedAreaManagerName?: string;
+  assignedAreaManagerId?: string;
   areaApproverName?: string;
   reviewerName?: string;
   createdAt: string;
@@ -46,6 +48,8 @@ export type DocumentaryTransfer = {
   deadlineExtension?: string;
   verdict?: string;
   submitterRole?: string;
+  officeAttached?: boolean;
+  receivedRecordIds?: string[];
   deliveryStarted?: boolean;
   deliveryComplete?: boolean;
   bypassedAreaReview?: boolean;
@@ -61,7 +65,7 @@ export type DocumentaryTransfer = {
   receptionResponsible: string;
   receptionResponsibleName?: string;
   receptionNotes: string;
-  documents?: { id: string; kind: string; detail: string; date: string; hasFile: boolean }[];
+  documents?: { id: string; kind: string; detail: string; date: string; hasFile: boolean; fileName?: string; number?: string; officeDate?: string }[];
   history: TransferHistoryEvent[];
 };
 

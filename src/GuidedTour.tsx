@@ -20,7 +20,7 @@ function activeModal() {
   return [...dialogs].filter(isVisible).at(-1) ?? null;
 }
 
-function collectSteps(module: string): Step[] {
+function collectSteps(module: string, role: string): Step[] {
   const steps: Step[] = [];
   const used = new Set<HTMLElement>();
   const add = (target: HTMLElement | null, title: string, description: string) => {
@@ -48,6 +48,15 @@ function collectSteps(module: string): Step[] {
 
   const root = modal ?? document.querySelector<HTMLElement>(".workspace");
   if (!root) return steps;
+  if (module === "transferencias" && !modal) {
+    const title = root.querySelector<HTMLElement>("h2");
+    const roleHelp: Record<string,string> = {
+      "Personal de área": "Selecciona los expedientes y envía la solicitud al Encargado de tu área. Cuando el dictamen sea favorable, entrega al Encargado el formato completo, firmado y sellado. Consulta Documentos e Historial para seguir el oficio, la entrega y la recepción.",
+      "Encargado de área": "Da el visto bueno a las solicitudes del personal de tu área. Tras el dictamen favorable, abre Vista y adjunta el oficio con los formatos completos, firmados y sellados. Las solicitudes que tú envías pasan directamente a dictamen.",
+      "Administrador / Coordinador": "Emite el dictamen. Si la solicitud salió de tu cuenta con este rol, tú adjuntas el oficio. Después, descarga el formato, fírmalo, séllalo y registra la entrega en Vista. Registra la recepción por grupos que compartan ubicación física.",
+    };
+    if (roleHelp[role]) add(title, "Transferencias · " + role, roleHelp[role]);
+  }
   if (module === "tramite" && !modal) {
     const tour = tramiteTours.find(([selector]) => root.querySelector(selector));
     if (tour) {
@@ -148,7 +157,7 @@ function collectSteps(module: string): Step[] {
   return steps;
 }
 
-export default function GuidedTour({ module }: { module: string }) {
+export default function GuidedTour({ module, role }: { module: string; role: string }) {
   const [steps, setSteps] = useState<Step[]>([]);
   const [index, setIndex] = useState(0);
   const [modalTarget, setModalTarget] = useState<HTMLElement | null>(null);
@@ -218,7 +227,7 @@ export default function GuidedTour({ module }: { module: string }) {
 
   const close = () => { dialog.current?.close(); setSteps([]); };
   const start = () => {
-    const available = collectSteps(module);
+    const available = collectSteps(module, role);
     setIndex(0);
     setSteps(available.length ? available : [{
       target: null, title: "Ayuda de la pantalla", description: "Espera a que el panel termine de cargar y vuelve a abrir la ayuda.",

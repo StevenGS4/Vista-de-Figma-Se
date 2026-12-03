@@ -20,17 +20,17 @@ export async function staffNotices(user, role) {
   const labels={VISTO_BUENO:'Visto bueno de área',OBSERVAR:'Observaciones',ACEPTAR:'Aceptación',RECEPCION:'Recepción física',DIFERENCIA:'Recepción física'};
   for (const row of events) notices.push({
    id:'transfer-history-TR-'+row.transferId+'-H-'+row.id,title:labels[row.accion]+' registrada',
-   detail:row.folio,module:'transferencias',date:dateInTepic(row.date),color:row.accion==='OBSERVAR'?'wine':'green',
+   detail:row.folio,targetFolio:row.folio,module:'transferencias',date:dateInTepic(row.date),color:row.accion==='OBSERVAR'?'wine':'green',
   });
   if (role!==roleNames.PERSONAL) {
    const state=role===roleNames.ADMIN?"('PENDIENTE_ADMIN','ACEPTADA')":"('PENDIENTE_VB')";
    const [tasks]=await pool.execute(`SELECT t.id,t.folio,t.estado,
-    COALESCE(t.aceptada_en,t.visto_bueno_en,t.enviada_en,t.creada_en) AS date
+    COALESCE((SELECT MAX(d.creado_en) FROM transferencia_documentos d WHERE d.transferencia_id=t.id AND d.tipo IN ('ENTREGA_FIRMADA','FORMATO_FIRMADO')),t.aceptada_en,t.visto_bueno_en,t.enviada_en,t.creada_en) AS date
     FROM transferencias t JOIN areas a ON a.id=t.area_id WHERE t.estado IN ${state}${area}
     AND (t.estado='ACEPTADA' OR t.solicitante_id<>?)
     AND NOT EXISTS (SELECT 1 FROM transferencia_documentos d WHERE d.transferencia_id=t.id AND d.tipo='CANCELACION')
     AND (t.estado<>'ACEPTADA' OR (
-     EXISTS (SELECT 1 FROM transferencia_documentos d WHERE d.transferencia_id=t.id AND d.tipo='FORMATO_FIRMADO')
+     EXISTS (SELECT 1 FROM transferencia_documentos d WHERE d.transferencia_id=t.id AND d.tipo IN ('FORMATO_FIRMADO','ENTREGA_FIRMADA'))
      AND NOT EXISTS (SELECT 1 FROM recepciones r WHERE r.transferencia_id=t.id AND r.estado='RECIBIDA')))`,
     [...scope,user.id]);
    const types={
@@ -40,7 +40,7 @@ export async function staffNotices(user, role) {
    };
    for(const row of tasks){
     const [kind,title]=types[row.estado];
-    notices.push({id:'transfer-'+kind+'-TR-'+row.id,title,detail:row.folio,module:'transferencias',date:dateInTepic(row.date),color:'gold'});
+    notices.push({id:'transfer-'+kind+'-TR-'+row.id,title,detail:row.folio,targetFolio:row.folio,module:'transferencias',date:dateInTepic(row.date),color:'gold'});
    }
   }
  }
@@ -61,16 +61,40 @@ export async function staffNotices(user, role) {
    module:'transferencias',date:dateInTepic(row.creado_en),color:'wine',
   });
  }
+ if(role===roleNames.ADMIN){
+  const [own]=await pool.execute(`SELECT t.id,t.folio,t.aceptada_en FROM transferencias t
+   WHERE t.estado='ACEPTADA' AND t.solicitante_id=?
+   AND EXISTS (SELECT 1 FROM transferencia_documentos d WHERE d.transferencia_id=t.id AND d.tipo='ROL_SOLICITANTE' AND d.detalle=?)
+   AND NOT EXISTS (SELECT 1 FROM transferencia_documentos d WHERE d.transferencia_id=t.id
+    AND d.tipo IN ('OFICIO_TRANSFERENCIA','ENTREGA','FORMATO_FIRMADO','ENTREGA_FIRMADA','CANCELACION'))
+   ORDER BY t.id DESC LIMIT 100`,[user.id,roleNames.ADMIN]);
+  for(const row of own)notices.push({
+   id:'transfer-own-office-TR-'+row.id,title:'Oficio pendiente en tu transferencia',
+   detail:'Adjunta en Vista el oficio de la transferencia que solicitaste.',targetFolio:row.folio,
+   module:'transferencias',date:dateInTepic(row.aceptada_en),color:'gold',
+  });
+  const [ready]=await pool.execute(`SELECT t.id,t.folio,MAX(d.creado_en) AS date
+   FROM transferencias t JOIN transferencia_documentos d ON d.transferencia_id=t.id
+   WHERE t.estado='ACEPTADA' AND d.tipo='OFICIO_TRANSFERENCIA' AND NOT EXISTS
+   (SELECT 1 FROM transferencia_documentos x WHERE x.transferencia_id=t.id
+    AND x.tipo IN ('ENTREGA_FIRMADA','FORMATO_FIRMADO','CANCELACION'))
+   GROUP BY t.id,t.folio ORDER BY t.id DESC LIMIT 100`);
+  for(const row of ready)notices.push({
+   id:'transfer-signed-TR-'+row.id,title:'Oficio del área listo para firma',
+   detail:'Descarga el oficio en Vista y registra la entrega con el formato firmado y sellado.',targetFolio:row.folio,
+   module:'transferencias',date:dateInTepic(row.date),color:'gold',
+  });
+ }
  if(role===roleNames.JEFE_AREA){
   const [approved]=await pool.execute(`SELECT t.id,t.folio,t.aceptada_en
    FROM transferencias t JOIN areas a ON a.id=t.area_id
-   WHERE a.codigo=? AND t.estado='ACEPTADA'
+   WHERE a.codigo=? AND (a.encargado_usuario_id IS NULL OR a.encargado_usuario_id=?) AND t.estado='ACEPTADA'
     AND NOT EXISTS (SELECT 1 FROM transferencia_documentos d WHERE d.transferencia_id=t.id AND
-      (d.tipo IN ('CANCELACION','ENTREGA') OR (d.tipo='ROL_SOLICITANTE' AND d.detalle=?)))
-   ORDER BY t.id DESC LIMIT 100`,[user.areaId,roleNames.ADMIN]);
+      (d.tipo IN ('CANCELACION','ENTREGA','OFICIO_TRANSFERENCIA','ENTREGA_FIRMADA','FORMATO_FIRMADO') OR (d.tipo='ROL_SOLICITANTE' AND d.detalle=?)))
+   ORDER BY t.id DESC LIMIT 100`,[user.areaId,user.id,roleNames.ADMIN]);
   for(const row of approved)notices.push({
    id:'transfer-delivery-TR-'+row.id,title:'Dictamen favorable. Traslado y entrega pendientes',
-   detail:'Revisa la transferencia y prepara el traslado del área.',targetFolio:row.folio,
+   detail:'Adjunta en Vista el oficio firmado y sellado por el área.',targetFolio:row.folio,
    module:'transferencias',date:dateInTepic(row.aceptada_en),color:'green',
   });
  }

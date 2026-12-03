@@ -83,8 +83,11 @@ export const transferApi={
   {method:'PUT',body:JSON.stringify({testMode})}),
  documentUrl:(id:string,documentId?:string,copy=false)=>API_BASE+'/api/transferencias/'+encodeURIComponent(id)+'/'+
    (documentId?'documentos/'+encodeURIComponent(documentId)+(copy?'?copia=1':''):'relacion.xlsx'+(copy?'?copia=1':'')),
- document:async(id:string,kind:string,detail:string,pdf?:string,documentId?:string,remove=false)=>(await request<{transfer:DocumentaryTransfer}>(
-   '/api/transferencias/'+encodeURIComponent(id)+'/documentos',{method:'POST',body:JSON.stringify({kind,detail,pdf,documentId,remove})})).transfer,
+ uploadSignedEvidence:async(id:string,kind:string,number:string,date:string,detail:string,files:{name:string;data:string}[])=>
+  (await request<{transfer:DocumentaryTransfer}>('/api/transferencias/'+encodeURIComponent(id)+'/evidencia-firmada',
+   {method:'POST',body:JSON.stringify({kind,number,date,detail,files})})).transfer,
+ historyRecords:async(id:string)=>(await request<{records:{id:string;recordNumber:string;title:string;inventoryDate:string;registeredDate:string;registeredBy:string}[]}>(
+  '/api/transferencias/'+encodeURIComponent(id)+'/historial-expedientes')).records,
  receptionBoxes:async(id:string)=>(await request<{boxes:ReceptionSourceBox[]}>(
    '/api/transferencias/'+encodeURIComponent(id)+'/reception-boxes'
  )).boxes,
@@ -97,7 +100,7 @@ export const transferApi={
   '/api/transferencias/'+encodeURIComponent(id)+'/solicitud-cancelacion',{method:'POST',body:JSON.stringify({detail,response})})).transfer,
  observe:async(id:string,observation:string)=>(await request<{transfer:DocumentaryTransfer}>('/api/transferencias/'+encodeURIComponent(id)+'/observe',{method:'POST',body:JSON.stringify({observation})})).transfer,
  accept:async(id:string,detail:string)=>(await request<{transfer:DocumentaryTransfer}>('/api/transferencias/'+encodeURIComponent(id)+'/accept',{method:'POST',body:JSON.stringify({detail})})).transfer,
- receive:async(id:string,status:ReceptionStatus,date:string,notes:string,location:ReceptionLocation|null)=>(await request<{transfer:DocumentaryTransfer}>('/api/transferencias/'+encodeURIComponent(id)+'/reception',{method:'POST',body:JSON.stringify({status,date,notes,location})})).transfer,
+ receive:async(id:string,status:ReceptionStatus,date:string,notes:string,location:ReceptionLocation|null,recordIds:string[])=>(await request<{transfer:DocumentaryTransfer}>('/api/transferencias/'+encodeURIComponent(id)+'/reception',{method:'POST',body:JSON.stringify({status,date,notes,location,recordIds})})).transfer,
 };
 
 export const concentrationApi={

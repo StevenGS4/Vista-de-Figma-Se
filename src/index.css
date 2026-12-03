@@ -8494,3 +8494,14 @@
 }
 .transfer-selected-series__remove:hover,
 .transfer-selected-series__remove:focus-visible { background: var(--wine-50); }
+
+.transfer-signed-picker {
+  display: flex; align-items: center; gap: 12px; padding: 14px;
+  border: 1px dashed #789b8a; border-radius: 9px; background: #edf2ec; color: #194f44; cursor: pointer;
+}
+.transfer-signed-picker small, .reception-record-list small { display: block; color: var(--gray-600); }
+.transfer-signed-picker:hover, .transfer-signed-picker:focus-within { outline: 2px solid #789b8a; outline-offset: 2px; }
+.reception-record-list { display: grid; gap: 5px; max-height: 18rem; overflow: auto; list-style: none; padding: 0; }
+.reception-record-list label { display: flex; align-items: start; gap: 10px; padding: 8px 12px; border-radius: 6px; background: var(--gray-50); }
+.reception-record-list input { appearance: auto; flex: none; margin-top: 3px; accent-color: #194f44; }
+.reception-record-list span { min-width: 0; overflow-wrap: anywhere; }

@@ -373,6 +373,11 @@ export async function makeOfficialTemplateWorkbook(records,kind,transfer,seriesH
       fillCell(sheet,'G'+signatureRow,manager||'Pendiente de asignar');
       fillCell(sheet,'J'+signatureRow,manager||'Pendiente de asignar');
       fillCell(sheet,'U'+signatureRow,transfer.reviewer ? transfer.reviewer+' · Administrador / Coordinador' : 'Pendiente de dictamen');
+      for(const column of ['B','G','J','U']){
+        const cell=sheet.getCell(column+signatureRow);
+        cell.alignment={...cell.alignment,horizontal:'center',vertical:'middle',wrapText:true};
+      }
+      sheet.getRow(signatureRow).height=Math.max(sheet.getRow(signatureRow).height||0,34);
     }
     const oldPrint=String(sheet.pageSetup?.printArea||'');
     const print=oldPrint.replace(/(:[A-Z]+)(\d+)$/,(_,a,b)=>a+(Number(b)+extra));

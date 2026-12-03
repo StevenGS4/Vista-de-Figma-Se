@@ -1177,7 +1177,7 @@ function Application({
             <UserManualPanel key={role} role={role} modules={allowed} permissions={currentPermissions}
               onClose={() => setManualOpen(false)} />
           )}
-          <GuidedTour key={manualOpen ? "manual" : active} module={manualOpen ? "manual" : active} />
+          <GuidedTour key={manualOpen ? "manual" : active} module={manualOpen ? "manual" : active} role={role} />
         </main>
       </div>
     </div>
