@@ -7468,7 +7468,7 @@
   height: 3px;
   background: linear-gradient(90deg, #a57f2c, #1e5b4f 66%, transparent);
 }
-.dashboard-grid--focused > *:last-child::before {
+.dashboard-grid--focused > .pending-panel::before {
   background: linear-gradient(90deg, #9b2247, #a57f2c 66%, transparent);
 }
 
@@ -8396,3 +8396,12 @@
 }
 .tramite-restore-rows li { padding: 8px 12px; background: #f0f3ed; }
 .tramite-restore-rows li + li { border-top: 1px solid #d2dad1; }
+
+.pending-panel .pending-list button > div { min-width: 0; overflow-wrap: anywhere; }
+.pending-panel .pending-list button p {
+  margin: 4px 0 0;
+  color: var(--gray-600);
+  font-size: 11px;
+  line-height: 1.45;
+}
+.activity-panel .home-activity-button > span:nth-child(2) { min-width: 0; overflow-wrap: anywhere; }

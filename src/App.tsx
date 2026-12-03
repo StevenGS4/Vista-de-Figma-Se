@@ -969,7 +969,7 @@ function Application({
     setActive(target);
   };
 
-  const openFolio = (module: "transferencias" | "prestamos", folio: string) => {
+  const openFolio = (module: "transferencias" | "prestamos" | "bajas" | "tramite", folio: string) => {
     if (!allowed.includes(module)) return;
     setManualOpen(false);
     setGlobalQuery(folio);
@@ -1050,8 +1050,9 @@ function Application({
             )}
           {active === "inicio" ? (
             <HomeDashboard user={currentUser} role={role} allowedModules={allowed} onNavigate={navigate}
-                onOpenFolio={openFolio} onOpenRecord={openSearchResult}
-                transfers={transfers} personalLoans={personalLoans} permissions={currentPermissions}
+                onOpenFolio={openFolio} onOpenInventory={folio => openFolio("tramite", folio)}
+                transfers={transfers} personalLoans={personalLoans} staffLoans={homeLoans} permissions={currentPermissions}
+                onOpenDisposal={id => openFolio("bajas", id)}
                 onOpenLoans={() => setProfileActivity("loans")} records={archivalRecords} />
           ) : active === "tramite" ? (
             <Suspense fallback={moduleFallback}>
@@ -1128,7 +1129,7 @@ function Application({
             </Suspense>
           ) : active === "bajas" ? (
             <Suspense fallback={moduleFallback}>
-              <DisposalsPanel currentUser={currentUser} role={role} onDischarged={ids => {
+              <DisposalsPanel key={globalQuery} initialProposalId={globalQuery} currentUser={currentUser} role={role} onDischarged={ids => {
                 const discharged = new Set(ids);
                 onRecordsChange(archivalRecords.filter(record => !discharged.has(record.id)));
               }} />

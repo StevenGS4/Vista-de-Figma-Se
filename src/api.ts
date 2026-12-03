@@ -334,7 +334,7 @@ export type DisposalRecord = {
  opened:string;closed:string;retention:string;areaId:string;areaName:string;
 };
 export type DisposalProposal = {
- id:string;folio:string;area:string;requester:string;requesterId:string;createdDate:string;
+ id:string;folio:string;area:string;areaId:string;requester:string;requesterId:string;createdDate:string;recordCount:number;
  status:'PROPUESTA'|'BAJA'|'NO_PROCEDE';
  decisionReference:string|null;decisionDate:string|null;notes:string|null;
  resolvedBy:string|null;resolvedDate:string|null;

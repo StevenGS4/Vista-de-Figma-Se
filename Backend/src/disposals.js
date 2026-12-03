@@ -23,7 +23,8 @@ const proposalSelect = `SELECT CAST(b.id AS CHAR) AS id,b.area_nombre AS area,b.
  b.solicitante_nombre AS requester,CAST(b.solicitado_por AS CHAR) AS requesterId,DATE_FORMAT(b.creada_en,'%Y-%m-%d') AS createdDate,
  b.dictamen_folio AS decisionReference,DATE_FORMAT(b.dictamen_fecha,'%Y-%m-%d') AS decisionDate,
  b.observaciones AS notes,b.responsable_resolucion AS resolvedBy,
- DATE_FORMAT(b.resuelta_en,'%Y-%m-%d') AS resolvedDate
+ DATE_FORMAT(b.resuelta_en,'%Y-%m-%d') AS resolvedDate, b.area_codigo AS areaId,
+ (SELECT COUNT(*) FROM propuesta_baja_expedientes be WHERE be.propuesta_id=b.id) AS recordCount
  FROM propuestas_baja b`;
 
 disposalsRouter.use((req,res,next)=>{
@@ -54,7 +55,7 @@ const snapshot = record => ({
  areaId:record.areaId,areaName:record.areaName||record.areaId,
  physicalLocation:physicalLocation(record),
 });
-const withFolio = row => ({...row,folio:folio(row.id)});
+const withFolio = row => ({...row,folio:folio(row.id),recordCount:Number(row.recordCount)});
 
 async function proposalFor(user,id){
  const {sql,args}=scope(user);

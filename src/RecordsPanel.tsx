@@ -312,7 +312,7 @@ function InventoryList({
         (cadidoYear && header.cadidoYear !== cadidoYear) ||
         (sectionFilter && header.cadidoSectionId !== sectionFilter) ||
         (seriesFilter && seriesOf(header) !== seriesFilter)) continue;
-    const headerMatches = [(header.areaName || areaName(header.areaId)), seriesLabel(header), header.cadidoCode,
+    const headerMatches = [header.inventoryId, (header.areaName || areaName(header.areaId)), seriesLabel(header), header.cadidoCode,
       header.cadidoSectionName || sectionName(header.cadidoSectionId)]
       .some(value => value.toLowerCase().includes(query));
     const matches = rows.filter(record => matchesFilters(record, filters) &&
@@ -331,7 +331,7 @@ function InventoryList({
   const listed = quickView === "Recientes activos" && !filtering ? sections.slice(0, 5) : sections;
   const groupedById = new Map(inventories.map(inventory => [inventory.id, inventory.records]));
   const openInventory = ({ id, header }: Inventory) => {
-    const headerMatches = [header.areaName || areaName(header.areaId), seriesLabel(header), header.cadidoCode,
+    const headerMatches = [header.inventoryId, header.areaName || areaName(header.areaId), seriesLabel(header), header.cadidoCode,
       header.cadidoSectionName || sectionName(header.cadidoSectionId)]
       .some(value => value.toLowerCase().includes(query));
     onOpen(id, filters, headerMatches ? "" : search);

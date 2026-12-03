@@ -238,8 +238,8 @@ function ResolutionForm({ busy, onResolve }: {
   </form>;
 }
 
-export default function DisposalsPanel({ currentUser, role, onDischarged }: {
-  currentUser: UserRecord; role: Role; onDischarged: (ids: string[]) => void;
+export default function DisposalsPanel({ currentUser, role, initialProposalId, onDischarged }: {
+  currentUser: UserRecord; role: Role; initialProposalId?: string; onDischarged: (ids: string[]) => void;
 }) {
   const disposalRevision=useLiveRevision("disposals","records");
   const [proposals, setProposals] = useState<DisposalProposal[]>([]);
@@ -281,6 +281,14 @@ export default function DisposalsPanel({ currentUser, role, onDischarged }: {
     }).catch(failed);
     return () => { active = false; };
   }, [disposalRevision, detailId, archiveOpen, candidatesOpen, availableLoaded]);
+
+  useEffect(() => {
+    if (!initialProposalId) return;
+    let active = true;
+    disposalApi.detail(initialProposalId).then(({proposal}) => { if (active) setDetail(proposal); })
+      .catch(cause => { if (active) setError(message(cause)); });
+    return () => { active = false; };
+  }, [initialProposalId]);
 
   const run = async (action: () => Promise<void>) => {
     if (busy) return;
