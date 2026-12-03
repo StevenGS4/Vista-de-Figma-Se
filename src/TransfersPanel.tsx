@@ -121,6 +121,8 @@ const trackingSteps = [
   { title: "Recepción", kinds: ["FORMATO_FIRMADO", "RECEPCION", "DIFERENCIAS"] },
 ];
 
+const emptyTrayFilters = {section:"",seriesFilter:"",area:"",requester:"",from:"",to:""};
+
 function TransferTray({
   initialSearch = "",
   canCreate,
@@ -144,12 +146,11 @@ function TransferTray({
 }) {
   const views = ["Pendiente", "Todas", "Con observaciones", "Aceptadas", "Mis transferencias"] as const;
   const [view, setView] = useState<(typeof views)[number]>("Pendiente");
-  const [section, setSection] = useState("");
-  const [seriesFilter, setSeriesFilter] = useState("");
-  const [area, setArea] = useState("");
-  const [requester, setRequester] = useState("");
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [filters, setFilters] = useState(emptyTrayFilters);
+  const [draft, setDraft] = useState(emptyTrayFilters);
+  const {section,seriesFilter,area,requester,from,to} = filters;
+  const appliedCount = Object.values(filters).filter(Boolean).length;
   const [search, setSearch] = useState(initialSearch);
   const [page, setPage] = useState(1);
   const pageSize = 5;
@@ -177,14 +178,14 @@ function TransferTray({
   const requesters = new Map<string, string>();
   if (isAdmin) {
     for (const transfer of visibleByRole) {
-      if (!area || transfer.areaId === area) {
+      if (!draft.area || transfer.areaId === draft.area) {
         requesters.set(transfer.requestedBy, requesterName(transfer, users));
       }
     }
   }
   const requesterOptions = [...requesters].sort(([, left], [, right]) => left.localeCompare(right, "es"));
   const query = search.trim().toLowerCase();
-  const invalidDates = Boolean(from && to && from > to);
+  const invalidDates = Boolean(draft.from && draft.to && draft.from > draft.to);
   const filtered = visibleByRole.filter(transfer => {
     const date = (transfer.submittedAt || transfer.createdAt || "").slice(0, 10);
     return matchesView(transfer, view) &&
@@ -228,8 +229,8 @@ function TransferTray({
               onClick={() => {
                 setView(item);
                 if (item === "Mis transferencias") {
-                  setArea("");
-                  setRequester("");
+                  setFilters(current=>({...current,area:"",requester:""}));
+                  setDraft(current=>({...current,area:"",requester:""}));
                 }
                 setPage(1);
               }}>
@@ -237,46 +238,55 @@ function TransferTray({
             </button>
           ))}
         </nav>
-        <div className="transfer-searchbar flex flex-wrap items-end justify-between gap-3 [&_:is(.search-box,.filter-select,.filter-date)]:h-10!">
+        <div className="transfer-searchbar transfer-tray-search">
           <label className="search-box">
             <Search size={17} />
-            <input
-              onChange={(event) => {
-                setSearch(event.target.value);
-                setPage(1);
-              }}
-              placeholder="Buscar por serie, área o solicitante..."
-              value={search}
-            />
+            <input aria-label="Buscar transferencias" value={search}
+              onChange={event=>{setSearch(event.target.value);setPage(1);}}
+              placeholder="Buscar por serie, área o solicitante..." />
           </label>
-          {isAdmin && <label className="grid gap-1 text-xs font-semibold">
-            Área
-            <select className="filter-select rounded-lg border px-2 py-2" value={area} onChange={event => { setArea(event.target.value); setRequester(""); setPage(1); }}>
-              <option value="">Todas las áreas</option>
-              {areas.map(id => <option key={id} value={id}>{areaName(id)}</option>)}
-            </select>
-          </label>}
-          {isAdmin && <label className="grid gap-1 text-xs font-semibold">
-            Solicitante
-            <select className="filter-select rounded-lg border px-2 py-2" value={requester} onChange={event => { setRequester(event.target.value); setPage(1); }}>
-              <option value="">Todos los solicitantes</option>
-              {requesterOptions.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-            </select>
-          </label>}
-          <label className="grid gap-1 text-xs font-semibold">Envío o creación desde
-            <input type="date" className="filter-date rounded-lg border px-2 py-2" value={from} onChange={event => { setFrom(event.target.value); setPage(1); }} />
-          </label>
-          <label className="grid gap-1 text-xs font-semibold">Hasta
-            <input type="date" className="filter-date rounded-lg border px-2 py-2" value={to} onChange={event => { setTo(event.target.value); setPage(1); }} />
-          </label>
-          <ClassificationFilters items={classifications} section={section} series={seriesFilter}
-            onSection={value=>{setSection(value);setSeriesFilter("");setPage(1);}}
-            onSeries={value=>{setSeriesFilter(value);setPage(1);}} />
-          <Button className="button--secondary" onClick={() => {
-            setSearch(""); setArea(""); setRequester(""); setFrom(""); setTo(""); setSection(""); setSeriesFilter(""); setPage(1);
-          }}>Limpiar filtros</Button>
-          {invalidDates && <p role="alert" className="w-full text-sm text-[#75163c]">La fecha inicial debe ser anterior o igual a la fecha final.</p>}
+          <button type="button" className="button button--secondary" onClick={()=>setFiltersOpen(current=>!current)}
+            aria-expanded={filtersOpen} aria-controls="transfer-tray-filters">
+            Mis filtros{appliedCount ? ` (${appliedCount})` : ""} <ChevronDown size={16} className={filtersOpen ? "rotate-180" : ""}/>
+          </button>
         </div>
+        <form id="transfer-tray-filters" className="transfer-tray-filters" hidden={!filtersOpen}
+          onSubmit={event=>{
+            event.preventDefault();
+            if(invalidDates)return;
+            setFilters(draft);setPage(1);
+          }}>
+          {isAdmin && <>
+            <label className="form-field"><span>Área</span>
+              <select value={draft.area} onChange={event=>setDraft({...draft,area:event.target.value,requester:""})}>
+                <option value="">Todas las áreas</option>
+                {areas.map(id=><option key={id} value={id}>{areaName(id)}</option>)}
+              </select>
+            </label>
+            <label className="form-field"><span>Solicitante</span>
+              <select value={draft.requester} onChange={event=>setDraft({...draft,requester:event.target.value})}>
+                <option value="">Todos los solicitantes</option>
+                {requesterOptions.map(([id,name])=><option key={id} value={id}>{name}</option>)}
+              </select>
+            </label>
+          </>}
+          <label className="form-field"><span>Envío o creación desde</span>
+            <input type="date" value={draft.from} onChange={event=>setDraft({...draft,from:event.target.value})} />
+          </label>
+          <label className="form-field"><span>Hasta</span>
+            <input type="date" value={draft.to} onChange={event=>setDraft({...draft,to:event.target.value})} />
+          </label>
+          <ClassificationFilters items={classifications} section={draft.section} series={draft.seriesFilter}
+            onSection={value=>setDraft({...draft,section:value,seriesFilter:""})}
+            onSeries={value=>setDraft({...draft,seriesFilter:value})} />
+          <div className="transfer-tray-filter-actions">
+            <Button className="button--secondary" onClick={()=>{
+              setDraft(emptyTrayFilters);setFilters(emptyTrayFilters);setPage(1);
+            }}>Limpiar</Button>
+            <Button type="submit" className="button--primary" disabled={invalidDates}>Aplicar filtros</Button>
+          </div>
+          {invalidDates && <p role="alert" className="transfer-tray-filter-error">La fecha inicial debe ser anterior o igual a la fecha final.</p>}
+        </form>
         <div className="table-scroll">
           <table className="data-table transfer-table">
             <thead>
