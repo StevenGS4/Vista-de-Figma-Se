@@ -1,3 +1,4 @@
+import { dateInTepic, utcTimestamp } from './tepic-time.js';
 import express from 'express';
 import { pool } from './config/database.js';
 import { requireAuth } from './auth.js';
@@ -81,7 +82,7 @@ areaControlRouter.get('/usuarios/:id',async(req,res,next)=>{
   const c=areaCondition(ctx);
   const [inventories]=await pool.execute(`SELECT i.id,i.folio,
     DATE_FORMAT(i.fecha_elaboracion,'%Y-%m-%d') AS openedAt,
-    DATE_FORMAT(i.deleted_at,'%Y-%m-%d') AS deletedAt,
+    i.deleted_at AS deletedAt,
     i.estado,COUNT(DISTINCT CASE WHEN e.deleted_at IS NULL THEN e.id END) AS recordCount,
     a.nombre AS areaName
     FROM inventarios i JOIN areas a ON a.id=i.area_id
@@ -91,8 +92,8 @@ areaControlRouter.get('/usuarios/:id',async(req,res,next)=>{
     ORDER BY i.fecha_elaboracion DESC,i.id DESC`,[id,...c.args]);
   const [sent]=await pool.execute(`SELECT DISTINCT t.id AS transferId,t.folio AS transferFolio,
     i.id AS inventoryDbId,i.folio AS inventoryFolio,
-    DATE_FORMAT(t.enviada_en,'%Y-%m-%d') AS sentAt,
-    DATE_FORMAT(t.aceptada_en,'%Y-%m-%d') AS acceptedAt,
+    t.enviada_en AS sentAt,
+    t.aceptada_en AS acceptedAt,
     t.estado
     FROM transferencias t
     JOIN transferencia_expedientes_v ti ON ti.transferencia_id=t.id
@@ -104,7 +105,7 @@ areaControlRouter.get('/usuarios/:id',async(req,res,next)=>{
     e.titulo_asunto AS title,i.folio AS inventoryFolio,
     DATE_FORMAT(e.apertura,'%Y-%m-%d') AS openedAt,
     DATE_FORMAT(e.cierre,'%Y-%m-%d') AS closedAt,e.etapa,
-    DATE_FORMAT(e.deleted_at,'%Y-%m-%d') AS deletedAt
+    e.deleted_at AS deletedAt
     FROM expedientes e
     JOIN inventarios i ON i.id=e.inventario_id
     JOIN areas a ON a.id=i.area_id
@@ -132,19 +133,19 @@ areaControlRouter.get('/usuarios/:id',async(req,res,next)=>{
     WHERE th.usuario_id=? ${c.sql}
     ORDER BY th.id DESC LIMIT 150`,[id,...c.args]);
   const feed=[
-    ...activity.map(e=>({key:'A-'+e.id,date:e.occurredAt,
+    ...activity.map(e=>({key:'A-'+e.id,date:utcTimestamp(e.occurredAt),
       action:e.action,detail:e.entity+' #'+e.entityId,source:'Auditoría'})),
-    ...transferHistory.map(e=>({key:'T-'+e.id,date:e.occurredAt,
+    ...transferHistory.map(e=>({key:'T-'+e.id,date:utcTimestamp(e.occurredAt),
       action:e.action,detail:e.transferFolio,source:'Transferencia'})),
-  ].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,200);
+  ].sort((a,b)=>String(b.date || "").localeCompare(String(a.date || ""))).slice(0,200);
   res.set('Cache-Control','private, no-store');
   res.json({
     user:summary,
     inventories:inventories.map(x=>({id:String(x.id),folio:x.folio,
-      openedAt:x.openedAt,deletedAt:x.deletedAt,status:x.deletedAt?'Papelera':x.estado==='CONCENTRACION'?'Concentración':'Trámite',
+      openedAt:x.openedAt,deletedAt:dateInTepic(x.deletedAt),status:x.deletedAt?'Papelera':x.estado==='CONCENTRACION'?'Concentración':'Trámite',
       recordCount:Number(x.recordCount)})),
     transfers:sent.map(x=>({id:String(x.transferId),folio:x.transferFolio,
-      inventoryFolio:x.inventoryFolio,sentAt:x.sentAt,acceptedAt:x.acceptedAt,
+      inventoryFolio:x.inventoryFolio,sentAt:dateInTepic(x.sentAt),acceptedAt:dateInTepic(x.acceptedAt),
       status:x.estado})),
     records:records.map(x=>({id:String(x.id),recordNumber:x.recordNumber,
       title:x.title,inventoryFolio:x.inventoryFolio,openedAt:x.openedAt,

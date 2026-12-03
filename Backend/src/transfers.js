@@ -1,3 +1,4 @@
+import { dateInTepic, todayInTepic } from './tepic-time.js';
 import express from 'express';
 import { randomUUID } from 'node:crypto';
 import { makeTransferDocument } from './transfer-documents.js';
@@ -15,9 +16,7 @@ import {
 export const transfersRouter = express.Router();
 transfersRouter.use(requireAuth);
 const problem=(message,status=400)=>Object.assign(new Error(message),{status});
-const isoDate=value=>value instanceof Date
- ? new Date(value.getTime()-value.getTimezoneOffset()*60000).toISOString().slice(0,10)
- : value?String(value).slice(0,10):'';
+const isoDate=dateInTepic;
 const text=(value,max=1500)=>String(value??'').trim().slice(0,max);
 const maxTransferRecords=1000;
 const onlyIds=(recordIds,limit=maxTransferRecords)=>{
@@ -29,20 +28,20 @@ const onlyIds=(recordIds,limit=maxTransferRecords)=>{
  return ids;
 };
 async function rawTransfer(conn,id,lock=false){
- const [rows]=await conn.execute(`SELECT t.*,DATE_FORMAT(t.aceptada_en,'%Y-%m-%d') AS approvalDate,a.codigo AS areaCode FROM transferencias t
+ const [rows]=await conn.execute(`SELECT t.*,a.codigo AS areaCode FROM transferencias t
  JOIN areas a ON a.id=t.area_id WHERE t.id=?${lock?' FOR UPDATE':''}`,[id]);
  const transfer=rows[0];
  if(transfer && await hasDocument(conn,id,'CANCELACION'))transfer.estado='CANCELADA';
  return transfer||null;
 }
 async function history(conn,id){
- const [rows]=await conn.execute(`SELECT id,usuario_id,accion,detalle,DATE_FORMAT(fecha,'%Y-%m-%d') AS date
+ const [rows]=await conn.execute(`SELECT id,usuario_id,accion,detalle,fecha AS date
  FROM transferencia_historial WHERE transferencia_id=? ORDER BY id`,[id]);
  const types={PREPARAR:'Preparación',ENVIAR:'Envío',VISTO_BUENO:'Visto bueno de área',
  OBSERVAR:'Observaciones',REENVIAR:'Reenvío',ACEPTAR:'Aceptación',
  RECEPCION:'Recepción física',DIFERENCIA:'Recepción física'};
  return rows.map(r=>({id:'H-'+r.id,type:types[r.accion]||'Revisión',
- date:r.date,actor:String(r.usuario_id),detail:r.detalle||''}));
+ date:dateInTepic(r.date),actor:String(r.usuario_id),detail:r.detalle||''}));
 }
 function decodePdf(encoded){
  if(!encoded)return null;
@@ -63,7 +62,7 @@ async function hasDocument(conn,id,kind){
 }
 async function readTransfer(conn,t,user){
  const [documents]=await conn.execute(`SELECT CAST(id AS CHAR) AS id,tipo AS kind,detalle AS detail,
-  DATE_FORMAT(creado_en,'%Y-%m-%d') AS date,pdf IS NOT NULL AS hasFile
+  creado_en AS date,pdf IS NOT NULL AS hasFile
   FROM transferencia_documentos WHERE transferencia_id=? ORDER BY id`,[t.id]);
  // Nombres verificables desde MySQL. El usuario no administrador no necesita
  // permiso de Administración para conocer al solicitante de una solicitud visible.
@@ -109,7 +108,7 @@ async function readTransfer(conn,t,user){
   rec.estado==='DIFERENCIAS'?'Diferencias pendientes':'Pendiente',
  receptionDate:rec?.date||'',receptionResponsible:rec?String(rec.responsable_id):'',
  receptionResponsibleName:rec?.responsibleName||'',
- documents:documents.filter(doc=>canViewTransferDocument(user,doc.kind)),
+ documents:documents.filter(doc=>canViewTransferDocument(user,doc.kind)).map(doc=>({...doc,date:dateInTepic(doc.date)})),
  receptionNotes:canViewInternal?(rec?.observaciones||''):'',
  history:(await history(conn,t.id)).map(event=>canViewInternal?event:{...event,detail:''}),
  };
@@ -154,7 +153,7 @@ async function reserveEligibleRecords(conn,ids,user,testMode){
  const [inventories]=await conn.query(`SELECT DISTINCT inventario_id FROM expedientes WHERE id IN (${marks}) ORDER BY inventario_id`,ids);
  for(const inventory of inventories)
   await conn.execute('SELECT id FROM inventarios WHERE id=? FOR UPDATE',[inventory.inventario_id]);
- const today=new Date().toLocaleDateString('sv-SE',{timeZone:'America/Mazatlan'});
+ const today=todayInTepic();
  const [rows]=await conn.query(`SELECT e.id,e.etapa,e.disponibilidad,i.estado,
   i.creado_por,a.codigo AS areaCode,e.cierre IS NOT NULL AS closed,
   DATE_ADD(e.cierre, INTERVAL e.anios_tramite YEAR) <= ? AS due
@@ -219,7 +218,7 @@ transfersRouter.post('/',async(req,res,next)=>{
   await reserveEligibleRecords(conn,ids,user,testMode);
   const [area]=await conn.execute('SELECT id FROM areas WHERE codigo=?',[user.areaId]);
   if(!area.length)throw problem('Área no encontrada');
-  const folio='TP-'+new Date().getFullYear()+'-'+randomUUID().slice(0,14).toUpperCase();
+  const folio='TP-'+todayInTepic().slice(0,4)+'-'+randomUUID().slice(0,14).toUpperCase();
   const [created]=await conn.execute(`INSERT INTO transferencias
   (folio,area_id,solicitante_id,estado,enviada_en) VALUES (?,?,?,'PENDIENTE_VB',NOW())`,
   [folio,area[0].id,user.id]);
@@ -352,7 +351,7 @@ transfersRouter.get('/:id/documentos/:documentId',async(req,res,next)=>{
  try{
   const t=await getVisible(req.auth.user,req.params.id);
   if(!/^[1-9][0-9]*$/.test(req.params.documentId))throw problem('Documento inválido');
-  const [[doc]]=await pool.execute(`SELECT d.tipo,d.detalle,d.pdf,DATE_FORMAT(d.creado_en,'%Y-%m-%d') AS date,
+  const [[doc]]=await pool.execute(`SELECT d.tipo,d.detalle,d.pdf,d.creado_en AS date,
    CONCAT_WS(' ',u.nombres,u.apellido_paterno,u.apellido_materno) AS actor,
    (SELECT COUNT(*) FROM transferencia_expedientes_v ti JOIN expedientes e ON e.id=ti.expediente_id
     WHERE ti.transferencia_id=d.transferencia_id AND e.deleted_at IS NULL) AS recordCount
@@ -363,7 +362,7 @@ transfersRouter.get('/:id/documentos/:documentId',async(req,res,next)=>{
   if(doc.pdf)return res.attachment(t.folio+'-'+doc.tipo+'.pdf').type('pdf').send(doc.pdf);
   const copy=req.query.copia==='1';
   const word=await makeTransferDocument({folio:t.folio,area:t.areaCode,kind:doc.tipo,
-   detail:doc.detalle,date:doc.date,actor:doc.actor,copy,recordCount:doc.recordCount});
+   detail:doc.detalle,date:dateInTepic(doc.date),actor:doc.actor,copy,recordCount:doc.recordCount});
   res.attachment(t.folio+'-'+doc.tipo+(copy?'-copia':'')+'.docx').send(word);
  }catch(e){next(e);}
 });
@@ -483,7 +482,7 @@ transfersRouter.post('/:id/reception',async(req,res,next)=>{
   const t=await rawTransfer(conn,id,true);
   if(!t)throw problem('Transferencia no encontrada',404);
   if(!canReceiveTransfer(user,t))throw problem('Solo el administrador puede recibir una transferencia aceptada',403);
-  if(date<(t.approvalDate || isoDate(t.aceptada_en)))throw problem('La recepción no puede ser anterior a la aceptación');
+  if(date<(isoDate(t.aceptada_en)))throw problem('La recepción no puede ser anterior a la aceptación');
   const [latest]=await conn.execute('SELECT estado FROM recepciones WHERE transferencia_id=? ORDER BY id DESC LIMIT 1',[id]);
   if(latest[0]?.estado==='RECIBIDA')throw problem('La recepción física ya está registrada',409);
   let receivedCount=0;

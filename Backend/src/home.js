@@ -1,3 +1,4 @@
+import { utcTimestamp, sqlTimeInTepic, todayInTepic } from './tepic-time.js';
 import express from 'express';
 import { pool } from './config/database.js';
 import { requireAuth, requireAdmin } from './auth.js';
@@ -35,10 +36,13 @@ const safeDetail = value => {
 homeRouter.get('/actividad', async (req,res,next) => {
   try {
     if (req.auth.user.mustChangePassword) return res.status(403).json({ error: 'Primero cambia tu contraseña' });
-    const [rows] = await pool.execute(
+    const [rows, fields] = await pool.execute(
       'SELECT * FROM auditoria WHERE actor_id=? ORDER BY id DESC LIMIT 5',
       [req.auth.user.id],
     );
+    // Los préstamos registran operaciones desde una sesión SQL en -07:00.
+    // TIMESTAMP ya sale en UTC en la conexión de lectura, DATETIME conserva la hora escrita.
+    const auditDateTime = [12,18].includes(fields.find(field => field.name === 'fecha')?.columnType);
     res.set('Cache-Control','private, no-store');
     res.json({ activities: rows.map(row => ({
       id: String(row.id),
@@ -46,7 +50,9 @@ homeRouter.get('/actividad', async (req,res,next) => {
       detail: safeDetail(row.detalle) || (row.entidad === 'expedientes' ? 'Expediente '+row.entidad_id : 'Registro '+row.entidad_id),
       module: modules[row.entidad] || 'inicio',
       action: String(row.accion || ''),
-      date: row.fecha || row.creado_en || row.created_at || null,
+      date: auditDateTime && row.entidad === 'prestamos' && ['ENTREGA','DEVOLUCION'].includes(row.accion) && row.fecha
+        ? utcTimestamp(String(row.fecha).replace(' ','T')+'-07:00')
+        : utcTimestamp(row.fecha || row.creado_en || row.created_at),
     })) });
   } catch(error) { next(error); }
 });
@@ -88,10 +94,10 @@ async function personalNotices(userId){
     DATE_FORMAT(p.fecha_prestamo,'%Y-%m-%d') AS loanDate,
     DATE_FORMAT(p.fecha_prevista,'%Y-%m-%d') AS dueDate,
     DATE_FORMAT(p.cerrado_en,'%Y-%m-%d') AS returnedDate,
-    DATEDIFF(p.fecha_prevista,UTC_TIMESTAMP() - INTERVAL 7 HOUR) AS remainingDays,
+    DATEDIFF(p.fecha_prevista,?) AS remainingDays,
     DATEDIFF(p.fecha_prevista,p.fecha_prestamo) AS durationDays
     FROM prestamos p WHERE p.solicitante_usuario_id=?
-    ORDER BY p.id DESC`,[userId]);
+    ORDER BY p.id DESC`,[todayInTepic(),userId]);
   const reports=await readOverdueLoanReports(userId);
   const notices=reports.map(report=>({
    id:'loan-report-'+report.id,title:'Reporte por tardanza de devolución',
@@ -173,9 +179,10 @@ homeRouter.get('/actividad-sesion/:id',requireAdmin,async(req,res,next)=>{
  try{
   if(!/^[1-9]\d{0,19}$/.test(req.params.id))return res.status(400).json({error:'Usuario inválido'});
   const [periods]=await pool.execute(`SELECT CAST(id AS CHAR) AS id,
-    DATE_FORMAT(inicio_utc - INTERVAL 7 HOUR,'%Y-%m-%d %H:%i:%s') AS startedAt,
-    DATE_FORMAT(ultima_actividad_utc - INTERVAL 7 HOUR,'%Y-%m-%d %H:%i:%s') AS lastActiveAt
+    inicio_utc AS startedAt, ultima_actividad_utc AS lastActiveAt
    FROM usuario_actividad_sesion WHERE usuario_id=? ORDER BY inicio_utc DESC,id DESC LIMIT 100`,[req.params.id]);
-  res.set('Cache-Control','private, no-store').json({periods});
+  res.set('Cache-Control','private, no-store').json({periods:periods.map(period=>({
+   ...period, startedAt:sqlTimeInTepic(period.startedAt), lastActiveAt:sqlTimeInTepic(period.lastActiveAt),
+  }))});
  }catch(error){next(error);}
 });

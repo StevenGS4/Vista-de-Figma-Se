@@ -1,3 +1,4 @@
+import { todayInTepic } from "./tepicTime";
 export type RecordStage = "Archivo de trámite" | "Archivo de concentración";
 export type RecordAvailability = "En archivo" | "Prestado";
 
@@ -449,7 +450,7 @@ export const initialArchivalRecords: ArchivalRecord[] = [
 export const emptyRecord = (): ArchivalRecord => ({
   id: "",
   inventoryId: "",
-  inventoryDate: new Date().toISOString().slice(0, 10),
+  inventoryDate: todayInTepic(),
   responsiblePosition: "",
   initialSheetNumber: "1",
   administrativeUnit: "Oficina de Representación de SEMARNAT en Nayarit",
@@ -458,7 +459,7 @@ export const emptyRecord = (): ArchivalRecord => ({
   fund: "SEMARNAT Nayarit",
   consecutive: "",
   recordNumber: "",
-  recordYear: String(new Date().getFullYear()),
+  recordYear: todayInTepic().slice(0, 4),
   boxNumber: "",
   title: "",
   description: "",

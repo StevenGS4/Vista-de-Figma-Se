@@ -1,3 +1,4 @@
+import { todayInTepic } from "./tepicTime";
 import { useLiveRevision } from "./liveEvents";
 import type { TransferReceipt } from "./api";
 import { transferTask } from "./transferTask";
@@ -601,7 +602,7 @@ function TransferWizard({
       )
       .flatMap((transfer) => transfer.recordIds),
   );
-  const today = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Mazatlan" });
+  const today = todayInTepic();
   const eligible = allRecords.filter(record => activeTransfer
     ? activeTransfer.recordIds.includes(record.id)
     : record.stage === "Archivo de trámite" && record.areaId === currentUser.areaId

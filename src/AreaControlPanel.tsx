@@ -1,3 +1,4 @@
+import { formatCivilDate, formatTepicTimestamp } from "./tepicTime";
 import { useLiveRevision } from "./liveEvents";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, CalendarDays, ChevronLeft, ChevronRight, ClipboardList, Eye, FileClock, Files, FolderArchive, Search, ShieldCheck, Users } from "lucide-react";
@@ -5,9 +6,9 @@ import { areaControlApi, type AreaStaffDetail, type AreaStaffSummary } from "./a
 import { areaName, areas } from "./data";
 import RowActionsMenu from "./RowActionsMenu";
 
-const readableDate=(date?:string|null)=>date?new Date(date.slice(0,10)+"T12:00:00").toLocaleDateString("es-MX"):"Sin registro";
+const readableDate = formatCivilDate;
 const statusWord=(value:string)=>value==="ACTIVO"?"Activo":value;
-const displayTime=(date:string)=>date?date.replace("T"," ").slice(0,16):"Sin registro";
+const displayTime = formatTepicTimestamp;
 
 export default function AreaControlPanel({ mode }: {mode:"area"|"admin"}) {
   const areaRevision=useLiveRevision("records","transfers","loans","users","catalog","activity");

@@ -1,3 +1,4 @@
+import { todayInTepic } from "./tepicTime";
 export type LoanStatus = "Activo" | "Devuelto";
 
 export type LoanMovement = {
@@ -113,20 +114,7 @@ export const initialLoans: ArchivalLoan[] = [
   },
 ];
 
-const loanDateFormatter = new Intl.DateTimeFormat("es-MX", {
-  timeZone: "America/Mazatlan",
-  year: "numeric",
-  month: "2-digit",
-  day: "2-digit",
-});
-
-export const todayIso = () => {
-  const parts = loanDateFormatter.formatToParts(new Date());
-  const year = parts.find(part => part.type === "year")?.value;
-  const month = parts.find(part => part.type === "month")?.value;
-  const day = parts.find(part => part.type === "day")?.value;
-  return `${year}-${month}-${day}`;
-};
+export const todayIso = todayInTepic;
 
 export const effectiveLoanStatus = (loan: ArchivalLoan): "Activo" | "Vencido" | "Devuelto" => {
   if (loan.status === "Devuelto") return "Devuelto";

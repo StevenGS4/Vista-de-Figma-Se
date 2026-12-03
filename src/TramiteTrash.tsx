@@ -1,3 +1,4 @@
+import { dateInTepic, formatCivilDate, utcInstant } from "./tepicTime";
 import { useLiveRevision } from "./liveEvents";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, ArchiveRestore, CalendarDays, Files, FolderTree, Search, Trash2 } from "lucide-react";
@@ -7,25 +8,14 @@ import RowActionsMenu from "./RowActionsMenu";
 import { useConfirmAction } from "./useConfirmAction";
 
 type TrashItem = { kind: "inventory" | "record"; key: string; folio: string; date: string; records: ArchivalRecord[] };
-const tepic = "America/Mazatlan";
-const trashTimestamp = (value: string) =>
-  new Date(/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(\.\d+)?$/.test(value)
-    ? value.replace(" ", "T") + "Z" : value);
-const localDay = new Intl.DateTimeFormat("sv-SE", { timeZone: tepic, year: "numeric", month: "2-digit", day: "2-digit" });
-const longDate = new Intl.DateTimeFormat("es-MX", { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" });
-const day = (value: string) => {
-  const instant = trashTimestamp(value);
-  return Number.isNaN(instant.getTime()) ? "Sin fecha" : localDay.format(instant);
-};
-const dateLabel = (value: string) => {
-  const parsed = new Date(value + "T12:00:00Z");
-  return Number.isNaN(parsed.getTime()) ? value : longDate.format(parsed);
-};
+const day = (value: string) => dateInTepic(value) || "Sin fecha";
+const dateLabel = (value: string) =>
+  formatCivilDate(value, value || "Sin fecha", { day: "numeric", month: "long", year: "numeric" });
 const expiryLabel = (value: string) => {
-  const parsed = trashTimestamp(value);
+  const parsed = utcInstant(value);
   if (Number.isNaN(parsed.getTime())) return "";
   parsed.setUTCDate(parsed.getUTCDate() + 60);
-  return dateLabel(localDay.format(parsed));
+  return dateLabel(dateInTepic(parsed.toISOString()));
 };
 
 function TrashFacts({ fields }: { fields: [string, string][] }) {

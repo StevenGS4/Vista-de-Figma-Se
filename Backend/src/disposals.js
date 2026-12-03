@@ -1,3 +1,4 @@
+import { todayInTepic } from './tepic-time.js';
 import express from 'express';
 import ExcelJS from 'exceljs';
 import { pool } from './config/database.js';
@@ -14,7 +15,7 @@ disposalsRouter.use(requireAuth);
 const fail = (message, status=400) => Object.assign(new Error(message), {status});
 const name = user => [user.firstName,user.paternalName,user.maternalName].filter(Boolean).join(' ');
 const marks = values => values.map(()=>'?').join(',');
-const localDate = () => new Date().toLocaleDateString('sv-SE',{timeZone:'America/Mazatlan'});
+const localDate = todayInTepic;
 const folio = id => 'PB-'+String(id).padStart(6,'0');
 const text = value => typeof value==='string'?value.trim():'';
 const pending = `EXISTS (SELECT 1 FROM propuesta_baja_expedientes be

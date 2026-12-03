@@ -1,3 +1,4 @@
+import { todayInTepic, civilDaysBetween } from "./tepicTime";
 import { FormEvent, ReactNode, useEffect, useId, useMemo, useState } from "react";
 import {
   AlertCircle,
@@ -168,9 +169,7 @@ function LoanTray({
     () =>
       loans.filter((loan) => {
         const status = effectiveLoanStatus(loan);
-        const days = Math.ceil(
-          (new Date(`${loan.expectedReturnDate}T12:00:00`).getTime() - Date.now()) / 86400000,
-        );
+        const days = civilDaysBetween(todayInTepic(), loan.expectedReturnDate);
         const expected =
           filter === "Activos"
             ? "Activo"
@@ -239,10 +238,7 @@ function LoanTray({
                   {
                     loans.filter((loan) => {
                       const status = effectiveLoanStatus(loan);
-                      const days = Math.ceil(
-                        (new Date(`${loan.expectedReturnDate}T12:00:00`).getTime() - Date.now()) /
-                          86400000,
-                      );
+                      const days = civilDaysBetween(todayInTepic(), loan.expectedReturnDate);
                       return item === "Activos"
                         ? status === "Activo"
                         : item === "Próximos a vencer"
@@ -448,10 +444,9 @@ function RecordSelector({
   const [until, setUntil] = useState("");
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState(() => new Set(selection.map(record => record.id)));
-  const todayInNayarit = () => new Date().toLocaleDateString("sv-SE", { timeZone: "America/Mazatlan" });
-  const [today, setToday] = useState(todayInNayarit);
+  const [today, setToday] = useState(todayInTepic);
   useEffect(() => {
-    const timer = window.setInterval(() => setToday(todayInNayarit()), 30_000);
+    const timer = window.setInterval(() => setToday(todayInTepic()), 30_000);
     return () => window.clearInterval(timer);
   }, []);
   const loansByRecord = useMemo(() => {

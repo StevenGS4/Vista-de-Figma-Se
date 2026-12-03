@@ -1,3 +1,4 @@
+import { todayInTepic } from './tepic-time.js';
 import express from 'express';
 import { randomUUID } from 'node:crypto';
 import { pool } from './config/database.js';
@@ -176,10 +177,9 @@ loansRouter.post('/:id/reportes',async(req,res,next)=>{
   const id=req.params.id.slice(5);
   conn=await pool.getConnection();
   await conn.beginTransaction();
+  const today=todayInTepic();
   const [[loan]]=await conn.execute(`SELECT folio,estado,solicitante_usuario_id,
-   fecha_prevista < DATE(UTC_TIMESTAMP() - INTERVAL 7 HOUR) AS overdue,
-   DATE_FORMAT(UTC_TIMESTAMP() - INTERVAL 7 HOUR,'%Y-%m-%d') AS today
-   FROM prestamos WHERE id=? FOR UPDATE`,[id]);
+   fecha_prevista < ? AS overdue FROM prestamos WHERE id=? FOR UPDATE`,[today,id]);
   if(!loan)throw fail('Préstamo no encontrado',404);
   if(loan.estado!=='ACTIVO'||!loan.overdue)throw fail('Solo se pueden reportar préstamos vencidos que siguen activos',409);
   if(!loan.solicitante_usuario_id)throw fail('Este préstamo no tiene una cuenta solicitante vinculada para recibir la notificación',409);
@@ -187,7 +187,7 @@ loansRouter.post('/:id/reportes',async(req,res,next)=>{
    AND entidad_id=? AND accion=? LIMIT 1`,[id,reportAction]);
   if(existing)throw fail('Ya se emitió el reporte RPT-'+existing.id+' para este préstamo.',409);
   const [{insertId}]=await conn.execute('INSERT INTO auditoria(actor_id,entidad,entidad_id,accion,detalle) VALUES (?,?,?,?,?)',
-   [user.id,'prestamos',id,reportAction,JSON.stringify({folio:loan.folio,date:loan.today,reason:reportReason})]);
+   [user.id,'prestamos',id,reportAction,JSON.stringify({folio:loan.folio,date:today,reason:reportReason})]);
   await conn.commit();
   res.status(201).json({number:'RPT-'+insertId});
  }catch(e){

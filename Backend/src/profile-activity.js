@@ -1,3 +1,4 @@
+import { dateInTepic, todayInTepic } from './tepic-time.js';
 import { pool } from './config/database.js';
 import { roleNames } from './auth-policy.js';
 
@@ -12,19 +13,19 @@ export async function staffNotices(user, role) {
  if ([roleNames.PERSONAL,roleNames.JEFE_AREA,roleNames.ADMIN].includes(role)) {
   const area=role===roleNames.ADMIN?'':' AND a.codigo=?';
   const scope=area?[user.areaId]:[];
-  const [events]=await pool.execute(`SELECT t.id AS transferId,t.folio,h.id,h.accion,DATE_FORMAT(h.fecha,'%Y-%m-%d') AS date
+  const [events]=await pool.execute(`SELECT t.id AS transferId,t.folio,h.id,h.accion,h.fecha AS date
    FROM transferencia_historial h JOIN transferencias t ON t.id=h.transferencia_id JOIN areas a ON a.id=t.area_id
    WHERE t.solicitante_id=? AND h.usuario_id<>? AND h.accion IN ('VISTO_BUENO','OBSERVAR','ACEPTAR','RECEPCION','DIFERENCIA')${area}`,
    [user.id,user.id,...scope]);
   const labels={VISTO_BUENO:'Visto bueno de área',OBSERVAR:'Observaciones',ACEPTAR:'Aceptación',RECEPCION:'Recepción física',DIFERENCIA:'Recepción física'};
   for (const row of events) notices.push({
    id:'transfer-history-TR-'+row.transferId+'-H-'+row.id,title:labels[row.accion]+' registrada',
-   detail:row.folio,module:'transferencias',date:row.date,color:row.accion==='OBSERVAR'?'wine':'green',
+   detail:row.folio,module:'transferencias',date:dateInTepic(row.date),color:row.accion==='OBSERVAR'?'wine':'green',
   });
   if (role!==roleNames.PERSONAL) {
    const state=role===roleNames.ADMIN?"('PENDIENTE_ADMIN','ACEPTADA')":"('PENDIENTE_VB')";
    const [tasks]=await pool.execute(`SELECT t.id,t.folio,t.estado,
-    DATE_FORMAT(COALESCE(t.aceptada_en,t.visto_bueno_en,t.enviada_en,t.creada_en),'%Y-%m-%d') AS date
+    COALESCE(t.aceptada_en,t.visto_bueno_en,t.enviada_en,t.creada_en) AS date
     FROM transferencias t JOIN areas a ON a.id=t.area_id WHERE t.estado IN ${state}${area}
     AND (t.estado='ACEPTADA' OR t.solicitante_id<>?)
     AND NOT EXISTS (SELECT 1 FROM transferencia_documentos d WHERE d.transferencia_id=t.id AND d.tipo='CANCELACION')
@@ -37,14 +38,15 @@ export async function staffNotices(user, role) {
    };
    for(const row of tasks){
     const [kind,title]=types[row.estado];
-    notices.push({id:'transfer-'+kind+'-TR-'+row.id,title,detail:row.folio,module:'transferencias',date:row.date,color:'gold'});
+    notices.push({id:'transfer-'+kind+'-TR-'+row.id,title,detail:row.folio,module:'transferencias',date:dateInTepic(row.date),color:'gold'});
    }
   }
  }
  if ([roleNames.ADMIN,roleNames.PRESTAMOS].includes(role)) {
+  const today=todayInTepic();
   const [due]=await pool.execute(`SELECT id,folio,DATE_FORMAT(fecha_prevista,'%Y-%m-%d') AS date,
-   DATEDIFF(fecha_prevista,UTC_TIMESTAMP() - INTERVAL 7 HOUR) AS days
-   FROM prestamos WHERE estado='ACTIVO' AND fecha_prevista<=DATE(UTC_TIMESTAMP() - INTERVAL 7 HOUR)+INTERVAL 3 DAY`);
+   DATEDIFF(fecha_prevista,?) AS days
+   FROM prestamos WHERE estado='ACTIVO' AND fecha_prevista<=DATE_ADD(?, INTERVAL 3 DAY)`,[today,today]);
   for(const row of due)notices.push({
    id:'loan-due-LOAN-'+row.id+'-'+row.date,title:row.days<0?'Préstamo vencido':row.days===0?'Préstamo vence hoy':'Préstamo próximo a vencer',
    detail:row.folio+' · '+(row.days<0?Math.abs(row.days)+' día(s) de retraso':row.days+' día(s) restantes'),

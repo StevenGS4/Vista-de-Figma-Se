@@ -1,3 +1,4 @@
+import { todayInTepic } from "./tepicTime";
 export type TransferStatus =
   | "En preparación"
   | "Pendiente de visto bueno del área"
@@ -323,4 +324,4 @@ export const initialTransfers: DocumentaryTransfer[] = [
   },
 ];
 
-export const todayIso = () => new Date().toISOString().slice(0, 10);
+export const todayIso = todayInTepic;

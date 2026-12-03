@@ -1,3 +1,4 @@
+import { todayInTepic, dateInTepic, formatTepicTimestamp, formatCivilDate } from "./tepicTime";
 import "./tramiteSheet.css";
 import { Fragment, ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -35,22 +36,9 @@ import {
 type View = "list" | "form" | "detail" | "trash";
 type Errors = Partial<Record<keyof ArchivalRecord, string>>;
 const TRAMITE_ADDRESS = "Avenida Allende No. 110 Oriente, Colonia Centro, C.P. 63000, Tepic, Nayarit";
-const tepicTimeZone = "America/Mazatlan";
-const tepicDate = new Intl.DateTimeFormat("sv-SE", {
-  timeZone: tepicTimeZone, year: "numeric", month: "2-digit", day: "2-digit",
-});
-const tepicDateTime = new Intl.DateTimeFormat("sv-SE", {
-  timeZone: tepicTimeZone, year: "numeric", month: "2-digit", day: "2-digit",
-  hour: "2-digit", minute: "2-digit", second: "2-digit",
-});
-const localDate = () => tepicDate.format(new Date());
-function formatInventoryTimestamp(value: string, includeTime = false) {
-  if (!value || /^\d{4}-\d{2}-\d{2}$/.test(value)) return formatDate(value);
-  const instant = new Date(/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}(\.\d+)?$/.test(value)
-    ? value.replace(" ", "T") + "Z" : value);
-  if (Number.isNaN(instant.getTime())) return "Sin registro";
-  return includeTime ? tepicDateTime.format(instant) : formatDate(tepicDate.format(instant));
-}
+const localDate = todayInTepic;
+const formatInventoryTimestamp = (value: string, includeTime = false) =>
+  includeTime ? formatTepicTimestamp(value, "medium") : formatCivilDate(dateInTepic(value));
 const steps = [
   { label: "Datos generales del inventario", icon: Files },
   { label: "Expedientes y revisión", icon: FolderTree },
@@ -60,8 +48,7 @@ const sectionName = (id: string) =>
   cadidoSections.find((item) => item.id === id)?.name ?? "Sin asignar";
 const seriesName = (id: string) =>
   cadidoSeries.find((item) => item.id === id)?.name ?? "Sin asignar";
-const formatDate = (value: string) =>
-  value ? new Date(`${value}T12:00:00`).toLocaleDateString("es-MX") : "Sin registro";
+const formatDate = formatCivilDate;
 
 function Button({
   children,

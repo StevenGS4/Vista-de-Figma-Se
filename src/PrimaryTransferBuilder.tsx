@@ -1,3 +1,4 @@
+import { todayInTepic } from "./tepicTime";
 import { useLiveRevision } from "./liveEvents";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -20,9 +21,9 @@ const periods: {value:PrimaryPeriod;label:string;blocks:number}[]=[
  {value:"year",label:"Año completo",blocks:1},
  {value:"custom",label:"Rango personalizado",blocks:0},
 ];
-const today=new Date();
+
 const initial:PrimaryFilters={
- period:"all",year:today.getFullYear(),block:1,from:"",to:"",
+ period:"all",year:Number(todayInTepic().slice(0,4)),block:1,from:"",to:"",
  dateField:"opening",stage:"ambos",area:"",creator:"",
  section:"",series:"",cadido:"",recordIds:[],
 };

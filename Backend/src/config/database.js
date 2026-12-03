@@ -27,3 +27,13 @@ export const pool = mysql.createPool({
   // MySQL 8.0.24 supports query attributes only for non-prepared statements.
   flags: ['-CLIENT_QUERY_ATTRIBUTES'],
 });
+
+// MySQL interpreta TIMESTAMP y NOW() según la sesión, aparte del formato del driver.
+pool.on('connection', connection => {
+  connection.query("SET SESSION time_zone='+00:00'", error => {
+    if (error) {
+      console.error('No se pudo establecer UTC en la conexión MySQL:', error.code || error.message);
+      connection.destroy();
+    }
+  });
+});

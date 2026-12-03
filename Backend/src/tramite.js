@@ -1,3 +1,4 @@
+import { dateInTepic, todayInTepic } from './tepic-time.js';
 import express from 'express';
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -88,8 +89,8 @@ export async function readRecords(conn,where='',params=[],includeDeleted=false){
  e.posicion AS position,e.caja_ubicacion AS locationBox,e.notas_ubicacion AS locationNotes,
  e.etapa AS stage,e.disponibilidad AS availability,CAST(e.creado_por AS CHAR) AS createdBy,CAST(i.creado_por AS CHAR) AS inventoryCreatedBy,
  CONCAT_WS(' ',creator.nombres,creator.apellido_paterno,creator.apellido_materno) AS inventoryCreatorName,
- t.folio AS transferReference,DATE_FORMAT(t.enviada_en,'%Y-%m-%d') AS transferDate,
- DATE_FORMAT(t.aceptada_en,'%Y-%m-%d') AS transferAcceptedDate,
+ t.folio AS transferReference,t.enviada_en AS transferDate,
+ t.aceptada_en AS transferAcceptedDate,
  DATE_FORMAT(i.deleted_at,'%Y-%m-%d %H:%i:%s') AS inventoryDeletedAt,
  DATE_FORMAT(e.deleted_at,'%Y-%m-%d %H:%i:%s') AS recordDeletedAt,
  i.deleted_by AS inventoryDeletedBy,e.deleted_by AS recordDeletedBy
@@ -167,8 +168,8 @@ export async function readRecords(conn,where='',params=[],includeDeleted=false){
  position:r.position||'',locationBox:r.locationBox||'',locationNotes:r.locationNotes||'',
  stage:r.stage==='CONCENTRACION'?'Archivo de concentración':'Archivo de trámite',
  availability:r.availability==='PRESTADO'?'Prestado':'En archivo',createdBy:r.createdBy,inventoryCreatedBy:r.inventoryCreatedBy,inventoryCreatorName:r.inventoryCreatorName,
- transferReference:r.transferReference||'',transferDate:r.transferDate||'',
- transferAcceptedDate:r.transferAcceptedDate||'',receptionDate:'',receptionResponsible:'',receptionNotes:'',
+ transferReference:r.transferReference||'',transferDate:dateInTepic(r.transferDate)||'',
+ transferAcceptedDate:dateInTepic(r.transferAcceptedDate)||'',receptionDate:'',receptionResponsible:'',receptionNotes:'',
  inventoryDeletedAt:r.inventoryDeletedAt||'',recordDeletedAt:r.recordDeletedAt||'',
  inventoryDeletedBy:r.inventoryDeletedBy?String(r.inventoryDeletedBy):'',recordDeletedBy:r.recordDeletedBy?String(r.recordDeletedBy):'',
  }));
@@ -359,7 +360,7 @@ async function save(req,res,next,editing=false){
      WHERE a.codigo=? AND a.activo=1`,[requestedArea]);
    if(!areaRows.length)throw fail('El área asignada no está habilitada',403);
    if(!areaRows[0].encargado)throw fail('El administrador debe asignar un encargado al área antes de crear inventarios',409);
-   const today=new Date().toLocaleDateString('sv-SE',{timeZone:'America/Mazatlan'});
+   const today=todayInTepic();
    for(const r of rows){
     r.areaId=requestedArea;
     r.administrativeUnit='Oficina de Representación de SEMARNAT en Nayarit';
@@ -433,7 +434,7 @@ async function save(req,res,next,editing=false){
        throw fail('Ya tienes un archivo de esta serie en transferencia en esta área. Revisa su estado antes de crear otro.',409);
      throw fail('Ya tienes un archivo activo de esta serie en el área. Usa Editar / agregar en Mis archivos de Trámite.',409);
    }
-   const folioGenerated='INV-TR-'+new Date().toISOString().slice(0,10).replace(/-/g,'')+'-'+randomUUID().slice(0,10).toUpperCase();
+   const folioGenerated='INV-TR-'+todayInTepic().replace(/-/g,'')+'-'+randomUUID().slice(0,10).toUpperCase();
    const entry={folio:folioGenerated,unidad_administrativa:text(header.administrativeUnit,220),
      area_id:cat.areaId,responsable_nombre:text(header.responsible,200),responsable_cargo:text(header.responsiblePosition,200),
      fondo:text(header.fund,160),seccion_id:cat.seccionId,serie_id:cat.serieId,

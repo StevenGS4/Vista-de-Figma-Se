@@ -1,3 +1,4 @@
+import { todayInTepic } from './tepic-time.js';
 export function seriesInventoryHeader(records){
  if(!records.length)return null;
  const first=records[0];
@@ -12,6 +13,6 @@ export function seriesInventoryHeader(records){
   cadidoSectionName:distinct(record=>record.cadidoSectionName),
   cadidoCode:first.cadidoCode,
   cadidoSeriesName:distinct(record=>record.cadidoSeriesName),
-  inventoryDate:new Date().toLocaleDateString('sv-SE',{timeZone:'America/Mazatlan'}),
+  inventoryDate:todayInTepic(),
  };
 }

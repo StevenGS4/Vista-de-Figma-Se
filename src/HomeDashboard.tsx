@@ -1,3 +1,4 @@
+import { tepicHour, formatTepicTimestamp } from "./tepicTime";
 import { useLiveRevision } from "./liveEvents";
 import { useEffect, useState } from "react";
 import { Archive, Check, ChevronRight, Clock3, Download, FileCheck2, FilePlus2, FolderArchive, PackageCheck, ClipboardList, RotateCcw } from "lucide-react";
@@ -16,12 +17,6 @@ const greetingForHour = (hour: number) =>
 
 const activityIcon = (action:string) => action==="DESCARGAR"?Download:action==="DEVOLUCION"?RotateCcw:action==="ENTREGA"?PackageCheck:action==="CREAR"?FilePlus2:action==="ACEPTAR"||action==="VISTO_BUENO"?FileCheck2:FolderArchive;
 const activityColor = (action:string) => action==="DEVOLUCION"||action==="DESCARGAR"?"gold":action==="OBSERVAR"||action==="ELIMINAR"?"wine":"green";
-function when(date:string|null) {
-  if(!date)return "Registrado";
-  const d=new Date(date);
-  return Number.isNaN(d.getTime())?String(date).slice(0,16):d.toLocaleString("es-MX",{dateStyle:"short",timeStyle:"short"});
-}
-
 const dueDateLabel = (date: string) => date.slice(0,10).split("-").reverse().join("/");
 const countRecords = (count: number) => count === 1 ? "1 expediente" : `${count} expedientes`;
 const transferInstructions: Record<string, string> = {
@@ -59,7 +54,7 @@ export default function HomeDashboard({user,role,allowedModules,onNavigate,onOpe
   const [activity,setActivity]=useState<HomeActivity[]>([]);
   const [loading,setLoading]=useState(true);
   const [error,setError]=useState("");
-  const [hour,setHour]=useState(new Date().getHours()+new Date().getMinutes()/60);
+  const [hour,setHour]=useState(tepicHour);
   useEffect(()=>{
     let alive=true;
     const refresh=async()=>{
@@ -71,7 +66,7 @@ export default function HomeDashboard({user,role,allowedModules,onNavigate,onOpe
     return ()=>{alive=false;};
   },[user.id,activityRevision]);
   useEffect(() => {
-    const clock = window.setInterval(() => setHour(new Date().getHours()+new Date().getMinutes()/60),60000);
+    const clock = window.setInterval(() => setHour(tepicHour()),60000);
     return () => window.clearInterval(clock);
   }, []);
 
@@ -156,7 +151,7 @@ export default function HomeDashboard({user,role,allowedModules,onNavigate,onOpe
             <button type="button" className="activity-item home-activity-button" key={item.id} disabled={!target} onClick={()=>target&&onNavigate(target)}>
               <span className={"activity-item__icon activity-item__icon--"+activityColor(item.action)}><Icon size={17}/></span>
               <span><strong>{item.title}</strong><small>{item.detail}</small></span>
-              <time><Clock3 size={14}/>{when(item.date)}</time>
+              <time><Clock3 size={14}/>{item.date ? formatTepicTimestamp(item.date) : "Registrado"}</time>
             </button>
           );})}
         </div>
