@@ -1,6 +1,7 @@
 import { useLiveRevision } from "./liveEvents";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { homeApi, usersApi, transferApi, type SessionActivityPeriod } from "./api";
+import AdminInformationAccess from "./AdminInformationAccess";
 import AreaControlPanel from "./AreaControlPanel";
 import AdminTramiteInfoPanel from "./AdminTramiteInfoPanel";
 import AdminCadidoPanel from "./AdminCadidoPanel";
@@ -13,6 +14,7 @@ import {
   Eye,
   Filter,
   KeyRound,
+  LockKeyhole,
   MapPin,
   MoreHorizontal,
   Pencil,
@@ -35,7 +37,7 @@ import {
   roles,
 } from "./data";
 
-type AdminTab = "users" | "areas" | "permissions" | "activity" | "transfer-tests" | "new-cadido" | "tramite-info";
+type AdminTab = "users" | "areas" | "permissions" | "activity" | "information-access" | "transfer-tests" | "new-cadido" | "tramite-info";
 type AdminView = "list" | "form" | "detail";
 type FieldErrors = Partial<Record<keyof UserFormState | "roles", string>>;
 
@@ -1053,6 +1055,11 @@ export default function AdminPanel({
           <Users size={17} />
           Seguimiento por área
         </button>
+        <button aria-selected={tab === "information-access"} className={tab === "information-access" ? "is-active" : ""}
+          onClick={() => setTab("information-access")} role="tab" type="button">
+          <LockKeyhole size={17} aria-hidden="true" />
+          Acceso de información
+        </button>
         <button aria-selected={tab === "transfer-tests"} className={tab === "transfer-tests" ? "is-active" : ""}
           onClick={() => setTab("transfer-tests")} role="tab" type="button">Pruebas</button>
       </div>
@@ -1091,6 +1098,7 @@ export default function AdminPanel({
       {tab === "tramite-info" && <AdminTramiteInfoPanel />}
       {tab === "transfer-tests" && <TransferTestSettings />}
       {tab === "activity" && <AreaControlPanel mode="admin" />}
+      {tab === "information-access" && <AdminInformationAccess />}
       {tab === "permissions" && (
         <PermissionMatrix onChange={onRolePermissionsChange} rolePermissions={rolePermissions} />
       )}

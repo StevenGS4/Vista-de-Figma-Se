@@ -3,6 +3,7 @@ import { pool } from './config/database.js';
 import { requireAuth } from './auth.js';
 import { readRecords } from './tramite.js';
 import { exportTypes, exportScope, stageForType } from './export-policy.js';
+import { concentrationVisibility } from './concentration-policy.js';
 import { enrichConcentrationRecords } from './concentration.js';
 import { makeConcentrationInventoryWorkbook, makeDocumentaryReportWorkbook, sortDocumentaryReportRecords } from './inventory-report-workbooks.js';
 import { makeOfficialTemplateWorkbook } from './template-workbooks.js';
@@ -29,6 +30,11 @@ function inventoryScope(user,type,{bySeries=false}={}){
  if(!scope)throw fail('No tienes permiso para exportar este inventario',403);
  const filters=['e.etapa=?','e.deleted_at IS NULL','i.deleted_at IS NULL'];
  const params=[stageForType(type)];
+ if(type==='concentracion'){
+  const visibility=concentrationVisibility(user);
+  filters.push(visibility.sql);
+  params.push(...visibility.args);
+ }
  if(scope!=='GLOBAL'){filters.push('a.codigo=?');params.push(user.areaId);}
  if(scope==='PROPIO'){filters.push(bySeries?'e.creado_por=?':'i.creado_por=?');params.push(user.id);}
  return {filters,params};

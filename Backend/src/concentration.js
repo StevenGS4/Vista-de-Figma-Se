@@ -2,7 +2,7 @@ import express from 'express';
 import { pool } from './config/database.js';
 import { requireAuth, requireAdmin } from './auth.js';
 import { readRecords } from './tramite.js';
-import { concentrationScope,canEditConcentrationLocation,parseLocation } from './concentration-policy.js';
+import { concentrationScope,concentrationVisibility,canEditConcentrationLocation,parseLocation } from './concentration-policy.js';
 
 export const concentrationRouter=express.Router();
 concentrationRouter.use(requireAuth);
@@ -48,13 +48,75 @@ async function listFor(user,oneId=null){
  if(!scope)throw fail(user.mustChangePassword?'Debes cambiar tu contraseña':'Sin permiso para consultar concentración',403);
  const {sql,args}=condition(user,scope);
  const suffix=oneId?" AND e.id=?":'';
- const records=await readRecords(pool,sql+suffix,oneId?[...args,oneId]:args);
+ const visibility=concentrationVisibility(user);
+ const records=await readRecords(pool,sql+' AND '+visibility.sql+suffix,
+  [...args,...visibility.args,...(oneId?[oneId]:[])]);
  return enrichConcentrationRecords(records);
 }
 concentrationRouter.get('/expedientes',async(req,res,next)=>{
- try {res.json({records:await listFor(req.auth.user)});}
+ try {res.set('Cache-Control','private, no-store').json({records:await listFor(req.auth.user)});}
  catch(error){next(error);}
 });
+const recordId=value=>{
+ const id=Number(/^REG-([1-9][0-9]*)$/.exec(value)?.[1]);
+ if(!Number.isSafeInteger(id))throw fail('ID de expediente inválido');
+ return id;
+};
+const eligibleRoles=`EXISTS (
+ SELECT 1 FROM usuario_roles ur JOIN roles r ON r.id=ur.rol_id
+ WHERE ur.usuario_id=u.id AND r.nombre IN ('Personal de área','Encargado de área')
+) AND NOT EXISTS (
+ SELECT 1 FROM usuario_roles ur JOIN roles r ON r.id=ur.rol_id
+ WHERE ur.usuario_id=u.id AND r.nombre='Administrador / Coordinador'
+)`;
+async function requireActiveRecord(db,id,lock=false){
+ const [[record]]=await db.execute(`SELECT e.id FROM expedientes e JOIN inventarios i ON i.id=e.inventario_id
+  WHERE e.id=? AND e.etapa='CONCENTRACION' AND e.deleted_at IS NULL AND i.deleted_at IS NULL${lock?' FOR UPDATE':''}`,[id]);
+ if(!record)throw fail('Expediente activo de Concentración no encontrado',404);
+}
+
+concentrationRouter.get('/expedientes/:id/acceso',requireAdmin,async(req,res,next)=>{
+ try{
+  const id=recordId(req.params.id);
+  await requireActiveRecord(pool,id);
+  const [users]=await pool.execute(`SELECT CAST(u.id AS CHAR) AS id,
+   CONCAT_WS(' ',NULLIF(u.tratamiento,''),u.nombres,u.apellido_paterno,u.apellido_materno) AS name,
+   u.correo AS email,COALESCE(a.nombre,'Sin área') AS area,(b.usuario_id IS NOT NULL) AS blocked
+   FROM usuarios u LEFT JOIN areas a ON a.id=u.area_id
+   LEFT JOIN expedientes_acceso_bloqueado b ON b.expediente_id=? AND b.usuario_id=u.id
+   WHERE (u.estado='ACTIVO' AND ${eligibleRoles}) OR b.usuario_id IS NOT NULL
+   ORDER BY blocked DESC,a.nombre,name,u.id`,[id]);
+  res.set('Cache-Control','private, no-store').json({users:users.map(u=>({...u,blocked:Boolean(u.blocked)}))});
+ }catch(error){next(error);}
+});
+
+concentrationRouter.put('/expedientes/:id/acceso/:userId',requireAdmin,async(req,res,next)=>{
+ let conn;
+ try{
+  const id=recordId(req.params.id),userId=req.params.userId,blocked=req.body?.blocked;
+  if(!/^[1-9][0-9]{0,19}$/.test(userId)||typeof blocked!=='boolean')
+   throw fail('Indica el usuario y el estado de acceso');
+  conn=await pool.getConnection();
+  await conn.beginTransaction();
+  await requireActiveRecord(conn,id,true);
+  if(blocked){
+   const [[target]]=await conn.execute(`SELECT u.id FROM usuarios u
+    WHERE u.id=? AND u.estado='ACTIVO' AND ${eligibleRoles}`,[userId]);
+   if(!target)throw fail('Selecciona a un empleado o encargado activo');
+  }
+  const [[current]]=await conn.execute('SELECT 1 FROM expedientes_acceso_bloqueado WHERE expediente_id=? AND usuario_id=?',[id,userId]);
+  if(Boolean(current)!==blocked){
+   await conn.execute(blocked?'INSERT INTO expedientes_acceso_bloqueado(expediente_id,usuario_id) VALUES (?,?)':
+    'DELETE FROM expedientes_acceso_bloqueado WHERE expediente_id=? AND usuario_id=?',[id,userId]);
+   await conn.execute('INSERT INTO auditoria(actor_id,entidad,entidad_id,accion,detalle) VALUES (?,?,?,?,?)',
+    [req.auth.user.id,'expedientes',id,blocked?'RESTRINGIR_ACCESO_CONCENTRACION':'RESTABLECER_ACCESO_CONCENTRACION',JSON.stringify({usuarioId:userId})]);
+  }
+  await conn.commit();
+  res.json({blocked});
+ }catch(error){if(conn)await conn.rollback();next(error);}
+ finally{conn?.release();}
+});
+
 concentrationRouter.put('/expedientes/:id/ubicacion',async(req,res,next)=>{
  let conn;
  try{

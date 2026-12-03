@@ -120,7 +120,13 @@ export const transferApi={
  receive:async(id:string,status:ReceptionStatus,date:string,notes:string,location:ReceptionLocation|null,recordIds:string[])=>(await request<{transfer:DocumentaryTransfer}>('/api/transferencias/'+encodeURIComponent(id)+'/reception',{method:'POST',body:JSON.stringify({status,date,notes,location,recordIds})})).transfer,
 };
 
+export type ConcentrationAccessUser = {id:string;name:string;email:string;area:string;blocked:boolean};
+const concentrationAccessPath=(id:string)=>'/api/concentracion/expedientes/'+encodeURIComponent(id)+'/acceso';
 export const concentrationApi={
+ accessUsers:async(id:string)=>(await request<{users:ConcentrationAccessUser[]}>(concentrationAccessPath(id))).users,
+ setAccess:(id:string,userId:string,blocked:boolean)=>request<{blocked:boolean}>(
+  concentrationAccessPath(id)+'/'+encodeURIComponent(userId),{method:'PUT',body:JSON.stringify({blocked})}),
+
  saveInventoryData:async(id:string,data:ConcentrationInventoryData)=>
   (await request<{data:ConcentrationInventoryData}>(
    '/api/concentracion/expedientes/'+encodeURIComponent(id)+'/datos-inventario',

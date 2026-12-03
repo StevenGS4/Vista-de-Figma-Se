@@ -1,5 +1,16 @@
 import { roleNames } from './auth-policy.js';
 
+// Las consultas que usan este filtro deben identificar el expediente con el alias e.
+export function concentrationVisibility(user) {
+ if (user.roles.includes(roleNames.ADMIN)) return { sql:'1=1', args:[] };
+ return {
+  sql:`(e.etapa<>'CONCENTRACION' OR NOT EXISTS (
+   SELECT 1 FROM expedientes_acceso_bloqueado b WHERE b.expediente_id=e.id AND b.usuario_id=?
+  ))`,
+  args:[user.id],
+ };
+}
+
 export function concentrationScope(user) {
  if (!user || user.mustChangePassword) return null;
  if (user.roles?.includes(roleNames.ADMIN) || user.roles?.includes(roleNames.PRESTAMOS)) return 'GLOBAL';

@@ -66,6 +66,7 @@ export const administrationTour: readonly ModuleTourRule[] = [
   [adminTabs, "Nuevo CADIDO", "Crea una edición capturando las series manualmente o importando la plantilla Excel. Después autoriza los códigos correspondientes a cada área desde Catálogo de áreas.", /^Nuevo CADIDO$/],
   [adminTabs, "Roles y permisos", "Consulta qué módulos y operaciones concede cada rol. Para modificar el acceso de una persona, abre su ficha en Usuarios y cambia sus roles.", /^Roles y permisos$/],
   [adminTabs, "Seguimiento por área", "Busca a una persona y consulta sus inventarios, expedientes, transferencias y movimientos de bitácora.", /^Seguimiento por área$/],
+  [adminTabs, "Acceso de información", "Busca un expediente de Concentración, selecciona a un empleado o encargado y pulsa Bloquear acceso. Para devolverle la visibilidad en Concentración, vuelve al expediente y pulsa Restaurar acceso.", /^Acceso de información$/],
   [adminTabs, "Pruebas", "Consulta el interruptor que modifica la comprobación del cierre y la vigencia en Trámite al presentar transferencias de prueba.", /^Pruebas$/],
   ["h2", "Usuarios registrados", "Busca por los datos de la persona y usa los filtros del listado para localizar la cuenta. Abre Acciones para consultar o editar su ficha.", /^Usuarios registrados$/],
   ["button", "Registrar usuario", "Captura los nombres, correo, adscripción, estado y roles. En una cuenta nueva, indica la contraseña inicial que deberá cambiar al entrar.", /^Registrar usuario$/],
