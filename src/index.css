@@ -8790,3 +8790,18 @@
 .transfer-storage__details ul { display: grid; gap: 6px; margin: 8px 0 0; padding: 0; list-style: none; }
 .transfer-storage__details li { display: flex; flex-wrap: wrap; gap: 4px 12px; border-top: 1px solid #dce6dd; padding: 6px 0; font-size: 12px; }
 .transfer-storage__details small { flex-basis: 100%; }
+
+.transfer-step-actions,
+.reception-page .reception-form .transfer-step-actions {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+  overflow-x: auto;
+  justify-content: flex-end;
+  justify-content: safe flex-end;
+}
+.transfer-step-actions:empty { display: none; }
+.record-wizard__footer.transfer-step-actions { flex-direction: row; justify-content: space-between; }
+.record-wizard__footer.transfer-step-actions > div { display: flex; flex-wrap: nowrap; flex: 0 0 auto; width: auto; gap: 8px; }
+.transfer-step-actions .button, .record-wizard__footer.transfer-step-actions > div .button { flex: 0 0 auto; width: auto; white-space: nowrap; }

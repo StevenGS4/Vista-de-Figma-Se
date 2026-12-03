@@ -811,7 +811,7 @@ function TransferWizard({
             </div>
           </div>
         )}
-        <div className="record-wizard__footer">
+        <div className="record-wizard__footer transfer-step-actions">
           <Button className="button--ghost" onClick={onCancel}>
             Cancelar
           </Button>
@@ -964,7 +964,6 @@ function RequestDetail({
   const included = records.filter((record) => transfer.recordIds.includes(record.id));
   const showStorage = received && canSeeStorage && included.some(hasStorageLocation);
   const documents = visibleTransferDocuments(transfer, role);
-  const signedDelivery = documents.filter(doc => doc.kind === "ENTREGA_FIRMADA" || doc.kind === "FORMATO_FIRMADO").at(-1);
   const canReview =
     role === "Administrador / Coordinador" &&
     transfer.status === "Pendiente de revisión administrativa" &&
@@ -1066,8 +1065,14 @@ function RequestDetail({
             {canAccept && (
               <p className="text-sm">El dictamen favorable autoriza el traslado. La etapa cambia al confirmar la recepción física.</p>
             )}
-            <div className="flex flex-wrap items-center justify-end gap-2 empty:hidden">
+              {"kind" in task && task.kind==="OFICIO_TRANSFERENCIA" && !task.mine &&
+                <p className="w-full rounded-lg border border-[#c8d4cc] bg-[#edf2ec] p-3 text-sm text-[#35584b]">
+                  Oficio pendiente de adjuntar por {transfer.submitterRole==="Administrador / Coordinador"
+                    ? requesterName(transfer,users) : transfer.assignedAreaManagerName || "el encargado del área"}.
+                </p>}
+            <div className="transfer-step-actions">
               {onCancelRequest && <Button className="button--danger-outline" onClick={onCancelRequest}>Cancelar solicitud</Button>}
+              {onRequestCancellation && <Button className="button--danger-outline" onClick={onRequestCancellation}>Solicitar cancelación</Button>}
               {(canAreaReview || canReview) && (
                 <Button className="button--danger-outline" onClick={onReturn}>
                   <RotateCcw size={16} /> Devolver con observaciones
@@ -1084,32 +1089,18 @@ function RequestDetail({
                 </Button>
               )}
               {task.mine && "kind" in task && ["OFICIO_TRANSFERENCIA","ENTREGA_FIRMADA"].includes(task.kind) &&
-                <div className="grid w-full gap-3">
-                  <div className="flex justify-end"><Button className="button--primary"
-                    onClick={() => setOpenEvidence(openEvidence === task.kind ? undefined : task.kind)}>
-                    <Upload size={16} aria-hidden="true" /> {task.label}
-                  </Button></div>
-                  {openEvidence === task.kind &&
-                    <SignedEvidenceForm key={task.kind} transfer={transfer} office={task.kind==="OFICIO_TRANSFERENCIA"}
-                      onSaved={updated=>{setOpenEvidence(undefined);onDocumentsChange(updated);}} />}
-                </div>}
-              {"kind" in task && task.kind==="OFICIO_TRANSFERENCIA" && !task.mine &&
-                <p className="w-full rounded-lg border border-[#c8d4cc] bg-[#edf2ec] p-3 text-sm text-[#35584b]">
-                  Oficio pendiente de adjuntar por {transfer.submitterRole==="Administrador / Coordinador"
-                    ? requesterName(transfer,users) : transfer.assignedAreaManagerName || "el encargado del área"}.
-                </p>}
-              {signedDelivery?.date && (
-                <p className="flex min-w-0 items-center gap-2 text-sm text-[#435951]">
-                  <FileClock size={16} aria-hidden="true" />
-                  Entrega firmada registrada el <time dateTime={signedDelivery.date}>{formatDate(signedDelivery.date)}</time>
-                </p>
-              )}
+                <Button className="button--primary" onClick={() => setOpenEvidence(openEvidence === task.kind ? undefined : task.kind)}>
+                  <Upload size={16} aria-hidden="true" /> {task.label}
+                </Button>}
               {canReceive && task.mine && task.step === 4 && !("kind" in task) && (
                 <Button className="button--primary" onClick={onReceive}>
                   <PackageCheck size={16} /> Registrar recepción
                 </Button>
               )}
             </div>
+            {task.mine && "kind" in task && openEvidence === task.kind &&
+              <SignedEvidenceForm key={task.kind} transfer={transfer} office={task.kind==="OFICIO_TRANSFERENCIA"}
+                onSaved={updated=>{setOpenEvidence(undefined);onDocumentsChange(updated);}} />}
           </div>
         </>
       )}
@@ -1179,7 +1170,7 @@ function RequestDetail({
         </section>
         {showStorage && <TransferStorage records={included} />}
       </div>
-      {onRequestCancellation && <div className="mt-4 flex justify-end">
+      {onRequestCancellation && <div className="mt-4 transfer-step-actions">
         <Button className="button--danger-outline" onClick={onRequestCancellation}>Solicitar cancelación</Button>
       </div>}
       </>}
@@ -1730,7 +1721,7 @@ function ReceptionForm({
           <ShieldCheck size={17} />
           La recepción física incluirá la ubicación registrada.
         </div>
-        <div className="concentration-location-form__footer">
+        <div className="concentration-location-form__footer transfer-step-actions">
           <Button className="button--secondary" onClick={onBack}>
             Cancelar
           </Button>
