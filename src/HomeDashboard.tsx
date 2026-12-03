@@ -1,3 +1,4 @@
+import { useLiveRevision } from "./liveEvents";
 import { useEffect, useState } from "react";
 import { Archive, Check, ChevronRight, Clock3, Download, FileCheck2, FilePlus2, FolderArchive, PackageCheck, RotateCcw } from "lucide-react";
 import { homeApi, type HomeActivity, type PersonalLoan } from "./api";
@@ -27,6 +28,7 @@ export default function HomeDashboard({user,role,allowedModules,onNavigate,onOpe
   onOpenRecord:(record:ArchivalRecord)=>void;
   transfers:DocumentaryTransfer[];personalLoans:PersonalLoan[];permissions:string[];onOpenLoans:()=>void;records:ArchivalRecord[];
 }) {
+  const activityRevision = useLiveRevision("activity");
   const [activity,setActivity]=useState<HomeActivity[]>([]);
   const [loading,setLoading]=useState(true);
   const [error,setError]=useState("");
@@ -39,9 +41,12 @@ export default function HomeDashboard({user,role,allowedModules,onNavigate,onOpe
       finally{if(alive)setLoading(false);}
     };
     void refresh();
-    const interval=window.setInterval(()=>{void refresh();setHour(new Date().getHours()+new Date().getMinutes()/60);},60000);
-    return ()=>{alive=false;window.clearInterval(interval);};
-  },[user.id]);
+    return ()=>{alive=false;};
+  },[user.id,activityRevision]);
+  useEffect(() => {
+    const clock = window.setInterval(() => setHour(new Date().getHours()+new Date().getMinutes()/60),60000);
+    return () => window.clearInterval(clock);
+  }, []);
 
   const pending = allowedModules.includes("transferencias") ? assignedTransferTasks(user,role,transfers,permissions) : [];
   const today = homeToday();

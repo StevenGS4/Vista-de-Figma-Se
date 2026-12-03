@@ -4,7 +4,8 @@ import express from 'express';
 import cors from 'cors';
 import { pool } from './config/database.js';
 import { parseCookies,rejectCrossOriginWrites } from './http.js';
-import { authRouter } from './auth.js';
+import { closeLiveStreams, observeLiveWrites, openLiveStream } from './live-events.js';
+import { authRouter, requireAuth } from './auth.js';
 import { usersRouter } from './users.js';
 import { tramiteRouter } from './tramite.js';
 import { transfersRouter } from './transfers.js';
@@ -31,7 +32,8 @@ app.disable('x-powered-by');
 app.use(cors({origin,credentials:true}));
 app.use(express.json({limit:'50mb'}));
 app.use(parseCookies);
-app.use('/api',rejectCrossOriginWrites);
+app.use('/api',rejectCrossOriginWrites,observeLiveWrites);
+app.get('/api/live',requireAuth,openLiveStream);
 app.get('/api/health',(_req,res)=>res.json({ok:true,service:'semarnat-backend',database:'no verificada en esta ruta'}));
 app.get('/api/db/status',async(_req,res)=>{
  try{const [rows]=await pool.query('SELECT 1 AS conexion');res.json({ok:rows[0].conexion===1,database:'conectada'});}
@@ -58,6 +60,6 @@ app.use((err,_req,res,_next)=>{
 });
 const server=app.listen(port,host,()=>console.log(`Backend SEMARNAT escuchando en http://${host}:${port}`));
 const stopRetention=startTrashRetention();
-const close=()=>{stopRetention();server.close(async()=>{await pool.end();process.exit(0);});};
+const close=()=>{stopRetention();closeLiveStreams();server.close(async()=>{await pool.end();process.exit(0);});};
 process.on('SIGINT',close);
 process.on('SIGTERM',close);

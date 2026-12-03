@@ -1,3 +1,4 @@
+import { useLiveRevision } from "./liveEvents";
 import { useEffect, useRef, useState } from "react";
 import { Archive, Bell, BriefcaseBusiness, Check, ChevronLeft, ChevronRight, Clock3, FileText, FolderArchive, Search, X } from "lucide-react";
 import { homeApi, type PersonalLoan } from "./api";
@@ -160,6 +161,7 @@ export default function ProfileActivityDialog({view,user,role,permissions,allowe
   const [loading,setLoading] = useState(true);
   const [error,setError] = useState("");
   const [today,setToday] = useState(homeToday);
+  const loanRevision = useLiveRevision("loans");
   const serverNotices = useProfileNotices(user.id,role,user.roles,view === "notifications");
   useEffect(() => { dialog.current?.showModal(); },[]);
   useEffect(() => {
@@ -178,9 +180,8 @@ export default function ProfileActivityDialog({view,user,role,permissions,allowe
       }
     };
     void refresh();
-    const timer = window.setInterval(refresh,60000);
-    return () => { active=false; window.clearInterval(timer); };
-  },[user.id,view]);
+    return () => { active=false; };
+  },[user.id,view,loanRevision]);
 
   const busy = view === "notifications" ? serverNotices.loading : loading;
   const message = view === "notifications" ? serverNotices.error : error;

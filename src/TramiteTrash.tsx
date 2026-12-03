@@ -1,3 +1,4 @@
+import { useLiveRevision } from "./liveEvents";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, ArchiveRestore, CalendarDays, Files, FolderTree, Search, Trash2 } from "lucide-react";
 import { tramiteApi } from "./api";
@@ -40,6 +41,7 @@ export default function TramiteTrash({
   onBack: () => void;
   onChange: () => Promise<void>;
 }) {
+  const recordsRevision = useLiveRevision("records");
   const [records, setRecords] = useState<ArchivalRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -59,7 +61,7 @@ export default function TramiteTrash({
       setLoading(false);
     }
   };
-  useEffect(() => { void load(); }, []);
+  useEffect(() => { void load(); }, [recordsRevision]);
   useEffect(() => {
     if (!message) return;
     const timer = window.setTimeout(() => setMessage(""), 4000);

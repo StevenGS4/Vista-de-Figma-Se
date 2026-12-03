@@ -1,3 +1,4 @@
+import { useLiveRevision } from "./liveEvents";
 import { useEffect, useMemo, useState } from "react";
 import {
   ArrowLeft, CalendarDays, ChevronDown, ChevronLeft, ChevronRight, Download,
@@ -43,6 +44,7 @@ export default function PrimaryTransferBuilder({
 }:{
   currentUser:UserRecord;role:Role;onBack:()=>void;
 }){
+ const inventoryRevision=useLiveRevision("records","transfers","catalog","users");
  const isAdmin=role==="Administrador / Coordinador";
  const [draft,setDraft]=useState<PrimaryFilters>(initial);
  const [applied,setApplied]=useState<PrimaryFilters>(initial);
@@ -65,14 +67,10 @@ export default function PrimaryTransferBuilder({
  const change=<K extends keyof PrimaryFilters>(key:K,value:PrimaryFilters[K])=>{
   setDraft(prev=>({...prev,[key]:value}));setDirty(true);setPreview(null);
  };
- const load=async(filters:PrimaryFilters,openSelection=true)=>{
+ const load=async(filters:PrimaryFilters)=>{
   setLoading(true);setError("");setSuccess("");
   try{
    const data=await primaryTransferApi.options({...filters,recordIds:[]});
-   if(!openSelection){
-    setCatalog(data.records);setCreators(data.creators);
-    return;
-   }
    setCandidates(data.records);setApplied({...filters});
    if(!catalog.length){setCatalog(data.records);setCreators(data.creators);}
    setRecords([]);setKeyword("");
@@ -81,7 +79,24 @@ export default function PrimaryTransferBuilder({
   }catch(e){setError(e instanceof Error?e.message:"No se pudieron consultar los expedientes.");}
   finally{setLoading(false);}
  };
- useEffect(()=>{void load(initial,false);},[]);
+ useEffect(()=>{
+  let active=true;
+  primaryTransferApi.options({...initial,recordIds:[]}).then(data=>{
+   if(active){setCatalog(data.records);setCreators(data.creators);}
+  }).catch(e=>{if(active)setError(e instanceof Error?e.message:"No se pudieron consultar los expedientes.");});
+  return ()=>{active=false;};
+ },[inventoryRevision]);
+ useEffect(()=>{
+  if(tab==="filters")return;
+  let active=true;
+  primaryTransferApi.options({...applied,recordIds:[]}).then(data=>{
+   if(!active)return;
+   setCandidates(data.records);
+   const ids=new Set(data.records.map(record=>record.id));
+   setRecords(current=>current.every(id=>ids.has(id))?current:current.filter(id=>ids.has(id)));
+  }).catch(e=>{if(active)setError(e instanceof Error?e.message:"No se pudieron actualizar los expedientes.");});
+  return ()=>{active=false;};
+ },[inventoryRevision,applied,tab]);
  useEffect(()=>{
   if(!success)return;
   const timeout=window.setTimeout(()=>setSuccess(""),4000);
@@ -94,12 +109,22 @@ export default function PrimaryTransferBuilder({
     .some(value=>(value||"").toLowerCase().includes(q))));
  },[candidates,keyword]);
  const limit=8, pages=Math.max(1,Math.ceil(filtered.length/limit));
- const pageGroups=filtered.slice((page-1)*limit,page*limit);
+ const visiblePage=Math.min(page,pages);
+ const pageGroups=filtered.slice((visiblePage-1)*limit,visiblePage*limit);
  const options=periods.find(p=>p.value===draft.period)||periods[0];
  const sections=new Map(catalog.map(r=>[r.sectionCode,r.section]));
  const series=new Map(catalog.filter(r=>!draft.section||r.sectionCode===draft.section)
   .map(r=>[r.cadidoCode,r.series]));
  const activeSelection:PrimaryFilters={...applied,recordIds:records};
+ useEffect(()=>{
+  if(tab!=="preview" || dirty)return;
+  if(!records.length){setPreview(null);return;}
+  let active=true;
+  primaryTransferApi.preview({...applied,recordIds:records}).then(data=>{
+   if(active)setPreview(data);
+  }).catch(e=>{if(active){setPreview(null);setError(e instanceof Error?e.message:"No se pudo actualizar la vista previa.");}});
+  return ()=>{active=false;};
+ },[inventoryRevision,applied,records,tab,dirty]);
  const selectedSet=new Set(records);
  const selectionCount=records.length;
  const toggleRecord=(id:string)=>{
@@ -225,7 +250,7 @@ export default function PrimaryTransferBuilder({
      </div>}
    {filtered.length>limit&&<div className="primary-builder__pagination">
     <button type="button" disabled={page<=1} onClick={()=>setPage(p=>p-1)}><ChevronLeft size={16}/></button>
-    <span>Página {page} de {pages}</span>
+    <span>Página {visiblePage} de {pages}</span>
     <button type="button" disabled={page>=pages} onClick={()=>setPage(p=>p+1)}><ChevronRight size={16}/></button>
    </div>}
    <div className="primary-builder__toolbar">

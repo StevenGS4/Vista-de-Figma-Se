@@ -1,3 +1,4 @@
+import { useLiveRevision } from "./liveEvents";
 import { useEffect, useState } from "react";
 import { ArrowLeft, ChevronLeft, ChevronRight, Download, Plus, Search, X } from "lucide-react";
 import { disposalApi, type DisposalDetail, type DisposalProposal, type DisposalRecord } from "./api";
@@ -240,6 +241,7 @@ function ResolutionForm({ busy, onResolve }: {
 export default function DisposalsPanel({ currentUser, role, onDischarged }: {
   currentUser: UserRecord; role: Role; onDischarged: (ids: string[]) => void;
 }) {
+  const disposalRevision=useLiveRevision("disposals","records");
   const [proposals, setProposals] = useState<DisposalProposal[]>([]);
   const [detail, setDetail] = useState<DisposalDetail>();
   const [archive, setArchive] = useState<ArchivalRecord[]>();
@@ -248,7 +250,8 @@ export default function DisposalsPanel({ currentUser, role, onDischarged }: {
   const [available, setAvailable] = useState<DisposalRecord[]>();
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
-  const [busy, setBusy] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
   const canResolve = role === "Administrador / Coordinador";
   const tabs = canResolve ? [...proposalTabs, { id: "mine" as const, label: "Mis bajas" }] : proposalTabs;
   const visibleProposals = proposals.filter(item => tab === "mine" ? item.requesterId === String(currentUser.id) : item.status === tab);
@@ -258,9 +261,26 @@ export default function DisposalsPanel({ currentUser, role, onDischarged }: {
     let active = true;
     disposalApi.list().then(result => { if (active) setProposals(result.proposals); })
       .catch(cause => { if (active) setError(message(cause)); })
-      .finally(() => { if (active) setBusy(false); });
+      .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
-  }, []);
+  }, [disposalRevision]);
+  const detailId = detail?.id;
+  const archiveOpen = archive !== undefined;
+  const candidatesOpen = candidates !== undefined;
+  const availableLoaded = available !== undefined;
+  useEffect(() => {
+    if (!disposalRevision) return;
+    let active = true;
+    const failed = (cause: unknown) => { if (active) setError(message(cause)); };
+    if (detailId) disposalApi.detail(detailId).then(result => { if (active) setDetail(result.proposal); }).catch(failed);
+    if (archiveOpen) disposalApi.archive().then(result => { if (active) setArchive(result.records); }).catch(failed);
+    if (candidatesOpen || availableLoaded) disposalApi.candidates().then(({records}) => {
+      if (!active) return;
+      if (candidatesOpen) setCandidates(records);
+      if (availableLoaded) setAvailable(records);
+    }).catch(failed);
+    return () => { active = false; };
+  }, [disposalRevision, detailId, archiveOpen, candidatesOpen, availableLoaded]);
 
   const run = async (action: () => Promise<void>) => {
     if (busy) return;
@@ -303,7 +323,7 @@ export default function DisposalsPanel({ currentUser, role, onDischarged }: {
     <div className="primary-builder grid gap-4">
       {error && <p className="validation-summary" role="alert">{error}</p>}
       {notice && <p className="success-banner" role="status">{notice}</p>}
-      {busy && <p role="status">Procesando…</p>}
+      {(busy || loading) && <p role="status">Procesando…</p>}
       {candidates ? <NewProposal records={candidates} chooseArea={canResolve} busy={busy} onBack={() => setCandidates(undefined)}
         onSubmit={ids => void run(async () => {
           const created = await disposalApi.create(ids);

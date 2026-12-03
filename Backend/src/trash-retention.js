@@ -1,3 +1,4 @@
+import { publishLiveChange } from './live-events.js';
 import { pool } from "./config/database.js";
 
 export const RECYCLE_DAYS = 60;
@@ -98,6 +99,7 @@ export async function purgeExpiredTrash() {
     catch(error){failed++;console.error('Caducidad: expediente retenido por integridad:',row.id,error.code||error.message);}
    }
   }
+  if(purgedInventories||purgedRecords)publishLiveChange(['records']);
   if(purgedInventories||purgedRecords||failed)
     console.info('Papelera 60 días:',{purgedInventories,purgedRecords,failed});
   return {purgedInventories,purgedRecords,failed};

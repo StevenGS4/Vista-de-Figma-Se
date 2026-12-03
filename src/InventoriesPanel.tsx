@@ -1,3 +1,4 @@
+import { useLiveRevision } from "./liveEvents";
 import { ReactNode, useEffect, useMemo, useState } from "react";
 import {
   Archive,
@@ -199,6 +200,7 @@ function MultiFilter({ label, options, selected, onChange }: {
 }
 
 function SeriesInventory({ type, role, onBack }: { type: SeriesInventoryType; role: Role; onBack: () => void }) {
+  const inventoryRevision = useLiveRevision("records", "catalog");
   const [options, setOptions] = useState<SeriesInventoryOptions>();
   const [filters, setFilters] = useState(emptyFilters);
   const [filterReset, setFilterReset] = useState(0);
@@ -211,7 +213,7 @@ function SeriesInventory({ type, role, onBack }: { type: SeriesInventoryType; ro
     inventoriesApi.seriesOptions(type).then(data => { if (active) setOptions(data); })
       .catch(cause => { if (active) setError(cause.message); });
     return () => { active = false; };
-  }, [type]);
+  }, [type, inventoryRevision]);
 
   const sections = new Map(options?.series.map(item => [item.section, item.sectionName]));
   const series = options?.series.filter(item => item.section === filters.section) ?? [];
@@ -243,6 +245,16 @@ function SeriesInventory({ type, role, onBack }: { type: SeriesInventoryType; ro
     }
     setFilters(current => ({ ...current, from: start.toISOString().slice(0, 10), to }));
   };
+
+  const previewFilters = group?.filters;
+  useEffect(() => {
+    if (!previewFilters || !inventoryRevision) return;
+    let active = true;
+    inventoriesApi.seriesPreview(type, previewFilters).then(result => {
+      if (active) setGroup(result.header ? { ...result, header: result.header, filters: previewFilters } : undefined);
+    }).catch(cause => { if (active) setError(cause.message); });
+    return () => { active = false; };
+  }, [type, previewFilters, inventoryRevision]);
 
   if (group) return <Preview group={group} onBack={() => setGroup(undefined)} type={type} />;
 

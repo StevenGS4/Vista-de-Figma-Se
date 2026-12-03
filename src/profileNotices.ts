@@ -1,3 +1,4 @@
+import { useLiveRevision } from "./liveEvents";
 import { useCallback, useEffect, useState } from "react";
 import { homeApi, type StoredNotice } from "./api";
 import type { Role } from "./data";
@@ -35,6 +36,7 @@ async function migrateLegacyReads(userId: string, role: Role, roles: Role[], not
 }
 
 export function useProfileNotices(userId: string, role: Role, roles: Role[], enabled = true) {
+  const liveRevision = useLiveRevision("notices");
   const scope = userId + "|" + role;
   const [source, setSource] = useState<{scope:string;notices:StoredNotice[]}>();
   const [loading, setLoading] = useState(enabled);
@@ -86,9 +88,8 @@ export function useProfileNotices(userId: string, role: Role, roles: Role[], ena
       }
     };
     void refresh();
-    const timer = window.setInterval(refresh,30_000);
-    return () => { active = false; window.clearInterval(timer); };
-  }, [enabled,userId,role,roles,scope,revision]);
+    return () => { active = false; };
+  }, [enabled,userId,role,roles,scope,revision,liveRevision]);
 
   const markRead = async (id: string) => {
     try {

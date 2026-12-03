@@ -38,7 +38,7 @@ export async function requireAuth(req,res,next) {
       return res.status(401).json({ error:'La sesión ha expirado' });
     const user = await readUser(decoded.sub);
     if (!user || user.status !== 'Activo') return res.status(401).json({ error:'Cuenta inactiva' });
-    req.auth = { user, sessionId: session[0].id };
+    req.auth = { user, sessionId: session[0].id, expiresAt: decoded.exp * 1000 };
     next();
   } catch (e) {
     if (e.name === 'TokenExpiredError' || e.name === 'JsonWebTokenError') return res.status(401).json({error:'Sesión inválida o expirada'});

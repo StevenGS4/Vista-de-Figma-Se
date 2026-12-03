@@ -1,3 +1,4 @@
+import { useLiveRevision } from "./liveEvents";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { ArrowLeft, Check, Download, Upload, FilePlus2, FolderTree, Pencil, Plus, ShieldCheck } from "lucide-react";
 import { adminCatalogApi, AdminArea, AdminManager, AdminSeries, AdminVersion, areasApi, tramiteApi } from "./api";
@@ -38,6 +39,7 @@ export default function AdminAreasPanel(){
  const [newName,setNewName]=useState("");
  const [newSection,setNewSection]=useState("");
  const clear=()=>{setError("");setSuccess("");};
+ const catalogRevision=useLiveRevision("catalog","users");
  const refresh=async()=>{
   const [a,m,v]=await Promise.all([adminCatalogApi.areas(),adminCatalogApi.managers(),adminCatalogApi.versions()]);
   setItems(a);setManagers(m);setVersions(v);
@@ -45,11 +47,11 @@ export default function AdminAreasPanel(){
  };
  useEffect(()=>{let cancelled=false;
   Promise.all([adminCatalogApi.areas(),adminCatalogApi.managers(),adminCatalogApi.versions()])
-   .then(([a,m,v])=>{if(!cancelled){setItems(a);setManagers(m);setVersions(v);setYear(v.some(x=>x.year===2023)?2023:v[0]?.year??2023);}})
+   .then(([a,m,v])=>{if(!cancelled){setItems(a);setManagers(m);setVersions(v);setYear(current=>v.some(x=>x.year===current)?current:v[0]?.year??2023);}})
    .catch(e=>{if(!cancelled)setError(e.message||"No se pudieron cargar las áreas");})
    .finally(()=>{if(!cancelled)setLoading(false);});
   return()=>{cancelled=true;};
- },[]);
+ },[catalogRevision]);
  const edit=(area?:AdminArea)=>{clear();setEditing(Boolean(area));setForm(area?{...area}: {...blank});setView("edit");};
  const assign=async(area:AdminArea)=>{
   clear();setSelected(area);setView("assign");setFilter("");setOnlyEnabled(false);setLoading(true);

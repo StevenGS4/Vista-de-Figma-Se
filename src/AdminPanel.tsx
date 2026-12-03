@@ -1,3 +1,4 @@
+import { useLiveRevision } from "./liveEvents";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { homeApi, usersApi, transferApi, type SessionActivityPeriod } from "./api";
 import AreaControlPanel from "./AreaControlPanel";
@@ -872,6 +873,7 @@ function PermissionMatrix({
 }
 
 function TransferTestSettings() {
+  const settingsRevision = useLiveRevision("settings");
   const [mode, setMode] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -881,7 +883,7 @@ function TransferTestSettings() {
       .then(({testMode}) => { if(active)setMode(testMode); })
       .catch((error: Error) => { if(active)setError(error.message); });
     return () => { active = false; };
-  }, []);
+  }, [settingsRevision]);
   return <section className="surface transfer-documents transfer-test-settings">
     <h3>Modo de pruebas de transferencias</h3>
     <p>Permite enviar inventarios recién registrados, incluso con expedientes abiertos o con el plazo AT pendiente. Las transferencias se guardan en esta misma base de datos.</p>

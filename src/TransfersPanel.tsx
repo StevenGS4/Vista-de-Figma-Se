@@ -1,3 +1,4 @@
+import { useLiveRevision } from "./liveEvents";
 import type { TransferReceipt } from "./api";
 import { transferTask } from "./transferTask";
 import { FormEvent, ReactNode, useEffect, useMemo, useState } from "react";
@@ -563,6 +564,7 @@ function TransferWizard({
   onSubmit: (recordIds: string[], existing: DocumentaryTransfer | null, correction?: string, receipt?: TransferReceipt) => Promise<void>;
   transfers: DocumentaryTransfer[];
 }) {
+  const settingsRevision = useLiveRevision("settings");
   const [testMode, setTestMode] = useState<boolean | null>(null);
   const [settingsError, setSettingsError] = useState("");
   useEffect(() => {
@@ -570,7 +572,7 @@ function TransferWizard({
     transferApi.settings().then(({testMode}) => { if(active)setTestMode(testMode); })
       .catch((error: Error) => { if(active)setSettingsError(error.message); });
     return () => { active = false; };
-  }, []);
+  }, [settingsRevision]);
   const [step, setStep] = useState(0);
   const [search, setSearch] = useState("");
   const [sourceIds, setSourceIds] = useState<string[]>(() => [...new Set(
@@ -1810,7 +1812,9 @@ export default function TransfersPanel({
   users: UserRecord[];
 }) {
   const [view, setView] = useState<PanelView>("list");
-  const [selected, setSelected] = useState<DocumentaryTransfer | null>(null);
+  const [selectedId, setSelectedId] = useState<string>();
+  const selected = transfers.find(transfer => transfer.id === selectedId);
+  const setSelected = (transfer: DocumentaryTransfer | null) => setSelectedId(transfer?.id);
   const [wizardTransfer, setWizardTransfer] = useState<DocumentaryTransfer | null>(null);
   const [returnOpen, setReturnOpen] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);

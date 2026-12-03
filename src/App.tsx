@@ -1,3 +1,4 @@
+import { useLiveConnection, useLiveRevision } from "./liveEvents";
 import { FormEvent, Suspense, lazy, useEffect, useMemo, useState } from "react";
 import { authApi, usersApi, tramiteApi, transferApi, concentrationApi, loanApi, areasApi, homeApi, type LoanSummary, type PersonalLoan } from "./api";
 import {
@@ -880,15 +881,15 @@ function Application({
   const [mobileOpen, setMobileOpen] = useState(false);
   const [globalQuery, setGlobalQuery] = useState("");
   const [profileActivity,setProfileActivity] = useState<ProfileActivityView | null>(null);
+  const loanRevision = useLiveRevision("loans");
   const [personalLoans,setPersonalLoans] = useState<PersonalLoan[]>([]);
   useEffect(() => {
     let alive = true;
     const refresh = () => homeApi.personalLoans().then(items => { if (alive) setPersonalLoans(items); })
       .catch(error => console.error("No fue posible consultar tus préstamos:",error));
     void refresh();
-    const timer = window.setInterval(refresh,60000);
-    return () => { alive = false; window.clearInterval(timer); };
-  },[currentUser.id]);
+    return () => { alive = false; };
+  },[currentUser.id, loanRevision]);
   const currentPermissions = rolePermissions[role];
   const allowed = useMemo(
     () =>
@@ -923,18 +924,25 @@ function Application({
     loanApi.summaries().then(items => { if (current) setLoanSummaries(items); })
       .catch(error => { if (current) console.error("No se pudo cargar el resumen de préstamos:", error); });
     return () => { current = false; };
-  }, [canListLoans, currentUser.id]);
+  }, [canListLoans, currentUser.id, loanRevision]);
+
+  useEffect(() => {
+    if (active !== "prestamos" || !canListLoans) return;
+    setLoansLoading(true);
+    setLoansError("");
+    return () => setLoansLoading(false);
+  }, [active, canListLoans, currentUser.id, loanRetry]);
 
   useEffect(() => {
     if (active !== "prestamos" || !canListLoans) return;
     let current = true;
-    setLoansLoading(true);
-    setLoansError("");
-    loanApi.list().then(items => { if (current) onLoansChange(items); })
-      .catch(error => { if (current) setLoansError(error instanceof Error ? error.message : "No se pudieron cargar los préstamos."); })
-      .finally(() => { if (current) setLoansLoading(false); });
+    loanApi.list().then(items => {
+      if (current) { onLoansChange(items); setLoansError(""); }
+    }).catch(error => {
+      if (current) setLoansError(error instanceof Error ? error.message : "No se pudieron cargar los préstamos.");
+    }).finally(() => { if (current) setLoansLoading(false); });
     return () => { current = false; };
-  }, [active, canListLoans, currentUser.id, loanRetry, onLoansChange]);
+  }, [active, canListLoans, currentUser.id, loanRetry, loanRevision, onLoansChange]);
 
   const refreshHomeEvents = async () => {
     if (currentUser.mustChangePassword) return;
@@ -1175,55 +1183,72 @@ export default function App() {
     return () => { mounted = false; };
   }, []);
 
-  useEffect(() => {
-    if (!currentUser?.roles.includes("Administrador / Coordinador") || currentUser.mustChangePassword) return;
-    let active = true;
-    usersApi.list().then((list) => { if (active) setUsers(list); }).catch((err) => {
-      console.error("No se pudieron cargar los usuarios:",err);
-    });
-    return () => {active=false;};
-  }, [currentUser?.id, currentUser?.roles.join(","), currentUser?.mustChangePassword]);
+  const liveUserId = currentUser && !currentUser.mustChangePassword ? currentUser.id : undefined;
+  useLiveConnection(liveUserId);
+  const recordsRevision = useLiveRevision("records");
+  const catalogRevision = useLiveRevision("catalog");
+  const transferRevision = useLiveRevision("transfers");
+  const usersRevision = useLiveRevision("users");
+  const roles = currentUser?.roles.join(",");
+  const canTramite = !!currentUser?.roles.some(role =>
+    role === "Personal de área" || role === "Encargado de área" || role === "Administrador / Coordinador");
+  const canManageUsers = currentUser?.roles.includes("Administrador / Coordinador");
 
   useEffect(() => {
-    if (!currentUser || currentUser.mustChangePassword) return;
+    if (!liveUserId || !canManageUsers) return;
     let alive = true;
-    setRecordsLoadError("");
-    // Trámite solo está disponible para sus roles. Concentración es visible
-    // también para control archivístico. Ambas consultas llegan desde MySQL.
-    const canTramite = currentUser.roles.some(r=>
-      r==="Personal de área" || r==="Encargado de área" || r==="Administrador / Coordinador");
-    Promise.all([
-      tramiteApi.catalog(),
-      canTramite ? tramiteApi.list() : Promise.resolve([] as ArchivalRecord[]),
-      concentrationApi.list(),
-      areasApi.list(),
-    ]).then(([catalog, tramite, concentracion, activeAreas]) => {
+    usersApi.list().then(list => { if (alive) setUsers(list); })
+      .catch(error => console.error("No se pudieron actualizar los usuarios:", error));
+    return () => { alive = false; };
+  }, [liveUserId, canManageUsers, usersRevision]);
+
+  useEffect(() => {
+    if (!liveUserId || !usersRevision) return;
+    let alive = true;
+    authApi.me().then(user => {
+      if (alive) setCurrentUser(previous => previous?.id === user.id &&
+        JSON.stringify(previous) === JSON.stringify(user) ? previous : user);
+    }).catch(error => console.error("No se pudo actualizar la sesión:", error));
+    return () => { alive = false; };
+  }, [liveUserId, usersRevision]);
+
+  useEffect(() => {
+    if (!liveUserId) return;
+    let alive = true;
+    Promise.all([tramiteApi.catalog(), areasApi.list()]).then(([catalog, activeAreas]) => {
       if (!alive) return;
       setCadidoCatalog(catalog.sections, catalog.series);
       setAreasCatalog(activeAreas);
-      setArchivalRecords([
-        ...tramite.filter(record => record.stage !== "Archivo de concentración"),
-        ...concentracion,
-      ]);
+      // Las opciones de los formularios se obtienen de estos catálogos compartidos.
+      setArchivalRecords(records => [...records]);
+    }).catch(error => console.error("No se pudieron actualizar los catálogos:", error));
+    return () => { alive = false; };
+  }, [liveUserId, roles, catalogRevision]);
+
+  useEffect(() => {
+    if (!liveUserId) return;
+    let alive = true;
+    Promise.all([
+      canTramite ? tramiteApi.list() : Promise.resolve([] as ArchivalRecord[]),
+      concentrationApi.list(),
+    ]).then(([tramite, concentracion]) => {
+      if (!alive) return;
+      setArchivalRecords([...tramite.filter(record => record.stage !== "Archivo de concentración"), ...concentracion]);
       setRecordsLoadError("");
     }).catch(error => {
-      if (!alive) return;
-      setArchivalRecords([]);
-      setRecordsLoadError(error instanceof Error ? error.message : "No fue posible consultar los archivos.");
-      console.error("Error cargando Trámite o Concentración desde MySQL:",error);
+      if (alive) setRecordsLoadError(error instanceof Error ? error.message : "No fue posible consultar los archivos.");
     });
     return () => { alive = false; };
-  }, [currentUser?.id, currentUser?.mustChangePassword]);
+  }, [liveUserId, roles, canTramite, recordsRevision]);
 
-
-  useEffect(()=>{
-    if(!currentUser||currentUser.mustChangePassword)return;
-    if(!currentUser.roles.some(r=>r==="Personal de área"||r==="Encargado de área"||r==="Administrador / Coordinador"))return;
-    let active=true;
-    transferApi.list().then((list)=>{if(active)setTransfers(list);})
-     .catch(error=>{if(active){setTransfers([]);console.error("No fue posible consultar transferencias en MySQL:",error);}});
-    return ()=>{active=false;};
-  },[currentUser?.id,currentUser?.mustChangePassword]);
+  useEffect(() => {
+    if (!liveUserId) return;
+    if (!canTramite) { setTransfers([]); return; }
+    let alive = true;
+    transferApi.list().then(list => { if (alive) setTransfers(list); })
+      .catch(error => console.error("No se pudieron actualizar las transferencias:", error));
+    return () => { alive = false; };
+  }, [liveUserId, roles, canTramite, transferRevision]);
 
   useEffect(() => {
     if (!currentUser) return;

@@ -1,3 +1,4 @@
+import { useLiveRevision } from "./liveEvents";
 import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, CalendarDays, ChevronLeft, ChevronRight, ClipboardList, Eye, FileClock, Files, FolderArchive, Search, ShieldCheck, Users } from "lucide-react";
 import { areaControlApi, type AreaStaffDetail, type AreaStaffSummary } from "./api";
@@ -9,6 +10,7 @@ const statusWord=(value:string)=>value==="ACTIVO"?"Activo":value;
 const displayTime=(date:string)=>date?date.replace("T"," ").slice(0,16):"Sin registro";
 
 export default function AreaControlPanel({ mode }: {mode:"area"|"admin"}) {
+  const areaRevision=useLiveRevision("records","transfers","loans","users","catalog","activity");
   const [users,setUsers]=useState<AreaStaffSummary[]>([]);
   const [chosen,setChosen]=useState<AreaStaffDetail|null>(null);
   const [chosenId,setChosenId]=useState("");
@@ -22,13 +24,20 @@ export default function AreaControlPanel({ mode }: {mode:"area"|"admin"}) {
   const [detailPage,setDetailPage]=useState(1);
   useEffect(()=>{
     let active=true;
-    setLoading(true);
     areaControlApi.list(areaFilter)
       .then(rows=>{if(active){setUsers(rows);setError("");}})
       .catch(e=>{if(active){setUsers([]);setError(e instanceof Error?e.message:"No fue posible consultar el personal.");}})
       .finally(()=>{if(active)setLoading(false);});
     return ()=>{active=false;};
-  },[areaFilter]);
+  },[areaFilter,areaRevision]);
+  useEffect(()=>{
+    if(!chosenId || !areaRevision)return;
+    let active=true;
+    areaControlApi.detail(chosenId)
+      .then(data=>{if(active)setChosen(current=>current ? data : current);})
+      .catch(e=>{if(active)setError(e instanceof Error?e.message:"No fue posible actualizar el detalle.");});
+    return ()=>{active=false;};
+  },[chosenId,areaRevision]);
   const openDetail=async(id:string)=>{
     setChosenId(id);setChosen(null);setDetailLoading(true);setError("");
     try{
