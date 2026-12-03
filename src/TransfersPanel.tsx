@@ -692,14 +692,19 @@ function TransferWizard({
                 </label>
               ))}
             </div>
-            {!!selectedSources.length && <section className="mt-4 rounded-lg border border-[#c8d4cc] p-3">
-              <h4>Series seleccionadas</h4>
-              <ul>{selectedSources.map(([id,[record]])=><li key={id} className="flex items-center gap-3 py-1">
-                <span>{record.cadidoSeriesName||record.cadidoCode}</span>
-                <button type="button" className="text-button" onClick={()=>{
+            {!!selectedSources.length && <section className="transfer-selected-series" aria-labelledby="transfer-selected-series-title">
+              <h4 id="transfer-selected-series-title">
+                <ListChecks size={17} aria-hidden="true" />
+                Series seleccionadas
+                <span aria-label={`${selectedSources.length} archivos seleccionados`}>{selectedSources.length}</span>
+              </h4>
+              <ul>{selectedSources.map(([id,[record]])=><li key={id}>
+                <span className="transfer-selected-series__name">{record.cadidoSeriesName||record.cadidoCode}</span>
+                <button type="button" className="transfer-selected-series__remove"
+                  aria-label={`Quitar ${record.cadidoSeriesName||record.cadidoCode}`} onClick={()=>{
                   setSourceIds(current=>current.filter(source=>source!==id));
                   setSelectedIds(current=>current.filter(recordId=>!eligible.some(row=>row.id===recordId&&(row.inventoryId||row.id)===id)));
-                }}>Quitar</button>
+                }}><X size={14} aria-hidden="true" /> Quitar</button>
               </li>)}</ul>
             </section>}
           </div>
