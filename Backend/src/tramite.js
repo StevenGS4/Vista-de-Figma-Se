@@ -492,14 +492,25 @@ async function save(req,res,next,editing=false){
      expId=Number(r.id.slice(4));
      delete fields.inventario_id;delete fields.creado_por;
      const keys=Object.keys(fields),vals=Object.values(fields);
-     await conn.execute('UPDATE expedientes SET '+keys.map(k=>k+'=?').join(',')+' WHERE id=? AND inventario_id=?',
-       [...vals,expId,inventoryId]);
+     const [updated]=await conn.execute('UPDATE expedientes SET '+keys.map(k=>k+'=?').join(',')+
+       ' WHERE id=? AND inventario_id=? AND NOT ('+keys.map(k=>k+' <=> ?').join(' AND ')+')',
+       [...vals,expId,inventoryId,...vals]);
+     const [previousValues]=await conn.execute('SELECT valor FROM expediente_valores WHERE expediente_id=? ORDER BY valor',[expId]);
+     const [[previousData]]=await conn.execute('SELECT acceso,tradicion,topografia_m,topografia_n,topografia_p FROM expedientes_datos_concentracion WHERE expediente_id=?',[expId]);
+     const valuesChanged=previousValues.map(value=>value.valor).sort().join('|') !==
+       [...new Set(r.documentaryValues.map(value=>valueCodes[value]))].sort().join('|');
+     const data=r.concentrationData;
+     const dataChanged=data&&[['access','acceso'],['tradition','tradicion'],['m','topografia_m'],['n','topografia_n'],['p','topografia_p']]
+       .some(([key,column])=>data[key]!==undefined && (data[key]||null)!==(previousData?.[column]||null));
+     if(updated.affectedRows||valuesChanged||dataChanged)
+      await audit(conn,user.id,'expedientes',expId,'EDITAR_EXPEDIENTE',
+       JSON.stringify({folio,recordNumber:r.recordNumber,areaId:header.areaId}));
    }else{
      const insertion=insertSql('expedientes',fields);
      const [result]=await conn.execute(insertion.sql,insertion.vals);
      expId=result.insertId;
      await conn.execute('INSERT INTO auditoria(actor_id,entidad,entidad_id,accion,detalle) VALUES (?,?,?,?,?)',
-       [user.id,'expedientes',expId,'ALTA_EXPEDIENTE',JSON.stringify({ inventarioId:inventoryId })]);
+       [user.id,'expedientes',expId,'ALTA_EXPEDIENTE',JSON.stringify({inventarioId:inventoryId,folio,recordNumber:r.recordNumber,areaId:header.areaId})]);
    }
    await replaceValues(conn,expId,r.documentaryValues);
    if(r.concentrationData!==undefined){
@@ -828,7 +839,7 @@ tramiteRouter.delete('/papelera/inventarios/:folio',async(req,res,next)=>{
   for(const row of rows)await conn.execute('DELETE FROM expediente_valores WHERE expediente_id=?',[row.id]);
   await conn.execute('DELETE FROM expedientes WHERE inventario_id=?',[inv.id]);
   await conn.execute('DELETE FROM inventarios WHERE id=?',[inv.id]);
-  await audit(conn,user.id,'inventarios',inv.id,'ELIMINACION_DEFINITIVA',JSON.stringify({folio:inv.folio,expedientes:rows.length}));
+  await audit(conn,user.id,'inventarios',inv.id,'ELIMINACION_DEFINITIVA',JSON.stringify({folio:inv.folio,areaId:inv.area_code,expedientes:rows.length}));
   await conn.commit();res.json({ok:true});
  }catch(e){if(conn)await conn.rollback();next(e);}finally{conn?.release();}
 });
@@ -839,7 +850,7 @@ tramiteRouter.delete('/papelera/expedientes/:id',async(req,res,next)=>{
   if(!/^REG-[1-9]\d*$/.test(req.params.id))throw fail('Expediente inválido');
   const id=Number(req.params.id.slice(4));
   conn=await pool.getConnection();await conn.beginTransaction();
-  const [rows]=await conn.execute(`SELECT e.etapa,e.deleted_at,i.folio FROM expedientes e
+  const [rows]=await conn.execute(`SELECT e.etapa,e.deleted_at,e.numero_expediente,i.folio FROM expedientes e
     JOIN inventarios i ON i.id=e.inventario_id WHERE e.id=? FOR UPDATE`,[id]);
   if(!rows.length||rows[0].etapa!=='TRAMITE'||!rows[0].deleted_at)throw fail('El expediente no está en papelera',404);
   const inv=await safeInventory(conn,rows[0].folio,user,mode,true);
@@ -847,7 +858,7 @@ tramiteRouter.delete('/papelera/expedientes/:id',async(req,res,next)=>{
   await ensureNoHistory(conn,[id]);
   await conn.execute('DELETE FROM expediente_valores WHERE expediente_id=?',[id]);
   await conn.execute('DELETE FROM expedientes WHERE id=?',[id]);
-  await audit(conn,user.id,'expedientes',id,'ELIMINACION_DEFINITIVA',JSON.stringify({folio:inv.folio}));
+  await audit(conn,user.id,'expedientes',id,'ELIMINACION_DEFINITIVA',JSON.stringify({folio:inv.folio,recordNumber:rows[0].numero_expediente,areaId:inv.area_code}));
   await conn.commit();res.json({ok:true});
  }catch(e){if(conn)await conn.rollback();next(e);}finally{conn?.release();}
 });
@@ -872,7 +883,7 @@ tramiteRouter.delete('/papelera',async(req,res,next)=>{
   }
   for(const id of ids){await conn.execute('DELETE FROM expediente_valores WHERE expediente_id=?',[id]);await conn.execute('DELETE FROM expedientes WHERE id=?',[id]);}
   for(const item of inventories)await conn.execute('DELETE FROM inventarios WHERE folio=?',[item.folio]);
-  await audit(conn,user.id,'inventarios',0,'VACIAR_PAPELERA',JSON.stringify({inventarios:inventories.length,expedientes:ids.length}));
+  await audit(conn,user.id,'inventarios',0,'VACIAR_PAPELERA',JSON.stringify({inventarios:inventories.length,expedientes:ids.length,areaId:user.areaId}));
   await conn.commit();res.json({ok:true,inventarios:inventories.length,expedientes:ids.length});
  }catch(e){if(conn)await conn.rollback();next(e);}finally{conn?.release();}
 });

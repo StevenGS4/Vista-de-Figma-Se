@@ -1,5 +1,6 @@
 const clients = new Set();
 const routes = [
+  [/^\/auth\/logout\/?$/, ['activity']],
   [/^\/tramite\/(inventarios|papelera)(\/|$)/, ['records', 'activity'], /\/vista-restauracion\/?$/],
   [/^\/transferencias\/configuracion\/?$/, ['settings', 'activity']],
   [/^\/transferencias(\/|$)/, ['transfers', 'records', 'notices', 'activity']],

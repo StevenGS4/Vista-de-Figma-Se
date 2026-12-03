@@ -293,7 +293,7 @@ export type AreaStaffDetail = {
   inventories:{id:string;folio:string;openedAt:string;deletedAt:string|null;status:string;recordCount:number}[];
   transfers:{id:string;folio:string;inventoryFolio:string;sentAt:string;acceptedAt:string;status:string}[];
   records:{id:string;recordNumber:string;title:string;inventoryFolio:string;openedAt:string;closedAt:string;status:string}[];
-  activity:{key:string;date:string;action:string;detail:string;source:string}[];
+  activity:{key:string;date:string;action:string;detail:string;actor:string;source:string}[];
 };
 export const areaControlApi = {
   list:async(area="")=>(await request<{users:AreaStaffSummary[]}>(

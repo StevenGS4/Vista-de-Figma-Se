@@ -1,3 +1,4 @@
+import { publishLiveChange } from './live-events.js';
 import express from 'express';
 import bcrypt from 'bcrypt';
 import { randomUUID } from 'node:crypto';
@@ -74,14 +75,21 @@ authRouter.post('/login',async(req,res,next)=>{
     catch(error) { console.error('No se pudo registrar el inicio de actividad:',error.code||error.message); }
     stage = 'lectura de perfil';
     const user = await readUser(rows[0].id);
+    publishLiveChange(['activity']);
     res.cookie(cookieName,token,cookieOptions);
     res.json({user});
   } catch(e){next(e);} finally { clearTimeout(slowLogin); }
 });
 authRouter.get('/me',requireAuth,(req,res)=>res.json({user:req.auth.user}));
 authRouter.post('/logout',requireAuth,async(req,res,next)=>{
-  try { await pool.execute('UPDATE sesiones SET revocado_en=NOW() WHERE id=?',[req.auth.sessionId]);
-    res.clearCookie(cookieName,cookieOptions);res.json({ok:true}); }catch(e){next(e);}
+  let conn;
+  try {
+    conn=await pool.getConnection();await conn.beginTransaction();
+    const [closed]=await conn.execute('UPDATE sesiones SET revocado_en=NOW() WHERE id=? AND revocado_en IS NULL',[req.auth.sessionId]);
+    if(closed.affectedRows)await conn.execute('INSERT INTO auditoria(actor_id,entidad,entidad_id,accion,detalle) VALUES (?,?,?,?,?)',
+      [req.auth.user.id,'sesiones',req.auth.sessionId,'CIERRE_SESION','{}']);
+    await conn.commit();
+    res.clearCookie(cookieName,cookieOptions);res.json({ok:true}); }catch(e){if(conn)await conn.rollback();next(e);}finally{conn?.release();}
 });
 authRouter.post('/change-password',requireAuth,async(req,res,next)=>{
   try {

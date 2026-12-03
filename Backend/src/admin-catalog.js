@@ -1,4 +1,4 @@
-import { readTramiteDefaults, validateTramiteDefaults } from './tramite-defaults.js';
+import { validateTramiteDefaults } from './tramite-defaults.js';
 import { cadidoTemplate, readCadidoFile } from './cadido-workbook.js';
 import express from 'express';
 import { pool } from './config/database.js';
@@ -12,6 +12,10 @@ const str=(v,n=200)=>String(v??'').trim().slice(0,n);
 const year=v=>{const n=Number(v);if(!Number.isSafeInteger(n)||n<1900||n>2200)throw fail('Año de catálogo inválido');return n;};
 const positive=v=>{const n=Number(v);if(!Number.isSafeInteger(n)||n<1)throw fail('ID inválido');return n;};
 const wrap=fn=>async(req,res,next)=>{try{await fn(req,res);}catch(e){next(e);}};
+const auditCatalog=(conn,user,entity,id,action,reference)=>conn.execute(
+ 'INSERT INTO auditoria(actor_id,entidad,entidad_id,accion,detalle) VALUES (?,?,?,?,?)',
+ [user.id,entity,id,action,JSON.stringify({folio:reference})]
+);
 const validArea=async(conn,areaCode)=>{
  const [[a]]=await conn.execute('SELECT id,codigo,nombre FROM areas WHERE codigo=? AND activo=1',[areaCode]);
  if(!a)throw fail('El área no existe o está inactiva',404);
@@ -41,16 +45,31 @@ const readAreas=async(conn)=>{
 };
 adminCatalogRouter.put('/informacion-tramite',wrap(async(req,res)=>{
  const info=validateTramiteDefaults(req.body);
- await pool.execute(`INSERT INTO configuracion_archivo_tramite (id,contenido) VALUES (1,?)
-  ON DUPLICATE KEY UPDATE contenido=VALUES(contenido)`,[JSON.stringify(info)]);
- res.json({info:await readTramiteDefaults(pool)});
+ const conn=await pool.getConnection();
+ try{
+  await conn.beginTransaction();
+  await conn.execute(`INSERT INTO configuracion_archivo_tramite (id,contenido) VALUES (1,?)
+   ON DUPLICATE KEY UPDATE contenido=VALUES(contenido)`,[JSON.stringify(info)]);
+  await auditCatalog(conn,req.auth.user,'configuracion',1,'EDITAR_INFORMACION_TRAMITE','Información de Archivo de Trámite');
+  await conn.commit();
+  res.json({info});
+ }catch(error){await conn.rollback();throw error;}finally{conn.release();}
 }));
 adminCatalogRouter.get('/areas',wrap(async(req,res)=>res.json({areas:await readAreas(pool)})));
 adminCatalogRouter.patch('/areas/:code/estado',wrap(async(req,res)=>{
  const active=req.body?.active;
  if(typeof active!=='boolean')throw fail('Estado de área inválido');
- const [result]=await pool.execute('UPDATE areas SET activo=? WHERE codigo=?',[Number(active),code(req.params.code)]);
- if(!result.affectedRows)throw fail('Área no encontrada',404);
+ const conn=await pool.getConnection();
+ try{
+  await conn.beginTransaction();
+  const [[area]]=await conn.execute('SELECT id,nombre,activo FROM areas WHERE codigo=? FOR UPDATE',[code(req.params.code)]);
+  if(!area)throw fail('Área no encontrada',404);
+  if(Boolean(area.activo)!==active){
+   await conn.execute('UPDATE areas SET activo=? WHERE id=?',[Number(active),area.id]);
+   await auditCatalog(conn,req.auth.user,'areas',area.id,active?'REACTIVAR_AREA':'DESHABILITAR_AREA',area.nombre);
+  }
+  await conn.commit();
+ }catch(error){await conn.rollback();throw error;}finally{conn.release();}
  res.json({areas:await readAreas(pool)});
 }));
 adminCatalogRouter.get('/encargados',wrap(async(req,res)=>{
@@ -70,9 +89,10 @@ adminCatalogRouter.post('/areas',wrap(async(req,res)=>{
   conn=await pool.getConnection();await conn.beginTransaction();
   let parent=null;
   if(req.body?.parentId){parent=(await validArea(conn,code(req.body.parentId))).id;}
-  await conn.execute('INSERT INTO areas(codigo,nombre,superior_id,activo) VALUES(?,?,?,1)',[areaCode,name,parent]);
+  const [created]=await conn.execute('INSERT INTO areas(codigo,nombre,superior_id,activo) VALUES(?,?,?,1)',[areaCode,name,parent]);
   const manager=await managerId(conn,req.body?.managerId,areaCode);
   if(manager)await conn.execute('UPDATE areas SET encargado_usuario_id=? WHERE codigo=?',[manager,areaCode]);
+  await auditCatalog(conn,req.auth.user,'areas',created.insertId,'CREAR_AREA',name);
   await conn.commit();res.status(201).json({areas:await readAreas(pool)});
  }catch(e){if(conn)await conn.rollback();if(e.code==='ER_DUP_ENTRY')throw fail('Ya existe un área con ese código',409);throw e;}finally{conn?.release();}
 }));
@@ -90,6 +110,7 @@ adminCatalogRouter.put('/areas/:code',wrap(async(req,res)=>{
   }
   const manager=await managerId(conn,req.body?.managerId,old);
   await conn.execute('UPDATE areas SET nombre=?,superior_id=?,encargado_usuario_id=? WHERE id=?',[name,parent,manager,a.id]);
+  await auditCatalog(conn,req.auth.user,'areas',a.id,'EDITAR_AREA',name);
   await conn.commit();res.json({areas:await readAreas(pool)});
  }catch(e){if(conn)await conn.rollback();throw e;}finally{conn?.release();}
 }));
@@ -169,6 +190,7 @@ adminCatalogRouter.post('/series/importar',wrap(async(req,res)=>{
     VALUES(?,?,?,1,0,?,?,?,?)`,[bySection.get(sectionCode),item.code,item.name,version.id,item.at,item.ac,item.documentaryValues.join(", ")||null]);
    created++;
   }
+  await auditCatalog(conn,req.auth.user,'configuracion',version.id,'IMPORTAR_CADIDO','Edición '+y);
   await conn.commit();res.json({created,completed,unchanged});
  }catch(error){await conn.rollback();throw error;}finally{conn.release();}
 }));
@@ -211,6 +233,7 @@ adminCatalogRouter.put('/areas/:code/series',wrap(async(req,res)=>{
    SET sa.habilitado=0 WHERE sa.area_id=? AND sr.catalogo_version_id=?`,[a.id,v.id]);
   for(const id of selected)await conn.execute(`INSERT INTO series_areas(serie_id,area_id,habilitado)
    VALUES(?,?,1) ON DUPLICATE KEY UPDATE habilitado=1`,[id,a.id]);
+  await auditCatalog(conn,req.auth.user,'areas',a.id,'ASIGNAR_CADIDO',a.nombre+' · '+y+' · '+selected.length+' series');
   await conn.commit();res.json({ok:true,enabled:selected.length});
  }catch(e){if(conn)await conn.rollback();throw e;}finally{conn?.release();}
 }));

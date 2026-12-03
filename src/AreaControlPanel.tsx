@@ -7,7 +7,24 @@ import { areaName, areas } from "./data";
 import RowActionsMenu from "./RowActionsMenu";
 
 const readableDate = formatCivilDate;
-const statusWord=(value:string)=>value==="ACTIVO"?"Activo":value;
+const activityLabels: Record<string,string> = {
+  INICIO_SESION:"Inicio de sesión", CIERRE_SESION:"Cierre de sesión", CREAR:"Creación de inventario", ACTUALIZAR:"Edición de inventario",
+  ALTA_EXPEDIENTE:"Expediente agregado", EDITAR_EXPEDIENTE:"Expediente editado", MOVER_PAPELERA:"Movido a papelera",
+  ELIMINACION_DEFINITIVA:"Eliminación definitiva", CADUCIDAD_PAPELERA_60_DIAS:"Vencimiento en papelera", VACIAR_PAPELERA:"Vaciado de papelera",
+  SOLICITAR:"Solicitud registrada", ENVIAR:"Transferencia enviada", PREPARAR:"Preparación de la transferencia",
+  OBSERVAR:"Devuelta con observaciones", VISTO_BUENO:"Visto bueno", ACEPTAR:"Aceptación",
+  DICTAMEN_FAVORABLE:"Dictamen favorable", DICTAMEN_DESFAVORABLE:"Dictamen desfavorable",
+  SOLICITUD_AMPLIACION:"Ampliación de plazo", CANCELAR:"Transferencia cancelada",
+  SOLICITAR_CANCELACION:"Cancelación solicitada", RESPONDER_CANCELACION:"Respuesta a la cancelación",
+  OFICIO_TRANSFERENCIA:"Oficio adjuntado", ENTREGA_FIRMADA:"Entrega firmada", RECEPCION:"Recepción física",
+  DIFERENCIA:"Diferencias en recepción", CREAR_USUARIO:"Usuario registrado", EDITAR_USUARIO:"Usuario editado",
+  BAJA_NO_PROCEDE:"Baja rechazada", BAJA_DOCUMENTAL:"Baja autorizada", PROPUESTA_BAJA:"Propuesta de baja registrada",
+};
+const transferLabels: Record<string,string> = {
+  ACTIVO:"Activo", PENDIENTE_VB:"Pendiente de visto bueno", PENDIENTE_ADMIN:"Pendiente de dictamen",
+  OBSERVACIONES:"Devuelta con observaciones", CANCELADA:"Cancelada", ACEPTADA:"Aceptada",
+};
+const statusWord=(value:string)=>transferLabels[value]||value.replace(/_/g," ");
 const displayTime = formatTepicTimestamp;
 
 export default function AreaControlPanel({ mode }: {mode:"area"|"admin"}) {
@@ -32,25 +49,22 @@ export default function AreaControlPanel({ mode }: {mode:"area"|"admin"}) {
     return ()=>{active=false;};
   },[areaFilter,areaRevision]);
   useEffect(()=>{
-    if(!chosenId || !areaRevision)return;
+    if(!chosenId)return;
     let active=true;
     areaControlApi.detail(chosenId)
-      .then(data=>{if(active)setChosen(current=>current ? data : current);})
-      .catch(e=>{if(active)setError(e instanceof Error?e.message:"No fue posible actualizar el detalle.");});
+      .then(data=>{if(active){setChosen(data);setError("");}})
+      .catch(e=>{if(active){setChosen(null);setError(e instanceof Error?e.message:"No fue posible consultar el detalle.");}})
+      .finally(()=>{if(active)setDetailLoading(false);});
     return ()=>{active=false;};
   },[chosenId,areaRevision]);
-  const openDetail=async(id:string)=>{
-    setChosenId(id);setChosen(null);setDetailLoading(true);setError("");
-    try{
-      const data=await areaControlApi.detail(id);
-      setChosen(data);setDetailTab("inventories");
-    }catch(e){setError(e instanceof Error?e.message:"No fue posible cargar la información del usuario.");}
-    finally{setDetailLoading(false);}
+  const openDetail=(id:string)=>{
+    setChosenId(id);setChosen(null);setDetailLoading(true);setError("");setDetailTab("inventories");
   };
   const back=()=>{setChosenId("");setChosen(null);setError("");};
   useEffect(()=>setDetailPage(1),[detailTab,chosenId]);
   const detailTotal=chosen?(detailTab==="inventories"?chosen.inventories.length:detailTab==="records"?chosen.records.length:detailTab==="transfers"?chosen.transfers.length:chosen.activity.length):0;
   const detailPageCount=Math.max(1,Math.ceil(detailTotal/20));
+  useEffect(()=>setDetailPage(page=>Math.min(page,detailPageCount)),[detailPageCount]);
   const matches=useMemo(()=>users.filter(user=>
     [user.name,user.email,user.areaName].some(v=>v.toLowerCase().includes(query.toLowerCase().trim()))
   ),[users,query]);
@@ -105,8 +119,8 @@ export default function AreaControlPanel({ mode }: {mode:"area"|"admin"}) {
             <thead><tr><th>Transferencia</th><th>Inventario</th><th>Fecha de envío</th><th>Fecha de aceptación</th><th>Estado</th></tr></thead>
             <tbody>{chosen.transfers.slice((detailPage-1)*20,detailPage*20).map(x=><tr key={x.id+"-"+x.inventoryFolio}><td><strong>{x.folio}</strong></td><td>{x.inventoryFolio}</td><td>{readableDate(x.sentAt)}</td><td>{readableDate(x.acceptedAt)}</td><td>{statusWord(x.status)}</td></tr>)}</tbody>
           </table>:<table className="data-table">
-            <thead><tr><th>Fecha y hora</th><th>Movimiento</th><th>Referencia</th><th>Origen</th></tr></thead>
-            <tbody>{chosen.activity.slice((detailPage-1)*20,detailPage*20).map(x=><tr key={x.key}><td>{displayTime(x.date)}</td><td><strong>{x.action.replace(/_/g," ")}</strong></td><td>{x.detail}</td><td>{x.source}</td></tr>)}</tbody>
+            <thead><tr><th>Fecha y hora</th><th>Movimiento</th><th>Detalle</th><th>Quién lo realizó</th><th>Origen</th></tr></thead>
+            <tbody>{chosen.activity.slice((detailPage-1)*20,detailPage*20).map(x=><tr key={x.key}><td>{displayTime(x.date)}</td><td><strong>{activityLabels[x.action] || x.action.replace(/_/g," ")}</strong></td><td className="whitespace-pre-wrap break-words">{x.detail}</td><td>{x.actor || "Sin registro"}</td><td>{x.source}</td></tr>)}</tbody>
           </table>}
           </div>
           {detailTotal>20&&<div className="area-control__pagination">

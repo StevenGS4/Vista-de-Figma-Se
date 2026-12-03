@@ -10,7 +10,7 @@ const err=(message,status=400)=>Object.assign(new Error(message),{status});
 export function scope(user) {
   if(user.mustChangePassword)throw err('Debes cambiar tu contraseña',403);
   if(user.roles.includes('Administrador / Coordinador'))return {admin:true};
-  if(user.roles.includes('Encargado de área'))return {admin:false,area:user.areaId,userId:Number(user.id)};
+  if(user.roles.includes('Encargado de área')&&user.areaId)return {admin:false,area:user.areaId,userId:Number(user.id)};
   throw err('Solo encargados de área y administradores pueden consultar este módulo',403);
 }
 function validateUserId(raw){
@@ -33,9 +33,9 @@ async function userSummary(conn,ctx,area='') {
     if(!ctx.admin&&filter!==ctx.area)throw err('No puedes consultar otra área',403);
     if(ctx.admin){clauses.push('a.codigo=?');args.push(filter);}
   }
-  const [users]=await conn.execute(`SELECT u.id,CONCAT_WS(' ',u.nombres,u.apellido_paterno,NULLIF(u.apellido_materno,'')) AS name,
+  const [users]=await conn.execute(`SELECT u.id,CONCAT_WS(' ',NULLIF(u.tratamiento,''),u.nombres,u.apellido_paterno,NULLIF(u.apellido_materno,'')) AS name,
     u.correo AS email,a.codigo AS areaId,a.nombre AS areaName,u.estado AS status
-    FROM usuarios u JOIN areas a ON a.id=u.area_id
+    FROM usuarios u LEFT JOIN areas a ON a.id=u.area_id
     WHERE ${clauses.join(' AND ')} ORDER BY a.nombre,u.apellido_paterno,u.nombres,u.id`,args);
   if(!users.length)return [];
   // Conteos por inventario, no por expediente: un inventario contiene muchas filas.
@@ -55,11 +55,17 @@ async function userSummary(conn,ctx,area='') {
   const tram=new Map(tramite.map(r=>[Number(r.userId),Number(r.total)]));
   const conc=new Map(concentracion.map(r=>[Number(r.userId),Number(r.total)]));
   return users.map(r=>({
-    id:String(r.id),name:r.name,email:r.email,areaId:r.areaId,areaName:r.areaName,
+    id:String(r.id),name:r.name,email:r.email,areaId:r.areaId||"",areaName:r.areaName||"Sin área",
     status:r.status==='ACTIVO'?'Activo':'Inactivo',
     activeInventories:tram.get(Number(r.id))||0,
     transferredInventories:conc.get(Number(r.id))||0,
   }));
+}
+const entityLabel={inventarios:'Inventarios',expedientes:'Expedientes',transferencias:'Transferencias',
+ prestamos:'Préstamos',propuestas_baja:'Bajas',usuarios:'Usuarios',areas:'Áreas',sesiones:'Acceso',configuracion:'Configuración',exportaciones:'Exportaciones'};
+function parsePayload(value){
+ if(value&&typeof value==='object')return value;
+ try{return JSON.parse(value)||{};}catch{return {};}
 }
 areaControlRouter.get('/usuarios',async(req,res,next)=>{
  try{
@@ -73,7 +79,7 @@ areaControlRouter.get('/usuarios/:id',async(req,res,next)=>{
  try{
   const ctx=scope(req.auth.user),id=validateUserId(req.params.id);
   const [target]=await pool.execute(`SELECT u.id, a.codigo AS areaCode
-    FROM usuarios u JOIN areas a ON a.id=u.area_id WHERE u.id=?`,[id]);
+    FROM usuarios u LEFT JOIN areas a ON a.id=u.area_id WHERE u.id=?`,[id]);
   if(!target.length)throw err('Usuario no encontrado',404);
   if(!ctx.admin&&(target[0].areaCode!==ctx.area||id===ctx.userId))throw err('Usuario fuera de tu área o cuenta propia del encargado',403);
   const users=await userSummary(pool,ctx,ctx.admin?target[0].areaCode:'');
@@ -94,7 +100,8 @@ areaControlRouter.get('/usuarios/:id',async(req,res,next)=>{
     i.id AS inventoryDbId,i.folio AS inventoryFolio,
     t.enviada_en AS sentAt,
     t.aceptada_en AS acceptedAt,
-    t.estado
+    CASE WHEN EXISTS (SELECT 1 FROM transferencia_documentos d WHERE d.transferencia_id=t.id AND d.tipo='CANCELACION')
+      AND t.estado<>'OBSERVACIONES' THEN 'CANCELADA' ELSE t.estado END AS estado
     FROM transferencias t
     JOIN transferencia_expedientes_v ti ON ti.transferencia_id=t.id
     JOIN inventarios i ON i.id=ti.inventario_id
@@ -111,33 +118,63 @@ areaControlRouter.get('/usuarios/:id',async(req,res,next)=>{
     JOIN areas a ON a.id=i.area_id
     WHERE (e.creado_por=? OR i.creado_por=?) ${c.sql}
     ORDER BY e.apertura DESC,e.id DESC`,[id,id,...c.args]);
-  // Solo operaciones relacionadas con el área autorizada y que todavía tengan
-  // vínculo documental verificable. Nunca mostrar toda la auditoría global al encargado.
   const [activity]=await pool.execute(`SELECT h.id,h.accion AS action,h.entidad AS entity,
-    h.entidad_id AS entityId,DATE_FORMAT(h.fecha,'%Y-%m-%d %H:%i:%s') AS occurredAt
-    FROM auditoria h WHERE h.actor_id=?
-    AND (
-      (h.entidad='inventarios' AND EXISTS(SELECT 1 FROM inventarios i
-        JOIN areas a ON a.id=i.area_id WHERE i.id=h.entidad_id ${c.sql}))
-      OR (h.entidad='expedientes' AND EXISTS(SELECT 1 FROM expedientes e
-        JOIN inventarios i ON i.id=e.inventario_id JOIN areas a ON a.id=i.area_id
-        WHERE e.id=h.entidad_id ${c.sql}))
-      OR (h.entidad='transferencias' AND EXISTS(SELECT 1 FROM transferencias t
-        JOIN areas a ON a.id=t.area_id WHERE t.id=h.entidad_id ${c.sql}))
+    h.entidad_id AS entityId,h.fecha AS occurredAt,h.detalle AS payload,
+    CONCAT_WS(' ',NULLIF(actor.tratamiento,''),actor.nombres,actor.apellido_paterno,NULLIF(actor.apellido_materno,'')) AS actor,
+    COALESCE(e.numero_expediente,inv.folio,t.folio,p.folio) AS reference,e.titulo_asunto AS title
+    FROM auditoria h
+    LEFT JOIN usuarios actor ON actor.id=h.actor_id
+    LEFT JOIN expedientes e ON h.entidad='expedientes' AND e.id=h.entidad_id
+    LEFT JOIN inventarios inv ON (h.entidad='inventarios' AND inv.id=h.entidad_id) OR inv.id=e.inventario_id
+    LEFT JOIN transferencias t ON h.entidad='transferencias' AND t.id=h.entidad_id AND h.accion<>'CONFIGURAR_MODO_PRUEBAS'
+    LEFT JOIN prestamos p ON h.entidad='prestamos' AND p.id=h.entidad_id
+    LEFT JOIN propuestas_baja b ON h.entidad='propuestas_baja' AND b.id=h.entidad_id
+    LEFT JOIN areas ar ON ar.id=COALESCE(inv.area_id,t.area_id,p.area_solicitante_id)
+    WHERE (
+      h.actor_id=? OR inv.creado_por=? OR e.creado_por=? OR t.solicitante_id=?
+       OR p.solicitante_usuario_id=? OR b.solicitado_por=?
     )
-    ORDER BY h.id DESC LIMIT 150`,[id,...c.args,...c.args,...c.args]);
-  const [transferHistory]=await pool.execute(`SELECT th.id,th.accion AS action,
-    t.folio AS transferFolio,DATE_FORMAT(th.fecha,'%Y-%m-%d %H:%i:%s') AS occurredAt
+    ${ctx.admin?'':`AND (ar.codigo=? OR b.area_codigo=?
+      OR (h.actor_id=? AND (
+       h.entidad='sesiones' OR (h.entidad IN ('inventarios','expedientes') AND inv.id IS NULL
+        AND JSON_UNQUOTE(JSON_EXTRACT(CASE WHEN JSON_VALID(h.detalle) THEN h.detalle ELSE '{}' END, '$.areaId'))=?)
+      )))`}
+    AND (t.id IS NULL OR h.accion NOT IN ('SOLICITAR','OBSERVAR','VISTO_BUENO','DICTAMEN_FAVORABLE'))
+    ORDER BY h.id DESC`,[id,id,id,id,id,id,...(ctx.admin?[]:[ctx.area,ctx.area,id,ctx.area])]);
+  const [transferHistory]=await pool.execute(`SELECT th.id,th.accion AS action,th.detalle AS detail,
+    t.folio AS transferFolio,th.fecha AS occurredAt,
+    CONCAT_WS(' ',NULLIF(actor.tratamiento,''),actor.nombres,actor.apellido_paterno,NULLIF(actor.apellido_materno,'')) AS actor
     FROM transferencia_historial th JOIN transferencias t ON t.id=th.transferencia_id
-    JOIN areas a ON a.id=t.area_id
-    WHERE th.usuario_id=? ${c.sql}
-    ORDER BY th.id DESC LIMIT 150`,[id,...c.args]);
+    JOIN areas a ON a.id=t.area_id LEFT JOIN usuarios actor ON actor.id=th.usuario_id
+    WHERE (th.usuario_id=? OR t.solicitante_id=?) ${c.sql}
+    ORDER BY th.id DESC`,[id,id,...c.args]);
+  // Una sesión puede tener varios periodos de actividad. Solo el primero corresponde al inicio.
+  const [transferDocuments]=await pool.execute(`SELECT d.id,d.tipo AS action,d.detalle AS detail,t.folio AS transferFolio,
+    d.creado_en AS occurredAt,CONCAT_WS(' ',NULLIF(actor.tratamiento,''),actor.nombres,actor.apellido_paterno,NULLIF(actor.apellido_materno,'')) AS actor
+    FROM transferencia_documentos d JOIN transferencias t ON t.id=d.transferencia_id
+    JOIN areas a ON a.id=t.area_id LEFT JOIN usuarios actor ON actor.id=d.actor_id
+    WHERE (d.actor_id=? OR t.solicitante_id=?) ${c.sql}
+    AND d.tipo IN ('SOLICITUD_AMPLIACION','DICTAMEN_FAVORABLE','DICTAMEN_DESFAVORABLE')`,[id,id,...c.args]);
+  const [sessions]=await pool.execute(`SELECT sa.sesion_id AS id, MIN(sa.inicio_utc) AS occurredAt
+    FROM usuario_actividad_sesion sa WHERE sa.usuario_id=? GROUP BY sa.sesion_id`,[id]);
   const feed=[
-    ...activity.map(e=>({key:'A-'+e.id,date:utcTimestamp(e.occurredAt),
-      action:e.action,detail:e.entity+' #'+e.entityId,source:'Auditoría'})),
-    ...transferHistory.map(e=>({key:'T-'+e.id,date:utcTimestamp(e.occurredAt),
-      action:e.action,detail:e.transferFolio,source:'Transferencia'})),
-  ].sort((a,b)=>String(b.date || "").localeCompare(String(a.date || ""))).slice(0,200);
+    ...activity.map(e=>{
+      const payload=parsePayload(e.payload);
+      const reference=e.reference||payload.recordNumber||payload.folio;
+      const notes=[e.title, payload.motivo, typeof payload.count==='number'?payload.count+' expedientes':'',
+       typeof payload.expedientes==='number'?payload.expedientes+' expedientes':'',
+       payload.automatico===true?'Proceso automático':''].filter(value=>typeof value==='string'&&value);
+      return {key:'A-'+e.id,date:utcTimestamp(e.occurredAt),action:e.action,
+       detail:[reference||entityLabel[e.entity]||e.entity,...notes].join(' · '),
+       actor:payload.automatico===true?'Sistema':e.actor,source:entityLabel[e.entity]||'Auditoría'};
+    }),
+    ...transferHistory.map(e=>({key:'T-'+e.id,date:utcTimestamp(e.occurredAt),action:e.action,
+      detail:[e.transferFolio,e.detail].filter(Boolean).join(' · '),actor:e.actor,source:'Transferencias'})),
+    ...transferDocuments.map(e=>({key:'D-'+e.id,date:utcTimestamp(e.occurredAt),action:e.action,
+      detail:[e.transferFolio,e.detail].filter(Boolean).join(' · '),actor:e.actor,source:'Transferencias'})),
+    ...sessions.map(e=>({key:'S-'+e.id,date:utcTimestamp(e.occurredAt),action:'INICIO_SESION',
+      detail:'Acceso a la aplicación',actor:summary.name,source:'Acceso'})),
+  ].sort((a,b)=>String(b.date || "").localeCompare(String(a.date || "")));
   res.set('Cache-Control','private, no-store');
   res.json({
     user:summary,

@@ -44,6 +44,8 @@ usersRouter.post('/',async(req,res,next)=>{
      const item=known.find(r=>r.nombre===role);if(!item) throw Object.assign(new Error('Rol inválido'),{status:400});
      await conn.execute('INSERT INTO usuario_roles(usuario_id,rol_id) VALUES (?,?)',[result.insertId,item.id]);
    }
+   await conn.execute('INSERT INTO auditoria(actor_id,entidad,entidad_id,accion,detalle) VALUES (?,?,?,?,?)',
+     [req.auth.user.id,'usuarios',result.insertId,'CREAR_USUARIO',JSON.stringify({folio:[data.title,data.firstName,data.paternalName,data.maternalName].filter(Boolean).join(' ')})]);
    await conn.commit();res.status(201).json({user:await readUser(result.insertId)});
  }catch(e){await conn.rollback();if(e.code==='ER_DUP_ENTRY')return res.status(409).json({error:'Ya existe un usuario con ese correo'});next(e);}
  finally{conn.release();}
@@ -73,6 +75,8 @@ usersRouter.put('/:id',async(req,res,next)=>{
      await conn.execute('INSERT INTO usuario_roles(usuario_id,rol_id) VALUES (?,?)',[id,role.id]);
    }
    await conn.execute('UPDATE sesiones SET revocado_en=NOW() WHERE usuario_id=? AND revocado_en IS NULL',[id]);
+   await conn.execute('INSERT INTO auditoria(actor_id,entidad,entidad_id,accion,detalle) VALUES (?,?,?,?,?)',
+     [req.auth.user.id,'usuarios',id,'EDITAR_USUARIO',JSON.stringify({folio:[data.title,data.firstName,data.paternalName,data.maternalName].filter(Boolean).join(' ')})]);
    await conn.commit();res.json({user:await readUser(id)});
  }catch(e){await conn.rollback();if(e.code==='ER_DUP_ENTRY')return res.status(409).json({error:'Correo duplicado'});next(e);}
  finally{conn.release();}
