@@ -75,7 +75,7 @@ export default function AreaControlPanel({ mode }: {mode:"area"|"admin"}) {
   useEffect(()=>setPage(1),[query,areaFilter]);
 
   if(chosenId){
-    return <div className="area-control" data-area-tour={mode === "area" ? "lead" : undefined}>
+    return <div className="area-control" data-area-tour={mode === "area" ? "lead" : "admin"}>
       <button type="button" className="text-button" onClick={back}><ArrowLeft size={16}/>{" "}{uiLabel("Volver al personal")}</button>
       {error&&<div className="validation-summary" role="alert">{uiLabel(error)}</div>}
       {detailLoading&&<div className="area-control__empty">{uiLabel("Consultando historial del usuario...")}</div>}
@@ -143,7 +143,7 @@ export default function AreaControlPanel({ mode }: {mode:"area"|"admin"}) {
       </>}
     </div>;
   }
-  return <div className="area-control" data-area-tour={mode === "area" ? "lead" : undefined}>
+  return <div className="area-control" data-area-tour={mode === "area" ? "lead" : "admin"}>
     <section className="surface area-control__table">
       <div className="area-control__section-head">
         <div><h3>{mode==="area"?"Personal de mi área":"Seguimiento del personal por área"}</h3>

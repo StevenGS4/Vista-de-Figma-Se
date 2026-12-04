@@ -133,7 +133,7 @@ export default function AdminAreasPanel(){
  const status=<>{error&&<div role="alert" className="inline-notice" style={{margin:"12px 0",color:"#9d253c"}}>{error}</div>}
   {success&&<div role="status" className="success-banner" style={{margin:"12px 0"}}><Check size={17}/>{success}</div>}</>;
  if(loading&&view==="list")return <div className="surface" style={{padding:24}}>{uiLabel("Cargando áreas...")}</div>;
- if(view==="edit")return <div className="admin-form-page">
+ if(view==="edit")return <div className="admin-form-page" data-admin-tour-screen="area-form">
   {dialog}
   <button className="text-button" onClick={back}><ArrowLeft size={17}/>{uiLabel("Volver al catálogo")}</button>
   <div className="surface form-surface admin-catalog-surface">
@@ -161,7 +161,7 @@ export default function AdminAreasPanel(){
      <button className="button button--primary" disabled={saving} type="submit">{saving?"Guardando...":"Guardar área"}</button></div>
    </form>
   </div></div>;
- if(view==="assign"&&selected)return <div className="admin-form-page">
+ if(view==="assign"&&selected)return <div className="admin-form-page" data-admin-tour-screen="area-cadido">
   {dialog}
   <button className="text-button" onClick={back}><ArrowLeft size={17}/>{uiLabel("Volver al catálogo")}</button>
   <div className="surface form-surface admin-catalog-surface">

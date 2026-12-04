@@ -7,7 +7,8 @@ import { areaControlTour } from "./areaControlTour";
 import { concentrationTour } from "./concentrationTour";
 import type { Role } from "./data";
 import { englishTourRules } from "./englishTour";
-import { administrationTour, transferTour } from "./moduleTours";
+import { transferTour } from "./moduleTours";
+import { administrationTour } from "./administrationTour";
 import "./guidedTour.css";
 
 type Step = { target: HTMLElement | null; title: string; description: string };
@@ -54,9 +55,8 @@ function collectSteps(module: string): Step[] {
 
   const root = modal ?? document.querySelector<HTMLElement>(".workspace");
   if (!root) return steps;
-  if (module === "transferencias" || module === "administracion") {
-    const rules = module === "transferencias" ? transferTour : administrationTour;
-    for (const [selector, title, description, label] of rules) {
+  if (module === "transferencias") {
+    for (const [selector, title, description, label] of transferTour) {
       const target = [...root.querySelectorAll<HTMLElement>(selector)].find(node =>
         isVisible(node) && !used.has(node) && (!label || label.test(cleanText(node.textContent))));
       if (target) add(target, title, description);
@@ -261,7 +261,10 @@ export default function GuidedTour({ module, role }: { module: string; role: Rol
     const modal = activeModal();
     const workspace = document.querySelector<HTMLElement>(".workspace");
     const concentrationRoot = modal ?? workspace;
-    const available = module === "concentracion" && concentrationRoot
+    const adminSteps = module === "administracion" && workspace
+      ? administrationTour(workspace, modal, language, isVisible)
+      : [];
+    const available = adminSteps.length ? adminSteps : module === "concentracion" && concentrationRoot
       ? concentrationTour(concentrationRoot, role, language, isVisible)
       : module === "control-area" && workspace && !modal
         ? areaControlTour(workspace, language, isVisible)

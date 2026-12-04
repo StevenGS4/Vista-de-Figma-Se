@@ -43,6 +43,7 @@ export function useConfirmAction() {
   useEffect(() => {
     if (!pending) return;
     const handleKey = (event: KeyboardEvent) => {
+      if (event.target instanceof Element && event.target.closest(".guided-tour[open]")) return;
       if (event.key === "Escape") {
         event.preventDefault();
         event.stopImmediatePropagation();

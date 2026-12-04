@@ -2,7 +2,6 @@ export type ModuleTourRule = readonly [selector: string, title: string, descript
 
 const transferTabs = '.transfer-tabs button, nav[aria-label="Detalle de la transferencia"] button';
 const transferActions = '.transfer-step-actions button, .transfer-observation-banner button';
-const adminTabs = '.admin-tabs [role="tab"]';
 
 export const transferTour: readonly ModuleTourRule[] = [
   [".transfer-tray .records-filter-head", "Bandeja y alcance", "La bandeja muestra las solicitudes que puedes consultar según tu rol. La columna Siguiente acción indica qué falta hacer y quién la puede ejecutar. Abre la fila desde Acciones para revisar el estado."],
@@ -57,42 +56,4 @@ export const transferTour: readonly ModuleTourRule[] = [
   [".decision-modal h2", "Resolver cancelación", "Revisa el motivo. Enviar comentario deja constancia de la respuesta; Cancelar solicitud cierra el trámite y libera los expedientes si la recepción todavía lo permite.", /^Atender solicitud de cancelación$/],
   [".decision-modal h2", "Solicitar cancelación", "Describe el motivo y pulsa Notificar a Administración. La petición queda asociada a la solicitud pendiente de respuesta.", /^Solicitar cancelación$/],
   [".decision-modal h2", "Confirmar cancelación", "Ingresa el motivo del cierre. Después de confirmar, verifica que el estado cambie y que los expedientes ya se puedan consultar en Trámite.", /^Cancelar solicitud$/],
-];
-
-export const administrationTour: readonly ModuleTourRule[] = [
-  [adminTabs, "Usuarios", "Consulta las cuentas registradas. Abre una fila para ver su ficha, editar datos o revisar los permisos efectivos. Usa Registrar usuario para crear una cuenta.", /^Usuarios$/],
-  [adminTabs, "Catálogo de áreas", "Registra áreas, asigna un encargado y autoriza las series CADIDO por edición. Desde el listado también puedes deshabilitar o reactivar un área.", /^Catálogo de áreas$/],
-  [adminTabs, "Editar información", "Modifica los datos que se copian al crear un inventario de Archivo de Trámite: unidad administrativa, fondo documental, domicilio de resguardo y hoja inicial.", /^Editar información$/],
-  [adminTabs, "Nuevo CADIDO", "Crea una edición capturando las series manualmente o importando la plantilla Excel. Después autoriza los códigos correspondientes a cada área desde Catálogo de áreas.", /^Nuevo CADIDO$/],
-  [adminTabs, "Roles y permisos", "Consulta qué módulos y operaciones concede cada rol. Para modificar el acceso de una persona, abre su ficha en Usuarios y cambia sus roles.", /^Roles y permisos$/],
-  [adminTabs, "Seguimiento por área", "Busca a una persona y consulta sus inventarios, expedientes, transferencias y movimientos de bitácora.", /^Seguimiento por área$/],
-  [adminTabs, "Ubicación física", "Selecciona una sala y un estante en el croquis. Agrega niveles o secciones, o revisa los expedientes que debes reubicar antes de retirar una posición.", /^Ubicación física$/],
-  [adminTabs, "Acceso de información", "Busca un expediente de Concentración, selecciona a un empleado o encargado y pulsa Bloquear acceso. Para devolverle la visibilidad en Concentración, vuelve al expediente y pulsa Restaurar acceso.", /^Acceso de información$/],
-  [adminTabs, "Pruebas", "Consulta el interruptor que modifica la comprobación del cierre y la vigencia en Trámite al presentar transferencias de prueba.", /^Pruebas$/],
-  ["h2", "Usuarios registrados", "Busca por los datos de la persona y usa los filtros del listado para localizar la cuenta. Abre Acciones para consultar o editar su ficha.", /^Usuarios registrados$/],
-  ["button", "Registrar usuario", "Captura los nombres, correo, adscripción, estado y roles. En una cuenta nueva, indica la contraseña inicial que deberá cambiar al entrar.", /^Registrar usuario$/],
-  [".admin-form-page h2", "Datos de la cuenta", "Revisa nombres y apellidos, correo de acceso y roles. Guarda para actualizar la ficha; al editar se cierran las sesiones activas de esa cuenta.", /^(Editar|Registrar) usuario$/],
-  [".admin-form-page .form-field", "Título o cargo", "Es opcional. Escribe el texto tal como quieres que aparezca antes del nombre, por ejemplo Ing., Dra. o Jefe de Despacho.", /^Título o cargo antes del nombre/],
-  [".admin-form-page .form-field", "Adscripción de la cuenta", "Elige un área activa o deja Sin área. Sin área activa, la persona conserva la consulta de sus expedientes pero necesita un área activa para crear o editar en Trámite.", /^Área administrativa/],
-  [".admin-form-page .form-field", "Estado de la cuenta", "Activo permite iniciar sesión. Inactivo bloquea el acceso a la cuenta. Comprueba el estado antes de guardar.", /^Estado de la cuenta/],
-  ["#permissions-title", "Permisos efectivos del usuario", "Los roles marcados se combinan para obtener los permisos efectivos. Revisa el resumen y guarda cuando los roles correspondan a las funciones de la persona."],
-  [".effective-permissions", "Revisar el acceso resultante", "La lista reúne los permisos de los roles seleccionados. Comprueba qué módulos y operaciones quedarán disponibles al guardar."],
-  ["h2", "Catálogo de áreas", "Consulta el código, el área superior, el encargado y el estado. Editar modifica el nombre o el encargado. El código identifica el área registrada.", /^Catálogo de áreas$/],
-  ["h2", "Registrar o editar un área", "Captura código y nombre al crear el área. El área superior es Oficina de Representación. Puedes asignar a un administrador activo o a un encargado activo de esa área.", /^(Registrar|Editar) área administrativa$/],
-  ["button", "Deshabilitar un área", "Confirma el área que se deshabilitará. Sale de las opciones de asignación, mientras sus expedientes e historial quedan vinculados al área de origen.", /^Deshabilitar$/],
-  ["button", "Reactivar un área", "Reactiva el área desde su fila para que vuelva a estar disponible para asignación.", /^Reactivar$/],
-  ["button", "Asignar CADIDO a un área", "Abre la edición correspondiente y marca las series que se podrán usar en el área. Guarda la asignación para aplicar los cambios.", /^Asignar CADIDO$/],
-  ["h2", "Autorizar series CADIDO", "Selecciona la edición, busca por sección, código o serie y marca los códigos autorizados. Desmarcar un código impide nuevas altas con él; los expedientes históricos se conservan.", /^Asignar códigos CADIDO$/],
-  ["button", "Guardar la asignación", "Revisa el total de series seleccionadas. El guardado corresponde al área y a la edición que tienes abiertas.", /^Guardar asignación/],
-  ['.admin-cadido-import input[name="year"]', "Identificar la nueva edición", "Captura un año que todavía no exista, el nombre de la edición y, si corresponde, su referencia documental."],
-  ["button", "Capturar una serie manualmente", "Abre el formulario para capturar el código, la sección, la serie, ambas vigencias y los valores documentales. Revisa la lista y pulsa Crear y activar edición para guardar el catálogo.", /^Agregar manualmente$/],
-  [".admin-cadido-file", "Seleccionar el Excel de CADIDO", "Descarga la plantilla y conserva la hoja CADIDO y sus encabezados. Captura código, serie, sección, ambos plazos en años y valores documentales separados por comas. Selecciona el .xlsx de hasta 2 MB."],
-  ["button", "Crear edición e importar", "La carga valida las filas antes de registrar la edición. Corrige el archivo si se indica un código duplicado, un plazo inválido o un valor desconocido. Una vez importado, asigna sus series al área.", /^Crear edición e importar$/],
-  [".admin-tramite-info h2", "Valores predeterminados de Trámite", "Estos datos se guardan como configuración. Cada inventario nuevo recibe una copia al registrarse. Los inventarios existentes conservan sus datos de encabezado y domicilio.", /^Editar información$/],
-  [".admin-tramite-info fieldset", "Editar encabezados y domicilio", "Actualiza la unidad administrativa y el fondo documental para el encabezado. Captura el domicilio de resguardo completo y la hoja inicial del inventario."],
-  ["button", "Guardar información de Trámite", "Guarda la configuración. La próxima alta de un inventario tomará estos datos y los conservará como parte de su registro.", /^Guardar información$/],
-  ["h2", "Permisos por rol", "Las casillas de esta matriz son de consulta y muestran los permisos que concede cada rol. Para modificar el acceso de una cuenta, cambia sus roles desde Usuarios.", /^Roles y permisos$/],
-  [".area-control__filters", "Buscar personal por área", "Busca por nombre o correo y selecciona un área para acotar el personal. Abre una fila para consultar sus registros."],
-  [".area-control__table h3", "Registros y bitácora", "Cambia entre inventarios, expedientes, transferencias y bitácora para revisar los movimientos de la persona según su categoría."],
-  [".transfer-test-settings", "Modo de pruebas de transferencias", "Activar permite enviar expedientes abiertos o con vigencia pendiente. Las solicitudes se guardan en la misma base de datos. Apaga el interruptor al terminar para recuperar la validación normal."],
 ];

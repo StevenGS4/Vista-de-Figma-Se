@@ -15,8 +15,8 @@ const tabs = [
     "Start with the newest entries. Each row shows the time, action, details, actor, and source. Look here for recorded sign-ins and activity related to the person, such as case creation, approvals, and receipts."],
 ] as const;
 
-export function areaControlTour(root: HTMLElement, language: Language, visible: (node: HTMLElement) => boolean) {
-  const panel = root.querySelector<HTMLElement>('[data-area-tour="lead"]');
+export function areaControlTour(root: HTMLElement, language: Language, visible: (node: HTMLElement) => boolean, mode: "lead" | "admin" = "lead") {
+  const panel = root.querySelector<HTMLElement>('[data-area-tour="' + mode + '"]');
   if (!panel) return [];
   const steps: { target: HTMLElement; title: string; description: string }[] = [];
   const add = (selector: string, title: string, englishTitle: string, description: string, englishHelp: string) => {
@@ -39,12 +39,22 @@ export function areaControlTour(root: HTMLElement, language: Language, visible: 
       "La pestaña seleccionada no tiene registros relacionados. Puedes consultar otra categoría de la misma ficha.",
       "The selected tab has no related records. You can check another category in this profile.");
   } else {
-    add(".area-control__section-head", "Personal de mi área", "My department's staff",
+    if (mode === "admin") add(".area-control__section-head",
+      "Seguimiento institucional", "Institutional oversight",
+      "Consulta el personal y su actividad registrada por área. El seguimiento es de solo lectura.",
+      "Review staff and recorded activity by department. Oversight is read-only.",
+    );
+    else add(".area-control__section-head",
+      "Personal de mi área", "My department's staff",
       "Como encargado, aquí consultas al personal del área a tu cargo y los movimientos disponibles en su historial. La consulta es de solo lectura.",
-      "As department lead, use this list to review staff in your department and their recorded activity. This view is read-only.");
+      "As department lead, use this list to review staff in your department and their recorded activity. This view is read-only.",
+    );
     add(".area-control__filters input", "Buscar a una persona", "Find a staff member",
       "Escribe parte del nombre, correo o área para filtrar el listado. Borra el texto para recuperar todos los resultados.",
       "Enter part of a name, email, or department to filter the list. Clear the search to see all results again.");
+    add(".area-control__area-filter select", "Filtrar por área", "Filter by department",
+      "Elige un área para consultar su personal o selecciona Todas las áreas para ampliar los resultados.",
+      "Choose a department to see its staff, or All departments to broaden the list.");
     add(".area-control__table thead", "Inventarios por persona", "Inventories by staff member",
       "Cada fila muestra cuántos inventarios tiene activos en Trámite y cuántos fueron enviados a Concentración.",
       "Each row shows how many inventories remain active in the Filing Archive and how many were sent to the Records Center.");

@@ -197,7 +197,7 @@ function UserForm({
   };
 
   return (
-    <div className="admin-form-page">
+    <div className="admin-form-page" data-admin-tour-screen="user-form">
       <button className="text-button" onClick={onCancel}>
         <ArrowLeft size={17} />{uiLabel("Volver al listado")}</button>
       <div className="surface form-surface">
@@ -221,7 +221,7 @@ function UserForm({
               <span><strong>{uiLabel("No se pudo guardar el usuario.")}</strong> {saveError}</span>
             </div>
           )}
-          <div className="form-section">
+          <div className="form-section" data-admin-tour-section="identity">
             <div className="form-section__title">
               <span>01</span>
               <div>
@@ -266,7 +266,7 @@ function UserForm({
             </div>
           </div>
 
-          <div className="form-section">
+          <div className="form-section" data-admin-tour-section="access">
             <div className="form-section__title">
               <span>02</span>
               <div>
@@ -328,7 +328,7 @@ function UserForm({
             )}
           </div>
 
-          <div className="form-section">
+          <div className="form-section" data-admin-tour-section="roles">
             <div className="form-section__title">
               <span>03</span>
               <div>
@@ -435,7 +435,7 @@ function UserDetail({
   }, [user.id]);
 
   return (
-    <div className="admin-form-page admin-user-detail">
+    <div className="admin-form-page admin-user-detail" data-admin-tour-screen="user-detail">
       <button className="text-button" onClick={onBack}>
         <ArrowLeft size={17} />{uiLabel("Volver al listado")}</button>
       <div className="surface detail-surface">
@@ -1061,44 +1061,44 @@ export default function AdminPanel({
       {dialog}
       <div className="admin-tabs" role="tablist">
         <button
-          aria-selected={tab === "users"}
+          data-admin-tour-tab="users" aria-selected={tab === "users"}
           className={tab === "users" ? "is-active" : ""}
           onClick={() => setTab("users")}
           role="tab"
         >
           <Users size={17} />{uiLabel("Usuarios")}</button>
         <button
-          aria-selected={tab === "areas"}
+          data-admin-tour-tab="areas" aria-selected={tab === "areas"}
           className={tab === "areas" ? "is-active" : ""}
           onClick={() => setTab("areas")}
           role="tab"
         >
           <MapPin size={17} />{uiLabel("Catálogo de áreas")}</button>
-        <button aria-selected={tab === "tramite-info"} className={tab === "tramite-info" ? "is-active" : ""}
+        <button data-admin-tour-tab="tramite-info" aria-selected={tab === "tramite-info"} className={tab === "tramite-info" ? "is-active" : ""}
           onClick={() => setTab("tramite-info")} role="tab" type="button"><Pencil size={17} aria-hidden="true" />{uiLabel("Editar información")}</button>
-        <button aria-selected={tab === "new-cadido"} className={tab === "new-cadido" ? "is-active" : ""}
+        <button data-admin-tour-tab="new-cadido" aria-selected={tab === "new-cadido"} className={tab === "new-cadido" ? "is-active" : ""}
           onClick={() => setTab("new-cadido")} role="tab" type="button"><FileSpreadsheet size={17} aria-hidden="true" />{uiLabel("Nuevo CADIDO")}</button>
         <button
-          aria-selected={tab === "permissions"}
+          data-admin-tour-tab="permissions" aria-selected={tab === "permissions"}
           className={tab === "permissions" ? "is-active" : ""}
           onClick={() => setTab("permissions")}
           role="tab"
         >
           <SlidersHorizontal size={17} />{uiLabel("Roles y permisos")}</button>
         <button
-          aria-selected={tab === "activity"}
+          data-admin-tour-tab="activity" aria-selected={tab === "activity"}
           className={tab === "activity" ? "is-active" : ""}
           onClick={() => setTab("activity")}
           role="tab"
         >
           <Users size={17} />{uiLabel("Seguimiento por área")}</button>
-        <button aria-selected={tab === "information-access"} className={tab === "information-access" ? "is-active" : ""}
+        <button data-admin-tour-tab="information-access" aria-selected={tab === "information-access"} className={tab === "information-access" ? "is-active" : ""}
           onClick={() => setTab("information-access")} role="tab" type="button">
           <LockKeyhole size={17} aria-hidden="true" />{uiLabel("Acceso de información")}</button>
-        <button aria-selected={tab === "physical-layout"} className={tab === "physical-layout" ? "is-active" : ""}
+        <button data-admin-tour-tab="physical-layout" aria-selected={tab === "physical-layout"} className={tab === "physical-layout" ? "is-active" : ""}
           onClick={() => setTab("physical-layout")} role="tab" type="button">
           <MapPin size={17} aria-hidden="true" />{" "}{uiLabel("Ubicación física")}</button>
-        <button aria-selected={tab === "transfer-tests"} className={tab === "transfer-tests" ? "is-active" : ""}
+        <button data-admin-tour-tab="transfer-tests" aria-selected={tab === "transfer-tests"} className={tab === "transfer-tests" ? "is-active" : ""}
           onClick={() => setTab("transfer-tests")} role="tab" type="button"><FlaskConical size={17} aria-hidden="true" />{uiLabel("Pruebas")}</button>
       </div>
 
