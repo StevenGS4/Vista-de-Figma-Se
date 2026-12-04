@@ -1,3 +1,4 @@
+import { useLocalizedLabels } from "./interfaceLabels";
 import { useRef, useState, type FormEvent } from "react";
 import { Download, FileSpreadsheet, Pencil, Plus, Trash2, Upload } from "lucide-react";
 import { adminCatalogApi, type CadidoManualRow } from "./api";
@@ -7,6 +8,7 @@ const blankRow: CadidoManualRow = {code:"",name:"",section:"",at:"",ac:"",docume
 const documentaryValues = ["Administrativo","Legal","Fiscal","Contable","Técnico"];
 
 export default function AdminCadidoPanel() {
+  const uiLabel = useLocalizedLabels();
   const [file, setFile] = useState<File>();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -82,41 +84,41 @@ export default function AdminCadidoPanel() {
   return <section className="surface form-surface admin-catalog-surface admin-cadido-import">
     <header className="surface-heading">
       <div className="heading-icon"><FileSpreadsheet size={22} aria-hidden="true" /></div>
-      <div><h2>Nuevo CADIDO</h2><p>Define la edición y elige cómo cargar sus series, vigencias y valores documentales.</p></div>
+      <div><h2>{uiLabel("Nuevo CADIDO")}</h2><p>{uiLabel("Define la edición y elige cómo cargar sus series, vigencias y valores documentales.")}</p></div>
     </header>
-    {error && <p className="inline-notice" role="alert">{error}</p>}
+    {error && <p className="inline-notice" role="alert">{uiLabel(error)}</p>}
     {message && <p className="success-banner" role="status">{message}</p>}
     <form onSubmit={submit}>
       <div className="form-grid">
-        <label className="form-field"><span>Año de la edición</span><input name="year" type="number" min={1900} max={2200} defaultValue={todayInTepic().slice(0, 4)} required /></label>
-        <label className="form-field"><span>Nombre</span><input name="name" maxLength={220} required /></label>
-        <label className="form-field"><span>Referencia documental</span><input name="reference" maxLength={350} /></label>
+        <label className="form-field"><span>{uiLabel("Año de la edición")}</span><input name="year" type="number" min={1900} max={2200} defaultValue={todayInTepic().slice(0, 4)} required /></label>
+        <label className="form-field"><span>{uiLabel("Nombre")}</span><input name="name" maxLength={220} required /></label>
+        <label className="form-field"><span>{uiLabel("Referencia documental")}</span><input name="reference" maxLength={350} /></label>
       </div>
       <div className="admin-cadido-methods">
       <section className="admin-cadido-method">
-      <h3><Pencil size={17} aria-hidden="true"/> Captura manual</h3>
-      <p>Agrega una serie a la vez y activa la edición cuando termines.</p>
+      <h3><Pencil size={17} aria-hidden="true"/>{" "}{uiLabel("Captura manual")}</h3>
+      <p>{uiLabel("Agrega una serie a la vez y activa la edición cuando termines.")}</p>
       <div className="admin-cadido-manual-actions">
-        <button className="button button--secondary" type="button" disabled={saving} onClick={()=>openRow(null)}><Plus size={16}/> Agregar manualmente</button>
-        <button className="button button--primary" type="submit" value="manual" disabled={!rows.length||saving}>Crear y activar edición</button>
+        <button className="button button--secondary" type="button" disabled={saving} onClick={()=>openRow(null)}><Plus size={16}/>{" "}{uiLabel("Agregar manualmente")}</button>
+        <button className="button button--primary" type="submit" value="manual" disabled={!rows.length||saving}>{uiLabel("Crear y activar edición")}</button>
       </div>
       {rows.length>0&&<ul className="admin-cadido-draft">
         {rows.map((row,index)=><li key={row.code}>
-          <div><strong>{row.code} · {row.name}</strong><small>{row.section} · AT {row.at} / AC {row.ac} años · {row.documentaryValues.join(", ")}</small></div>
+          <div><strong>{row.code} · {row.name}</strong><small>{row.section} · AT {row.at} / AC {row.ac}{" "}{uiLabel("años ·")}{" "}{row.documentaryValues.join(", ")}</small></div>
           <button className="icon-button" type="button" aria-label={`Editar ${row.code}`} disabled={saving} onClick={()=>openRow(index)}><Pencil size={16}/></button>
           <button className="icon-button" type="button" aria-label={`Quitar ${row.code}`} disabled={saving} onClick={()=>setRows(current=>current.filter(item=>item.code!==row.code))}><Trash2 size={16}/></button>
         </li>)}
       </ul>}
       </section>
       <section className="admin-cadido-method">
-      <h3><FileSpreadsheet size={17} aria-hidden="true"/> Importar desde Excel</h3>
+      <h3><FileSpreadsheet size={17} aria-hidden="true"/>{" "}{uiLabel("Importar desde Excel")}</h3>
       <label className="form-field admin-cadido-file">
-        <span><FileSpreadsheet size={17} aria-hidden="true" /> Archivo de la edición (.xlsx)</span>
+        <span><FileSpreadsheet size={17} aria-hidden="true" />{" "}{uiLabel("Archivo de la edición (.xlsx)")}</span>
         <input type="file" accept=".xlsx" disabled={saving} onChange={event=>setFile(event.target.files?.[0])} />
       </label>
-      <p className="catalog-note">La plantilla pide las vigencias en Trámite y Concentración y los valores documentales de cada serie.</p>
+      <p className="catalog-note">{uiLabel("La plantilla pide las vigencias en Trámite y Concentración y los valores documentales de cada serie.")}</p>
       <div className="form-actions">
-        <button className="button button--secondary" type="button" onClick={()=>void adminCatalogApi.downloadTemplate().catch(cause=>setError(cause.message))}><Download size={16}/> Descargar plantilla</button>
+        <button className="button button--secondary" type="button" onClick={()=>void adminCatalogApi.downloadTemplate().catch(cause=>setError(cause.message))}><Download size={16}/>{" "}{uiLabel("Descargar plantilla")}</button>
         <button className="button button--primary" type="submit" value="excel" disabled={!file||saving}><Upload size={16}/>{saving?"Importando…":"Crear edición e importar"}</button>
       </div>
       </section>
@@ -127,18 +129,18 @@ export default function AdminCadidoPanel() {
         <header><h3 id="cadido-manual-heading">{rowIndex===null?"Agregar serie manualmente":"Editar serie capturada"}</h3></header>
         {rowError&&<p role="alert" className="inline-notice">{rowError}</p>}
         <div className="form-grid">
-          <label className="form-field"><span>Código CADIDO</span><input required maxLength={7} placeholder="1C.11" value={draft.code} onChange={e=>setDraft({...draft,code:e.target.value.toUpperCase()})}/></label>
-          <label className="form-field"><span>Nombre de la sección</span><input required maxLength={220} value={draft.section} onChange={e=>setDraft({...draft,section:e.target.value})}/></label>
-          <label className="form-field admin-cadido-full"><span>Nombre de la serie documental</span><input required maxLength={300} value={draft.name} onChange={e=>setDraft({...draft,name:e.target.value})}/></label>
-          <label className="form-field"><span>Vigencia en Trámite (años)</span><input required type="number" min={0} max={65535} step={1} value={draft.at} onChange={e=>setDraft({...draft,at:e.target.value})}/></label>
-          <label className="form-field"><span>Vigencia en Concentración (años)</span><input required type="number" min={0} max={65535} step={1} value={draft.ac} onChange={e=>setDraft({...draft,ac:e.target.value})}/></label>
+          <label className="form-field"><span>{uiLabel("Código CADIDO")}</span><input required maxLength={7} placeholder="1C.11" value={draft.code} onChange={e=>setDraft({...draft,code:e.target.value.toUpperCase()})}/></label>
+          <label className="form-field"><span>{uiLabel("Nombre de la sección")}</span><input required maxLength={220} value={draft.section} onChange={e=>setDraft({...draft,section:e.target.value})}/></label>
+          <label className="form-field admin-cadido-full"><span>{uiLabel("Nombre de la serie documental")}</span><input required maxLength={300} value={draft.name} onChange={e=>setDraft({...draft,name:e.target.value})}/></label>
+          <label className="form-field"><span>{uiLabel("Vigencia en Trámite (años)")}</span><input required type="number" min={0} max={65535} step={1} value={draft.at} onChange={e=>setDraft({...draft,at:e.target.value})}/></label>
+          <label className="form-field"><span>{uiLabel("Vigencia en Concentración (años)")}</span><input required type="number" min={0} max={65535} step={1} value={draft.ac} onChange={e=>setDraft({...draft,ac:e.target.value})}/></label>
         </div>
-        <fieldset className="admin-cadido-values"><legend>Valores documentales</legend>
+        <fieldset className="admin-cadido-values"><legend>{uiLabel("Valores documentales")}</legend>
           {documentaryValues.map(value=><label key={value}><input type="checkbox" checked={draft.documentaryValues.includes(value)}
             onChange={e=>setDraft({...draft,documentaryValues:e.target.checked?[...draft.documentaryValues,value]:draft.documentaryValues.filter(item=>item!==value)})}/>{value}</label>)}
         </fieldset>
         <div className="form-actions">
-          <button className="button button--secondary" type="button" onClick={()=>dialog.current?.close()}>Cancelar</button>
+          <button className="button button--secondary" type="button" onClick={()=>dialog.current?.close()}>{uiLabel("Cancelar")}</button>
           <button className="button button--primary" type="submit">{rowIndex===null?"Agregar serie":"Guardar serie"}</button>
         </div>
       </form>

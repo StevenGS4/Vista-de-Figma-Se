@@ -1,3 +1,4 @@
+import { useLocalizedLabels } from "./interfaceLabels";
 import { todayInTepic } from "./tepicTime";
 import { useLiveRevision } from "./liveEvents";
 import { useEffect, useMemo, useState } from "react";
@@ -45,6 +46,7 @@ export default function PrimaryTransferBuilder({
 }:{
   currentUser:UserRecord;role:Role;onBack:()=>void;
 }){
+  const uiLabel = useLocalizedLabels();
  const inventoryRevision=useLiveRevision("records","transfers","catalog","users");
  const isAdmin=role==="Administrador / Coordinador";
  const [draft,setDraft]=useState<PrimaryFilters>(initial);
@@ -150,38 +152,38 @@ export default function PrimaryTransferBuilder({
  return <div className="primary-builder">
   <div className="record-form-top">
    <div>
-    <button className="text-button" type="button" onClick={onBack}><ArrowLeft size={16}/> Volver a tipos de inventario</button>
-    <h2>Concentrado documental</h2>
-    <p>Filtra por sección y serie documental y elige los expedientes que quieres incluir.</p>
+    <button className="text-button" type="button" onClick={onBack}><ArrowLeft size={16}/>{" "}{uiLabel("Volver a tipos de inventario")}</button>
+    <h2>{uiLabel("Concentrado documental")}</h2>
+    <p>{uiLabel("Filtra por sección y serie documental y elige los expedientes que quieres incluir.")}</p>
    </div>
-   <span className="record-mode"><FileSpreadsheet size={16}/> Reporte documental</span>
+   <span className="record-mode"><FileSpreadsheet size={16}/>{" "}{uiLabel("Reporte documental")}</span>
   </div>
   <section className="surface primary-builder__note">
    <ShieldCheck size={19}/>
-   <span>Este reporte reúne los expedientes seleccionados en una hoja. El formato de Transferencia Documental Primaria se descarga desde la solicitud en el módulo Transferencias.</span>
+   <span>{uiLabel("Este reporte reúne los expedientes seleccionados en una hoja. El formato de Transferencia Documental Primaria se descarga desde la solicitud en el módulo Transferencias.")}</span>
   </section>
-  <nav className="primary-builder__tabs" aria-label="Pasos de preparación">
-   <button type="button" disabled={loading||previewBusy||downloading} className={tab==="filters"?"is-active":""} onClick={()=>setTab("filters")}><SlidersHorizontal size={16}/> 1. Filtros</button>
-   <button type="button" disabled={loading||previewBusy||downloading} className={tab==="selection"?"is-active":""} onClick={()=>setTab("selection")}><FolderArchive size={16}/> 2. Selección</button>
-   <button type="button" disabled={!preview||downloading} className={tab==="preview"?"is-active":""} onClick={()=>setTab("preview")}><Eye size={16}/> 3. Vista previa</button>
+  <nav className="primary-builder__tabs" aria-label={uiLabel("Pasos de preparación")}>
+   <button type="button" disabled={loading||previewBusy||downloading} className={tab==="filters"?"is-active":""} onClick={()=>setTab("filters")}><SlidersHorizontal size={16}/>{" "}{uiLabel("1. Filtros")}</button>
+   <button type="button" disabled={loading||previewBusy||downloading} className={tab==="selection"?"is-active":""} onClick={()=>setTab("selection")}><FolderArchive size={16}/>{" "}{uiLabel("2. Selección")}</button>
+   <button type="button" disabled={!preview||downloading} className={tab==="preview"?"is-active":""} onClick={()=>setTab("preview")}><Eye size={16}/>{" "}{uiLabel("3. Vista previa")}</button>
   </nav>
   {error&&<div className="validation-summary" role="alert">{error}</div>}
   {success&&<div className="toast record-toast" role="status">{success}</div>}
   {tab==="filters"&&<section className="surface primary-builder__panel">
-   <div className="primary-builder__heading"><CalendarDays size={18}/><div><h3>Filtrar documentación</h3><p>Combina fechas, clasificación y usuarios. Al aplicar los filtros se actualizan los expedientes disponibles.</p></div></div>
+   <div className="primary-builder__heading"><CalendarDays size={18}/><div><h3>{uiLabel("Filtrar documentación")}</h3><p>{uiLabel("Combina fechas, clasificación y usuarios. Al aplicar los filtros se actualizan los expedientes disponibles.")}</p></div></div>
    <fieldset className="primary-builder__filters" disabled={loading}>
-    <label className="form-field"><span>Etapa documental</span><select value={draft.stage} onChange={e=>change("stage",e.target.value as PrimaryFilters["stage"])}>
-     <option value="ambos">Trámite y concentración</option><option value="tramite">Solo en trámite</option><option value="concentracion">Solo en concentración</option>
+    <label className="form-field"><span>{uiLabel("Etapa documental")}</span><select value={draft.stage} onChange={e=>change("stage",e.target.value as PrimaryFilters["stage"])}>
+     <option value="ambos">{uiLabel("Trámite y concentración")}</option><option value="tramite">{uiLabel("Solo en trámite")}</option><option value="concentracion">{uiLabel("Solo en concentración")}</option>
     </select></label>
-    <label className="form-field"><span>Fecha inicial</span>
-      <input type="date" aria-label="Fecha inicial de apertura del expediente" value={draft.from}
+    <label className="form-field"><span>{uiLabel("Fecha inicial")}</span>
+      <input type="date" aria-label={uiLabel("Fecha inicial de apertura del expediente")} value={draft.from}
        max={draft.period==="custom" ? draft.to || undefined : undefined}
        onChange={e=>change("from",e.target.value)}/>
     </label>
-    <label className="form-field"><span>Periodo</span><select value={draft.period} onChange={e=>{change("period",e.target.value as PrimaryPeriod);change("block",1);}}>
+    <label className="form-field"><span>{uiLabel("Periodo")}</span><select value={draft.period} onChange={e=>{change("period",e.target.value as PrimaryPeriod);change("block",1);}}>
       {periods.map(x=><option key={x.value} value={x.value}>{x.value==="all"&&draft.from?"Desde la fecha inicial":x.label}</option>)}
     </select></label>
-    {draft.period!=="all"&&draft.period!=="custom"&&<label className="form-field"><span>Año</span><input type="number" min={1900} max={2200} value={draft.year} onChange={e=>change("year",Number(e.target.value))}/></label>}
+    {draft.period!=="all"&&draft.period!=="custom"&&<label className="form-field"><span>{uiLabel("Año")}</span><input type="number" min={1900} max={2200} value={draft.year} onChange={e=>change("year",Number(e.target.value))}/></label>}
     {options.blocks>1&&<label className="form-field"><span>{draft.period==="month"?"Mes":"Periodo número"}</span>
       <select value={draft.block} onChange={e=>change("block",Number(e.target.value))}>
        {Array.from({length:options.blocks},(_,i)=>i+1).map(n=><option key={n} value={n}>
@@ -189,96 +191,96 @@ export default function PrimaryTransferBuilder({
        </option>)}
       </select></label>}
     {draft.period==="custom"&&<>
-      <label className="form-field"><span>Fecha final</span><input type="date" min={draft.from || undefined} value={draft.to} onChange={e=>change("to",e.target.value)}/></label>
+      <label className="form-field"><span>{uiLabel("Fecha final")}</span><input type="date" min={draft.from || undefined} value={draft.to} onChange={e=>change("to",e.target.value)}/></label>
     </>}
-    <label className="form-field"><span>Área administrativa</span><select disabled={!isAdmin} value={isAdmin?draft.area:currentUser.areaId} onChange={e=>change("area",e.target.value)}>
-      {isAdmin&&<option value="">Todas las áreas</option>}
+    <label className="form-field"><span>{uiLabel("Área administrativa")}</span><select disabled={!isAdmin} value={isAdmin?draft.area:currentUser.areaId} onChange={e=>change("area",e.target.value)}>
+      {isAdmin&&<option value="">{uiLabel("Todas las áreas")}</option>}
       {areas.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}
     </select></label>
-    <label className="form-field"><span>Usuario creador</span><select disabled={role==="Personal de área"} value={draft.creator} onChange={e=>change("creator",e.target.value)}>
+    <label className="form-field"><span>{uiLabel("Usuario creador")}</span><select disabled={role==="Personal de área"} value={draft.creator} onChange={e=>change("creator",e.target.value)}>
       <option value="">{role==="Personal de área"?"Solo mis expedientes":"Todos los usuarios autorizados"}</option>
       {creators.map(x=><option key={x.id} value={x.id}>{x.name}</option>)}
     </select></label>
-    <label className="form-field"><span>Sección CADIDO</span><select value={draft.section} onChange={e=>{change("section",e.target.value);change("series","");}}>
-      <option value="">Todas las secciones</option>{[...sections].map(([code,name])=><option key={code} value={code}>{code} · {name}</option>)}
+    <label className="form-field"><span>{uiLabel("Sección CADIDO")}</span><select value={draft.section} onChange={e=>{change("section",e.target.value);change("series","");}}>
+      <option value="">{uiLabel("Todas las secciones")}</option>{[...sections].map(([code,name])=><option key={code} value={code}>{code} · {name}</option>)}
     </select></label>
-    <label className="form-field"><span>Serie CADIDO</span><select value={draft.series} onChange={e=>change("series",e.target.value)}>
-      <option value="">Todas las series</option>{[...series].map(([code,name])=><option key={code} value={code}>{code} · {name}</option>)}
+    <label className="form-field"><span>{uiLabel("Serie CADIDO")}</span><select value={draft.series} onChange={e=>change("series",e.target.value)}>
+      <option value="">{uiLabel("Todas las series")}</option>{[...series].map(([code,name])=><option key={code} value={code}>{code} · {name}</option>)}
     </select></label>
-    <label className="form-field primary-builder__wide"><span>Buscar nomenclatura CADIDO</span>
-     <input placeholder="Ej. SEMARNAT.1C.11" value={draft.cadido} onChange={e=>change("cadido",e.target.value)}/>
+    <label className="form-field primary-builder__wide"><span>{uiLabel("Buscar nomenclatura CADIDO")}</span>
+     <input placeholder={uiLabel("Ej. SEMARNAT.1C.11")} value={draft.cadido} onChange={e=>change("cadido",e.target.value)}/>
     </label>
    </fieldset>
    <div className="primary-builder__toolbar">
-    <button disabled={loading} className="button button--secondary" type="button" onClick={()=>{setDraft(initial);setDirty(true);setPreview(null);}}><FilterX size={16}/> Limpiar filtros</button>
+    <button disabled={loading} className="button button--secondary" type="button" onClick={()=>{setDraft(initial);setDirty(true);setPreview(null);}}><FilterX size={16}/>{" "}{uiLabel("Limpiar filtros")}</button>
     <button className="button button--primary" type="button" disabled={loading} onClick={()=>void load(draft)}><Search size={16}/>{loading?"Consultando...":"Aplicar filtros y seleccionar"}</button>
    </div>
   </section>}
   {tab==="selection"&&<section className="surface primary-builder__panel">
    <div className="primary-builder__heading"><FolderArchive size={18}/><div>
-    <h3>Seleccionar expedientes por serie</h3>
-    <p>{candidates.length} expedientes elegibles según los filtros aplicados.</p></div>
+    <h3>{uiLabel("Seleccionar expedientes por serie")}</h3>
+    <p>{candidates.length}{" "}{uiLabel("expedientes elegibles según los filtros aplicados.")}</p></div>
    </div>
-   {dirty&&<div className="primary-builder__warning">Cambiaste filtros. Regresa al paso 1 y presiona «Aplicar filtros» antes de continuar.</div>}
+   {dirty&&<div className="primary-builder__warning">{uiLabel("Cambiaste filtros. Regresa al paso 1 y presiona «Aplicar filtros» antes de continuar.")}</div>}
    <div className="primary-builder__controls">
     <label className="search-box"><Search size={16}/><input value={keyword} onChange={e=>{setKeyword(e.target.value);setPage(1);}}
-      placeholder="Buscar expediente, asunto, serie o CADIDO..." aria-label="Buscar documentos"/></label>
-    <strong>{selectionCount} expedientes seleccionados</strong>
+      placeholder={uiLabel("Buscar expediente, asunto, serie o CADIDO...")} aria-label={uiLabel("Buscar documentos")}/></label>
+    <strong>{selectionCount}{" "}{uiLabel("expedientes seleccionados")}</strong>
    </div>
-   {loading?<div className="primary-builder__empty">Consultando expedientes...</div>:
-     !filtered.length?<div className="primary-builder__empty">No hay documentos que coincidan con los filtros o la búsqueda.</div>:
+   {loading?<div className="primary-builder__empty">{uiLabel("Consultando expedientes...")}</div>:
+     !filtered.length?<div className="primary-builder__empty">{uiLabel("No hay documentos que coincidan con los filtros o la búsqueda.")}</div>:
      <div className="primary-builder__inventory-list">
       {pageGroups.map(([key,rows])=><article key={key} className="primary-builder__inventory">
        <div className="primary-builder__inventory-head">
         <div className="primary-builder__inventory-title"><strong>{rows[0].cadidoCode} · {rows[0].series}</strong>
-         <span>{rows[0].section} · {rows.length} expedientes</span>
+         <span>{rows[0].section} · {rows.length}{" "}{uiLabel("expedientes")}</span>
         </div>
         <button type="button" className="button button--secondary" aria-expanded={expanded.includes(key)}
          onClick={()=>setExpanded(v=>v.includes(key)?v.filter(x=>x!==key):[...v,key])}>
-         {expanded.includes(key)?"Ocultar":"Ver"} expedientes <ChevronDown size={15}/>
+         {expanded.includes(key)?"Ocultar":"Ver"}{" "}{uiLabel("expedientes")}{" "}<ChevronDown size={15}/>
         </button>
        </div>
        {expanded.includes(key)&&<div className="table-scroll"><table className="data-table">
-        <thead><tr><th>Elegir</th><th>Expediente</th><th>Asunto</th><th>CADIDO</th><th>Área</th><th>Etapa</th><th>Apertura</th></tr></thead>
+        <thead><tr><th>{uiLabel("Elegir")}</th><th>{uiLabel("Expediente")}</th><th>{uiLabel("Asunto")}</th><th>CADIDO</th><th>{uiLabel("Área")}</th><th>{uiLabel("Etapa")}</th><th>{uiLabel("Apertura")}</th></tr></thead>
         <tbody>{rows.map(row=><tr key={row.id}>
           <td><input type="checkbox" aria-label={"Seleccionar expediente "+row.recordNumber}
            disabled={previewBusy||dirty} checked={selectedSet.has(row.id)} onChange={()=>toggleRecord(row.id)}/></td>
           <td><strong>{row.recordNumber}</strong></td><td>{row.title}</td><td>{row.archiveClassificationCode||row.cadidoCode}</td>
-          <td>{areaName(row.areaId)}</td><td>{row.stage==="Archivo de concentración"?"Concentración":"Trámite"}</td><td>{readable(row.openDate)}</td>
+          <td>{areaName(row.areaId)}</td><td>{row.stage==="Archivo de concentración"?uiLabel("Concentración"):"Trámite"}</td><td>{readable(row.openDate)}</td>
         </tr>)}</tbody>
        </table></div>}
       </article>)}
      </div>}
    {filtered.length>limit&&<div className="primary-builder__pagination">
     <button type="button" disabled={page<=1} onClick={()=>setPage(p=>p-1)}><ChevronLeft size={16}/></button>
-    <span>Página {visiblePage} de {pages}</span>
+    <span>{uiLabel("Página")}{" "}{visiblePage}{" "}{uiLabel("de")}{" "}{pages}</span>
     <button type="button" disabled={page>=pages} onClick={()=>setPage(p=>p+1)}><ChevronRight size={16}/></button>
    </div>}
    <div className="primary-builder__toolbar">
-    <button type="button" className="button button--secondary" disabled={previewBusy} onClick={()=>{setTab("filters");setPreview(null);}}><ArrowLeft size={16}/> Modificar filtros</button>
+    <button type="button" className="button button--secondary" disabled={previewBusy} onClick={()=>{setTab("filters");setPreview(null);}}><ArrowLeft size={16}/>{" "}{uiLabel("Modificar filtros")}</button>
     <button type="button" className="button button--primary" disabled={previewBusy||loading||!validate()} onClick={()=>void showPreview()}>
       <Eye size={16}/>{previewBusy?"Preparando vista...":"Vista previa de la selección"}
     </button>
    </div>
   </section>}
   {tab==="preview"&&<section className="surface primary-builder__panel">
-   <div className="primary-builder__heading"><Eye size={18}/><div><h3>Vista previa del consolidado</h3><p>Revisa los documentos que compondrán el archivo antes de descargarlo.</p></div></div>
-   {!preview?<div className="primary-builder__empty">Genera la vista previa desde el paso 2 para comprobar tu selección.</div>:<>
-    <div className="primary-builder__stats"><div><span>Expedientes</span><strong>{preview.total}</strong></div>
-     <div><span>Series</span><strong>{preview.seriesCount}</strong></div>
-     <div><span>Áreas</span><strong>{preview.areas}</strong></div></div>
+   <div className="primary-builder__heading"><Eye size={18}/><div><h3>{uiLabel("Vista previa del consolidado")}</h3><p>{uiLabel("Revisa los documentos que compondrán el archivo antes de descargarlo.")}</p></div></div>
+   {!preview?<div className="primary-builder__empty">{uiLabel("Genera la vista previa desde el paso 2 para comprobar tu selección.")}</div>:<>
+    <div className="primary-builder__stats"><div><span>{uiLabel("Expedientes")}</span><strong>{preview.total}</strong></div>
+     <div><span>{uiLabel("Series")}</span><strong>{preview.seriesCount}</strong></div>
+     <div><span>{uiLabel("Áreas")}</span><strong>{preview.areas}</strong></div></div>
     <div className="table-scroll"><table className="data-table">
-     <thead><tr><th>Serie documental</th><th>Expediente</th><th>Asunto</th><th>CADIDO</th><th>Etapa</th><th>Fecha de apertura</th></tr></thead>
+     <thead><tr><th>{uiLabel("Serie documental")}</th><th>{uiLabel("Expediente")}</th><th>{uiLabel("Asunto")}</th><th>CADIDO</th><th>{uiLabel("Etapa")}</th><th>{uiLabel("Fecha de apertura")}</th></tr></thead>
      <tbody>{preview.records.map(r=><tr key={r.id}>
        <td><strong>{r.cadidoCode} · {r.series}</strong></td><td>{r.recordNumber}</td><td>{r.title}</td>
-       <td>{r.archiveClassificationCode}</td><td>{r.stage==="Archivo de concentración"?"Concentración":"Trámite"}</td>
+       <td>{r.archiveClassificationCode}</td><td>{r.stage==="Archivo de concentración"?uiLabel("Concentración"):"Trámite"}</td>
        <td>{readable(r.openDate)}</td>
      </tr>)}</tbody>
     </table></div>
-    {preview.truncated&&<p className="primary-builder__warning">Vista previa de los primeros 250 expedientes. El XLSX contendrá los {preview.total} expedientes seleccionados.</p>}
+    {preview.truncated&&<p className="primary-builder__warning">{uiLabel("Vista previa de los primeros 250 expedientes. El XLSX contendrá los")}{" "}{preview.total}{" "}{uiLabel("expedientes seleccionados.")}</p>}
    </>}
    <div className="primary-builder__toolbar">
-    <button className="button button--secondary" type="button" onClick={()=>setTab("selection")}><ArrowLeft size={16}/> Volver a la selección</button>
+    <button className="button button--secondary" type="button" onClick={()=>setTab("selection")}><ArrowLeft size={16}/>{" "}{uiLabel("Volver a la selección")}</button>
     <button className="button button--primary" type="button" disabled={!preview||!preview.total||downloading} onClick={()=>void download()}>
      <Download size={16}/>{downloading?"Generando Excel...":"Descargar Excel seleccionado"}
     </button>

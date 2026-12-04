@@ -1,3 +1,4 @@
+import { useLocalizedLabels } from "./interfaceLabels";
 import { useEffect, useState } from "react";
 import { physicalLayoutApi, type PhysicalRoom, type PhysicalAddress } from "./api";
 import { useLiveRevision } from "./liveEvents";
@@ -32,38 +33,39 @@ export function hasPhysicalAddress(rooms:PhysicalRoom[],address:PhysicalAddress)
 export default function PhysicalLocationFields({rooms,value,onChange,disabled=false}:{
   rooms:PhysicalRoom[];value:PhysicalAddress;onChange:(address:PhysicalAddress)=>void;disabled?:boolean;
 }){
+  const uiLabel = useLocalizedLabels();
   const room=rooms.find(item=>roomId(item)===roomId(value));
   const levels=room?.shelves[value.shelf];
   const sections=levels?.[value.level];
   return <>
-    <label className="form-field"><span>Archivo y sala *</span>
+    <label className="form-field"><span>{uiLabel("Archivo y sala *")}</span>
       <select required value={room?roomId(room):""} disabled={disabled} onChange={event=>{
         const next=rooms.find(item=>roomId(item)===event.target.value);
         onChange({...emptyAddress,archiveZone:next?.archiveZone??"",room:next?.room??""});
       }}>
-        <option value="">Selecciona una sala</option>
+        <option value="">{uiLabel("Selecciona una sala")}</option>
         {rooms.map(item=><option value={roomId(item)} key={roomId(item)}>{item.archiveZone} · {item.room}</option>)}
       </select>
     </label>
-    <label className="form-field"><span>Estante *</span>
+    <label className="form-field"><span>{uiLabel("Estante *")}</span>
       <select required value={levels?value.shelf:""} disabled={disabled||!room}
         onChange={event=>onChange({...value,shelf:event.target.value,level:"",physicalSection:""})}>
-        <option value="">Selecciona un estante</option>
-        {sortedIndexes(room?.shelves??{}).map(n=><option key={n} value={n}>Estante {n}</option>)}
+        <option value="">{uiLabel("Selecciona un estante")}</option>
+        {sortedIndexes(room?.shelves??{}).map(n=><option key={n} value={n}>{uiLabel("Estante")}{" "}{n}</option>)}
       </select>
     </label>
-    <label className="form-field"><span>Nivel *</span>
+    <label className="form-field"><span>{uiLabel("Nivel *")}</span>
       <select required value={sections?value.level:""} disabled={disabled||!levels}
         onChange={event=>onChange({...value,level:event.target.value,physicalSection:""})}>
-        <option value="">Selecciona un nivel</option>
-        {sortedIndexes(levels??{}).map(n=><option key={n} value={n}>Nivel {n}</option>)}
+        <option value="">{uiLabel("Selecciona un nivel")}</option>
+        {sortedIndexes(levels??{}).map(n=><option key={n} value={n}>{uiLabel("Nivel")}{" "}{n}</option>)}
       </select>
     </label>
-    <label className="form-field"><span>Sección física *</span>
+    <label className="form-field"><span>{uiLabel("Sección física *")}</span>
       <select required value={sections?.includes(Number(value.physicalSection))?value.physicalSection:""} disabled={disabled||!sections}
         onChange={event=>onChange({...value,physicalSection:event.target.value})}>
-        <option value="">Selecciona una sección</option>
-        {sections?.map(n=><option key={n} value={n}>Sección {n}</option>)}
+        <option value="">{uiLabel("Selecciona una sección")}</option>
+        {sections?.map(n=><option key={n} value={n}>{uiLabel("Sección")}{" "}{n}</option>)}
       </select>
     </label>
   </>;

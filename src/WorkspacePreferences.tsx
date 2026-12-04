@@ -133,7 +133,7 @@ function SettingsDialog({preferences,change,close,saveError,loading,saving,loadE
           </select>
         </label>
         {preferences.language === "en" && <p className="workspace-preferences-help" lang="en">
-          Navigation, settings and selected screens are available in English. Other screens and institutional documents may still appear in Spanish.
+          Continue entering institutional records in Spanish. Official downloads retain their original language.
         </p>}
         <fieldset>
           <legend>{t("Fondo del espacio de trabajo","Workspace background")}</legend>

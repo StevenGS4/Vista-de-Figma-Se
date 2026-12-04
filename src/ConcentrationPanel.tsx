@@ -1,3 +1,4 @@
+import { useLocalizedLabels } from "./interfaceLabels";
 import { FormEvent, Fragment, ReactNode, useEffect, useMemo, useState } from "react";
 import {
   Archive,
@@ -65,10 +66,11 @@ function Button({
 }
 
 function AvailabilityBadge({ value }: { value: RecordAvailability | "Baja definitiva" }) {
+  const uiLabel = useLocalizedLabels();
   return (
     <span className={`record-badge record-badge--${value === "En archivo" ? "green" : "wine"}`}>
       <span />
-      {value}
+      {uiLabel(value)}
     </span>
   );
 }
@@ -82,6 +84,7 @@ function EditInventoryData({record, onCancel, onSave}: {
   onCancel: () => void;
   onSave: (data: ConcentrationInventoryData) => Promise<void>;
 }) {
+  const uiLabel = useLocalizedLabels();
   const [data, setData] = useState<ConcentrationInventoryData>(record.concentrationData ?? {
     access: "", tradition: "", m: "", n: "", p: "",
   });
@@ -93,7 +96,7 @@ function EditInventoryData({record, onCancel, onSave}: {
   const control = "w-full rounded-md border border-[#a9beb5] bg-[#fbfaf6] px-3 py-2";
   return (
     <section className="surface overflow-hidden rounded-xl">
-      <div className="records-filter-head"><h3>Datos del inventario · {record.title}</h3></div>
+      <div className="records-filter-head"><h3>{uiLabel("Datos del inventario ·")}{" "}{record.title}</h3></div>
       <form className="grid gap-4 p-5" onSubmit={async event => {
         event.preventDefault();
         if (saving) return;
@@ -104,32 +107,30 @@ function EditInventoryData({record, onCancel, onSave}: {
         finally { setSaving(false); }
       }}>
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className={field}>Condiciones de acceso
-            <select className={control} value={data.access} onChange={event => update("access", event.target.value)}>
-              <option value="">Pendiente</option>
-              {Object.entries(accessLabels).map(([key, label]) => <option key={key} value={key}>{key} · {label}</option>)}
+          <label className={field}>{uiLabel("Condiciones de acceso")}<select className={control} value={data.access} onChange={event => update("access", event.target.value)}>
+              <option value="">{uiLabel("Pendiente")}</option>
+              {Object.entries(accessLabels).map(([key, label]) => <option key={key} value={key}>{key} · {uiLabel(label)}</option>)}
             </select>
           </label>
-          <label className={field}>Tradición documental
-            <select className={control} value={data.tradition} onChange={event => update("tradition", event.target.value)}>
-              <option value="">Pendiente</option>
-              {Object.entries(traditionLabels).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+          <label className={field}>{uiLabel("Tradición documental")}<select className={control} value={data.tradition} onChange={event => update("tradition", event.target.value)}>
+              <option value="">{uiLabel("Pendiente")}</option>
+              {Object.entries(traditionLabels).map(([key, label]) => <option key={key} value={key}>{uiLabel(label)}</option>)}
             </select>
           </label>
         </div>
         <fieldset className="grid gap-3 rounded-lg border border-[#c8d4cc] p-3">
-          <legend className="px-1 font-semibold">Ubicación topográfica del formato</legend>
-          <p className="text-sm"><strong>Ubicación física registrada:</strong> {[record.archiveZone, record.room, locationSummary(record), record.position && `Posición ${record.position}`].filter(Boolean).join(" · ")}</p>
-          <p className="text-sm">Captura solo las casillas que correspondan según la nomenclatura de tu oficina.</p>
+          <legend className="px-1 font-semibold">{uiLabel("Ubicación topográfica del formato")}</legend>
+          <p className="text-sm"><strong>{uiLabel("Ubicación física registrada:")}</strong> {[record.archiveZone, record.room, locationSummary(record), record.position && `Posición ${record.position}`].filter(Boolean).join(" · ")}</p>
+          <p className="text-sm">{uiLabel("Captura solo las casillas que correspondan según la nomenclatura de tu oficina.")}</p>
           <div className="grid gap-3 sm:grid-cols-3">
             {topographicKeys.map(key => <label className={field} key={key}>{key.toUpperCase()}
               <input className={control} value={data[key]} maxLength={100} onChange={event => update(key, event.target.value)} />
             </label>)}
           </div>
         </fieldset>
-        {error && <p role="alert" className="field-error">{error}</p>}
+        {error && <p role="alert" className="field-error">{uiLabel(error)}</p>}
         <div className="flex flex-wrap justify-end gap-2">
-          <button type="button" className="button button--secondary" onClick={onCancel} disabled={saving}>Cancelar</button>
+          <button type="button" className="button button--secondary" onClick={onCancel} disabled={saving}>{uiLabel("Cancelar")}</button>
           <button type="submit" className="button button--primary" disabled={saving}>{saving ? "Guardando…" : "Guardar datos"}</button>
         </div>
       </form>
@@ -156,6 +157,7 @@ function ConcentrationList({
   onView: (record: ArchivalRecord) => void;
   records: ArchivalRecord[];
 }) {
+  const uiLabel = useLocalizedLabels();
   const [search, setSearch] = useState(initialSearch);
   const [area, setArea] = useState("");
   const [section, setSection] = useState("");
@@ -226,43 +228,41 @@ function ConcentrationList({
     <>
       <div className="records-page-heading">
         <div>
-          <h2>{disposed ? "Expedientes dados de baja" : "Archivo de concentración"}</h2>
+          <h2>{disposed ? uiLabel("Expedientes dados de baja") : "Archivo de concentración"}</h2>
           <p>{disposed ? "Consulta el historial por sección y serie documental." : "Consulta los expedientes transferidos agrupados por sección y serie documental."}</p>
         </div>
         <span className="access-chip">
-          <Archive size={15} />
-          Series documentales
-        </span>
+          <Archive size={15} />{uiLabel("Series documentales")}</span>
       </div>
       <section className="surface records-table-card concentration-table-card">
         <div className="records-filter-head">
           <div>
-            <h3>Búsqueda por sección y serie</h3>
+            <h3>{uiLabel("Búsqueda por sección y serie")}</h3>
             <p>{disposed ? "Series ordenadas por la baja más reciente." : "Series ordenadas por la recepción más reciente."}</p>
           </div>
           {!disposed && <div className="availability-key">
-            <span>Disponibilidad:</span>
+            <span>{uiLabel("Disponibilidad:")}</span>
             <AvailabilityBadge value="En archivo" />
             <AvailabilityBadge value="Prestado" />
           </div>}
         </div>
         <div className="concentration-filters">
-          <label className="filter-select"><select aria-label="Filtrar por sección" value={section}
+          <label className="filter-select"><select aria-label={uiLabel("Filtrar por sección")} value={section}
             onChange={event => { setSection(event.target.value); setCadido(""); setPage(1); }}>
-            <option value="">Todas las secciones</option>
+            <option value="">{uiLabel("Todas las secciones")}</option>
             {[...new Set(records.map(record => record.cadidoSectionId))].sort().map(id =>
               <option key={id} value={id}>{id} · {sectionName(id)}</option>)}
           </select></label>
           <label className="filter-select">
             <select
-              aria-label="Filtrar por serie"
+              aria-label={uiLabel("Filtrar por serie")}
               onChange={(event) => {
                 setCadido(event.target.value);
                 setPage(1);
               }}
               value={cadido}
             >
-              <option value="">Todas las series</option>
+              <option value="">{uiLabel("Todas las series")}</option>
               {[...new Set(records.filter(r=>(!cadidoYear||r.cadidoYear===cadidoYear)&&(!section||r.cadidoSectionId===section)).map(r=>r.cadidoCode))].sort().map(c => (
                 <option key={c} value={c}>{c}</option>
               ))}
@@ -270,14 +270,14 @@ function ConcentrationList({
           </label>
           <label className="filter-select">
             <select
-              aria-label="Filtrar por área"
+              aria-label={uiLabel("Filtrar por área")}
               onChange={(event) => {
                 setArea(event.target.value);
                 setPage(1);
               }}
               value={area}
             >
-              <option value="">Todas las áreas</option>
+              <option value="">{uiLabel("Todas las áreas")}</option>
               {areas.map((item) => (
                 <option key={item.id} value={item.id}>
                   {item.name}
@@ -285,31 +285,29 @@ function ConcentrationList({
               ))}
             </select>
           </label>
-          <label className="filter-select"><select aria-label="Filtrar por edición CADIDO" value={cadidoYear} onChange={e=>{setCadidoYear(e.target.value);setCadido("");setPage(1);}}>
-            <option value="">Todas las ediciones CADIDO</option>
+          <label className="filter-select"><select aria-label={uiLabel("Filtrar por edición CADIDO")} value={cadidoYear} onChange={e=>{setCadidoYear(e.target.value);setCadido("");setPage(1);}}>
+            <option value="">{uiLabel("Todas las ediciones CADIDO")}</option>
             {[...new Set(records.map(r=>r.cadidoYear).filter(Boolean))].sort().map(v=><option key={v} value={v}>{v}</option>)}
           </select></label>
           {!disposed && <label className="filter-select">
             <select
-              aria-label="Filtrar por disponibilidad"
+              aria-label={uiLabel("Filtrar por disponibilidad")}
               onChange={(event) => {
                 setAvailability(event.target.value);
                 setPage(1);
               }}
               value={availability}
             >
-              <option value="">Toda disponibilidad</option>
-              <option>En archivo</option>
-              <option>Prestado</option>
+              <option value="">{uiLabel("Toda disponibilidad")}</option>
+              <option value="En archivo">{uiLabel("En archivo")}</option>
+              <option value="Prestado">{uiLabel("Prestado")}</option>
             </select>
           </label>}
           <div className="concentration-filters__secondary">
             <div className="concentration-filters__dates">
-              <label className="filter-date">Desde
-                <input type="date" value={from} onChange={e => { setFrom(e.target.value); setPage(1); }} />
+              <label className="filter-date">{uiLabel("Desde")}<input type="date" value={from} onChange={e => { setFrom(e.target.value); setPage(1); }} />
               </label>
-              <label className="filter-date">Hasta
-                <input type="date" value={to} onChange={e => { setTo(e.target.value); setPage(1); }} />
+              <label className="filter-date">{uiLabel("Hasta")}<input type="date" value={to} onChange={e => { setTo(e.target.value); setPage(1); }} />
               </label>
             </div>
             <div className="concentration-filters__actions">
@@ -320,19 +318,15 @@ function ConcentrationList({
                     setSearch(event.target.value);
                     setPage(1);
                   }}
-                  aria-label="Buscar por número de expediente, asunto o código CADIDO"
-                  placeholder="Expediente, asunto o código CADIDO"
+                  aria-label={uiLabel("Buscar por número de expediente, asunto o código CADIDO")}
+                  placeholder={uiLabel("Expediente, asunto o código CADIDO")}
                   value={search}
                 />
               </label>
               <button className="clear-filters" disabled={!hasFilters} onClick={clear}>
-                <FilterX size={16} />
-                Limpiar
-              </button>
+                <FilterX size={16} />{uiLabel("Limpiar")}</button>
               <button className="button button--primary" onClick={() => { setPage(1); setExpandedInventory(filtered[0]?.id ?? null); }}>
-                <Search size={16} />
-                Buscar
-              </button>
+                <Search size={16} />{uiLabel("Buscar")}</button>
             </div>
           </div>
         </div>
@@ -345,22 +339,20 @@ function ConcentrationList({
               setPage(1);
             }}
           >
-            <Clock3 size={16} />
-            Solo las cinco series más recientes
-          </button>
+            <Clock3 size={16} />{uiLabel("Solo las cinco series más recientes")}</button>
         </div>
-        {from && to && from > to && <p role="alert" className="field-error">La fecha inicial debe ser anterior o igual a la final.</p>}
+        {from && to && from > to && <p role="alert" className="field-error">{uiLabel("La fecha inicial debe ser anterior o igual a la final.")}</p>}
         <div className="table-scroll">
           <table className="data-table concentration-table concentration-inventory-table">
             <thead>
               <tr>
-                <th>Serie documental</th>
-                <th>Sección</th>
-                <th>Código CADIDO</th>
-                <th>Fecha más reciente</th>
-                <th>Expedientes</th>
-                <th>{disposed ? "Estado" : "Disponibilidad"}</th>
-                <th className="align-right">Ver archivos</th>
+                <th>{uiLabel("Serie documental")}</th>
+                <th>{uiLabel("Sección")}</th>
+                <th>{uiLabel("Código CADIDO")}</th>
+                <th>{uiLabel("Fecha más reciente")}</th>
+                <th>{uiLabel("Expedientes")}</th>
+                <th>{disposed ? uiLabel("Estado") : "Disponibilidad"}</th>
+                <th className="align-right">{uiLabel("Ver archivos")}</th>
               </tr>
             </thead>
             <tbody>
@@ -419,16 +411,16 @@ function ConcentrationList({
                                         {titles}
                                       </strong>
                                       <small className="mt-0.5 block text-[10px] font-normal text-[#687570]">
-                                        {inventoryRecords[0].inventoryId || "Archivo sin identificador"} · {inventoryRecords.length} {inventoryRecords.length === 1 ? "expediente" : "expedientes"}
+                                        {inventoryRecords[0].inventoryId || "Archivo sin identificador"} · {inventoryRecords.length} {inventoryRecords.length === 1 ? uiLabel("expediente") : uiLabel("expedientes")}
                                       </small>
                                     </span>
                                   </summary>
                                     <div className="table-scroll">
                                       <table className="data-table concentration-table concentration-expedient-table">
                                         <thead><tr>
-                                          <th>Asunto e identificación</th>
-                                          <th>{disposed ? "Estado" : "Disponibilidad"}</th>
-                                          <th className="align-right">Acciones</th>
+                                          <th>{uiLabel("Asunto e identificación")}</th>
+                                          <th>{disposed ? uiLabel("Estado") : "Disponibilidad"}</th>
+                                          <th className="align-right">{uiLabel("Acciones")}</th>
                                         </tr></thead>
                                         <tbody>{inventoryRecords.map((record) => (
                                           <tr key={record.id}>
@@ -483,30 +475,28 @@ function ConcentrationList({
           {!visible.length && (
             <div className="empty-state">
               <Archive size={30}/>
-              <strong>No encontramos series de concentración</strong>
-              <p>Ajusta la búsqueda o limpia los filtros seleccionados.</p>
-              {hasFilters && <button className="text-button" onClick={clear}>Limpiar filtros</button>}
+              <strong>{uiLabel("No encontramos series de concentración")}</strong>
+              <p>{uiLabel("Ajusta la búsqueda o limpia los filtros seleccionados.")}</p>
+              {hasFilters && <button className="text-button" onClick={clear}>{uiLabel("Limpiar filtros")}</button>}
             </div>
           )}
         </div>
         <div className="pagination">
-          <span>
-            Mostrando series {visible.length ? (currentPage - 1) * pageSize + 1 : 0}–
-            {Math.min(currentPage * pageSize, filtered.length)} de {filtered.length}
+          <span>{uiLabel("Mostrando series")}{" "}{visible.length ? (currentPage - 1) * pageSize + 1 : 0}–
+            {Math.min(currentPage * pageSize, filtered.length)}{" "}{uiLabel("de")}{" "}{filtered.length}
           </span>
           <div>
             <button
-              aria-label="Página anterior"
+              aria-label={uiLabel("Página anterior")}
               disabled={currentPage === 1}
               onClick={() => setPage(currentPage - 1)}
             >
               <ChevronLeft size={16} />
             </button>
-            <span>
-              Página {currentPage} de {pageCount}
+            <span>{uiLabel("Página")}{" "}{currentPage}{" "}{uiLabel("de")}{" "}{pageCount}
             </span>
             <button
-              aria-label="Página siguiente"
+              aria-label={uiLabel("Página siguiente")}
               disabled={currentPage === pageCount}
               onClick={() => setPage(currentPage + 1)}
             >
@@ -565,12 +555,11 @@ function ConcentrationDetail({
   onEditInventoryData: () => void;
   record: ArchivalRecord;
 }) {
+  const uiLabel = useLocalizedLabels();
   return (
     <div className="record-detail-page">
       <button className="text-button" onClick={onBack}>
-        <ArrowLeft size={17} />
-        Volver al listado
-      </button>
+        <ArrowLeft size={17} />{uiLabel("Volver al listado")}</button>
       <div className="surface record-detail-hero concentration-detail-hero">
         <div className="record-detail-hero__icon">
           <Archive size={24} />
@@ -591,85 +580,83 @@ function ConcentrationDetail({
         </div>
         {canEditLocation && (
           <Button className="button--primary" onClick={onEditLocation}>
-            <MapPin size={16} />
-            Editar ubicación
-          </Button>
+            <MapPin size={16} />{uiLabel("Editar ubicación")}</Button>
         )}
       </div>
 
       <div className="record-detail-grid concentration-detail-grid">
-        <DetailSection icon={<Files size={17} />} title="Identificación documental">
-          <DetailField label="Unidad administrativa" value={record.administrativeUnit} />
-          <DetailField label="Área generadora" value={areaName(record.areaId)} />
-          <DetailField label="Responsable del área" value={record.responsible} />
-          <DetailField label="Fondo documental" value={record.fund} />
-          <DetailField label="Número de expediente" value={record.recordNumber} />
-          <DetailField label="Título o asunto" value={record.title} />
-          <DetailField label="Descripción" value={record.description} />
-          <DetailField label="Observaciones" value={record.observations} />
+        <DetailSection icon={<Files size={17} />} title={uiLabel("Identificación documental")}>
+          <DetailField label={uiLabel("Unidad administrativa")} value={record.administrativeUnit} />
+          <DetailField label={uiLabel("Área generadora")} value={areaName(record.areaId)} />
+          <DetailField label={uiLabel("Responsable del área")} value={record.responsible} />
+          <DetailField label={uiLabel("Fondo documental")} value={record.fund} />
+          <DetailField label={uiLabel("Número de expediente")} value={record.recordNumber} />
+          <DetailField label={uiLabel("Título o asunto")} value={record.title} />
+          <DetailField label={uiLabel("Descripción")} value={record.description} />
+          <DetailField label={uiLabel("Observaciones")} value={record.observations} />
         </DetailSection>
-        <DetailSection icon={<FolderTree size={17} />} title="Clasificación CADIDO">
-          <DetailField label="Sección documental" value={sectionName(record.cadidoSectionId)} />
-          <DetailField label="Serie documental" value={seriesName(record.cadidoSeriesId)} />
-          <DetailField label="Código de clasificación archivística" value={record.archiveClassificationCode || record.cadidoCode} />
-          <DetailField label="Soporte documental" value={record.supportType} />
-          <DetailField label="Valor documental" value={record.documentaryValues.join(", ")} />
+        <DetailSection icon={<FolderTree size={17} />} title={uiLabel("Clasificación CADIDO")}>
+          <DetailField label={uiLabel("Sección documental")} value={sectionName(record.cadidoSectionId)} />
+          <DetailField label={uiLabel("Serie documental")} value={seriesName(record.cadidoSeriesId)} />
+          <DetailField label={uiLabel("Código de clasificación archivística")} value={record.archiveClassificationCode || record.cadidoCode} />
+          <DetailField label={uiLabel("Soporte documental")} value={record.supportType} />
+          <DetailField label={uiLabel("Valor documental")} value={record.documentaryValues.join(", ")} />
         </DetailSection>
-        <DetailSection icon={<CalendarDays size={17} />} title="Fechas y vigencias">
-          <DetailField label="Fecha de apertura" value={formatDate(record.openDate)} />
-          <DetailField label="Fecha de cierre" value={formatDate(record.closeDate)} />
-          <DetailField label="Vigencia en trámite" value={`${record.currentValidity} años`} />
+        <DetailSection icon={<CalendarDays size={17} />} title={uiLabel("Fechas y vigencias")}>
+          <DetailField label={uiLabel("Fecha de apertura")} value={formatDate(record.openDate)} />
+          <DetailField label={uiLabel("Fecha de cierre")} value={formatDate(record.closeDate)} />
+          <DetailField label={uiLabel("Vigencia en trámite")} value={`${record.currentValidity} años`} />
           <DetailField
-            label="Vigencia en concentración"
+            label={uiLabel("Vigencia en concentración")}
             value={`${record.concentrationValidity} años`}
           />
-          <DetailField label="Vigencia total" value={`${record.totalValidity} años`} />
-          <DetailField label="Etapa archivística" value={record.stage} />
+          <DetailField label={uiLabel("Vigencia total")} value={`${record.totalValidity} años`} />
+          <DetailField label={uiLabel("Etapa archivística")} value={uiLabel(record.stage)} />
         </DetailSection>
-        <DetailSection icon={<MapPin size={17} />} title="Ubicación física completa">
-          <DetailField label="Archivo o zona" value={record.archiveZone} />
-          <DetailField label="Sala" value={record.room} />
-          <DetailField label="Ubicación exacta" value={locationSummary(record)} />
-          <DetailField label="Posición u orden" value={record.position} />
-          <DetailField label="Caja" value={record.locationBox} />
-          <DetailField label="Observaciones" value={record.locationNotes} />
+        <DetailSection icon={<MapPin size={17} />} title={uiLabel("Ubicación física completa")}>
+          <DetailField label={uiLabel("Archivo o zona")} value={record.archiveZone} />
+          <DetailField label={uiLabel("Sala")} value={record.room} />
+          <DetailField label={uiLabel("Ubicación exacta")} value={locationSummary(record)} />
+          <DetailField label={uiLabel("Posición u orden")} value={record.position} />
+          <DetailField label={uiLabel("Caja")} value={record.locationBox} />
+          <DetailField label={uiLabel("Observaciones")} value={record.locationNotes} />
         </DetailSection>
-        <DetailSection icon={<FileCheck2 size={17} />} title="Transferencia aceptada">
-          <DetailField label="Fecha de transferencia" value={formatDate(record.transferDate)} />
+        <DetailSection icon={<FileCheck2 size={17} />} title={uiLabel("Transferencia aceptada")}>
+          <DetailField label={uiLabel("Fecha de transferencia")} value={formatDate(record.transferDate)} />
           <DetailField
-            label="Fecha de aceptación"
+            label={uiLabel("Fecha de aceptación")}
             value={formatDate(record.transferAcceptedDate)}
           />
-          <DetailField label="Resultado" value="Aceptada administrativamente" />
+          <DetailField label={uiLabel("Resultado")} value="Aceptada administrativamente" />
         </DetailSection>
-        <DetailSection icon={<FileCheck2 size={17} />} title="Datos del inventario de Concentración">
-          <DetailField label="Condiciones de acceso" value={accessLabels[record.concentrationData?.access ?? ""] || "Pendiente"} />
-          <DetailField label="Tradición documental" value={traditionLabels[record.concentrationData?.tradition ?? ""] || "Pendiente"} />
+        <DetailSection icon={<FileCheck2 size={17} />} title={uiLabel("Datos del inventario de Concentración")}>
+          <DetailField label={uiLabel("Condiciones de acceso")} value={uiLabel(accessLabels[record.concentrationData?.access ?? ""] || "Pendiente")} />
+          <DetailField label={uiLabel("Tradición documental")} value={uiLabel(traditionLabels[record.concentrationData?.tradition ?? ""] || "Pendiente")} />
           {topographicKeys.map(key => <DetailField key={key} label={`Ubicación · ${key.toUpperCase()}`} value={record.concentrationData?.[key] || "—"} />)}
           {canEditLocation && record.receptionConfirmed && (
-            <Button className="button--secondary" onClick={onEditInventoryData}><Pencil size={15} /> Editar datos</Button>
+            <Button className="button--secondary" onClick={onEditInventoryData}><Pencil size={15} />{" "}{uiLabel("Editar datos")}</Button>
           )}
         </DetailSection>
-        <DetailSection icon={<Truck size={17} />} title="Seguimiento de recepción física">
-          <DetailField label="Fecha de recepción" value={formatDate(record.receptionDate)} />
-          <DetailField label="Recibió" value={record.receptionResponsible} />
-          <DetailField label="Seguimiento" value={record.receptionNotes} />
+        <DetailSection icon={<Truck size={17} />} title={uiLabel("Seguimiento de recepción física")}>
+          <DetailField label={uiLabel("Fecha de recepción")} value={formatDate(record.receptionDate)} />
+          <DetailField label={uiLabel("Recibió")} value={record.receptionResponsible} />
+          <DetailField label={uiLabel("Seguimiento")} value={record.receptionNotes} />
           <DetailField
-            label="Estado de recepción"
+            label={uiLabel("Estado de recepción")}
             value={
               record.receptionDate ? "Recepción física registrada" : "Pendiente de registro físico"
             }
           />
         </DetailSection>
         {canViewSketch && (
-          <DetailSection icon={<MapPin size={17} />} title="Croquis de ubicación">
+          <DetailSection icon={<MapPin size={17} />} title={uiLabel("Croquis de ubicación")}>
             <div className="col-span-full grid min-w-0 gap-2">
               {record.shelf && record.level && record.physicalSection ? (
                 <>
                   <p className="text-sm">{[record.archiveZone, record.room, locationSummary(record)].filter(Boolean).join(" · ")}</p>
                   <LocationShelf level={record.level} section={record.physicalSection} />
                 </>
-              ) : <p className="text-sm">El expediente aún no tiene estante, nivel y sección registrados.</p>}
+              ) : <p className="text-sm">{uiLabel("El expediente aún no tiene estante, nivel y sección registrados.")}</p>}
             </div>
           </DetailSection>
         )}
@@ -678,8 +665,8 @@ function ConcentrationDetail({
       {disposed ? (
         <div className="availability-panel availability-panel--loaned">
           <Archive size={20} />
-          <div><span>Estado archivístico</span><strong>Baja definitiva</strong>
-            <p>Registrada el {formatDate(disposedDate(record))}. Se conserva la ficha y la última ubicación registrada.</p></div>
+          <div><span>{uiLabel("Estado archivístico")}</span><strong>{uiLabel("Baja definitiva")}</strong>
+            <p>{uiLabel("Registrada el")}{" "}{formatDate(disposedDate(record))}{uiLabel(". Se conserva la ficha y la última ubicación registrada.")}</p></div>
         </div>
       ) : (
         <div
@@ -687,8 +674,8 @@ function ConcentrationDetail({
         >
           {record.availability === "En archivo" ? <ShieldCheck size={20} /> : <Clock3 size={20} />}
           <div>
-            <span>Disponibilidad física</span>
-            <strong>{record.availability}</strong>
+            <span>{uiLabel("Disponibilidad física")}</span>
+            <strong>{uiLabel(record.availability)}</strong>
             <p>
               {record.availability === "En archivo"
                 ? "El expediente se encuentra disponible en la ubicación registrada."
@@ -712,6 +699,7 @@ function LocationField({
   label: string;
   required?: boolean;
 }) {
+  const uiLabel = useLocalizedLabels();
   return (
     <label className={`form-field ${error ? "has-error" : ""}`}>
       <span>
@@ -719,7 +707,7 @@ function LocationField({
         {required && <b>*</b>}
       </span>
       {children}
-      {error && <small className="field-error">{error}</small>}
+      {error && <small className="field-error">{uiLabel(error)}</small>}
     </label>
   );
 }
@@ -733,6 +721,7 @@ function EditLocation({
   onSave: (record: ArchivalRecord) => void;
   record: ArchivalRecord;
 }) {
+  const uiLabel = useLocalizedLabels();
   const [form, setForm] = useState({ ...record });
   const physicalRooms=usePhysicalRooms();
   const currentShelf=physicalRooms.rooms.find(room=>roomId(room)===roomId(form))?.shelves[form.shelf];
@@ -752,16 +741,12 @@ function EditLocation({
       <div className="record-form-top">
         <div>
           <button className="text-button" onClick={onCancel}>
-            <ArrowLeft size={17} />
-            Volver al detalle
-          </button>
-          <h2>Editar ubicación</h2>
-          <p>{record.recordNumber} · La etapa archivística no será modificada.</p>
+            <ArrowLeft size={17} />{uiLabel("Volver al detalle")}</button>
+          <h2>{uiLabel("Editar ubicación")}</h2>
+          <p>{record.recordNumber}{" "}{uiLabel("· La etapa archivística no será modificada.")}</p>
         </div>
         <span className="record-mode">
-          <MapPin size={16} />
-          Ubicación física
-        </span>
+          <MapPin size={16} />{uiLabel("Ubicación física")}</span>
       </div>
       <form className="surface concentration-location-form" onSubmit={submit}>
         <div className="step-heading">
@@ -769,18 +754,14 @@ function EditLocation({
             <Warehouse size={21} />
           </span>
           <div>
-            <h3>Ubicación en archivo de concentración</h3>
-            <p>
-              Actualiza únicamente los datos necesarios para localizar físicamente el expediente.
-            </p>
+            <h3>{uiLabel("Ubicación en archivo de concentración")}</h3>
+            <p>{uiLabel("Actualiza únicamente los datos necesarios para localizar físicamente el expediente.")}</p>
           </div>
         </div>
         <div className="concept-warning">
           <ShieldCheck size={17} />
           <span>
-            <strong>Etapa protegida:</strong> editar la ubicación no cambia la etapa ni la
-            disponibilidad del expediente.
-          </span>
+            <strong>{uiLabel("Etapa protegida:")}</strong>{" "}{uiLabel("editar la ubicación no cambia la etapa ni la disponibilidad del expediente.")}</span>
         </div>
         <div className="location-layout">
           <div className="record-form-grid">
@@ -788,20 +769,20 @@ function EditLocation({
               disabled={physicalRooms.loading||Boolean(physicalRooms.error)}
               onChange={address=>setForm(current=>({...current,...address}))}/>
             {physicalRooms.error&&<p className="field-error" role="alert">{physicalRooms.error}</p>}
-            <LocationField label="Posición u orden">
+            <LocationField label={uiLabel("Posición u orden")}>
               <input
                 value={form.position}
                 onChange={(event) => update("position", event.target.value.toUpperCase())}
-                placeholder="Ej. C-04"
+                placeholder={uiLabel("Ej. C-04")}
               />
             </LocationField>
-            <LocationField label="Caja">
+            <LocationField label={uiLabel("Caja")}>
               <input
                 value={form.locationBox}
                 onChange={(event) => update("locationBox", event.target.value)}
               />
             </LocationField>
-            <LocationField label="Observaciones">
+            <LocationField label={uiLabel("Observaciones")}>
               <textarea
                 rows={3}
                 value={form.locationNotes}
@@ -814,18 +795,14 @@ function EditLocation({
         <div className="location-summary">
           <MapPin size={18} />
           <span>
-            <small>Posición seleccionada</small>
+            <small>{uiLabel("Posición seleccionada")}</small>
             <strong>{locationSummary(form)}</strong>
           </span>
         </div>
         <div className="concentration-location-form__footer">
-          <Button className="button--secondary" onClick={onCancel}>
-            Cancelar
-          </Button>
+          <Button className="button--secondary" onClick={onCancel}>{uiLabel("Cancelar")}</Button>
           <button className="button button--primary" type="submit" disabled={!valid}>
-            <Check size={17} />
-            Guardar ubicación
-          </button>
+            <Check size={17} />{uiLabel("Guardar ubicación")}</button>
         </div>
       </form>
     </div>

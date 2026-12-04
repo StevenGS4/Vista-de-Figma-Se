@@ -1,3 +1,4 @@
+import { useLocalizedLabels } from "./interfaceLabels";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { MoreHorizontal } from "lucide-react";
@@ -18,6 +19,7 @@ export default function RowActionsMenu({
   actions: RowAction[];
   width?: number;
 }) {
+  const uiLabel = useLocalizedLabels();
   const [open, setOpen] = useState(false);
   const [position, setPosition] = useState({ top: 0, left: 0 });
   const trigger = useRef<HTMLButtonElement>(null);
@@ -79,7 +81,7 @@ export default function RowActionsMenu({
       <button
         ref={trigger}
         type="button"
-        aria-label={label}
+        aria-label={uiLabel(label)}
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={toggle}
@@ -91,7 +93,7 @@ export default function RowActionsMenu({
           ref={menu}
           className="record-actions__menu record-actions__menu--floating"
           role="menu"
-          aria-label={label}
+          aria-label={uiLabel(label)}
           style={{
             position: "fixed",
             top: position.top,
@@ -114,7 +116,7 @@ export default function RowActionsMenu({
               }}
             >
               {action.icon}
-              {action.label}
+              {uiLabel(action.label)}
             </button>
           ))}
         </div>,

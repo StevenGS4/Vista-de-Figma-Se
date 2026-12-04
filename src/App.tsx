@@ -1,3 +1,4 @@
+import { useLocalizedLabels } from "./interfaceLabels";
 import { WorkspacePreferencesProvider, useInterfaceText, useWorkspacePreferences } from "./WorkspacePreferences";
 import { useLiveConnection, useLiveRevision } from "./liveEvents";
 import { FormEvent, Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
@@ -211,21 +212,22 @@ function hasModulePermission(id: ModuleId, role: Role, permissions: string[]) {
 }
 
 function InstitutionalMarks({ inverse = false }: { inverse?: boolean }) {
+  const uiLabel = useLocalizedLabels();
   if (inverse) return (
-    <div className="institutional-marks institutional-marks--inverse" aria-label="Logotipos institucionales">
+    <div className="institutional-marks institutional-marks--inverse" aria-label={uiLabel("Logotipos institucionales")}>
       <img className="institutional-logo institutional-logo--gobierno"
         src="https://res.cloudinary.com/dalmibumw/image/upload/v1794570715/blpronyvdxik5tlnlups.png"
-        alt="Gobierno de México" loading="lazy" />
+        alt={uiLabel("Gobierno de México")} loading="lazy" />
       <img className="institutional-logo institutional-logo--semarnat"
         src="https://res.cloudinary.com/dalmibumw/image/upload/v1794570715/vl2lpdq6r8yhsfksdvif.webp"
         alt="SEMARNAT" loading="lazy" />
     </div>
   );
   return (
-    <div className="institutional-marks institutional-marks--login" aria-label="Logotipos institucionales">
+    <div className="institutional-marks institutional-marks--login" aria-label={uiLabel("Logotipos institucionales")}>
       <img className="institutional-logo institutional-logo--gobierno"
         src="https://res.cloudinary.com/dalmibumw/image/upload/v1794570715/blpronyvdxik5tlnlups.png"
-        alt="Gobierno de México" />
+        alt={uiLabel("Gobierno de México")} />
       <span className="mark-divider" aria-hidden="true" />
       <img className="institutional-logo institutional-logo--semarnat"
         src="https://res.cloudinary.com/dalmibumw/image/upload/v1794570715/vl2lpdq6r8yhsfksdvif.webp"
@@ -235,6 +237,7 @@ function InstitutionalMarks({ inverse = false }: { inverse?: boolean }) {
 }
 
 function Login({ onLogin }: { onLogin: (user: UserRecord) => void }) {
+  const uiLabel = useLocalizedLabels();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -269,9 +272,7 @@ function Login({ onLogin }: { onLogin: (user: UserRecord) => void }) {
       <header className="login__header">
         <InstitutionalMarks />
         <div className="login__header-meta">
-          <ShieldCheck size={17} />
-          Acceso institucional seguro
-        </div>
+          <ShieldCheck size={17} />{uiLabel("Acceso institucional seguro")}</div>
       </header>
 
       <div className="login__main">
@@ -280,28 +281,25 @@ function Login({ onLogin }: { onLogin: (user: UserRecord) => void }) {
             <img
               className="login__environment-logo"
               src="https://res.cloudinary.com/dalmibumw/image/upload/v1794570715/cc5uyodeqcodgmdjuxpc.png"
-              alt="Medio Ambiente — Gobierno de México"
+              alt={uiLabel("Medio Ambiente — Gobierno de México")}
             />
-            <span className="section-kicker">Gestión documental institucional</span>
-            <h1>Sistema de Control Archivístico</h1>
-            <p className="login__office">Oficina de Representación de SEMARNAT en Nayarit</p>
-            <p className="login__description">
-              Herramienta interna para registrar, organizar y dar seguimiento al ciclo de vida de
-              los expedientes institucionales.
-            </p>
+            <span className="section-kicker">{uiLabel("Gestión documental institucional")}</span>
+            <h1>{uiLabel("Sistema de Control Archivístico")}</h1>
+            <p className="login__office">{uiLabel("Oficina de Representación de SEMARNAT en Nayarit")}</p>
+            <p className="login__description">{uiLabel("Herramienta interna para registrar, organizar y dar seguimiento al ciclo de vida de los expedientes institucionales.")}</p>
             <div className="login__features">
               <div>
                 <FileCheck2 size={19} />
                 <span>
-                  <strong>Control documental</strong>
-                  <small>Expedientes y clasificación CADIDO</small>
+                  <strong>{uiLabel("Control documental")}</strong>
+                  <small>{uiLabel("Expedientes y clasificación CADIDO")}</small>
                 </span>
               </div>
               <div>
                 <ShieldCheck size={19} />
                 <span>
-                  <strong>Acceso por permisos</strong>
-                  <small>Información según área y rol autorizado</small>
+                  <strong>{uiLabel("Acceso por permisos")}</strong>
+                  <small>{uiLabel("Información según área y rol autorizado")}</small>
                 </span>
               </div>
             </div>
@@ -315,13 +313,13 @@ function Login({ onLogin }: { onLogin: (user: UserRecord) => void }) {
                 <LockKeyhole size={21} />
               </span>
               <div>
-                <h2>Acceso al sistema</h2>
-                <p>Ingresa tus credenciales institucionales</p>
+                <h2>{uiLabel("Acceso al sistema")}</h2>
+                <p>{uiLabel("Ingresa tus credenciales institucionales")}</p>
               </div>
             </div>
             <form onSubmit={submit} noValidate>
               <label className="input-field">
-                <span>Correo electrónico</span>
+                <span>{uiLabel("Correo electrónico")}</span>
                 <div className="input-control">
                   <Mail size={18} />
                   <input
@@ -335,14 +333,14 @@ function Login({ onLogin }: { onLogin: (user: UserRecord) => void }) {
                 </div>
               </label>
               <label className="input-field">
-                <span>Contraseña</span>
+                <span>{uiLabel("Contraseña")}</span>
                 <div className="input-control">
                   <KeyRound size={18} />
                   <input
                     autoComplete="current-password"
                     disabled={loading}
                     onChange={(event) => setPassword(event.target.value)}
-                    placeholder="Ingresa tu contraseña"
+                    placeholder={uiLabel("Ingresa tu contraseña")}
                     type={showPassword ? "text" : "password"}
                     value={password}
                   />
@@ -369,17 +367,15 @@ function Login({ onLogin }: { onLogin: (user: UserRecord) => void }) {
             <div className="restricted-note">
               <ShieldCheck size={16} />
               <span>
-                <strong>Acceso restringido</strong>
-                Exclusivo para personal autorizado.
-              </span>
+                <strong>{uiLabel("Acceso restringido")}</strong>{uiLabel("Exclusivo para personal autorizado.")}</span>
             </div>
           </div>
 
           <div className="demo-access">
             <div className="demo-access__heading">
               <div>
-                <strong>Acceso institucional</strong>
-                <span>Utiliza tu cuenta institucional para acceder.</span>
+                <strong>{uiLabel("Acceso institucional")}</strong>
+                <span>{uiLabel("Utiliza tu cuenta institucional para acceder.")}</span>
               </div>
             </div>
           </div>
@@ -387,8 +383,8 @@ function Login({ onLogin }: { onLogin: (user: UserRecord) => void }) {
       </div>
 
       <footer className="login__footer">
-        <span>Control Archivístico · SEMARNAT Nayarit</span>
-        <span>Acceso exclusivo para personal autorizado.</span>
+        <span>{uiLabel("Control Archivístico · SEMARNAT Nayarit")}</span>
+        <span>{uiLabel("Acceso exclusivo para personal autorizado.")}</span>
       </footer>
     </main>
   );
@@ -401,6 +397,7 @@ function MandatoryPasswordChange({
   onComplete: (current: string, next: string) => Promise<void>;
   user: UserRecord;
 }) {
+  const uiLabel = useLocalizedLabels();
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -420,19 +417,15 @@ function MandatoryPasswordChange({
       <form className="modal mandatory-password-modal" onSubmit={submit}>
         <div className="modal__header">
           <div>
-            <span>Primer acceso</span>
-            <h2>Cambio de contraseña obligatorio</h2>
+            <span>{uiLabel("Primer acceso")}</span>
+            <h2>{uiLabel("Cambio de contraseña obligatorio")}</h2>
           </div>
           <KeyRound size={22} />
         </div>
         <div className="modal__body">
-          <p className="modal__intro">
-            Por seguridad, debes establecer una contraseña personal antes de continuar utilizando el
-            sistema.
-          </p>
+          <p className="modal__intro">{uiLabel("Por seguridad, debes establecer una contraseña personal antes de continuar utilizando el sistema.")}</p>
           <label className="form-field">
-            <span>
-              Contraseña actual o temporal<b>*</b>
+            <span>{uiLabel("Contraseña actual o temporal")}<b>*</b>
             </span>
             <input
               autoFocus
@@ -445,8 +438,7 @@ function MandatoryPasswordChange({
             />
           </label>
           <label className="form-field">
-            <span>
-              Nueva contraseña<b>*</b>
+            <span>{uiLabel("Nueva contraseña")}<b>*</b>
             </span>
             <input
               onChange={(event) => {
@@ -456,13 +448,10 @@ function MandatoryPasswordChange({
               type="password"
               value={next}
             />
-            <small className="field-hint">
-              Mínimo 8 caracteres, mayúscula, minúscula y número.
-            </small>
+            <small className="field-hint">{uiLabel("Mínimo 8 caracteres, mayúscula, minúscula y número.")}</small>
           </label>
           <label className="form-field">
-            <span>
-              Confirmar nueva contraseña<b>*</b>
+            <span>{uiLabel("Confirmar nueva contraseña")}<b>*</b>
             </span>
             <input
               onChange={(event) => {
@@ -482,15 +471,12 @@ function MandatoryPasswordChange({
           <div className="inline-notice">
             <ShieldCheck size={18} />
             <span>
-              <strong>Protección de cuenta.</strong> Tu contraseña se actualizará de forma segura.
-            </span>
+              <strong>{uiLabel("Protección de cuenta.")}</strong>{" "}{uiLabel("Tu contraseña se actualizará de forma segura.")}</span>
           </div>
         </div>
         <div className="modal__footer">
           <button className="button button--primary" type="submit">
-            <KeyRound size={17} />
-            Actualizar contraseña
-          </button>
+            <KeyRound size={17} />{uiLabel("Actualizar contraseña")}</button>
         </div>
       </form>
     </div>
@@ -506,6 +492,7 @@ function VoluntaryPasswordChange({
   onComplete: (current: string, next: string) => Promise<void>;
   user: UserRecord;
 }) {
+  const uiLabel = useLocalizedLabels();
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -524,30 +511,28 @@ function VoluntaryPasswordChange({
     <div className="modal-backdrop" role="presentation">
       <form className="modal mandatory-password-modal" onSubmit={submit}>
         <div className="modal__header">
-          <div><span>Perfil de usuario</span><h2>Cambiar contraseña</h2></div>
-          <button aria-label="Cerrar" className="icon-action" onClick={onCancel} type="button">
+          <div><span>{uiLabel("Perfil de usuario")}</span><h2>{uiLabel("Cambiar contraseña")}</h2></div>
+          <button aria-label={uiLabel("Cerrar")} className="icon-action" onClick={onCancel} type="button">
             <X size={18} />
           </button>
         </div>
         <div className="modal__body">
-          <p className="modal__intro">
-            Actualiza voluntariamente tu contraseña. Este cambio no reactiva el primer acceso.
-          </p>
-          <label className="form-field"><span>Contraseña actual<b>*</b></span>
+          <p className="modal__intro">{uiLabel("Actualiza voluntariamente tu contraseña. Este cambio no reactiva el primer acceso.")}</p>
+          <label className="form-field"><span>{uiLabel("Contraseña actual")}<b>*</b></span>
             <input autoFocus onChange={(event) => setCurrent(event.target.value)} type="password" />
           </label>
-          <label className="form-field"><span>Nueva contraseña<b>*</b></span>
+          <label className="form-field"><span>{uiLabel("Nueva contraseña")}<b>*</b></span>
             <input onChange={(event) => setNext(event.target.value)} type="password" />
-            <small className="field-hint">Mínimo 8 caracteres, mayúscula, minúscula y número.</small>
+            <small className="field-hint">{uiLabel("Mínimo 8 caracteres, mayúscula, minúscula y número.")}</small>
           </label>
-          <label className="form-field"><span>Confirmar nueva contraseña<b>*</b></span>
+          <label className="form-field"><span>{uiLabel("Confirmar nueva contraseña")}<b>*</b></span>
             <input onChange={(event) => setConfirm(event.target.value)} type="password" />
           </label>
           {error && <div className="validation-summary" role="alert"><CircleAlert size={17} />{error}</div>}
         </div>
         <div className="modal__footer">
-          <button className="button button--secondary" onClick={onCancel} type="button">Cancelar</button>
-          <button className="button button--primary" type="submit"><KeyRound size={17} />Actualizar contraseña</button>
+          <button className="button button--secondary" onClick={onCancel} type="button">{uiLabel("Cancelar")}</button>
+          <button className="button button--primary" type="submit"><KeyRound size={17} />{uiLabel("Actualizar contraseña")}</button>
         </div>
       </form>
     </div>
@@ -573,6 +558,7 @@ function Sidebar({
   onMobileClose: () => void;
   onNavigate: (id: ModuleId) => void;
 }) {
+  const uiLabel = useLocalizedLabels();
   const t = useInterfaceText();
   return (
     <>
@@ -585,7 +571,7 @@ function Sidebar({
         <div className="sidebar__top">
           <div className="sidebar__monogram">
             <img src="https://res.cloudinary.com/dalmibumw/image/upload/v1794570907/wunnlrrfjovxbqopkewo.jpg"
-              alt="Identidad del Sistema de Control Archivístico" />
+              alt={uiLabel("Identidad del Sistema de Control Archivístico")} />
           </div>
           {!collapsed && (
             <div className="sidebar__title">
@@ -608,8 +594,8 @@ function Sidebar({
             <img
               className="sidebar__collapsed-logo"
               src="https://res.cloudinary.com/dalmibumw/image/upload/v1794570715/sldzajfjhdowg7luhsyk.jpg"
-              alt="Control Archivístico SEMARNAT"
-              title="Oficina de Representación en Nayarit"
+              alt={uiLabel("Control Archivístico SEMARNAT")}
+              title={uiLabel("Oficina de Representación en Nayarit")}
             />
           )}
         </div>
@@ -819,6 +805,7 @@ const previewRows: Record<Exclude<ModuleId, "inicio" | "administracion" | "contr
 };
 
 function ModulePreview({ id }: { id: Exclude<ModuleId, "inicio" | "administracion" | "control-area" | "bajas"> }) {
+  const uiLabel = useLocalizedLabels();
   const ItemIcon = modules[id].icon;
   const columns =
     id === "tramite"
@@ -838,11 +825,11 @@ function ModulePreview({ id }: { id: Exclude<ModuleId, "inicio" | "administracio
             <ItemIcon size={21} />
           </span>
           <div>
-            <h2>Registros recientes</h2>
-            <p>Vista ilustrativa del formato de registros.</p>
+            <h2>{uiLabel("Registros recientes")}</h2>
+            <p>{uiLabel("Vista ilustrativa del formato de registros.")}</p>
           </div>
         </div>
-        <span className="demo-label">Vista ilustrativa</span>
+        <span className="demo-label">{uiLabel("Vista ilustrativa")}</span>
       </div>
       <div className="table-scroll">
         <table className="data-table">
@@ -873,8 +860,8 @@ function ModulePreview({ id }: { id: Exclude<ModuleId, "inicio" | "administracio
       <div className="module-placeholder">
         <FileClock size={19} />
         <div>
-          <strong>Módulo preparado para la siguiente etapa.</strong>
-          <span>Las operaciones completas se incorporarán en los siguientes incrementos.</span>
+          <strong>{uiLabel("Módulo preparado para la siguiente etapa.")}</strong>
+          <span>{uiLabel("Las operaciones completas se incorporarán en los siguientes incrementos.")}</span>
         </div>
       </div>
     </section>
@@ -914,6 +901,7 @@ function Application({
   users: UserRecord[];
   rolePermissions: Record<Role, string[]>;
 }) {
+  const uiLabel = useLocalizedLabels();
   const t = useInterfaceText();
   const preferences = useWorkspacePreferences();
   const [active, setActive] = useState<ModuleId>("inicio");
@@ -1027,9 +1015,7 @@ function Application({
 
   const moduleFallback = (
     <div className="surface module-loading" role="status">
-      <span className="loader" />
-      Cargando módulo…
-    </div>
+      <span className="loader" />{uiLabel("Cargando módulo…")}</div>
   );
 
   return (
@@ -1163,7 +1149,7 @@ function Application({
           ) : active === "prestamos" ? loansLoading ? moduleFallback : loansError ? (
             <div className="surface p-4">
               <p role="alert">{loansError}</p>
-              <button type="button" className="button button--secondary" onClick={() => setLoanRetry(value => value + 1)}>Reintentar</button>
+              <button type="button" className="button button--secondary" onClick={() => setLoanRetry(value => value + 1)}>{uiLabel("Reintentar")}</button>
             </div>
           ) : (
             <Suspense fallback={moduleFallback}>
@@ -1221,6 +1207,7 @@ function Application({
 }
 
 export default function App() {
+  const uiLabel = useLocalizedLabels();
   const [users, setUsers] = useState<UserRecord[]>([]);
   const [archivalRecords, setArchivalRecords] = useState<ArchivalRecord[]>([]);
   const [recordsLoadError, setRecordsLoadError] = useState("");
@@ -1344,7 +1331,7 @@ export default function App() {
     setVoluntaryPasswordOpen(false);
   };
 
-  if (authLoading) return <main className="login"><p style={{padding:"3rem"}}>Verificando sesión...</p></main>;
+  if (authLoading) return <main className="login"><p style={{padding:"3rem"}}>{uiLabel("Verificando sesión...")}</p></main>;
   return currentUser ? (
     <>
       {!currentUser.mustChangePassword && (

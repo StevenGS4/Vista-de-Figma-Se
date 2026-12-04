@@ -1,3 +1,4 @@
+import { useLocalizedLabels } from "./interfaceLabels";
 import { todayInTepic, dateInTepic, formatTepicTimestamp, formatCivilDate } from "./tepicTime";
 import "./tramiteSheet.css";
 import { Fragment, ReactNode, useEffect, useMemo, useRef, useState } from "react";
@@ -84,15 +85,16 @@ function Field({
   label: string;
   required?: boolean;
 }) {
+  const uiLabel = useLocalizedLabels();
   return (
     <label data-tramite-field={label} className={`form-field ${error ? "has-error" : ""} ${className}`}>
       <span>
-        {label}
+        {uiLabel(label)}
         {required && <b>*</b>}
       </span>
       {children}
       {hint && !error && <small className="field-hint">{hint}</small>}
-      {error && <small className="field-error">{error}</small>}
+      {error && <small className="field-error">{uiLabel(error)}</small>}
     </label>
   );
 }
@@ -115,12 +117,13 @@ function StepHeading({
   icon: ReactNode;
   title: string;
 }) {
+  const uiLabel = useLocalizedLabels();
   return (
     <div className="step-heading">
       <span>{icon}</span>
       <div>
-        <h3>{title}</h3>
-        <p>{description}</p>
+        <h3>{uiLabel(title)}</h3>
+        <p>{uiLabel(description)}</p>
       </div>
     </div>
   );
@@ -135,6 +138,7 @@ function Progress({
   maxVisited: number;
   onStep: (step: number) => void;
 }) {
+  const uiLabel = useLocalizedLabels();
   return (
     <div className="wizard-progress">
       <div className="wizard-progress__bar">
@@ -150,8 +154,8 @@ function Progress({
             onClick={() => onStep(index)}
           >
             <span>{current > index ? <Check size={15} /> : <Icon size={16} />}</span>
-            <small>Paso {index + 1}</small>
-            <strong>{step.label}</strong>
+            <small>{uiLabel("Paso")}{" "}{index + 1}</small>
+            <strong>{uiLabel(step.label)}</strong>
           </button>
         );
       })}
@@ -197,34 +201,35 @@ function ExpeditionFilters({ records, filters, onChange, withNumber = false }: {
   onChange: (filters: RecordFilters) => void;
   withNumber?: boolean;
 }) {
+  const uiLabel = useLocalizedLabels();
   const years = [...new Set(records.map(expeditionYear).filter(Boolean))].sort().reverse();
   return (
     <div className="tramite-date-filters">
-      <Field label="Año del expediente">
+      <Field label={uiLabel("Año del expediente")}>
         <select value={filters.year} onChange={event => onChange({ ...filters, year: event.target.value })}>
-          <option value="">Todos los años</option>
+          <option value="">{uiLabel("Todos los años")}</option>
           {years.map(year => <option key={year}>{year}</option>)}
         </select>
       </Field>
-      <Field label="Fecha para el período">
+      <Field label={uiLabel("Fecha para el período")}>
         <select value={filters.byElaboration ? "elaboracion" : "apertura"}
           onChange={event => onChange({ ...filters, byElaboration: event.target.value === "elaboracion" })}>
-          <option value="apertura">Apertura del expediente</option>
-          <option value="elaboracion">Elaboración del inventario</option>
+          <option value="apertura">{uiLabel("Apertura del expediente")}</option>
+          <option value="elaboracion">{uiLabel("Elaboración del inventario")}</option>
         </select>
       </Field>
-      <Field label="Desde">
+      <Field label={uiLabel("Desde")}>
         <input type="date" value={filters.from} max={filters.to || undefined}
           onChange={event => onChange({ ...filters, from: event.target.value })} />
       </Field>
-      <Field label="Hasta">
+      <Field label={uiLabel("Hasta")}>
         <input type="date" value={filters.to} min={filters.from || undefined}
           onChange={event => onChange({ ...filters, to: event.target.value })} />
       </Field>
-      {withNumber && <Field label="Número de expediente">
+      {withNumber && <Field label={uiLabel("Número de expediente")}>
         <input value={filters.number} onChange={event => onChange({ ...filters, number: event.target.value })} />
       </Field>}
-      <Button className="button--secondary" onClick={() => onChange(emptyFilters)}>Limpiar filtros</Button>
+      <Button className="button--secondary" onClick={() => onChange(emptyFilters)}>{uiLabel("Limpiar filtros")}</Button>
     </div>
   );
 }
@@ -260,6 +265,7 @@ function InventoryList({
   protectedRecordIds: Set<string>;
   records: ArchivalRecord[];
 }) {
+  const uiLabel = useLocalizedLabels();
   const [areaFilter, setAreaFilter] = useState("");
   const [ownerFilter, setOwnerFilter] = useState("");
   const ownerOf = (record: ArchivalRecord) => record.inventoryCreatedBy ?? record.createdBy;
@@ -342,23 +348,21 @@ function InventoryList({
         {supervisorLabel && <Button className="button--secondary tramite-supervision-toggle" onClick={onToggleSupervision}><Eye size={16} /> {supervisionTitle ? "Volver a mis archivos" : supervisorLabel}</Button>}
         {canCreate && (
           <Button className="button--primary" onClick={onCreate}>
-            <Plus size={17} />
-            Registrar inventario
-          </Button>
+            <Plus size={17} />{uiLabel("Registrar inventario")}</Button>
         )}
         </div>
       </div>
       <section className="surface records-table-card">
         <div className="records-filter-head">
           <div>
-            <h3>Listado de inventarios</h3>
-            <p>{groups.size} secciones con expedientes</p>
+            <h3>{uiLabel("Listado de inventarios")}</h3>
+            <p>{groups.size}{" "}{uiLabel("secciones con expedientes")}</p>
           </div>
           <div className="tramite-list-tools">
-            {canDelete && <RowActionsMenu label="Acciones de archivo de trámite" actions={[
+            {canDelete && <RowActionsMenu label={uiLabel("Acciones de archivo de trámite")} actions={[
               {label:"Papelera de reciclaje",icon:<Trash2 size={16}/>,onSelect:onTrash},
             ]}/>}
-            <span className="demo-label">Archivos activos</span>
+            <span className="demo-label">{uiLabel("Archivos activos")}</span>
           </div>
         </div>
         <div className="records-filters inventory-list-filters">
@@ -368,17 +372,17 @@ function InventoryList({
               onChange={(event) => {
                 setSearch(event.target.value);
               }}
-              placeholder="Buscar expediente, asunto, caja o CADIDO..."
+              placeholder={uiLabel("Buscar expediente, asunto, caja o CADIDO...")}
               value={search}
             />
           </label>
           {supervisionTitle && <>
-            <label className="filter-select"><select aria-label="Filtrar por área" value={areaFilter} onChange={event => { setAreaFilter(event.target.value); setOwnerFilter(""); }}>
-              <option value="">Todas las áreas</option>
+            <label className="filter-select"><select aria-label={uiLabel("Filtrar por área")} value={areaFilter} onChange={event => { setAreaFilter(event.target.value); setOwnerFilter(""); }}>
+              <option value="">{uiLabel("Todas las áreas")}</option>
               {[...new Set(records.map(record => record.areaId))].map(id => <option key={id} value={id}>{areaName(id)}</option>)}
             </select></label>
-            <label className="filter-select"><select aria-label="Filtrar por usuario" value={ownerFilter} onChange={event => setOwnerFilter(event.target.value)}>
-              <option value="">Todos los usuarios</option>
+            <label className="filter-select"><select aria-label={uiLabel("Filtrar por usuario")} value={ownerFilter} onChange={event => setOwnerFilter(event.target.value)}>
+              <option value="">{uiLabel("Todos los usuarios")}</option>
               {[...owners].filter(([id]) => !areaFilter || records.some(record => record.areaId === areaFilter && ownerOf(record) === id))
                 .sort((a, b) => a[1].localeCompare(b[1], "es")).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
             </select></label>
@@ -386,41 +390,40 @@ function InventoryList({
           {!supervisionTitle && (
           <label className="filter-select">
             <select
-              aria-label="Vista rápida"
+              aria-label={uiLabel("Vista rápida")}
               value={quickView}
               onChange={(event) => {
                 setQuickView(event.target.value as typeof quickView);
               }}
             >
-              <option>Recientes activos</option>
-              <option>Todos los activos</option>
+              <option value="Recientes activos">{uiLabel("Recientes activos")}</option>
+              <option value="Todos los activos">{uiLabel("Todos los activos")}</option>
             </select>
           </label>
           )}
-          <label className="filter-select"><select aria-label="Filtrar edición CADIDO" value={cadidoYear} onChange={event => { setCadidoYear(event.target.value); setSectionFilter(""); setSeriesFilter(""); }}>
-            <option value="">Todas las ediciones CADIDO</option>
+          <label className="filter-select"><select aria-label={uiLabel("Filtrar edición CADIDO")} value={cadidoYear} onChange={event => { setCadidoYear(event.target.value); setSectionFilter(""); setSeriesFilter(""); }}>
+            <option value="">{uiLabel("Todas las ediciones CADIDO")}</option>
             {[...new Set(records.map(r=>r.cadidoYear||"Sin versión"))].sort().map(v=><option key={v} value={v==="Sin versión"?"":v}>{v}</option>)}
           </select></label>
-          <label className="filter-select"><select aria-label="Filtrar por sección CADIDO" value={sectionFilter}
+          <label className="filter-select"><select aria-label={uiLabel("Filtrar por sección CADIDO")} value={sectionFilter}
             onChange={event => { setSectionFilter(event.target.value); setSeriesFilter(""); }}>
-            <option value="">Todas las secciones</option>
+            <option value="">{uiLabel("Todas las secciones")}</option>
             {sectionOptions.map(id => <option key={id} value={id}>{sectionName(id)}</option>)}
           </select></label>
-          <label className="filter-select"><select aria-label="Filtrar por serie CADIDO" value={seriesFilter}
+          <label className="filter-select"><select aria-label={uiLabel("Filtrar por serie CADIDO")} value={seriesFilter}
             onChange={event => setSeriesFilter(event.target.value)}>
-            <option value="">Todas las series</option>
+            <option value="">{uiLabel("Todas las series")}</option>
             {[...seriesOptions].sort(([, a], [, b]) => a.localeCompare(b, "es", { numeric: true }))
               .map(([id, label]) => <option key={id} value={id}>{label}</option>)}
           </select></label>
           <div className="tramite-filter-actions">
             <Button className="button--primary" onClick={() => { if (search.trim() && quickView === "Recientes activos") setQuickView("Todos los activos"); }}>
-              <Search size={16} /> Buscar
-            </Button>
+              <Search size={16} />{" "}{uiLabel("Buscar")}</Button>
             <button type="button" className="button button--secondary" aria-expanded={moreFiltersOpen}
               aria-controls="tramite-additional-filters" onClick={() => setMoreFiltersOpen(open => !open)}>
               <SlidersHorizontal size={16} />
-              {moreFiltersOpen ? "Ocultar filtros" : "Más filtros"}
-              {dateFiltersActive && <span className="tramite-filter-dot" aria-label="Hay filtros aplicados" />}
+              {moreFiltersOpen ? "Ocultar filtros" : uiLabel("Más filtros")}
+              {dateFiltersActive && <span className="tramite-filter-dot" aria-label={uiLabel("Hay filtros aplicados")} />}
             </button>
           </div>
         </div>
@@ -430,7 +433,7 @@ function InventoryList({
         <div className="table-scroll">
           <table className="data-table records-table tramite-inventory-list">
             <thead><tr>
-              <th className="tramite-section-column">Sección</th><th>Área generadora</th><th>Última actualización</th><th>Estado</th><th>Acciones</th>
+              <th className="tramite-section-column">{uiLabel("Sección")}</th><th>{uiLabel("Área generadora")}</th><th>{uiLabel("Última actualización")}</th><th>{uiLabel("Estado")}</th><th>{uiLabel("Acciones")}</th>
             </tr></thead>
             <tbody>
               {listed.map(([key, { header, series, updatedAt }]) => {
@@ -443,15 +446,15 @@ function InventoryList({
                       <td><button type="button" className="record-number-link tramite-section-link" title={label} onClick={toggle} aria-expanded={open}><ChevronDown size={15} aria-hidden="true" />{label}</button></td>
                       <td>{(header.areaName || areaName(header.areaId))}</td>
                       <td>{formatInventoryTimestamp(updatedAt)}</td>
-                      <td><Badge>En trámite</Badge></td>
+                      <td><Badge>{uiLabel("En trámite")}</Badge></td>
                       <td><Button className="button--secondary" onClick={toggle}>{open ? "Ocultar series" : "Ver series"}</Button></td>
                     </tr>
                     {open && <tr><td colSpan={5} className="tramite-series-panel">
                       <table className="data-table tramite-series-table">
                         <thead><tr>
-                          <th>Serie</th><th>Último expediente agregado</th><th>Última actualización</th>
-                          <th title="Fecha de apertura del expediente más antiguo que sigue en Trámite">Fecha de elaboración</th>
-                          <th>Expedientes</th><th>Acciones</th>
+                          <th>{uiLabel("Serie")}</th><th>{uiLabel("Último expediente agregado")}</th><th>{uiLabel("Última actualización")}</th>
+                          <th title={uiLabel("Fecha de apertura del expediente más antiguo que sigue en Trámite")}>{uiLabel("Fecha de elaboración")}</th>
+                          <th>{uiLabel("Expedientes")}</th><th>{uiLabel("Acciones")}</th>
                         </tr></thead>
                         <tbody>{[...series].map(([key, files]) => {
                           const rows = files.flatMap(file => file.records);
@@ -471,11 +474,11 @@ function InventoryList({
                             <td>{oldest ? formatDate(oldest) : "—"}</td>
                             <td>{rows.length}</td>
                             <td>{files.length === 1
-                              ? <RowActionsMenu label="Acciones de la serie" actions={inventoryActions(first)} />
-                              : <details><summary>{files.length} inventarios</summary>
+                              ? <RowActionsMenu label={uiLabel("Acciones de la serie")} actions={inventoryActions(first)} />
+                              : <details><summary>{files.length}{" "}{uiLabel("inventarios")}</summary>
                                 {files.map(file => <div className="tramite-series-file" key={file.id}>
                                   <span>{file.header.inventoryCreatorName || file.header.responsible} · {formatDate(file.header.inventoryDate)}</span>
-                                  <RowActionsMenu label="Acciones del inventario" actions={inventoryActions(file)} />
+                                  <RowActionsMenu label={uiLabel("Acciones del inventario")} actions={inventoryActions(file)} />
                                 </div>)}</details>}</td>
                           </tr>;
                         })}</tbody>
@@ -489,8 +492,8 @@ function InventoryList({
           {!listed.length && (
             <div className="empty-state">
               <Files size={30} />
-              <strong>No encontramos inventarios</strong>
-              <p>Prueba con otro término de búsqueda.</p>
+              <strong>{uiLabel("No encontramos inventarios")}</strong>
+              <p>{uiLabel("Prueba con otro término de búsqueda.")}</p>
             </div>
           )}
         </div>
@@ -510,6 +513,7 @@ function HeaderStep({
   locked: boolean;
   update: <K extends keyof ArchivalRecord>(field: K, value: ArchivalRecord[K]) => void;
 }) {
+  const uiLabel = useLocalizedLabels();
   const areaSeries = cadidoSeries.filter(series => series.enabledAreaIds.includes(form.areaId));
   const years = [...new Set(areaSeries.map(series=>series.year).filter((year):year is string=>Boolean(year)))].sort((a,b)=>Number(b)-Number(a));
   const selectedYear = years[0] || "";
@@ -518,40 +522,38 @@ function HeaderStep({
   return (
     <>
       <StepHeading
-        description="Este encabezado se registra una sola vez y se aplica a todas las filas."
+        description={uiLabel("Este encabezado se registra una sola vez y se aplica a todas las filas.")}
         icon={<Files size={21} />}
-        title="Datos generales del inventario"
+        title={uiLabel("Datos generales del inventario")}
       />
       {locked && (
         <div className="concept-warning">
           <ShieldCheck size={17} />
           <span>
-            <strong>Encabezado protegido.</strong> Existen expedientes asociados a una
-            transferencia; puedes consultar la información, pero no alterar sus datos históricos.
-          </span>
+            <strong>{uiLabel("Encabezado protegido.")}</strong>{" "}{uiLabel("Existen expedientes asociados a una transferencia; puedes consultar la información, pero no alterar sus datos históricos.")}</span>
         </div>
       )}
         <div className="surface" style={{padding:16,marginBottom:18}}>
           <div className="section-heading"><div>
-            <span className="section-kicker">Datos automáticos del área</span>
+            <span className="section-kicker">{uiLabel("Datos automáticos del área")}</span>
             <h3>{areaName(form.areaId)}</h3>
-            <p>Los siguientes datos se obtienen del catálogo institucional y no requieren captura.</p>
+            <p>{uiLabel("Los siguientes datos se obtienen del catálogo institucional y no requieren captura.")}</p>
           </div></div>
           <div className="transfer-summary-grid" style={{marginTop:12}}>
-            <div><span>Fecha de elaboración</span><strong>{formatDate(form.inventoryDate)}</strong></div>
-            <div><span>Unidad administrativa</span><strong>{form.administrativeUnit}</strong></div>
-            <div><span>Responsable</span><strong>{form.responsible && form.responsible!=="Sin asignar" ? form.responsible : "Pendiente: asignar encargado en Administración"}</strong></div>
-            <div><span>Cargo</span><strong>{form.responsiblePosition}</strong></div>
-            <div><span>Fondo</span><strong>{form.fund}</strong></div>
-            <div><span>Domicilio de resguardo</span><strong>{form.archiveAddress || "Sin registro"}</strong></div>
-            <div><span>Hoja inicial del inventario</span><strong>{form.initialSheetNumber}</strong></div>
-            <div><span>Edición vigente del CADIDO (Catálogo de Disposición Documental)</span><strong>{selectedYear || "Sin CADIDO autorizado"}</strong></div>
+            <div><span>{uiLabel("Fecha de elaboración")}</span><strong>{formatDate(form.inventoryDate)}</strong></div>
+            <div><span>{uiLabel("Unidad administrativa")}</span><strong>{form.administrativeUnit}</strong></div>
+            <div><span>{uiLabel("Responsable")}</span><strong>{form.responsible && form.responsible!=="Sin asignar" ? form.responsible : "Pendiente: asignar encargado en Administración"}</strong></div>
+            <div><span>{uiLabel("Cargo")}</span><strong>{form.responsiblePosition}</strong></div>
+            <div><span>{uiLabel("Fondo")}</span><strong>{form.fund}</strong></div>
+            <div><span>{uiLabel("Domicilio de resguardo")}</span><strong>{form.archiveAddress || "Sin registro"}</strong></div>
+            <div><span>{uiLabel("Hoja inicial del inventario")}</span><strong>{form.initialSheetNumber}</strong></div>
+            <div><span>{uiLabel("Edición vigente del CADIDO (Catálogo de Disposición Documental)")}</span><strong>{selectedYear || "Sin CADIDO autorizado"}</strong></div>
           </div>
-          {!years.length && <p role="alert" className="field-error">El administrador debe asignar códigos de una edición CADIDO a esta área.</p>}
-          {(!form.responsible || form.responsible==="Sin asignar") && <p role="alert" className="field-error">El administrador debe asignar un encargado de área antes de continuar.</p>}
+          {!years.length && <p role="alert" className="field-error">{uiLabel("El administrador debe asignar códigos de una edición CADIDO a esta área.")}</p>}
+          {(!form.responsible || form.responsible==="Sin asignar") && <p role="alert" className="field-error">{uiLabel("El administrador debe asignar un encargado de área antes de continuar.")}</p>}
         </div>
       <fieldset className="record-form-grid" disabled={locked}>
-        <Field error={errors.cadidoSectionId} label="Sección documental" required>
+        <Field error={errors.cadidoSectionId} label={uiLabel("Sección documental")} required>
           <select
             onChange={(event) => {
               update("cadidoSectionId", event.target.value);
@@ -560,7 +562,7 @@ function HeaderStep({
             }}
             value={form.cadidoSectionId}
           >
-            <option value="">Selecciona una sección</option>
+            <option value="">{uiLabel("Selecciona una sección")}</option>
             {cadidoSections
               .filter((section) => sectionIds.has(section.id))
               .map((section) => (
@@ -570,7 +572,7 @@ function HeaderStep({
               ))}
           </select>
         </Field>
-        <Field error={errors.cadidoSeriesId} label="Serie documental" required>
+        <Field error={errors.cadidoSeriesId} label={uiLabel("Serie documental")} required>
           <select
             disabled={!form.cadidoSectionId || locked}
             onChange={(event) => {
@@ -581,7 +583,7 @@ function HeaderStep({
             }}
             value={form.cadidoSeriesId}
           >
-            <option value="">Selecciona una serie compatible</option>
+            <option value="">{uiLabel("Selecciona una serie compatible")}</option>
             {enabledSeries
               .filter((series) => series.sectionId === form.cadidoSectionId)
               .map((series) => (
@@ -648,11 +650,12 @@ function ColumnResize({ label, index, width, resize }: {
 }
 
 function SpreadsheetHeader({ widths, resize }: { widths: number[]; resize: ResizeColumn }) {
+  const uiLabel = useLocalizedLabels();
   return (
     <div className="tramite-sheet__header">
-      {sheetColumns.map(([label, , fullLabel], index) => <span key={label} title={fullLabel || label}>
-        {index === 0 ? <span className="sr-only">{label}</span>
-          : label === "Condiciones de acceso" || label === "Tradición documental" ? `${label} *` : label}
+      {sheetColumns.map(([label, , fullLabel], index) => <span key={label} title={uiLabel(fullLabel || label)}>
+        {index === 0 ? <span className="sr-only">{uiLabel(label)}</span>
+          : label === "Condiciones de acceso" || label === "Tradición documental" ? `${uiLabel(label)} *` : uiLabel(label)}
         {index > 0 && <ColumnResize label={fullLabel || label} index={index} width={widths[index]} resize={resize} />}
       </span>)}
     </div>
@@ -692,6 +695,7 @@ function SpreadsheetRow({ active, errors, update, remove, predictedCode, preview
   update: <K extends keyof ArchivalRecord>(field: K, value: ArchivalRecord[K]) => void;
   remove?: () => void;
 }) {
+  const uiLabel = useLocalizedLabels();
   const concentrationData = active.concentrationData ?? { access: "", tradition: "", m: "", n: "", p: "" };
   const selectedSeries = valuationFor(active);
   const fixedValues = selectedSeries?.documentaryValues;
@@ -713,12 +717,12 @@ function SpreadsheetRow({ active, errors, update, remove, predictedCode, preview
     <div className="tramite-sheet__row" id={active.id} role="group" aria-label={`Expediente ${active.consecutive}`}>
       <div className="tramite-row-action">
         {remove && !locked && <button type="button" className="tramite-delete-row"
-          title="Eliminar fila" aria-label="Eliminar fila" onClick={remove}><Trash2 size={16} /></button>}
+          title={uiLabel("Eliminar fila")} aria-label={uiLabel("Eliminar fila")} onClick={remove}><Trash2 size={16} /></button>}
       </div>
       <fieldset disabled={protectedRow}>
-        <div className="form-field tramite-cell--short"><span>Consecutivo del renglón</span><strong>{active.consecutive}</strong></div>
-        <Field className="tramite-cell--short" label="Número de caja">
-          <input inputMode="numeric" maxLength={6} placeholder="Ej. 12"
+        <div className="form-field tramite-cell--short"><span>{uiLabel("Consecutivo del renglón")}</span><strong>{active.consecutive}</strong></div>
+        <Field className="tramite-cell--short" label={uiLabel("Número de caja")}>
+          <input inputMode="numeric" maxLength={6} placeholder={uiLabel("Ej. 12")}
             onChange={(event) => {
               update("boxNumber", event.target.value);
               if (!active.locationBox) update("locationBox", event.target.value);
@@ -726,7 +730,7 @@ function SpreadsheetRow({ active, errors, update, remove, predictedCode, preview
             value={active.boxNumber}
           />
         </Field>
-        <Field className="tramite-cell--short" error={errors.recordYear} label="Año del código archivístico" required>
+        <Field className="tramite-cell--short" error={errors.recordYear} label={uiLabel("Año del código archivístico")} required>
           <input type="number" min="1900" max="2100"
             value={active.recordYear ?? ""}
             onBlur={() => { if (!active.recordYear) update("recordYear", localDate().slice(0, 4)); }}
@@ -735,17 +739,17 @@ function SpreadsheetRow({ active, errors, update, remove, predictedCode, preview
               update("recordYear",year);
             }} />
         </Field>
-        <Field error={errors.recordNumber} label="Número de expediente" required>
+        <Field error={errors.recordNumber} label={uiLabel("Número de expediente")} required>
           <input maxLength={110} value={active.recordNumber}
             onChange={(event) => update("recordNumber", event.target.value)} />
         </Field>
-        <Field className="record-field--wide" label="Código de clasificación archivística">
+        <Field className="record-field--wide" label={uiLabel("Código de clasificación archivística")}>
           <div className="read-only-code"><ShieldCheck size={12}/><strong title={displayedCode}>
             {displayedCode}
           </strong></div>
         </Field>
 
-        <Field className="record-field--wide" error={errors.title} label="Asunto o descripción" required>
+        <Field className="record-field--wide" error={errors.title} label={uiLabel("Asunto o descripción")} required>
           <textarea rows={1} maxLength={Math.max(350, documentSubject(active).length)}
             value={documentSubject(active)}
             onChange={(event) => {
@@ -757,7 +761,7 @@ function SpreadsheetRow({ active, errors, update, remove, predictedCode, preview
       </fieldset>
       <fieldset disabled={locked}>
         
-        <Field error={errors.openDate} label="Inicio / Apertura" required>
+        <Field error={errors.openDate} label={uiLabel("Inicio / Apertura")} required>
           <input
             onChange={(event) => update("openDate", event.target.value)}
             type="date"
@@ -766,7 +770,7 @@ function SpreadsheetRow({ active, errors, update, remove, predictedCode, preview
         </Field>
         <Field
           error={errors.closeDate}
-          label="Fecha de cierre"
+          label={uiLabel("Fecha de cierre")}
           
         >
           <input
@@ -776,7 +780,7 @@ function SpreadsheetRow({ active, errors, update, remove, predictedCode, preview
             value={active.closeDate}
           />
         </Field>
-        <Field className="tramite-cell--short" error={errors.filesCount} label="Número de legajos" required>
+        <Field className="tramite-cell--short" error={errors.filesCount} label={uiLabel("Número de legajos")} required>
           <input
             min="1"
             onChange={(event) => update("filesCount", event.target.value)}
@@ -784,7 +788,7 @@ function SpreadsheetRow({ active, errors, update, remove, predictedCode, preview
             value={active.filesCount}
           />
         </Field>
-        <Field className="tramite-cell--short" error={errors.foliosCount} label="Número de folios" required>
+        <Field className="tramite-cell--short" error={errors.foliosCount} label={uiLabel("Número de folios")} required>
           <input
             min="1"
             onChange={(event) => update("foliosCount", event.target.value)}
@@ -792,19 +796,18 @@ function SpreadsheetRow({ active, errors, update, remove, predictedCode, preview
             value={active.foliosCount}
           />
         </Field>
-        <Field label="Soporte documental" required>
+        <Field label={uiLabel("Soporte documental")} required>
           <select
             onChange={(event) => update("supportType", event.target.value)}
             value={active.supportType}
           >
-            <option>Físico</option>
-            <option>Electrónico</option>
-            <option>Mixto</option>
+            <option value="Físico">{uiLabel("Físico")}</option>
+            <option value="Electrónico">{uiLabel("Electrónico")}</option>
+            <option value="Mixto">{uiLabel("Mixto")}</option>
           </select>
         </Field>
         <div className="form-field tramite-cell--values">
-          <span>
-            Valor documental<b>*</b>
+          <span>{uiLabel("Valor documental")}<b>*</b>
           </span>
           <div className="document-values">
             {values.map(([value, code]) => (
@@ -832,9 +835,9 @@ function SpreadsheetRow({ active, errors, update, remove, predictedCode, preview
             <small className="field-error">{errors.documentaryValues}</small>
           )}
         </div>
-        <Field className="tramite-cell--short" error={errors.currentValidity} label="Años en archivo de trámite" required>
+        <Field className="tramite-cell--short" error={errors.currentValidity} label={uiLabel("Años en archivo de trámite")} required>
           {selectedSeries?.tramiteYears != null ? (
-            <strong className="tramite-sheet__validity">{catalogValidity.currentValidity} {catalogValidity.currentValidity === "1" ? "año" : "años"}</strong>
+            <strong className="tramite-sheet__validity">{catalogValidity.currentValidity} {catalogValidity.currentValidity === "1" ? "año" : uiLabel("años")}</strong>
           ) : (
             <input
               min="0"
@@ -854,11 +857,11 @@ function SpreadsheetRow({ active, errors, update, remove, predictedCode, preview
         <Field
           className="tramite-cell--short"
           error={errors.concentrationValidity}
-          label="Años en archivo de concentración"
+          label={uiLabel("Años en archivo de concentración")}
           required
         >
           {selectedSeries?.concentrationYears != null ? (
-            <strong className="tramite-sheet__validity">{catalogValidity.concentrationValidity} {catalogValidity.concentrationValidity === "1" ? "año" : "años"}</strong>
+            <strong className="tramite-sheet__validity">{catalogValidity.concentrationValidity} {catalogValidity.concentrationValidity === "1" ? "año" : uiLabel("años")}</strong>
           ) : (
             <input
               min="0"
@@ -875,26 +878,26 @@ function SpreadsheetRow({ active, errors, update, remove, predictedCode, preview
             />
           )}
         </Field>
-        <div className="form-field"><span>Vigencia documental total (calculada)</span><strong className="tramite-sheet__validity">{total || active.totalValidity || "Pendiente"} años</strong></div>
-        <Field label="Condiciones de acceso" required error={errors.concentrationData && !concentrationData.access ? "Selecciona una condición de acceso." : undefined}>
+        <div className="form-field"><span>{uiLabel("Vigencia documental total (calculada)")}</span><strong className="tramite-sheet__validity">{total || active.totalValidity || uiLabel("Pendiente")}{" "}{uiLabel("años")}</strong></div>
+        <Field label={uiLabel("Condiciones de acceso")} required error={errors.concentrationData && !concentrationData.access ? "Selecciona una condición de acceso." : undefined}>
           <select value={concentrationData.access}
             onChange={(event) => update("concentrationData", { ...concentrationData, access: event.target.value })}>
-            <option value="">Pendiente</option>
-            <option value="P">P · Pública</option>
-            <option value="C">C · Confidencial</option>
-            <option value="R">R · Reservada</option>
+            <option value="">{uiLabel("Pendiente")}</option>
+            <option value="P">{uiLabel("P · Pública")}</option>
+            <option value="C">{uiLabel("C · Confidencial")}</option>
+            <option value="R">{uiLabel("R · Reservada")}</option>
           </select>
         </Field>
-        <Field label="Tradición documental" required error={errors.concentrationData && !concentrationData.tradition ? "Selecciona una tradición documental." : undefined}>
+        <Field label={uiLabel("Tradición documental")} required error={errors.concentrationData && !concentrationData.tradition ? "Selecciona una tradición documental." : undefined}>
           <select value={concentrationData.tradition}
             onChange={(event) => update("concentrationData", { ...concentrationData, tradition: event.target.value })}>
-            <option value="">Pendiente</option>
-            <option value="ORIGINAL">Original</option>
-            <option value="COPIA">Copia</option>
-            <option value="AMBAS">Original y copia</option>
+            <option value="">{uiLabel("Pendiente")}</option>
+            <option value="ORIGINAL">{uiLabel("Original")}</option>
+            <option value="COPIA">{uiLabel("Copia")}</option>
+            <option value="AMBAS">{uiLabel("Original y copia")}</option>
           </select>
         </Field>
-        <Field className="record-field--wide" label="Observaciones del expediente">
+        <Field className="record-field--wide" label={uiLabel("Observaciones del expediente")}>
           <textarea
             onChange={(event) => update("observations", event.target.value)}
             rows={1}
@@ -1004,6 +1007,7 @@ function InventoryForm({
   role: Role;
   user: UserRecord;
 }) {
+  const uiLabel = useLocalizedLabels();
   const isAdmin = role === "Administrador / Coordinador";
   const canDeleteExisting = isAdmin || role === "Encargado de área" ||
     (existing.length > 0 && existing.every(record => (record.inventoryCreatedBy ?? record.createdBy) === user.id));
@@ -1351,9 +1355,7 @@ function InventoryForm({
       <div className="record-form-top">
         <div>
           <button className="text-button" onClick={onCancel} disabled={saving}>
-            <ArrowLeft size={17} />
-            Volver al listado
-          </button>
+            <ArrowLeft size={17} />{uiLabel("Volver al listado")}</button>
           <h2>
             {editing
               ? "Editar inventario de trámite"
@@ -1365,8 +1367,7 @@ function InventoryForm({
           {editing ? "Edición · inicia en paso 2" : "Nuevo inventario"}
         </span>
       </div>
-      {(lastSaved || header.inventoryUpdatedAt) && <p className="tramite-last-saved">
-        Último guardado: {formatInventoryTimestamp(lastSaved || header.inventoryUpdatedAt || "", true)}
+      {(lastSaved || header.inventoryUpdatedAt) && <p className="tramite-last-saved">{uiLabel("Último guardado:")}{" "}{formatInventoryTimestamp(lastSaved || header.inventoryUpdatedAt || "", true)}
       </p>}
       <div inert={saving}><Progress current={currentStep} maxVisited={maxVisited} onStep={setCurrentStep} /></div>
       <div className="surface record-wizard">
@@ -1381,14 +1382,14 @@ function InventoryForm({
           )}
           {currentStep === 1 && (
             <>
-              <StepHeading title="Expedientes y revisión" icon={<FolderTree size={21} />}
-                description="Completa un expediente por fila. Desplázate hacia la derecha para ver los campos de control documental." />
+              <StepHeading title={uiLabel("Expedientes y revisión")} icon={<FolderTree size={21} />}
+                description={uiLabel("Completa un expediente por fila. Desplázate hacia la derecha para ver los campos de control documental.")} />
               <div className="tramite-editor-filter-toolbar">
                 <button type="button" className="button button--secondary" aria-expanded={editorFiltersOpen}
                   aria-controls="tramite-editor-filters" onClick={() => setEditorFiltersOpen(open => !open)}>
-                  <SlidersHorizontal size={16} /> {editorFiltersOpen ? "Ocultar filtros" : "Filtros"}
+                  <SlidersHorizontal size={16} /> {editorFiltersOpen ? "Ocultar filtros" : uiLabel("Filtros")}
                 </button>
-                {hasEditorFilters && <span role="status">{matchingDrafts.length} de {drafts.length} expedientes</span>}
+                {hasEditorFilters && <span role="status">{matchingDrafts.length}{" "}{uiLabel("de")}{" "}{drafts.length}{" "}{uiLabel("expedientes")}</span>}
               </div>
               <div id="tramite-editor-filters" hidden={!editorFiltersOpen}>
                 {editorFiltersOpen && <form className="tramite-editor-filters" onSubmit={event => {
@@ -1404,20 +1405,20 @@ function InventoryForm({
                     {editorSelectFilters.map(([key, label, options]) => <Field key={key} label={label}>
                       <select value={editorFilterDraft[key] || ""}
                         onChange={event => setEditorFilterDraft(current => ({ ...current, [key]: event.target.value }))}>
-                        <option value="">Todos</option>
-                        {options.map(([value, name]) => <option key={value} value={value}>{name}</option>)}
+                        <option value="">{uiLabel("Todos")}</option>
+                        {options.map(([value, name]) => <option key={value} value={value}>{uiLabel(name)}</option>)}
                       </select>
                     </Field>)}
                   </div>
                   <div className="tramite-editor-filter-toolbar">
-                    <Button className="button--primary" type="submit"><Search size={16} /> Filtrar</Button>
-                    <Button className="button--secondary" onClick={clearEditorFilters}>Limpiar filtros</Button>
+                    <Button className="button--primary" type="submit"><Search size={16} />{" "}{uiLabel("Filtrar")}</Button>
+                    <Button className="button--secondary" onClick={clearEditorFilters}>{uiLabel("Limpiar filtros")}</Button>
                   </div>
                 </form>}
               </div>
-              {!matchingDrafts.length && <p className="empty-state" role="status">No hay expedientes que coincidan con los filtros.</p>}
+              {!matchingDrafts.length && <p className="empty-state" role="status">{uiLabel("No hay expedientes que coincidan con los filtros.")}</p>}
               {columnError && <p role="status">{columnError}</p>}
-              <div className="tramite-sheet-scroll" role="region" aria-label="Captura de expedientes" tabIndex={0}>
+              <div className="tramite-sheet-scroll" role="region" aria-label={uiLabel("Captura de expedientes")} tabIndex={0}>
                 <div className="tramite-sheet" style={{ gridTemplateColumns: columnWidths.map(width => `${width}px`).join(" ") }}>
                   <SpreadsheetHeader widths={columnWidths} resize={resizeColumn} />
                   {matchingDrafts.slice((visibleEditorPage - 1) * editorPageSize, visibleEditorPage * editorPageSize).map(record => (
@@ -1430,17 +1431,17 @@ function InventoryForm({
                 </div>
               </div>
               {editorPageCount > 1 && <div className="pagination">
-                <span>{matchingDrafts.length} expedientes</span>
+                <span>{matchingDrafts.length}{" "}{uiLabel("expedientes")}</span>
                 <div>
-                  <button type="button" aria-label="Página anterior" disabled={visibleEditorPage === 1}
+                  <button type="button" aria-label={uiLabel("Página anterior")} disabled={visibleEditorPage === 1}
                     onClick={() => setEditorPage(visibleEditorPage - 1)}><ChevronLeft size={16} /></button>
-                  <span>Página {visibleEditorPage} de {editorPageCount}</span>
-                  <button type="button" aria-label="Página siguiente" disabled={visibleEditorPage === editorPageCount}
+                  <span>{uiLabel("Página")}{" "}{visibleEditorPage}{" "}{uiLabel("de")}{" "}{editorPageCount}</span>
+                  <button type="button" aria-label={uiLabel("Página siguiente")} disabled={visibleEditorPage === editorPageCount}
                     onClick={() => setEditorPage(visibleEditorPage + 1)}><ChevronRight size={16} /></button>
                 </div>
               </div>}
               <div className="tramite-sheet__actions" ref={addRowArea}>
-                <Button className="button--secondary" onClick={addRow}><Plus size={17} />Agregar otro expediente</Button>
+                <Button className="button--secondary" onClick={addRow}><Plus size={17} />{uiLabel("Agregar otro expediente")}</Button>
               </div>
             </>
           )}
@@ -1449,15 +1450,11 @@ function InventoryForm({
           {actionMessage && <div className="toast record-toast tramite-save-notice" role="status"><Check size={17}/>{actionMessage}</div>}
           {Object.keys(errors).length > 0 && (
             <div className="validation-summary" role="alert">
-              <AlertCircle size={17} />
-              Revisa los campos señalados antes de continuar.
-            </div>
+              <AlertCircle size={17} />{uiLabel("Revisa los campos señalados antes de continuar.")}</div>
           )}
         </div>
         <div className="record-wizard__footer">
-          <Button className="button--ghost" onClick={onCancel} disabled={saving}>
-            Salir sin guardar
-          </Button>
+          <Button className="button--ghost" onClick={onCancel} disabled={saving}>{uiLabel("Salir sin guardar")}</Button>
           <div>
             {currentStep > 0 && (
               <Button
@@ -1465,14 +1462,10 @@ function InventoryForm({
                 disabled={saving}
                 onClick={() => setCurrentStep((value) => value - 1)}
               >
-                <ChevronLeft size={17} />
-                Anterior
-              </Button>
+                <ChevronLeft size={17} />{uiLabel("Anterior")}</Button>
             )}
             {currentStep === 0 ? (
-              <Button className="button--primary" onClick={next}>
-                Continuar
-                <ArrowRight size={17} />
+              <Button className="button--primary" onClick={next}>{uiLabel("Continuar")}<ArrowRight size={17} />
               </Button>
             ) : (
               <Button className="button--primary" onClick={() => void save()} disabled={saving}>
@@ -1540,6 +1533,7 @@ function InventoryDetail({
   initialSearch: string;
   userId: UserRecord["id"];
 }) {
+  const uiLabel = useLocalizedLabels();
   const [search, setSearch] = useState(initialSearch);
   const [filters, setFilters] = useState(initialFilters);
   const [filtersOpen, setFiltersOpen] = useState(Boolean(initialFilters.year || initialFilters.from || initialFilters.to || initialFilters.number));
@@ -1575,60 +1569,56 @@ function InventoryDetail({
   return (
     <div className="record-detail-page">
       <button className="text-button" onClick={onBack}>
-        <ArrowLeft size={17} />
-        Volver al listado
-      </button>
+        <ArrowLeft size={17} />{uiLabel("Volver al listado")}</button>
       <div className="surface inventory-detail-header">
         <div className="section-heading">
           <div>
-            <span className="section-kicker">Encabezado del inventario</span>
-            <h2>Inventario de trámite{seriesName(header.cadidoSeriesId) !== "Sin asignar" && ` · ${seriesName(header.cadidoSeriesId)}`}</h2>
+            <span className="section-kicker">{uiLabel("Encabezado del inventario")}</span>
+            <h2>{uiLabel("Inventario de trámite")}{seriesName(header.cadidoSeriesId) !== "Sin asignar" && ` · ${seriesName(header.cadidoSeriesId)}`}</h2>
             <p>
               {(header.areaName || areaName(header.areaId))} · {formatDate(header.inventoryDate)}
             </p>
           </div>
           {canEdit && (
             <Button className="button--primary" onClick={onEdit}>
-              <Pencil size={16} />
-              Editar / agregar expedientes
-            </Button>
+              <Pencil size={16} />{uiLabel("Editar / agregar expedientes")}</Button>
           )}
         </div>
         <div className="transfer-summary-grid">
           <div>
-            <span>Unidad administrativa</span>
+            <span>{uiLabel("Unidad administrativa")}</span>
             <strong>{header.administrativeUnit}</strong>
           </div>
           <div>
-            <span>Área generadora</span>
+            <span>{uiLabel("Área generadora")}</span>
             <strong>{(header.areaName || areaName(header.areaId))}</strong>
           </div>
           <div>
-            <span>Responsable</span>
+            <span>{uiLabel("Responsable")}</span>
             <strong>{header.responsible}</strong>
           </div>
           <div>
-            <span>Cargo</span>
+            <span>{uiLabel("Cargo")}</span>
             <strong>{header.responsiblePosition}</strong>
           </div>
           <div>
-            <span>Fondo</span>
+            <span>{uiLabel("Fondo")}</span>
             <strong>{header.fund}</strong>
           </div>
           <div>
-            <span>Sección documental</span>
+            <span>{uiLabel("Sección documental")}</span>
             <strong>{sectionName(header.cadidoSectionId)}</strong>
           </div>
           <div>
-            <span>Serie documental</span>
+            <span>{uiLabel("Serie documental")}</span>
             <strong>{seriesName(header.cadidoSeriesId)}</strong>
           </div>
           <div>
-            <span>Hoja inicial del inventario</span>
+            <span>{uiLabel("Hoja inicial del inventario")}</span>
             <strong>{header.initialSheetNumber}</strong>
           </div>
           <div>
-            <span>Domicilio de resguardo</span>
+            <span>{uiLabel("Domicilio de resguardo")}</span>
             <strong>{header.archiveAddress || "Sin registro"}</strong>
           </div>
         </div>
@@ -1636,22 +1626,22 @@ function InventoryDetail({
       <section className="surface records-table-card">
         <div className="records-filter-head">
           <div>
-            <h3>Expedientes del inventario</h3>
+            <h3>{uiLabel("Expedientes del inventario")}</h3>
           </div>
           <div className="tramite-preview-tools">
             <button type="button" className="button button--secondary" aria-expanded={filtersOpen}
-              onClick={() => setFiltersOpen(open => !open)}>Filtros{Object.values(columnFilters).some(value => value.trim()) && " · activos"}</button>
+              onClick={() => setFiltersOpen(open => !open)}>{uiLabel("Filtros")}{Object.values(columnFilters).some(value => value.trim()) && " · activos"}</button>
             <label className="search-box">
               <Search size={16} />
               <input onChange={event => { setSearch(event.target.value); setPage(1); }}
-                placeholder="Buscar dentro del inventario..." value={search} />
+                placeholder={uiLabel("Buscar dentro del inventario...")} value={search} />
             </label>
           </div>
         </div>
         {filtersOpen && <ExpeditionFilters records={inventory} filters={filters} withNumber
           onChange={value => { setFilters(value); setPage(1); }} />}
         {filtersOpen && <details className="tramite-preview-column-filters">
-          <summary>Filtros por columna</summary>
+          <summary>{uiLabel("Filtros por columna")}</summary>
           <div className="tramite-editor-filter-grid">
             {previewColumns.map(([label], index) => <Field key={label} label={label}>
               <input value={columnFilters[index] || ""} onChange={event => {
@@ -1660,12 +1650,10 @@ function InventoryDetail({
               }} />
             </Field>)}
           </div>
-          <Button className="button--secondary" onClick={() => { setColumnFilters({}); setPage(1); }}>
-            Limpiar filtros por columna
-          </Button>
+          <Button className="button--secondary" onClick={() => { setColumnFilters({}); setPage(1); }}>{uiLabel("Limpiar filtros por columna")}</Button>
         </details>}
         {columnError && <p role="status">{columnError}</p>}
-        <div className="table-scroll" role="region" aria-label="Expedientes del inventario" tabIndex={0}>
+        <div className="table-scroll" role="region" aria-label={uiLabel("Expedientes del inventario")} tabIndex={0}>
           <table className="data-table tramite-preview-table" style={{ width: columnWidths.reduce((sum, width) => sum + width, 0) }}>
             <colgroup>
               {previewColumns.map(([label], index) => <col key={label} style={{ width: columnWidths[index] }} />)}
@@ -1677,7 +1665,7 @@ function InventoryDetail({
                     <button type="button" className="tramite-sort" onClick={() => {
                       setSort(current => ({ index, direction: current?.index === index ? -current.direction : 1 }));
                       setPage(1);
-                    }}>{label} <span aria-hidden="true">{sort?.index === index ? (sort.direction === 1 ? "↑" : "↓") : "↕"}</span></button>
+                    }}>{uiLabel(label)} <span aria-hidden="true">{sort?.index === index ? (sort.direction === 1 ? "↑" : "↓") : "↕"}</span></button>
                     <ColumnResize label={label} index={index} width={columnWidths[index]} resize={resizeColumn} />
                   </th>
                 ))}
@@ -1689,21 +1677,20 @@ function InventoryDetail({
                   {previewColumns.map(column => <td key={column[0]}>{previewCell(column, record)}</td>)}
                 </tr>
               ))}
-              {!rows.length && <tr><td colSpan={previewColumns.length}>No hay expedientes que coincidan con los filtros.</td></tr>}
+              {!rows.length && <tr><td colSpan={previewColumns.length}>{uiLabel("No hay expedientes que coincidan con los filtros.")}</td></tr>}
             </tbody>
           </table>
         </div>
         <div className="pagination">
-          <span>
-            Mostrando {rows.length ? (visiblePage - 1) * pageSize + 1 : 0}–
-            {Math.min(visiblePage * pageSize, filteredRows.length)} de {filteredRows.length}
+          <span>{uiLabel("Mostrando")}{" "}{rows.length ? (visiblePage - 1) * pageSize + 1 : 0}–
+            {Math.min(visiblePage * pageSize, filteredRows.length)}{" "}{uiLabel("de")}{" "}{filteredRows.length}
           </span>
           <div>
-            <button type="button" aria-label="Página anterior" disabled={visiblePage === 1} onClick={() => setPage(visiblePage - 1)}>
+            <button type="button" aria-label={uiLabel("Página anterior")} disabled={visiblePage === 1} onClick={() => setPage(visiblePage - 1)}>
               <ChevronLeft size={16} />
             </button>
-            <span>Página {visiblePage} de {pageCount}</span>
-            <button type="button" aria-label="Página siguiente" disabled={visiblePage === pageCount} onClick={() => setPage(visiblePage + 1)}>
+            <span>{uiLabel("Página")}{" "}{visiblePage}{" "}{uiLabel("de")}{" "}{pageCount}</span>
+            <button type="button" aria-label={uiLabel("Página siguiente")} disabled={visiblePage === pageCount} onClick={() => setPage(visiblePage + 1)}>
               <ChevronRight size={16} />
             </button>
           </div>
@@ -1732,6 +1719,7 @@ export default function RecordsPanel({
   role: Role;
   user: UserRecord;
 }) {
+  const uiLabel = useLocalizedLabels();
   const [supervision, setSupervision] = useState(false);
   const [view, setView] = useState<View>("list");
   const [newInformation,setNewInformation]=useState<TramiteInfo>();
@@ -1844,8 +1832,7 @@ export default function RecordsPanel({
   return (
     <>
       {actionError && <div className="validation-summary" role="alert">{actionError}</div>}
-      {loadError && <div className="validation-summary" role="alert">
-        No fue posible cargar los inventarios: {loadError}
+      {loadError && <div className="validation-summary" role="alert">{uiLabel("No fue posible cargar los inventarios:")}{" "}{loadError}
       </div>}
       {message && (
         <div className="toast record-toast" role="status">
@@ -1854,7 +1841,7 @@ export default function RecordsPanel({
         </div>
       )}
       {!supervising && visibleRecords.some(record=>record.areaActive===false || !canWrite || record.areaId!==user.areaId) &&
-        <div className="inline-notice">Puedes consultar tus expedientes históricos. Solicita su traslado desde Transferencias cuando estén listos para Concentración.</div>}
+        <div className="inline-notice">{uiLabel("Puedes consultar tus expedientes históricos. Solicita su traslado desde Transferencias cuando estén listos para Concentración.")}</div>}
       <InventoryList
         key={supervising ? "supervision" : "own"}
         initialSearch={supervising ? "" : initialSearch}

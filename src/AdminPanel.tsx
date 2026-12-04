@@ -1,3 +1,4 @@
+import { useLocalizedLabels } from "./interfaceLabels";
 import { useLiveRevision } from "./liveEvents";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { homeApi, usersApi, transferApi, type SessionActivityPeriod } from "./api";
@@ -87,10 +88,11 @@ function Button({
 }
 
 function StatusBadge({ status }: { status: UserStatus }) {
+  const uiLabel = useLocalizedLabels();
   return (
     <span className={`badge badge--${status === "Activo" ? "active" : "inactive"}`}>
       <span />
-      {status}
+      {uiLabel(status)}
     </span>
   );
 }
@@ -112,6 +114,7 @@ function UserForm({
   onErrorClear: () => void;
   users: UserRecord[];
 }) {
+  const uiLabel = useLocalizedLabels();
   const [form, setForm] = useState<UserFormState>(
     editing
       ? {
@@ -193,16 +196,14 @@ function UserForm({
   return (
     <div className="admin-form-page">
       <button className="text-button" onClick={onCancel}>
-        <ArrowLeft size={17} />
-        Volver al listado
-      </button>
+        <ArrowLeft size={17} />{uiLabel("Volver al listado")}</button>
       <div className="surface form-surface">
         <div className="surface-heading">
           <div className="heading-icon">
             <UserCog size={22} />
           </div>
           <div>
-            <h2>{editing ? "Editar usuario" : "Registrar usuario"}</h2>
+            <h2>{editing ? "Editar usuario" : uiLabel("Registrar usuario")}</h2>
             <p>
               {editing
                 ? "Actualiza la información autorizada y los roles asignados."
@@ -214,44 +215,44 @@ function UserForm({
         <form onSubmit={submit}>
           {saveError && (
             <div className="inline-notice" role="alert" aria-live="assertive" style={{marginBottom: 20}}>
-              <span><strong>No se pudo guardar el usuario.</strong> {saveError}</span>
+              <span><strong>{uiLabel("No se pudo guardar el usuario.")}</strong> {saveError}</span>
             </div>
           )}
           <div className="form-section">
             <div className="form-section__title">
               <span>01</span>
               <div>
-                <h3>Información personal</h3>
-                <p>Datos de identificación de la persona usuaria.</p>
+                <h3>{uiLabel("Información personal")}</h3>
+                <p>{uiLabel("Datos de identificación de la persona usuaria.")}</p>
               </div>
             </div>
             <div className="form-grid">
-              <FormField label="Título o cargo antes del nombre">
+              <FormField label={uiLabel("Título o cargo antes del nombre")}>
                 <input value={form.title} maxLength={120} onChange={event=>update("title",event.target.value)}
-                  placeholder="Ej. Lic., Dra., Mtro., Ing. o Jefe de Despacho" />
+                  placeholder={uiLabel("Ej. Lic., Dra., Mtro., Ing. o Jefe de Despacho")} />
               </FormField>
-              <FormField label="Nombre" error={errors.firstName} required>
+              <FormField label={uiLabel("Nombre")} error={errors.firstName} required>
                 <input
                   onChange={(event) => update("firstName", event.target.value)}
-                  placeholder="Ej. María Elena"
+                  placeholder={uiLabel("Ej. María Elena")}
                   value={form.firstName}
                 />
               </FormField>
-              <FormField label="Apellido paterno" error={errors.paternalName} required>
+              <FormField label={uiLabel("Apellido paterno")} error={errors.paternalName} required>
                 <input
                   onChange={(event) => update("paternalName", event.target.value)}
-                  placeholder="Ej. Hernández"
+                  placeholder={uiLabel("Ej. Hernández")}
                   value={form.paternalName}
                 />
               </FormField>
-              <FormField label="Apellido materno" error={errors.maternalName}>
+              <FormField label={uiLabel("Apellido materno")} error={errors.maternalName}>
                 <input
                   onChange={(event) => update("maternalName", event.target.value)}
-                  placeholder="Ej. García"
+                  placeholder={uiLabel("Ej. García")}
                   value={form.maternalName}
                 />
               </FormField>
-              <FormField label="Correo electrónico" error={errors.email} required>
+              <FormField label={uiLabel("Correo electrónico")} error={errors.email} required>
                 <input
                   onChange={(event) => update("email", event.target.value)}
                   placeholder="nombre@semarnat.gob.mx"
@@ -266,17 +267,17 @@ function UserForm({
             <div className="form-section__title">
               <span>02</span>
               <div>
-                <h3>Adscripción y acceso</h3>
-                <p>Área, estado y credenciales de la cuenta.</p>
+                <h3>{uiLabel("Adscripción y acceso")}</h3>
+                <p>{uiLabel("Área, estado y credenciales de la cuenta.")}</p>
               </div>
             </div>
             <div className="form-grid">
-              <FormField label="Área administrativa" error={errors.areaId}>
+              <FormField label={uiLabel("Área administrativa")} error={errors.areaId}>
                 <select
                   onChange={(event) => update("areaId", event.target.value)}
                   value={form.areaId}
                 >
-                  <option value="">Sin área</option>
+                  <option value="">{uiLabel("Sin área")}</option>
                   {form.areaId && !areas.some(area=>area.id===form.areaId) && <option value={form.areaId}>{form.areaId} (inactiva)</option>}
                   {areas.map((area) => (
                     <option key={area.id} value={area.id}>
@@ -285,29 +286,29 @@ function UserForm({
                   ))}
                 </select>
               </FormField>
-              <FormField label="Estado de la cuenta" required>
+              <FormField label={uiLabel("Estado de la cuenta")} required>
                 <select
                   onChange={(event) => update("status", event.target.value as UserStatus)}
                   value={form.status}
                 >
-                  <option>Activo</option>
-                  <option>Inactivo</option>
+                  <option value="Activo">{uiLabel("Activo")}</option>
+                  <option value="Inactivo">{uiLabel("Inactivo")}</option>
                 </select>
               </FormField>
               {!editing && (
                 <>
-                  <FormField label="Contraseña" error={errors.password} required>
+                  <FormField label={uiLabel("Contraseña")} error={errors.password} required>
                     <input
                       onChange={(event) => update("password", event.target.value)}
-                      placeholder="8 caracteres, mayúscula, minúscula y número"
+                      placeholder={uiLabel("8 caracteres, mayúscula, minúscula y número")}
                       type="password"
                       value={form.password}
                     />
                   </FormField>
-                  <FormField label="Confirmar contraseña" error={errors.confirmPassword} required>
+                  <FormField label={uiLabel("Confirmar contraseña")} error={errors.confirmPassword} required>
                     <input
                       onChange={(event) => update("confirmPassword", event.target.value)}
-                      placeholder="Repite la contraseña"
+                      placeholder={uiLabel("Repite la contraseña")}
                       type="password"
                       value={form.confirmPassword}
                     />
@@ -319,9 +320,7 @@ function UserForm({
               <div className="inline-notice">
                 <KeyRound size={18} />
                 <span>
-                  <strong>La contraseña actual permanece protegida.</strong>
-                  Este formulario no muestra ni modifica credenciales existentes.
-                </span>
+                  <strong>{uiLabel("La contraseña actual permanece protegida.")}</strong>{uiLabel("Este formulario no muestra ni modifica credenciales existentes.")}</span>
               </div>
             )}
           </div>
@@ -330,8 +329,8 @@ function UserForm({
             <div className="form-section__title">
               <span>03</span>
               <div>
-                <h3>Roles autorizados</h3>
-                <p>Una persona puede disponer de más de un rol.</p>
+                <h3>{uiLabel("Roles autorizados")}</h3>
+                <p>{uiLabel("Una persona puede disponer de más de un rol.")}</p>
               </div>
             </div>
             <div className="role-options">
@@ -364,12 +363,10 @@ function UserForm({
           </div>
 
           <div className="form-actions">
-            <Button className="button--secondary" onClick={onCancel}>
-              Cancelar
-            </Button>
+            <Button className="button--secondary" onClick={onCancel}>{uiLabel("Cancelar")}</Button>
             <button className="button button--primary" type="submit" disabled={isSaving} aria-busy={isSaving}>
               <Check size={17} />
-              {isSaving ? "Guardando..." : editing ? "Guardar cambios" : "Registrar usuario"}
+              {isSaving ? "Guardando..." : editing ? "Guardar cambios" : uiLabel("Registrar usuario")}
             </button>
           </div>
         </form>
@@ -389,6 +386,7 @@ function FormField({
   label: string;
   required?: boolean;
 }) {
+  const uiLabel = useLocalizedLabels();
   return (
     <label className={`form-field ${error ? "has-error" : ""}`}>
       <span>
@@ -396,7 +394,7 @@ function FormField({
         {required && <b>*</b>}
       </span>
       {children}
-      {error && <small className="field-error">{error}</small>}
+      {error && <small className="field-error">{uiLabel(error)}</small>}
     </label>
   );
 }
@@ -412,6 +410,7 @@ function UserDetail({
   onPermissions: () => void;
   user: UserRecord;
 }) {
+  const uiLabel = useLocalizedLabels();
   const [periods,setPeriods] = useState<SessionActivityPeriod[]>([]);
   const [activityError,setActivityError] = useState("");
   const [activityLoading,setActivityLoading] = useState(true);
@@ -428,9 +427,7 @@ function UserDetail({
   return (
     <div className="admin-form-page">
       <button className="text-button" onClick={onBack}>
-        <ArrowLeft size={17} />
-        Volver al listado
-      </button>
+        <ArrowLeft size={17} />{uiLabel("Volver al listado")}</button>
       <div className="surface detail-surface">
         <div className="detail-header">
           <div className="detail-avatar">
@@ -445,30 +442,26 @@ function UserDetail({
           <StatusBadge status={user.status} />
           <div className="detail-header__actions">
             <Button className="button--secondary" onClick={onPermissions}>
-              <ShieldCheck size={17} />
-              Permisos
-            </Button>
+              <ShieldCheck size={17} />{uiLabel("Permisos")}</Button>
             <Button className="button--primary" onClick={onEdit}>
-              <Pencil size={17} />
-              Editar
-            </Button>
+              <Pencil size={17} />{uiLabel("Editar")}</Button>
           </div>
         </div>
         <div className="detail-grid">
           <div>
-            <span>Área administrativa</span>
+            <span>{uiLabel("Área administrativa")}</span>
             <strong>{areaName(user.areaId)}</strong>
           </div>
           <div>
-            <span>Estado de cuenta</span>
-            <strong>{user.status}</strong>
+            <span>{uiLabel("Estado de cuenta")}</span>
+            <strong>{uiLabel(user.status)}</strong>
           </div>
           <div>
-            <span>Correo institucional</span>
+            <span>{uiLabel("Correo institucional")}</span>
             <strong>{user.email}</strong>
           </div>
           <div>
-            <span>Roles asignados</span>
+            <span>{uiLabel("Roles asignados")}</span>
             <div className="role-tags">
               {user.roles.map((role) => (
                 <span key={role}>{role}</span>
@@ -480,17 +473,17 @@ function UserDetail({
       </div>
       <section className="surface detail-surface">
         <div className="records-filter-head"><div>
-          <h3>Actividad de sesión</h3>
-          <p>Últimos 100 periodos registrados, en hora de Nayarit.</p>
+          <h3>{uiLabel("Actividad de sesión")}</h3>
+          <p>{uiLabel("Últimos 100 periodos registrados, en hora de Nayarit.")}</p>
         </div></div>
-        {activityLoading ? <p className="p-4" role="status">Cargando actividad…</p>
+        {activityLoading ? <p className="p-4" role="status">{uiLabel("Cargando actividad…")}</p>
           : activityError ? <p className="p-4 field-error" role="alert">{activityError}</p>
           : periods.length ? <div className="table-scroll"><table className="data-table">
-            <thead><tr><th>Inicio del periodo</th><th>Última actividad</th></tr></thead>
+            <thead><tr><th>{uiLabel("Inicio del periodo")}</th><th>{uiLabel("Última actividad")}</th></tr></thead>
             <tbody>{periods.map(period => <tr key={period.id}>
               <td>{period.startedAt}</td><td>{period.lastActiveAt}</td>
             </tr>)}</tbody>
-          </table></div> : <p className="p-4">Aún no hay actividad registrada para esta cuenta.</p>}
+          </table></div> : <p className="p-4">{uiLabel("Aún no hay actividad registrada para esta cuenta.")}</p>}
       </section>
     </div>
   );
@@ -507,6 +500,7 @@ function PermissionsDialog({
   rolePermissions: Record<Role, string[]>;
   user: UserRecord;
 }) {
+  const uiLabel = useLocalizedLabels();
   const [selected, setSelected] = useState<Role[]>(user.roles);
   const effective = useMemo(
     () => new Set(selected.flatMap((role) => rolePermissions[role])),
@@ -524,18 +518,15 @@ function PermissionsDialog({
       <div aria-labelledby="permissions-title" aria-modal="true" className="modal" role="dialog">
         <div className="modal__header">
           <div>
-            <span>Permisos de usuario</span>
+            <span>{uiLabel("Permisos de usuario")}</span>
             <h2 id="permissions-title" data-tour-context="Permisos del usuario">{fullName(user)}</h2>
           </div>
-          <button aria-label="Cerrar" className="icon-action" onClick={onClose}>
+          <button aria-label={uiLabel("Cerrar")} className="icon-action" onClick={onClose}>
             <X size={19} />
           </button>
         </div>
         <div className="modal__body">
-          <p className="modal__intro">
-            Asigna uno o varios roles. Los permisos efectivos se calculan a partir de esta
-            selección.
-          </p>
+          <p className="modal__intro">{uiLabel("Asigna uno o varios roles. Los permisos efectivos se calculan a partir de esta selección.")}</p>
           <div className="modal-role-list">
             {roles.map((role) => (
               <label className={selected.includes(role) ? "is-selected" : ""} key={role}>
@@ -552,7 +543,7 @@ function PermissionsDialog({
             ))}
           </div>
           <div className="effective-permissions">
-            <strong>Permisos efectivos ({effective.size})</strong>
+            <strong>{uiLabel("Permisos efectivos (")}{effective.size})</strong>
             <div>
               {permissions.map((permission) => (
                 <span
@@ -567,18 +558,14 @@ function PermissionsDialog({
           </div>
         </div>
         <div className="modal__footer">
-          <Button className="button--secondary" onClick={onClose}>
-            Cancelar
-          </Button>
+          <Button className="button--secondary" onClick={onClose}>{uiLabel("Cancelar")}</Button>
           <Button
             className="button--primary"
             onClick={() => {
               if (selected.length) onSave(selected);
             }}
           >
-            <Check size={17} />
-            Guardar permisos
-          </Button>
+            <Check size={17} />{uiLabel("Guardar permisos")}</Button>
         </div>
       </div>
     </div>
@@ -598,6 +585,7 @@ function UsersList({
   onView: (user: UserRecord) => void;
   users: UserRecord[];
 }) {
+  const uiLabel = useLocalizedLabels();
   const [search, setSearch] = useState("");
   const [area, setArea] = useState("");
   const [role, setRole] = useState("");
@@ -624,13 +612,11 @@ function UsersList({
     <div className="surface table-surface">
       <div className="table-titlebar">
         <div>
-          <h2>Usuarios registrados</h2>
-          <p>{users.length} cuentas registradas</p>
+          <h2>{uiLabel("Usuarios registrados")}</h2>
+          <p>{users.length}{" "}{uiLabel("cuentas registradas")}</p>
         </div>
         <Button className="button--primary" onClick={onCreate}>
-          <Plus size={17} />
-          Registrar usuario
-        </Button>
+          <Plus size={17} />{uiLabel("Registrar usuario")}</Button>
       </div>
       <div className="table-filters">
         <label className="search-box">
@@ -640,21 +626,21 @@ function UsersList({
               setSearch(event.target.value);
               setPage(1);
             }}
-            placeholder="Buscar por nombre o correo..."
+            placeholder={uiLabel("Buscar por nombre o correo...")}
             value={search}
           />
         </label>
         <label className="filter-select">
           <MapPin size={16} />
           <select
-            aria-label="Filtrar por área"
+            aria-label={uiLabel("Filtrar por área")}
             onChange={(event) => {
               setArea(event.target.value);
               setPage(1);
             }}
             value={area}
           >
-            <option value="">Todas las áreas</option>
+            <option value="">{uiLabel("Todas las áreas")}</option>
             {areas.map((item) => (
               <option key={item.id} value={item.id}>
                 {item.name}
@@ -665,14 +651,14 @@ function UsersList({
         <label className="filter-select">
           <Filter size={16} />
           <select
-            aria-label="Filtrar por rol"
+            aria-label={uiLabel("Filtrar por rol")}
             onChange={(event) => {
               setRole(event.target.value);
               setPage(1);
             }}
             value={role}
           >
-            <option value="">Todos los roles</option>
+            <option value="">{uiLabel("Todos los roles")}</option>
             {roles.map((item) => (
               <option key={item}>{item}</option>
             ))}
@@ -684,12 +670,12 @@ function UsersList({
         <table className="data-table">
           <thead>
             <tr>
-              <th>Identificador</th>
-              <th>Usuario</th>
-              <th>Área administrativa</th>
-              <th>Rol</th>
-              <th>Estado</th>
-              <th className="align-right">Acciones</th>
+              <th>{uiLabel("Identificador")}</th>
+              <th>{uiLabel("Usuario")}</th>
+              <th>{uiLabel("Área administrativa")}</th>
+              <th>{uiLabel("Rol")}</th>
+              <th>{uiLabel("Estado")}</th>
+              <th className="align-right">{uiLabel("Acciones")}</th>
             </tr>
           </thead>
           <tbody>
@@ -725,21 +711,21 @@ function UsersList({
                     <button
                       aria-label={`Ver ${fullName(user)}`}
                       onClick={() => onView(user)}
-                      title="Ver detalles"
+                      title={uiLabel("Ver detalles")}
                     >
                       <Eye size={17} />
                     </button>
                     <button
                       aria-label={`Editar ${fullName(user)}`}
                       onClick={() => onEdit(user)}
-                      title="Editar"
+                      title={uiLabel("Editar")}
                     >
                       <Pencil size={16} />
                     </button>
                     <button
                       aria-label={`Modificar permisos de ${fullName(user)}`}
                       onClick={() => onPermissions(user)}
-                      title="Modificar permisos"
+                      title={uiLabel("Modificar permisos")}
                     >
                       <ShieldCheck size={17} />
                     </button>
@@ -752,8 +738,8 @@ function UsersList({
         {!visible.length && (
           <div className="empty-state">
             <Users size={30} />
-            <strong>No encontramos usuarios</strong>
-            <p>Ajusta la búsqueda o limpia los filtros seleccionados.</p>
+            <strong>{uiLabel("No encontramos usuarios")}</strong>
+            <p>{uiLabel("Ajusta la búsqueda o limpia los filtros seleccionados.")}</p>
             <button
               className="text-button"
               onClick={() => {
@@ -761,30 +747,26 @@ function UsersList({
                 setArea("");
                 setRole("");
               }}
-            >
-              Limpiar filtros
-            </button>
+            >{uiLabel("Limpiar filtros")}</button>
           </div>
         )}
       </div>
       <div className="pagination">
-        <span>
-          Mostrando {visible.length ? (page - 1) * pageSize + 1 : 0}–
-          {Math.min(page * pageSize, filtered.length)} de {filtered.length}
+        <span>{uiLabel("Mostrando")}{" "}{visible.length ? (page - 1) * pageSize + 1 : 0}–
+          {Math.min(page * pageSize, filtered.length)}{" "}{uiLabel("de")}{" "}{filtered.length}
         </span>
         <div>
           <button
-            aria-label="Página anterior"
+            aria-label={uiLabel("Página anterior")}
             disabled={page === 1}
             onClick={() => setPage((current) => current - 1)}
           >
             <ChevronLeft size={16} />
           </button>
-          <span>
-            Página {page} de {pages}
+          <span>{uiLabel("Página")}{" "}{page}{" "}{uiLabel("de")}{" "}{pages}
           </span>
           <button
-            aria-label="Página siguiente"
+            aria-label={uiLabel("Página siguiente")}
             disabled={page === pages}
             onClick={() => setPage((current) => current + 1)}
           >
@@ -803,6 +785,7 @@ function PermissionMatrix({
   onChange: (permissions: Record<Role, string[]>) => void;
   rolePermissions: Record<Role, string[]>;
 }) {
+  const uiLabel = useLocalizedLabels();
   const [matrix, setMatrix] = useState(rolePermissions);
   const [saved, setSaved] = useState(false);
 
@@ -820,8 +803,8 @@ function PermissionMatrix({
     <div className="surface permission-surface">
       <div className="table-titlebar">
         <div>
-          <h2>Roles y permisos</h2>
-          <p>Configura las operaciones autorizadas para cada perfil del sistema.</p>
+          <h2>{uiLabel("Roles y permisos")}</h2>
+          <p>{uiLabel("Configura las operaciones autorizadas para cada perfil del sistema.")}</p>
         </div>
         <Button
           className="button--primary"
@@ -831,21 +814,17 @@ function PermissionMatrix({
             window.setTimeout(() => setSaved(false), 2200);
           }}
         >
-          <Check size={17} />
-          Guardar configuración
-        </Button>
+          <Check size={17} />{uiLabel("Guardar configuración")}</Button>
       </div>
       {saved && (
         <div className="success-banner" role="status">
-          <Check size={17} />
-          La matriz de permisos se actualizó para esta sesión.
-        </div>
+          <Check size={17} />{uiLabel("La matriz de permisos se actualizó para esta sesión.")}</div>
       )}
       <div className="permission-scroll">
         <table className="permission-table">
           <thead>
             <tr>
-              <th>Permiso</th>
+              <th>{uiLabel("Permiso")}</th>
               {roles.map((role) => (
                 <th key={role}>
                   <span>{role}</span>
@@ -878,14 +857,14 @@ function PermissionMatrix({
       <div className="permission-legend">
         <ShieldCheck size={18} />
         <span>
-          <strong>Control de acceso por rol.</strong> Los permisos disponibles dependen del rol asignado.
-        </span>
+          <strong>{uiLabel("Control de acceso por rol.")}</strong>{" "}{uiLabel("Los permisos disponibles dependen del rol asignado.")}</span>
       </div>
     </div>
   );
 }
 
 function TransferTestSettings() {
+  const uiLabel = useLocalizedLabels();
   const settingsRevision = useLiveRevision("settings");
   const [mode, setMode] = useState<boolean | null>(null);
   const [busy, setBusy] = useState(false);
@@ -898,8 +877,8 @@ function TransferTestSettings() {
     return () => { active = false; };
   }, [settingsRevision]);
   return <section className="surface transfer-documents transfer-test-settings">
-    <h3>Modo de pruebas de transferencias</h3>
-    <p>Permite enviar inventarios recién registrados, incluso con expedientes abiertos o con el plazo AT pendiente. Las transferencias se guardan en esta misma base de datos.</p>
+    <h3>{uiLabel("Modo de pruebas de transferencias")}</h3>
+    <p>{uiLabel("Permite enviar inventarios recién registrados, incluso con expedientes abiertos o con el plazo AT pendiente. Las transferencias se guardan en esta misma base de datos.")}</p>
     <label className="transfer-test-settings__switch">
       <input type="checkbox" role="switch" checked={mode === true} disabled={busy || mode === null}
         onChange={async event => {
@@ -912,7 +891,7 @@ function TransferTestSettings() {
         }} />
       {mode === null ? "Modo sin confirmar" : mode ? "Modo de pruebas activado" : "Modo de pruebas apagado"}
     </label>
-    {error && <p role="alert" className="field-error">{error}</p>}
+    {error && <p role="alert" className="field-error">{uiLabel(error)}</p>}
   </section>;
 }
 
@@ -927,6 +906,7 @@ export default function AdminPanel({
   rolePermissions: Record<Role, string[]>;
   users: UserRecord[];
 }) {
+  const uiLabel = useLocalizedLabels();
   const [tab, setTab] = useState<AdminTab>("users");
   const [view, setView] = useState<AdminView>("list");
   const [selected, setSelected] = useState<UserRecord | null>(null);
@@ -1020,53 +1000,40 @@ export default function AdminPanel({
           onClick={() => setTab("users")}
           role="tab"
         >
-          <Users size={17} />
-          Usuarios
-        </button>
+          <Users size={17} />{uiLabel("Usuarios")}</button>
         <button
           aria-selected={tab === "areas"}
           className={tab === "areas" ? "is-active" : ""}
           onClick={() => setTab("areas")}
           role="tab"
         >
-          <MapPin size={17} />
-          Catálogo de áreas
-        </button>
+          <MapPin size={17} />{uiLabel("Catálogo de áreas")}</button>
         <button aria-selected={tab === "tramite-info"} className={tab === "tramite-info" ? "is-active" : ""}
-          onClick={() => setTab("tramite-info")} role="tab" type="button">Editar información</button>
+          onClick={() => setTab("tramite-info")} role="tab" type="button">{uiLabel("Editar información")}</button>
         <button aria-selected={tab === "new-cadido"} className={tab === "new-cadido" ? "is-active" : ""}
-          onClick={() => setTab("new-cadido")} role="tab" type="button">
-          Nuevo CADIDO
-        </button>
+          onClick={() => setTab("new-cadido")} role="tab" type="button">{uiLabel("Nuevo CADIDO")}</button>
         <button
           aria-selected={tab === "permissions"}
           className={tab === "permissions" ? "is-active" : ""}
           onClick={() => setTab("permissions")}
           role="tab"
         >
-          <SlidersHorizontal size={17} />
-          Roles y permisos
-        </button>
+          <SlidersHorizontal size={17} />{uiLabel("Roles y permisos")}</button>
         <button
           aria-selected={tab === "activity"}
           className={tab === "activity" ? "is-active" : ""}
           onClick={() => setTab("activity")}
           role="tab"
         >
-          <Users size={17} />
-          Seguimiento por área
-        </button>
+          <Users size={17} />{uiLabel("Seguimiento por área")}</button>
         <button aria-selected={tab === "information-access"} className={tab === "information-access" ? "is-active" : ""}
           onClick={() => setTab("information-access")} role="tab" type="button">
-          <LockKeyhole size={17} aria-hidden="true" />
-          Acceso de información
-        </button>
+          <LockKeyhole size={17} aria-hidden="true" />{uiLabel("Acceso de información")}</button>
         <button aria-selected={tab === "physical-layout"} className={tab === "physical-layout" ? "is-active" : ""}
           onClick={() => setTab("physical-layout")} role="tab" type="button">
-          <MapPin size={17} aria-hidden="true" /> Ubicación física
-        </button>
+          <MapPin size={17} aria-hidden="true" />{" "}{uiLabel("Ubicación física")}</button>
         <button aria-selected={tab === "transfer-tests"} className={tab === "transfer-tests" ? "is-active" : ""}
-          onClick={() => setTab("transfer-tests")} role="tab" type="button">Pruebas</button>
+          onClick={() => setTab("transfer-tests")} role="tab" type="button">{uiLabel("Pruebas")}</button>
       </div>
 
       {toast && (

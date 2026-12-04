@@ -1,3 +1,4 @@
+import { useLocalizedLabels } from "./interfaceLabels";
 import { useInterfaceText } from "./WorkspacePreferences";
 import { useLiveRevision } from "./liveEvents";
 import { useEffect, useRef, useState } from "react";
@@ -27,10 +28,11 @@ const searchable = (value: string) => value.toLocaleLowerCase("es").normalize("N
 function PageControls({ page, pages, total, onChange }: {
   page: number; pages: number; total: number; onChange: (page: number) => void;
 }) {
-  return <nav className="primary-builder__pagination profile-activity-pagination" aria-label="Paginación">
-    <button type="button" aria-label="Página anterior" disabled={page <= 1} onClick={() => onChange(page - 1)}><ChevronLeft size={16} /></button>
-    <span aria-live="polite">Página {page} de {pages} · {total} resultados</span>
-    <button type="button" aria-label="Página siguiente" disabled={page >= pages} onClick={() => onChange(page + 1)}><ChevronRight size={16} /></button>
+  const uiLabel = useLocalizedLabels();
+  return <nav className="primary-builder__pagination profile-activity-pagination" aria-label={uiLabel("Paginación")}>
+    <button type="button" aria-label={uiLabel("Página anterior")} disabled={page <= 1} onClick={() => onChange(page - 1)}><ChevronLeft size={16} /></button>
+    <span aria-live="polite">{uiLabel("Página")}{" "}{page}{" "}{uiLabel("de")}{" "}{pages} · {total}{" "}{uiLabel("resultados")}</span>
+    <button type="button" aria-label={uiLabel("Página siguiente")} disabled={page >= pages} onClick={() => onChange(page + 1)}><ChevronRight size={16} /></button>
   </nav>;
 }
 
@@ -38,6 +40,7 @@ function Notifications({ notices, markRead, onOpenNotice, loading, error }: {
   onOpenNotice: (notice: ProfileNotice) => void;
   notices: ProfileNotice[]; markRead: (id: string) => Promise<boolean>; loading: boolean; error: string;
 }) {
+  const uiLabel = useLocalizedLabels();
   const [search, setSearch] = useState("");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
@@ -65,16 +68,16 @@ function Notifications({ notices, markRead, onOpenNotice, loading, error }: {
 
   return <>
     <div className="profile-activity-filters">
-      <label className="form-field"><span>Buscar notificación</span>
-        <input type="search" placeholder="Asunto o folio" value={search} onChange={e => { setSearch(e.target.value); setPage(1); }} />
+      <label className="form-field"><span>{uiLabel("Buscar notificación")}</span>
+        <input type="search" placeholder={uiLabel("Asunto o folio")} value={search} onChange={e => { setSearch(e.target.value); setPage(1); }} />
       </label>
-      <label className="form-field"><span>Desde</span><input type="date" value={from} max={to || undefined}
+      <label className="form-field"><span>{uiLabel("Desde")}</span><input type="date" value={from} max={to || undefined}
         onChange={e => { setFrom(e.target.value); setPage(1); }} /></label>
-      <label className="form-field"><span>Hasta</span><input type="date" value={to} min={from || undefined}
+      <label className="form-field"><span>{uiLabel("Hasta")}</span><input type="date" value={to} min={from || undefined}
         onChange={e => { setTo(e.target.value); setPage(1); }} /></label>
-      <label className="form-field"><span>Estado de lectura</span>
+      <label className="form-field"><span>{uiLabel("Estado de lectura")}</span>
         <select value={status} onChange={e => { setStatus(e.target.value); setPage(1); }}>
-          <option value="all">Todas</option><option value="unread">Pendientes</option><option value="read">Revisadas</option>
+          <option value="all">{uiLabel("Todas")}</option><option value="unread">{uiLabel("Pendientes")}</option><option value="read">{uiLabel("Revisadas")}</option>
         </select>
       </label>
     </div>
@@ -88,27 +91,28 @@ function Notifications({ notices, markRead, onOpenNotice, loading, error }: {
         return <article className="profile-activity-item" key={notice.id}>
           <span className={"activity-item__icon activity-item__icon--" + notice.color}><Icon size={16} aria-hidden="true"/></span>
           <div><strong>{notice.title}</strong><small>{displayNoticeDetail(notice)}</small></div>
-          <span className={read ? "profile-status" : "profile-status profile-status--pending"}>{read ? "Revisada" : "Pendiente"}</span>
+          <span className={read ? "profile-status" : "profile-status profile-status--pending"}>{read ? "Revisada" : uiLabel("Pendiente")}</span>
           {report ? <button type="button" className="text-button" aria-expanded={expanded}
             onClick={async () => { if (read || await markRead(notice.id)) setOpenReport(expanded ? undefined : notice.id); }}>
             {expanded ? "Ocultar reporte" : "Ver reporte"}
           </button> : <button type="button" className="text-button" onClick={async () => {
             if (read || await markRead(notice.id)) onOpenNotice(notice);
-          }}>Abrir notificación</button>}
+          }}>{uiLabel("Abrir notificación")}</button>}
           {report && expanded && <div className="profile-notice-report">
             <strong>{report.number} · {report.loanFolio}</strong>
-            <p>Devolución prevista: {displayDate(report.dueDate)}. {report.reason}</p>
+            <p>{uiLabel("Devolución prevista:")}{" "}{displayDate(report.dueDate)}. {report.reason}</p>
             <p>{report.loanStatus === "ACTIVO" ? "El préstamo sigue pendiente de devolución." : "La devolución ya quedó registrada."}</p>
           </div>}
         </article>;
       })}
     </section>)}
-    {!loading && !error && !filtered.length && <p className="profile-activity-empty">No hay notificaciones que coincidan con los filtros.</p>}
+    {!loading && !error && !filtered.length && <p className="profile-activity-empty">{uiLabel("No hay notificaciones que coincidan con los filtros.")}</p>}
     {filtered.length > 0 && <PageControls page={current} pages={pages} total={filtered.length} onChange={setPage} />}
   </>;
 }
 
 function MyLoans({ loans, today, loading, error, targetFolio }: { loans: PersonalLoan[]; today: string; loading: boolean; error: string; targetFolio?: string }) {
+  const uiLabel = useLocalizedLabels();
   const [focused, setFocused] = useState(Boolean(targetFolio));
   const [view, setView] = useState<"pending" | "returned">("pending");
   const [page, setPage] = useState(1);
@@ -121,11 +125,11 @@ function MyLoans({ loans, today, loading, error, targetFolio }: { loans: Persona
   const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const current = Math.min(page, pages);
   return <>
-    <nav className="primary-builder__tabs" aria-label="Estado de mis préstamos">
+    <nav className="primary-builder__tabs" aria-label={uiLabel("Estado de mis préstamos")}>
       <button type="button" aria-pressed={displayedView === "pending"} className={displayedView === "pending" ? "is-active" : ""}
-        onClick={() => { setFocused(false); setView("pending"); setPage(1); }}>Por devolver</button>
+        onClick={() => { setFocused(false); setView("pending"); setPage(1); }}>{uiLabel("Por devolver")}</button>
       <button type="button" aria-pressed={displayedView === "returned"} className={displayedView === "returned" ? "is-active" : ""}
-        onClick={() => { setFocused(false); setView("returned"); setPage(1); }}>Devueltos</button>
+        onClick={() => { setFocused(false); setView("returned"); setPage(1); }}>{uiLabel("Devueltos")}</button>
     </nav>
     {filtered.slice((current - 1) * pageSize, current * pageSize).map(loan => {
       const timing = personalLoanTiming(loan,today);
@@ -133,19 +137,19 @@ function MyLoans({ loans, today, loading, error, targetFolio }: { loans: Persona
       return <article className="profile-loan-card" key={loan.folio}>
         <header>
           <span className="activity-item__icon activity-item__icon--green"><BriefcaseBusiness size={17} aria-hidden="true" /></span>
-          <div><h3>{loan.folio}</h3><p>{returned ? "Devuelto el" : "Devolución prevista"} {displayDate(returned ? loan.returnedDate : loan.dueDate)}</p></div>
+          <div><h3>{loan.folio}</h3><p>{returned ? "Devuelto el" : uiLabel("Devolución prevista")} {displayDate(returned ? loan.returnedDate : loan.dueDate)}</p></div>
           <span className={timing.reminder ? "profile-status profile-status--pending" : "profile-status"}>{timing.label}</span>
         </header>
         {loan.records?.length ? <div className="table-scroll">
           <table className="data-table profile-loan-table">
-            <caption className="sr-only">Expedientes del préstamo {loan.folio}</caption>
-            <thead><tr><th>Expediente</th><th>Número</th><th>Devolución</th></tr></thead>
+            <caption className="sr-only">{uiLabel("Expedientes del préstamo")}{" "}{loan.folio}</caption>
+            <thead><tr><th>{uiLabel("Expediente")}</th><th>{uiLabel("Número")}</th><th>{uiLabel("Devolución")}</th></tr></thead>
             <tbody>{loan.records.map(record => {
               const returnedOn = record.returnedDate || (returned ? loan.returnedDate : null);
               return <tr key={record.id}>
                 <td><span className="profile-record-title"><FileText size={16} aria-hidden="true" /> {record.title || "Expediente sin título"}</span></td>
                 <td>{record.number || "—"}</td>
-                <td>{returnedOn ? displayDate(returnedOn) : returned ? "Devuelto" : "Pendiente"}</td>
+                <td>{returnedOn ? displayDate(returnedOn) : returned ? "Devuelto" : uiLabel("Pendiente")}</td>
               </tr>;
             })}</tbody>
           </table>
@@ -163,6 +167,7 @@ export default function ProfileActivityDialog({view,user,role,permissions,allowe
   records: ArchivalRecord[]; transfers: DocumentaryTransfer[];
   onClose: () => void; onOpenTransfer: (folio:string) => void; onOpenRecord: (record:ArchivalRecord) => void;
 }) {
+  const uiLabel = useLocalizedLabels();
   const dialog = useRef<HTMLDialogElement>(null);
   const t = useInterfaceText();
   const [personalLoans,setLoans] = useState<PersonalLoan[]>([]);
@@ -220,17 +225,17 @@ export default function ProfileActivityDialog({view,user,role,permissions,allowe
         {!loading && !error && !tasks.length && !last && !activeLoans.length && <p className="profile-activity-empty">{t("No tienes pendientes.","You have no pending tasks.")}</p>}
         {tasks.map(({transfer,task}) => <article className="profile-activity-item home-pending--blue" key={transfer.id}>
           <span className="activity-item__icon activity-item__icon--green"><FolderArchive size={16} aria-hidden="true"/></span>
-          <div><strong>{task.label}</strong><small>{transfer.seriesNames?.join(", ") || "Transferencia primaria"}</small></div>
-          <button type="button" className="button button--secondary" onClick={()=>onOpenTransfer(transfer.folio)}>Ver transferencia</button>
+          <div><strong>{uiLabel(task.label)}</strong><small>{transfer.seriesNames?.join(", ") || uiLabel("Transferencia primaria")}</small></div>
+          <button type="button" className="button button--secondary" onClick={()=>onOpenTransfer(transfer.folio)}>{uiLabel("Ver transferencia")}</button>
         </article>)}
         {last && <article className="profile-activity-item">
           <span className="activity-item__icon activity-item__icon--green"><Archive size={16} aria-hidden="true"/></span>
-          <div><strong>Último archivo activo en Trámite</strong><small>{last.cadidoSeriesName || last.cadidoCode} · {last.inventoryId}</small></div>
-          <button type="button" className="button button--secondary" onClick={()=>onOpenRecord(last)}>Ver archivo</button>
+          <div><strong>{uiLabel("Último archivo activo en Trámite")}</strong><small>{last.cadidoSeriesName || last.cadidoCode} · {last.inventoryId}</small></div>
+          <button type="button" className="button button--secondary" onClick={()=>onOpenRecord(last)}>{uiLabel("Ver archivo")}</button>
         </article>}
         {activeLoans.map(loan => <article key={loan.folio} className="profile-activity-item home-pending--amber">
           <span className="activity-item__icon activity-item__icon--gold"><Clock3 size={16} aria-hidden="true"/></span>
-          <div><strong>Devolver préstamo</strong><small>{loan.folio} · {loan.record || loan.inventory || "Préstamo"}</small></div>
+          <div><strong>{uiLabel("Devolver préstamo")}</strong><small>{loan.folio} · {loan.record || loan.inventory || uiLabel("Préstamo")}</small></div>
           <span className="profile-status profile-status--pending">{personalLoanTiming(loan,today).label}</span>
         </article>)}
       </>}

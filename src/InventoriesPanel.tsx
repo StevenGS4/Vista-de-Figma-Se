@@ -1,3 +1,4 @@
+import { useLocalizedLabels } from "./interfaceLabels";
 import { useLiveRevision } from "./liveEvents";
 import { ReactNode, useEffect, useMemo, useState } from "react";
 import {
@@ -65,19 +66,18 @@ function Button({
 }
 
 function TypeSelection({ onSelect, role }: { onSelect: (type: InventoryType) => void; role: Role }) {
+  const uiLabel = useLocalizedLabels();
   const choices = role === "Encargado de préstamos / Control archivístico" ? ["concentracion"] as const
     : Object.keys(types) as InventoryType[];
   return (
     <>
       <div className="records-page-heading inventory-page-heading">
         <div>
-          <h2>Inventarios documentales</h2>
-          <p>Consulta y exporta encabezados y expedientes sin modificar los registros.</p>
+          <h2>{uiLabel("Inventarios documentales")}</h2>
+          <p>{uiLabel("Consulta y exporta encabezados y expedientes sin modificar los registros.")}</p>
         </div>
         <span className="access-chip">
-          <FileSpreadsheet size={15} />
-          Exportación documental
-        </span>
+          <FileSpreadsheet size={15} />{uiLabel("Exportación documental")}</span>
       </div>
       <div className="inventory-type-grid">
         {choices.map((type) => {
@@ -94,8 +94,7 @@ function TypeSelection({ onSelect, role }: { onSelect: (type: InventoryType) => 
                 <h3>{item.name}</h3>
                 <p>{item.description}</p>
               </div>
-              <Button className="button--secondary" onClick={() => onSelect(type)}>
-                Consultar inventarios <ArrowRight size={16} />
+              <Button className="button--secondary" onClick={() => onSelect(type)}>{uiLabel("Consultar inventarios")}{" "}<ArrowRight size={16} />
               </Button>
             </article>
           );
@@ -131,6 +130,7 @@ const normalizeFilterText = (value: string) =>
 function MultiFilter({ label, options, selected, onChange }: {
   label: "Áreas" | "Usuarios"; options: { id: string; name: string }[]; selected: string[]; onChange: (ids: string[]) => void;
 }) {
+  const uiLabel = useLocalizedLabels();
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(0);
   const noun = label === "Áreas" ? "áreas" : "usuarios";
@@ -151,15 +151,14 @@ function MultiFilter({ label, options, selected, onChange }: {
 
   return (
     <fieldset className="min-w-0 rounded-lg border border-[#b4c4bb] bg-[#f8f8f3] p-3">
-      <legend className="px-1 text-sm font-semibold">{label}</legend>
+      <legend className="px-1 text-sm font-semibold">{uiLabel(label)}</legend>
       <details className="rounded-md border border-[#b4c4bb] bg-white">
-        <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 text-sm font-medium [&::-webkit-details-marker]:hidden">
-          Elegir {noun}<ChevronDown size={16} aria-hidden="true" />
+        <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 text-sm font-medium [&::-webkit-details-marker]:hidden">{uiLabel("Elegir")}{" "}{uiLabel(noun)}<ChevronDown size={16} aria-hidden="true" />
         </summary>
         <div className="grid gap-2 border-t border-[#dbe5df] p-2">
           <label className="search-box min-w-0">
             <Search size={16} aria-hidden="true" />
-            <input type="search" aria-label={`Buscar ${noun}`} placeholder={`Buscar ${noun} por nombre…`}
+            <input type="search" aria-label={uiLabel(`Buscar ${noun}`)} placeholder={uiLabel(`Buscar ${noun} por nombre…`)}
               value={search} onChange={event => { setSearch(event.target.value); setPage(0); }}
               onKeyDown={event => { if (event.key === "Enter") event.preventDefault(); }} />
           </label>
@@ -171,14 +170,14 @@ function MultiFilter({ label, options, selected, onChange }: {
                 <span className="break-words">{option.name}</span>
               </label>
             ))}
-            {!matches.length && <p className="px-2 text-sm text-[#526760]">No se encontraron {noun}.</p>}
+            {!matches.length && <p className="px-2 text-sm text-[#526760]">{uiLabel("No se encontraron")}{" "}{noun}.</p>}
           </div>
           {pages > 1 && <div className="flex flex-wrap items-center justify-between gap-1 text-xs">
             <button type="button" className="text-button" disabled={currentPage === 0}
-              onClick={() => setPage(currentPage - 1)}>Anterior</button>
-            <span>Página {currentPage + 1} de {pages}</span>
+              onClick={() => setPage(currentPage - 1)}>{uiLabel("Anterior")}</button>
+            <span>{uiLabel("Página")}{" "}{currentPage + 1}{" "}{uiLabel("de")}{" "}{pages}</span>
             <button type="button" className="text-button" disabled={currentPage + 1 === pages}
-              onClick={() => setPage(currentPage + 1)}>Siguiente</button>
+              onClick={() => setPage(currentPage + 1)}>{uiLabel("Siguiente")}</button>
           </div>}
         </div>
       </details>
@@ -200,6 +199,7 @@ function MultiFilter({ label, options, selected, onChange }: {
 }
 
 function SeriesInventory({ type, role, onBack }: { type: SeriesInventoryType; role: Role; onBack: () => void }) {
+  const uiLabel = useLocalizedLabels();
   const inventoryRevision = useLiveRevision("records", "catalog");
   const [options, setOptions] = useState<SeriesInventoryOptions>();
   const [filters, setFilters] = useState(emptyFilters);
@@ -262,9 +262,9 @@ function SeriesInventory({ type, role, onBack }: { type: SeriesInventoryType; ro
     <div className="inventory-config-page">
       <div className="record-form-top">
         <div>
-          <button type="button" className="text-button" onClick={onBack}><ArrowLeft size={17} /> Cambiar tipo de inventario</button>
+          <button type="button" className="text-button" onClick={onBack}><ArrowLeft size={17} />{" "}{uiLabel("Cambiar tipo de inventario")}</button>
           <h2>{types[type].name}</h2>
-          <p>Selecciona la serie documental que quieres exportar.</p>
+          <p>{uiLabel("Selecciona la serie documental que quieres exportar.")}</p>
         </div>
       </div>
       <form className="surface grid gap-4 p-4 sm:p-6" onSubmit={async event => {
@@ -282,30 +282,30 @@ function SeriesInventory({ type, role, onBack }: { type: SeriesInventoryType; ro
       }}>
         <fieldset disabled={busy || !options} className="grid gap-4">
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            <label className="form-field"><span>Sección</span>
+            <label className="form-field"><span>{uiLabel("Sección")}</span>
               <select required value={filters.section} onChange={event => setFilters({ ...filters, section: event.target.value, series: "" })}>
-                <option value="">Selecciona una sección</option>
+                <option value="">{uiLabel("Selecciona una sección")}</option>
                 {[...sections].map(([code, name]) => <option key={code} value={code}>{code} · {name}</option>)}
               </select>
             </label>
-            <label className="form-field"><span>Serie documental</span>
+            <label className="form-field"><span>{uiLabel("Serie documental")}</span>
               <select required disabled={!filters.section} value={filters.series} onChange={event => setFilters({ ...filters, series: event.target.value })}>
-                <option value="">Selecciona una serie</option>
+                <option value="">{uiLabel("Selecciona una serie")}</option>
                 {series.map(item => <option key={item.code} value={item.code}>{item.code} · {item.name}</option>)}
               </select>
             </label>
-            <label className="form-field"><span>Periodo de apertura</span>
+            <label className="form-field"><span>{uiLabel("Periodo de apertura")}</span>
               <select value={period} onChange={event => changePeriod(event.target.value)}>
-                <option value="">Todas las fechas</option>
-                {openingPeriods.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
-                <option value="custom">Personalizado</option>
+                <option value="">{uiLabel("Todas las fechas")}</option>
+                {openingPeriods.map(item => <option key={item.value} value={item.value}>{uiLabel(item.label)}</option>)}
+                <option value="custom">{uiLabel("Personalizado")}</option>
               </select>
             </label>
             {period === "custom" && <>
-              <label className="form-field"><span>Desde</span>
+              <label className="form-field"><span>{uiLabel("Desde")}</span>
                 <input type="date" max={filters.to || undefined} value={filters.from} onChange={event => setFilters({ ...filters, from: event.target.value })} />
               </label>
-              <label className="form-field"><span>Hasta</span>
+              <label className="form-field"><span>{uiLabel("Hasta")}</span>
                 <input type="date" min={filters.from || undefined} value={filters.to} onChange={event => setFilters({ ...filters, to: event.target.value })} />
               </label>
             </>}
@@ -319,18 +319,16 @@ function SeriesInventory({ type, role, onBack }: { type: SeriesInventoryType; ro
           {type === "concentracion" && (
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" className="size-4 accent-[#205b4d]" checked={filters.includePhysicalLocation}
-                onChange={event => setFilters({ ...filters, includePhysicalLocation: event.target.checked })} />
-              Incluir ubicación física
-            </label>
+                onChange={event => setFilters({ ...filters, includePhysicalLocation: event.target.checked })} />{uiLabel("Incluir ubicación física")}</label>
           )}
           <div className="flex flex-wrap justify-end gap-2">
-            <Button className="button--secondary" onClick={() => { setFilters(emptyFilters); setFilterReset(count => count + 1); setPeriod(""); setError(""); }}>Limpiar filtros</Button>
-            <button type="submit" className="button button--primary" disabled={!filters.series}>Ver vista previa</button>
+            <Button className="button--secondary" onClick={() => { setFilters(emptyFilters); setFilterReset(count => count + 1); setPeriod(""); setError(""); }}>{uiLabel("Limpiar filtros")}</Button>
+            <button type="submit" className="button button--primary" disabled={!filters.series}>{uiLabel("Ver vista previa")}</button>
           </div>
         </fieldset>
-        {(!options && !error || busy) && <p role="status">Cargando…</p>}
-        {options && !options.series.length && <p>No hay series con expedientes disponibles para este inventario.</p>}
-        {error && <p className="validation-summary" role="alert">{error}</p>}
+        {(!options && !error || busy) && <p role="status">{uiLabel("Cargando…")}</p>}
+        {options && !options.series.length && <p>{uiLabel("No hay series con expedientes disponibles para este inventario.")}</p>}
+        {error && <p className="validation-summary" role="alert">{uiLabel(error)}</p>}
       </form>
     </div>
   );
@@ -385,6 +383,7 @@ function Preview({
   onBack: () => void;
   type: SeriesInventoryType;
 }) {
+  const uiLabel = useLocalizedLabels();
   const [downloaded, setDownloaded] = useState(false);
   useEffect(() => {
     if (!downloaded) return;
@@ -427,31 +426,25 @@ function Preview({
       <div className="record-form-top inventory-preview-heading">
         <div>
           <button className="text-button" onClick={onBack}>
-            <ArrowLeft size={17} />
-            Volver a filtros
-          </button>
-          <h2>Vista previa completa</h2>
+            <ArrowLeft size={17} />{uiLabel("Volver a filtros")}</button>
+          <h2>{uiLabel("Vista previa completa")}</h2>
           <p>
             {types[type].name} · {[h.cadidoCode, h.cadidoSeriesName].filter(Boolean).join(" · ")}
           </p>
         </div>
         <Button className="button--primary" disabled={isDownloading} onClick={download}>
-          <Download size={16} />
-          Descargar Excel
-        </Button>
+          <Download size={16} />{uiLabel("Descargar Excel")}</Button>
       </div>
-      {error && <div className="validation-summary" role="alert">{error}</div>}
+      {error && <div className="validation-summary" role="alert">{uiLabel(error)}</div>}
       {downloaded && (
         <div className="success-banner" role="status">
-          <Check size={17} />
-          Descarga completada correctamente.
-        </div>
+          <Check size={17} />{uiLabel("Descarga completada correctamente.")}</div>
       )}
       <section className="surface institutional-inventory-preview">
         <div className="institutional-preview-title">
           <div>
             <strong>SEMARNAT</strong>
-            <span>Oficina de Representación en Nayarit</span>
+            <span>{uiLabel("Oficina de Representación en Nayarit")}</span>
           </div>
           <div>
             <span>{types[type].name}</span>
@@ -460,41 +453,39 @@ function Preview({
         </div>
         <div className="inventory-header-sheet">
           <div>
-            <span>Unidad administrativa</span>
+            <span>{uiLabel("Unidad administrativa")}</span>
             <strong>{h.administrativeUnit}</strong>
           </div>
           <div>
-            <span>Área generadora</span>
+            <span>{uiLabel("Área generadora")}</span>
             <strong>{h.areaName}</strong>
           </div>
           <div>
-            <span>Responsable</span>
+            <span>{uiLabel("Responsable")}</span>
             <strong>{h.responsible}</strong>
           </div>
           <div>
-            <span>Cargo</span>
+            <span>{uiLabel("Cargo")}</span>
             <strong>{h.responsiblePosition}</strong>
           </div>
           <div>
-            <span>Fondo</span>
+            <span>{uiLabel("Fondo")}</span>
             <strong>{h.fund}</strong>
           </div>
           <div>
-            <span>Sección</span>
+            <span>{uiLabel("Sección")}</span>
             <strong>{h.cadidoSectionName || h.cadidoSectionId}</strong>
           </div>
           <div>
-            <span>Serie</span>
+            <span>{uiLabel("Serie")}</span>
             <strong>{h.cadidoSeriesName}</strong>
           </div>
           <div>
-            <span>Número de hoja</span>
-            <strong>
-              Hoja 1 de 1
-            </strong>
+            <span>{uiLabel("Número de hoja")}</span>
+            <strong>{uiLabel("Hoja 1 de 1")}</strong>
           </div>
           <div>
-            <span>Fecha de elaboración</span>
+            <span>{uiLabel("Fecha de elaboración")}</span>
             <strong>{formatDate(h.inventoryDate)}</strong>
           </div>
         </div>
@@ -502,8 +493,8 @@ function Preview({
           <div>
             <FileSpreadsheet size={20} />
             <span>
-              <strong>{group.records.length} expedientes</strong>
-              <small>Expedientes de la serie seleccionada</small>
+              <strong>{group.records.length}{" "}{uiLabel("expedientes")}</strong>
+              <small>{uiLabel("Expedientes de la serie seleccionada")}</small>
             </span>
           </div>
         </div>
@@ -520,7 +511,7 @@ function Preview({
               {group.records.map((record, rowIndex) => (
                 <tr key={record.id}>
                   {displayCells(record, rowIndex).map((cell, index) => (
-                    <td key={`${record.id}-${previewColumns[index]}`}>{cell || <span>Sin dato</span>}</td>
+                    <td key={`${record.id}-${previewColumns[index]}`}>{cell || <span>{uiLabel("Sin dato")}</span>}</td>
                   ))}
                 </tr>
               ))}

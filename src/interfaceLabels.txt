@@ -1,0 +1,1057 @@
+Abrir notificación|Open notification
+Acceso al sistema|Sign in
+Acceso de información|Information access
+Acceso exclusivo para personal autorizado.|Authorized personnel only.
+Acceso institucional|Institutional sign-in
+Acceso institucional seguro|Secure institutional sign-in
+Acceso por permisos|Permission-based access
+Acceso restringido|Restricted access
+Acción|Action
+Acciones|Actions
+Acciones de archivo de trámite|Active records actions
+Acciones de la serie|Series actions
+Acciones de la transferencia|Transfer actions
+Acciones del inventario|Inventory actions
+Actividad de sesión|Session activity
+Activo|Active
+Actualizar contraseña|Update password
+Adjuntar evidencia firmada y sellada|Attach signed and stamped evidence
+Adscripción y acceso|Department and access
+Agregar|Add
+Agregar a una sala nueva|Add to a new room
+Agregar manualmente|Add manually
+Agregar otro expediente|Add another record
+Agregar ubicación|Add location
+Anterior|Back
+Año|Year
+Año de la edición|Edition year
+Año del código archivístico|Classification code year
+Año del expediente|Record year
+años|years
+años ·|years ·
+Años en archivo de concentración|Years in the records center
+Años en archivo de trámite|Years in the active archive
+años totales|total years
+Apellido materno|Second surname
+Apellido paterno|First surname
+Apertura|Opened
+Apertura del expediente|Record opening
+Apertura:|Opened:
+Aplicar filtros|Apply filters
+Archivo|Archive
+Archivo de la edición (.xlsx)|Edition file (.xlsx)
+Archivo de origen|Source archive
+Archivo o zona|Archive or zone
+Archivo y sala|Archive and room
+Archivo y sala *|Archive and room *
+archivos ·|files ·
+Archivos activos|Active files
+Archivos de trámite activos|Active records files
+Área|Department
+Área administrativa|Administrative department
+Área generadora|Originating department
+Área solicitante|Requesting department
+Área superior|Parent department
+Área, estado y credenciales de la cuenta.|Department, account status and credentials.
+Áreas|Departments
+arriba · Nivel|above · Level
+Asignar CADIDO|Assign CADIDO
+Asignar códigos CADIDO|Assign CADIDO codes
+Asunto|Subject
+Asunto e identificación|Subject and identification
+Asunto o descripción|Subject or description
+Asunto o folio|Subject or reference
+Atender solicitud|Review request
+Baja autorizada|Disposal approved
+Baja definitiva|Permanent disposal
+Bajas|Records Disposal
+Bandeja de préstamos|Loan queue
+Bandeja de transferencias|Transfer queue
+Buen estado|Good condition
+Busca o selecciona una vista rápida|Search or select a quick view
+Buscar|Search
+Buscar dentro del inventario...|Search this inventory...
+Buscar documentos|Search documents
+Buscar empleado o encargado|Search staff or leads
+Buscar en papelera|Search trash
+Buscar expediente|Search records
+Buscar expediente o inventario...|Search records or inventories...
+Buscar expediente, asunto, caja o CADIDO...|Search by record, subject, box or CADIDO...
+Buscar expediente, asunto, serie o CADIDO...|Search by record, subject, series or CADIDO...
+Buscar expedientes|Search records
+Buscar folio, expediente o solicitante...|Search by reference, record or requester...
+Buscar nomenclatura CADIDO|Search CADIDO terminology
+Buscar notificación|Search notifications
+Buscar por nombre o correo...|Search by name or email...
+Buscar por nombre, correo o área...|Search by name, email or department...
+Buscar por nombre, número, sección o serie|Search by name, number, section or series
+Buscar por número de expediente, asunto o código CADIDO|Search by record number, subject or CADIDO code
+Buscar por número, asunto o código CADIDO...|Search by number, subject or CADIDO code...
+Buscar por serie, área o solicitante...|Search by series, department or requester...
+Buscar sección, código o serie|Search by section, code or series
+Buscar transferencias|Search transfers
+Buscar usuario|Search users
+Búsqueda por sección y serie|Search by section and series
+C · Confidencial|C · Confidential
+Caja|Box
+Caja existente:|Existing box:
+Cambiar contraseña|Change password
+Cambiar selección|Change selection
+Cambiar tipo de inventario|Change inventory type
+Cambio de contraseña obligatorio|Password change required
+Cancelar|Cancel
+Cancelar solicitud|Cancel request
+Captura de expedientes|Record entry
+Captura manual|Manual entry
+Cargando actividad…|Loading activity…
+Cargando áreas...|Loading departments…
+Cargando expedientes…|Loading records…
+Cargando módulo…|Loading module…
+Cargando papelera...|Loading trash…
+Cargando personal autorizado…|Loading authorized staff…
+Cargando reportes…|Loading reports…
+Cargando series...|Loading series…
+Cargando ubicaciones…|Loading locations…
+Cargando…|Loading…
+Cargo|Position
+Catálogo de áreas|Departments directory
+Cerrar|Close
+Cerrar confirmación|Close confirmation
+Cierre|Closed
+Cierre:|Closed:
+Clasificación|Classification
+Clasificación CADIDO|CADIDO classification
+Clave archivística|Classification code
+Código|Code
+Código CADIDO|CADIDO code
+Código de área *|Department code *
+Código de clasificación archivística|Records classification code
+Con incidencias|With issues
+concentración|records center
+Concentración|Records Center
+Concentrado documental|Consolidated records report
+Condiciones de acceso|Access conditions
+Confirmar contraseña|Confirm password
+Confirmar devolución|Confirm return
+Confirmar devolución física|Confirm physical return
+Confirmar dictamen|Confirm decision
+Confirmar entrega física|Confirm physical handover
+Confirmar envío|Confirm submission
+Confirmar nueva contraseña|Confirm new password
+Confirmar retiro|Confirm removal
+Consecutivo del renglón|Row sequence number
+Consulta de solo lectura|Read-only view
+Consultando archivos elegibles…|Loading eligible files…
+Consultando el historial…|Loading history…
+Consultando expedientes...|Loading records…
+Consultando historial del usuario...|Loading user history…
+Consultando información…|Loading information…
+Consultando personal autorizado...|Loading authorized staff…
+Consultando usuarios…|Loading users…
+Consultar inventarios|View inventories
+Contenido|Contents
+Continuar|Continue
+Contraseña|Password
+Contraseña actual|Current password
+Contraseña actual o temporal|Current or temporary password
+Control Archivístico · SEMARNAT Nayarit|Records Management · SEMARNAT Nayarit
+Control Archivístico SEMARNAT|SEMARNAT Records Management
+Control de acceso por rol.|Role-based access.
+Control documental|Records management
+Copia|Copy
+Correo|Email
+Correo electrónico|Email address
+Correo institucional|Institutional email
+Crear y activar edición|Create and activate edition
+Croquis de la sala|Room layout
+Croquis de ubicación|Location diagram
+cuentas registradas|registered accounts
+Cumple AT:|Active retention met:
+Dar visto bueno|Approve
+Datos automáticos del área|Department defaults
+Datos de identificación de la persona usuaria.|User identification details.
+Datos de la devolución|Return details
+Datos de la solicitud|Request details
+Datos del inventario ·|Inventory details ·
+Datos del inventario de Concentración|Records center inventory details
+Datos del préstamo|Loan details
+Datos documentales|Records data
+Datos generales del inventario|General inventory details
+de|of
+Decisión administrativa|Administrative decision
+Descarga completada correctamente.|Download complete.
+Descargar|Download
+Descargar evidencia|Download evidence
+Descargar Excel|Download Excel
+Descargar listado Excel|Download Excel list
+Descargar plantilla|Download template
+Descargar recibo PDF|Download PDF receipt
+Descargar transferencia primaria (Excel)|Download primary transfer (Excel)
+Describe con claridad los ajustes requeridos...|Clearly describe the required changes...
+Describe las diferencias|Describe discrepancies
+Descripción|Description
+Desde|From
+Destino de los expedientes|Records destination
+Detalle|Details
+Detalle de la transferencia|Transfer details
+Devolución|Return
+Devolución prevista|Expected return
+Devolución prevista:|Expected return:
+Devolución real|Actual return
+Devolver con observaciones|Return with comments
+Devolver préstamo|Return loan
+Devueltos|Returned
+Días naturales de ampliación|Calendar days of extension
+Dictamen|Decision
+Disponibilidad física|Physical availability
+Disponibilidad:|Availability:
+Domicilio de resguardo|Storage address
+Edición del catálogo|Catalog edition
+Editar|Edit
+Editar / agregar expedientes|Edit or add records
+Editar / Encargado|Edit / Department lead
+Editar datos|Edit details
+Editar información|Edit information
+Editar ubicación|Edit location
+Elaboración del inventario|Inventory preparation
+Electrónico|Electronic
+Elegir|Choose
+Elementos eliminados|Deleted items
+elementos recuperables|recoverable items
+Eliminación automática a partir del|Automatic deletion begins on
+Eliminar área definitivamente|Permanently delete department
+Eliminar fila|Delete row
+Emisión|Issued
+Emitir dictamen|Issue decision
+Emitir dictamen favorable|Issue approval
+Emitir reporte|Issue report
+Emitir reporte por tardanza|Issue overdue report
+En archivo|In storage
+En trámite|Active
+Encabezado del inventario|Inventory header
+Encabezado protegido.|Header is protected.
+Encargado|Lead
+Encargado de área|Department lead
+Entendido|OK
+Entrega y devolución|Handover and return
+Enviados a concentración|Sent to the records center
+Enviar solicitud|Submit request
+Envío o creación desde|Submitted or created from
+Esquema del estante|Shelf diagram
+Estado|Status
+Estado al recibir|Condition on receipt
+Estado archivístico|Records status
+Estado de cuenta|Account status
+Estado de la cuenta|Account status
+Estado de lectura|Read status
+Estado de mis préstamos|My loan status
+Estado de recepción|Receipt status
+Estado físico de los expedientes|Physical condition of records
+Estante|Shelf
+Estante *|Shelf *
+Estantes de la sala|Room shelves
+Etapa|Stage
+Etapa archivística|Records stage
+Etapa archivística protegida|Protected records stage
+Etapa documental|Records stage
+Etapa protegida:|Protected stage:
+Evidencia pendiente|Evidence pending
+Evidencias de la transferencia|Transfer evidence
+Exclusivo para personal autorizado.|Authorized personnel only.
+expediente|record
+Expediente|Record
+Expediente de actividad del personal|Staff activity record
+Expediente de Concentración|Records center file
+Expediente individual|Individual record
+Expediente, asunto o código CADIDO|Record, subject or CADIDO code
+expediente(s) sin caja.|record(s) without a box.
+expedientes|records
+Expedientes|Records
+Expedientes activos|Active records
+Expedientes dados de baja|Disposed records
+Expedientes de la serie seleccionada|Records in the selected series
+Expedientes de la solicitud|Records in the request
+Expedientes del inventario|Inventory records
+Expedientes del préstamo|Loan records
+expedientes elegibles|eligible records
+expedientes elegibles según los filtros aplicados.|eligible records matching the filters.
+expedientes en el inventario de transferencia|records in the transfer inventory
+Expedientes en esta ubicación|Records in this location
+expedientes en la transferencia|records in the transfer
+Expedientes históricos|Historical records
+Expedientes pendientes de ubicar|Records awaiting location
+expedientes pendientes marcados como recibidos.|pending records marked as received.
+Expedientes prestados (|Borrowed records (
+Expedientes relacionados|Related records
+expedientes seleccionados|selected records
+Expedientes seleccionados|Selected records
+expedientes seleccionados.|selected records.
+Expedientes y clasificación CADIDO|Records and CADIDO classification
+Expedientes y revisión|Records and review
+Exportación documental|Records export
+Fecha|Date
+Fecha de aceptación|Acceptance date
+Fecha de apertura|Opening date
+Fecha de cierre|Closing date
+Fecha de cierre desde|Closed from
+Fecha de cierre hasta|Closed through
+Fecha de elaboración|Prepared on
+Fecha de envío|Submitted on
+Fecha de oficio|Official letter date
+Fecha de oficio *|Official letter date *
+Fecha de préstamo|Loan date
+Fecha de recepción|Receipt date
+Fecha de registro de la entrega|Handover registration date
+Fecha de transferencia|Transfer date
+Fecha del dictamen|Decision date
+Fecha del préstamo|Loan date
+Fecha final|End date
+Fecha inicial|Start date
+Fecha inicial de apertura del expediente|Record opening date
+Fecha más reciente|Most recent date
+Fecha para el período|Date for the period
+Fecha prevista de devolución|Expected return date
+Fecha prevista:|Due date:
+Fecha real de devolución|Actual return date
+Fecha y hora|Date and time
+Fechas|Dates
+Fechas y responsables|Dates and officers
+Fechas y vigencias|Dates and retention periods
+Filtrar|Filter
+Filtrar documentación|Filter documents
+Filtrar edición CADIDO|Filter CADIDO edition
+Filtrar por área|Filter by department
+Filtrar por disponibilidad|Filter by availability
+Filtrar por edición CADIDO|Filter by CADIDO edition
+Filtrar por rol|Filter by role
+Filtrar por sección|Filter by section
+Filtrar por sección CADIDO|Filter by CADIDO section
+Filtrar por serie|Filter by series
+Filtrar por serie CADIDO|Filter by CADIDO series
+Filtrar por usuario|Filter by user
+Filtros|Filters
+Filtros por columna|Column filters
+Físico|Physical
+Folio|Reference
+Folio de préstamo|Loan reference
+Folio del dictamen|Decision reference
+folios|pages
+Folios|Pages
+Fondo|Fonds
+Fondo documental|Records fonds
+Formato de transferencia primaria (Excel)|Primary transfer form (Excel)
+Fundamento del dictamen|Reason for decision
+Gestión documental institucional|Institutional records management
+Gobierno de México|Government of Mexico
+Guardar configuración|Save settings
+Guardar permisos|Save permissions
+Guardar ubicación|Save location
+Habilitar|Enable
+Hasta|Through
+Hasta 90 días anteriores a hoy.|Up to 90 days before today.
+Hay filtros aplicados|Filters are active
+Historial|History
+Historial de la transferencia|Transfer history
+Historial de movimientos|Activity history
+Hoja 1 de 1|Sheet 1 of 1
+Hoja inicial del inventario|First inventory sheet
+Identidad del Sistema de Control Archivístico|Records Management System identity
+Identificación archivística|Records identification
+Identificación documental|Document identification
+Identificador|Identifier
+Importar desde Excel|Import from Excel
+Inactivo|Inactive
+Incluir ubicación física|Include physical location
+Índice del manual|Manual contents
+Información personal|Personal information
+Información según área y rol autorizado|Information by department and authorized role
+Ingresa tu contraseña|Enter your password
+Ingresa tus credenciales institucionales|Enter your institutional credentials
+Ingreso desde|Received from
+Inicio / Apertura|Start / Opening
+Inicio del periodo|Period start
+Inventario|Inventory
+Inventario de origen|Source inventory
+Inventario de trámite|Active records inventory
+inventarios|inventories
+Inventarios / expedientes|Inventories / records
+Inventarios documentales|Records inventories
+Inventarios enviados a concentración|Inventories sent to the records center
+legajos ·|folders ·
+Limpiar|Clear
+Limpiar filtros|Clear filters
+Limpiar filtros por columna|Clear column filters
+Limpiar selección|Clear selection
+Línea de tiempo|Timeline
+Listado de inventarios|Inventory list
+Logotipos institucionales|Institutional logos
+Manual de usuario|User manual
+Más filtros|More filters
+Medio Ambiente — Gobierno de México|Environment — Government of Mexico
+Mixto|Mixed
+Modalidad|Type
+Modificar filtros|Edit filters
+Modificar permisos|Edit permissions
+Modo de pruebas de transferencias|Transfer test mode
+Mostrando|Showing
+Mostrando series|Showing series
+Motivo de cancelación:|Reason for cancellation:
+Motivo de cierre|Reason for closure
+Mover|Move
+Movimiento|Action
+Movimientos de bitácora consultados|Log entries reviewed
+Nivel|Level
+Nivel *|Level *
+Nivel del estante seleccionado|Level of the selected shelf
+No encontramos inventarios|No inventories found
+No encontramos series de concentración|No records center series found
+No encontramos usuarios|No users found
+No fue posible cargar los inventarios:|Could not load inventories:
+No hay archivos con expedientes elegibles.|No files contain eligible records.
+No hay códigos con estos filtros.|No codes match the filters.
+No hay documentos que coincidan con los filtros o la búsqueda.|No documents match the filters or search.
+No hay expedientes disponibles que coincidan con los filtros.|No available records match the filters.
+No hay expedientes elegibles|No eligible records
+No hay expedientes que coincidan con los filtros.|No records match the filters.
+No hay movimientos registrados para esta categoría.|No actions are logged in this category.
+No hay notificaciones que coincidan con los filtros.|No notifications match the filters.
+No hay préstamos en esta vista|No loans in this view
+No hay propuestas en este estado.|No proposals have this status.
+No hay reportes para los filtros seleccionados.|No reports match the selected filters.
+No hay series con expedientes disponibles para este inventario.|No series contain available records for this inventory.
+No hay solicitudes en esta vista|No requests in this view
+No hay una ubicación disponible para los expedientes visibles.|No location is available for the displayed records.
+No hay usuarios que coincidan con los filtros.|No users match the filters.
+No procede|Not approved
+No se encontraron|None found
+No se encontraron expedientes.|No records found.
+No se encontraron usuarios.|No users found.
+No se pudo actualizar el historial de origen y evidencias.|Could not refresh the source history and evidence.
+No se pudo consultar el personal:|Could not load staff:
+No se pudo guardar el usuario.|Could not save the user.
+Nombre|Name
+Nombre de la sección|Section name
+Nombre de la serie documental|Records series name
+Nombre del área *|Department name *
+Nombre o número de expediente|Record title or number
+Nombre, correo o área|Name, email or department
+Nombre, número o código CADIDO|Name, number or CADIDO code
+Nueva contraseña|New password
+Nueva propuesta|New proposal
+Nueva transferencia|New transfer
+Nuevo CADIDO|New CADIDO catalog
+Nuevo préstamo|New loan
+Número|Number
+Número de caja|Box number
+Número de expediente|Record number
+Número de folios|Page count
+Número de hoja|Sheet number
+Número de hoja inicial|First sheet number
+Número de legajos|Folder count
+Observaciones|Notes
+Observaciones de devolución|Return notes
+Observaciones de la revisión|Review comments
+Observaciones de ubicación|Location notes
+Observaciones del expediente|Record notes
+Observaciones del préstamo|Loan notes
+Oficina de Representación|Representation Office
+Oficina de Representación de SEMARNAT en Nayarit|SEMARNAT Representation Office in Nayarit
+Oficina de Representación en Nayarit|Representation Office in Nayarit
+Oficio pendiente de adjuntar por|Official letter still to be attached by
+Operaciones|Operations
+Origen|Source
+Origen de los expedientes|Source of the records
+Original|Original
+Original y copia|Original and copy
+P · Pública|P · Public
+Página|Page
+Página anterior|Previous page
+Página siguiente|Next page
+Paginación|Pagination
+Páginas de expedientes disponibles|Pages of available records
+Papelera de reciclaje|Trash
+para el préstamo|for the loan
+Paso|Step
+Pasos de preparación|Preparation steps
+PDF o Excel (.xlsx) · Hasta 20 archivos y 100 MB en total|PDF or Excel (.xlsx) · Up to 20 files and 100 MB total
+Pendiente|Pending
+pendientes|pending
+Pendientes|Pending
+Perfil de usuario|User profile
+Periodo|Period
+Periodo de apertura|Opening period
+Permiso|Permission
+Permisos|Permissions
+Permisos de usuario|User permissions
+Permisos efectivos (|Effective permissions (
+Persona que autoriza|Approving officer
+Persona que autoriza (sesión actual)|Approving officer (current session)
+Persona que entrega|Person handing over
+Persona que recibe|Recipient
+Persona que recibe la devolución|Return recipient
+Persona solicitante|Requester
+Personalizado|Custom
+Personas responsables y periodo previsto de consulta.|Responsible officers and expected consultation period.
+Plazos AT / AC|Active / records center retention
+Por devolver|Awaiting return
+Posición|Position
+Posición alfanumérica|Alphanumeric position
+Posición seleccionada|Selected position
+Posición u orden|Position or sequence
+Prestado|On loan
+Préstamo|Loan
+Préstamo ·|Loan ·
+Préstamo físico|Physical loan
+Préstamo vencido y activo|Active overdue loan
+préstamos registrados|registered loans
+Préstamos registrados|Registered loans
+Préstamos y devoluciones|Loans and Returns
+Primer acceso|First sign-in
+Procesando…|Processing…
+Progreso de la transferencia|Transfer progress
+Propuesta por|Proposed by
+Propuestas y resoluciones|Proposals and decisions
+Protección de cuenta.|Account protection.
+Prueba con otro término de búsqueda.|Try a different search term.
+Pruebas|Testing
+Quién lo realizó|Performed by
+Quitar|Remove
+Quitar selección|Deselect
+R · Reservada|R · Restricted
+Recepción física|Physical receipt
+Recepción por expediente|Receipt by record
+Recibido|Received
+Recibió|Received by
+Recibió devolución|Return received by
+Recientes activos|Recent active files
+Referencia documental|Document reference
+Registrada el|Recorded on
+registrados|recorded
+Registrar área|Create department
+Registrar devolución|Record return
+Registrar dictamen recibido|Record received decision
+Registrar inventario|Register inventory
+Registrar préstamo|Register loan
+Registrar recepción|Record receipt
+Registrar resolución|Record decision
+Registrar resultado de recepción|Record receipt outcome
+Registrar usuario|Create user
+Registró|Recorded by
+Registros recientes|Recent records
+Reintentar|Try again
+Relación de expedientes|Records list
+Relación por serie (Excel)|List by series (Excel)
+Renglones que se restaurarán|Rows to be restored
+Repite la contraseña|Repeat password
+Reporte|Report
+Reporte documental|Records report
+Reportes levantados|Issued reports
+Responsable|Responsible officer
+Responsable del área|Department lead
+Responsables|Responsible officers
+Respuesta de Administración:|Administration response:
+Restricción|Restriction
+Resultado|Outcome
+Resultado de la recepción|Receipt outcome
+resultados|results
+Retirar ubicación|Remove location
+Reubica primero los|First relocate the
+Reubicar seleccionados|Relocate selected records
+Revisadas|Read
+Revisar devolución|Review return
+Revisar entrega|Review handover
+Revisar para retirar|Review before removal
+Rol|Role
+Roles asignados|Assigned roles
+Roles autorizados|Authorized roles
+Roles y permisos|Roles and permissions
+Sala|Room
+Salir sin guardar|Leave without saving
+Se autorizará preparar el traslado de|Preparation for the transfer will be authorized for
+Se conservarán las cajas originales:|Original boxes will be retained:
+Se emitió el reporte|Report issued
+Se incluirán|This will include
+Se registrará el préstamo de|A loan will be registered for
+Sección|Section
+Sección CADIDO|CADIDO section
+Sección configurada|Configured section
+Sección del nivel seleccionado|Section of the selected level
+Sección documental|Records section
+Sección física *|Physical section *
+secciones con expedientes|sections with records
+Seguimiento|Tracking
+Seguimiento de recepción física|Physical receipt tracking
+Seguimiento documental|Records tracking
+Seguimiento físico|Physical tracking
+Seguimiento por área|Department tracking
+Selección|Selection
+Selecciona el estado|Select status
+Selecciona el resultado|Select outcome
+Selecciona los archivos de Trámite|Select active records files
+Selecciona quién entrega el expediente|Select who hands over the record
+Selecciona un área|Select a department
+Selecciona un estante|Select a shelf
+Selecciona un expediente|Select a record
+Selecciona un nivel|Select a level
+Selecciona una sala|Select a room
+Selecciona una sección|Select a section
+Selecciona una serie|Select a series
+Selecciona una serie compatible|Select a compatible series
+seleccionados|selected
+Seleccionar|Select
+Seleccionar disponibles|Select available
+Seleccionar expedientes de Trámite|Select active records
+Seleccionar expedientes para préstamo|Select records for loan
+Seleccionar expedientes por serie|Select records by series
+Seleccionar filtrados|Select filtered results
+Serie|Series
+Serie CADIDO|CADIDO series
+Serie documental|Records series
+Series|Series
+Series documentales|Records series
+Series seleccionadas|Selected series
+Siguiente|Next
+Siguiente acción|Next action
+Sin área|No department
+Sin áreas registradas.|No departments registered.
+Sin asignar|Unassigned
+Sin dato|No data
+Sin documentos registrados para esta etapa.|No documents registered for this stage.
+Sin expedientes de origen disponibles.|No source records available.
+Sistema de Control Archivístico|Records Management System
+Solicitante|Requester
+Solicitante:|Requester:
+Solicitar cancelación|Request cancellation
+Solicitud cerrada con observaciones|Request closed with comments
+solicitudes en curso|requests in progress
+Solo en concentración|Records center only
+Solo en trámite|Active records only
+Solo las cinco series más recientes|Only the five most recent series
+Solo lectura|Read-only
+Soporte documental|Records medium
+Te toca a ti|Your turn
+Tipo de ubicación|Location type
+Título|Title
+Título o asunto|Title or subject
+Título o cargo antes del nombre|Title or position before the name
+Título, clave archivística, folio o área|Title, classification code, reference or department
+Toda disponibilidad|Any availability
+Todas|All
+Todas las áreas|All departments
+Todas las ediciones CADIDO|All CADIDO editions
+Todas las fechas|All dates
+Todas las secciones|All sections
+Todas las series|All series
+Todo el estante|Entire shelf
+Todo el nivel|Entire level
+Todos|All
+Todos los activos|All active files
+Todos los años|All years
+Todos los roles|All roles
+Todos los solicitantes|All requesters
+Todos los usuarios|All users
+Tradición documental|Original or copy status
+trámite ·|active records ·
+Trámite activos|Active records
+Trámite y concentración|Active archive and records center
+Transferencia|Transfer
+Transferencia aceptada|Transfer accepted
+Transferencia primaria|Primary transfer
+Transferencia primaria ·|Primary transfer ·
+Transferencias documentales|Records Transfers
+Ubicación|Location
+Ubicación actual en Concentración|Current records center location
+Ubicación de origen|Source location
+Ubicación en archivo de concentración|Records center location
+Ubicación exacta|Exact location
+Ubicación física|Physical location
+Ubicación física completa|Complete physical location
+Ubicación física del inventario recibido|Physical location of the received inventory
+Ubicación física registrada:|Recorded physical location:
+Ubicación seleccionada|Selected location
+Ubicación topográfica del formato|Location on the inventory form
+Última actividad|Last activity
+Última actualización|Last updated
+Último archivo activo en Trámite|Latest active records file
+Último expediente agregado|Most recently added record
+Último guardado:|Last saved:
+Unidad administrativa|Administrative unit
+Usuario|User
+Usuario creador|Created by
+Usuario solicitante|Requesting user
+Usuarios|Users
+Usuarios registrados|Registered users
+Vaciar papelera|Empty trash
+Valor documental|Records value
+Valores documentales|Records values
+Vencimiento|Due date
+Vencimiento:|Due date:
+Ver archivo|View file
+Ver archivos|View files
+Ver caja y notas por expediente|Show box and notes by record
+Ver datos|View data
+Ver detalle|View details
+Ver detalles|View details
+Ver expedientes ya registrados (|View registered records (
+Ver transferencia|View transfer
+Ver vista previa|View preview
+Verificando sesión...|Checking session…
+Vigencia documental total (calculada)|Total retention (calculated)
+Vigencia en concentración|Records center retention
+Vigencia en Concentración (años)|Records center retention (years)
+Vigencia en trámite|Active archive retention
+Vigencia en Trámite (años)|Active archive retention (years)
+Vigencia total|Total retention
+Vigencias|Retention periods
+Vista ilustrativa|Illustrative view
+Vista previa completa|Full preview
+Vista previa del consolidado|Consolidated report preview
+Vista previa del inventario|Inventory preview
+Vista rápida|Quick view
+Vistas de Bajas|Disposal views
+Vistas de transferencias|Transfer views
+Volver|Back
+Volver a archivos activos|Back to active files
+Volver a Bajas|Back to Disposal
+Volver a filtros|Back to filters
+Volver a la bandeja|Back to the queue
+Volver a la selección|Back to selection
+Volver a la solicitud|Back to the request
+Volver a propuestas|Back to proposals
+Volver a tipos de inventario|Back to inventory types
+Volver a Vista|Back to View
+Volver al catálogo|Back to the directory
+Volver al detalle|Back to details
+Volver al listado|Back to the list
+Volver al módulo|Back to the module
+Volver al personal|Back to staff
+Volver al préstamo|Back to the loan
+¿Enviar transferencia a revisión?|Submit transfer for review?
+Ajusta la búsqueda o limpia los filtros seleccionados.|Adjust the search or clear selected filters.
+Actualiza únicamente los datos necesarios para localizar físicamente el expediente.|Update only the details needed to locate the physical record.
+Actualiza voluntariamente tu contraseña. Este cambio no reactiva el primer acceso.|You can change your password without restarting first-time setup.
+Administra áreas, responsables de archivo y series CADIDO autorizadas por edición.|Manage departments, records officers and permitted CADIDO series by edition.
+Agrega una serie a la vez y activa la edición cuando termines.|Add one series at a time and activate the edition when finished.
+Asigna uno o varios roles. Los permisos efectivos se calculan a partir de esta selección.|Assign one or more roles. Effective permissions are based on this selection.
+Atiende estas observaciones y registra una nueva transferencia.|Address the review comments and submit a new transfer.
+Aún no hay actividad registrada para esta cuenta.|No activity is recorded for this account yet.
+Caja heredada de Archivo de trámite. No se puede modificar.|This box comes from Active Records and is read-only.
+Cambia el filtro o realiza una nueva búsqueda.|Change the filter or run a new search.
+Captura solo las casillas que correspondan según la nomenclatura de tu oficina.|Complete only the fields that apply under your office’s classification scheme.
+Completa un expediente por fila. Desplázate hacia la derecha para ver los campos de control documental.|Enter one record per row. Scroll right to see the records control fields.
+Configura el encargado y los códigos autorizados para esta área.|Set the department lead and its authorized codes.
+Configura las operaciones autorizadas para cada perfil del sistema.|Set which operations each role is allowed to perform.
+Configura las ubicaciones disponibles para recibir y reubicar expedientes de Concentración.|Set up locations for receiving and relocating records center files.
+Consulta el estado y descarga la relación de expedientes de cada propuesta.|Check the status and download the list of records for each proposal.
+Consulta los expedientes que siguen prestados. Registra la devolución cuando los recibas o emite un reporte de atraso si corresponde.|Review outstanding loans. Record returns when received or issue an overdue report if needed.
+Consulta y exporta encabezados y expedientes sin modificar los registros.|View and export headers and records.
+Controla la entrega física y devolución de expedientes en concentración.|Track the physical handover and return of records center files.
+Controla qué personas pueden consultar cada expediente de Concentración.|Manage who can view each records center file.
+Datos que se completan al crear un inventario en Archivo de Trámite.|Default details for new inventories in Active Records.
+Define la edición y elige cómo cargar sus series, vigencias y valores documentales.|Set the edition and choose how to load its series, retention periods and records values.
+Despliega una serie y marca uno o varios expedientes disponibles.|Expand a series and select one or more available records.
+El administrador debe asignar códigos de una edición CADIDO a esta área.|An administrator must assign codes from a CADIDO edition to this department.
+El administrador debe asignar un encargado de área antes de continuar.|An administrator must assign a department lead before you continue.
+El dictamen favorable autoriza el traslado. La etapa cambia al confirmar la recepción física.|Approval authorizes the transfer. The records stage changes once physical receipt is confirmed.
+El expediente aún no tiene estante, nivel y sección registrados.|This record still needs a shelf, level and section.
+El préstamo y la devolución no cambian la etapa Archivo de concentración.|Loans and returns preserve the records center stage.
+Enviar no cambia la etapa archivística.|Submitting preserves the current records stage.
+Esta sala todavía no tiene estantes.|This room has no shelves yet.
+Esta vista previa no modifica los expedientes ni su etapa archivística.|This preview leaves the records and their stage intact.
+Este encabezado se registra una sola vez y se aplica a todas las filas.|Enter the header once. It applies to all rows.
+Este estante todavía no tiene secciones.|This shelf has no sections yet.
+Este formulario no muestra ni modifica credenciales existentes.|This form keeps existing credentials protected.
+Explica por qué procede la transferencia.|Explain why the transfer should be approved.
+Faltan datos de estante, nivel o sección para mostrar el croquis.|Provide the shelf, level and section to show the diagram.
+Filtra por sección y serie documental y elige los expedientes que quieres incluir.|Filter by section and series, then choose which records to include.
+Genera la vista previa desde el paso 2 para comprobar tu selección.|Generate the preview in step 2 to review your selection.
+Hay expedientes visibles sin ubicación completa.|Some visible records have an incomplete location.
+Inventario de transferencia primaria generado con los datos archivísticos registrados.|Primary transfer inventory generated from the registered records data.
+La contraseña actual permanece protegida.|The current password remains protected.
+La etapa permanecerá en Archivo de concentración.|The records will remain in the records center stage.
+La fecha inicial debe ser anterior o igual a la fecha final.|The start date must be on or before the end date.
+La fecha inicial debe ser anterior o igual a la final.|The start date must be on or before the end date.
+La fecha prevista de devolución era|The expected return date was
+La matriz de permisos se actualizó para esta sesión.|Permissions were updated for this session.
+La observación será visible para el área solicitante y deberá atenderse antes del reenvío.|The requesting department will see the comment and must address it before resubmitting.
+La plantilla pide las vigencias en Trámite y Concentración y los valores documentales de cada serie.|The template requires active and records center retention periods and records values for each series.
+La recepción cotejada y acreditada incorpora los expedientes a Concentración.|Verifying and recording receipt moves the records to the records center.
+La recepción física incluirá la ubicación registrada.|Physical receipt will include the recorded location.
+La recepción física se registrará posteriormente.|Physical receipt will be recorded later.
+La ubicación está vacía. Puedes retirarla del catálogo.|The location is empty and can be removed from the catalog.
+Las operaciones completas se incorporarán en los siguientes incrementos.|Full operations will be added in later updates.
+Los expedientes incluidos en solicitudes activas no pueden seleccionarse nuevamente.|Records in active requests are unavailable for selection.
+Los permisos disponibles dependen del rol asignado.|Available permissions depend on the assigned role.
+Los préstamos no se muestran automáticamente al entrar al módulo.|Choose a view to display loans.
+Los siguientes datos se obtienen del catálogo institucional y no requieren captura.|These details come from the institutional catalog.
+Marca uno o varios de tus archivos. Después elegirás los expedientes de cada uno.|Select one or more files, then choose the records in each file.
+Mínimo 8 caracteres, mayúscula, minúscula y número.|At least 8 characters, including uppercase, lowercase and a number.
+Módulo preparado para la siguiente etapa.|Module ready for the next stage.
+Movimientos físicos registrados para el expediente.|Physical movements logged for this record.
+Prepara el inventario de transferencia primaria sin modificar la etapa de los expedientes.|Prepare the primary transfer inventory while retaining the current records stage.
+Prepara, revisa y da seguimiento a las transferencias primarias.|Prepare, review and track primary transfers.
+Propón expedientes de Concentración y consulta la resolución de cada solicitud.|Propose records center files for disposal and check each decision.
+Registra el préstamo y la entrega física. La autorización queda vinculada a tu cuenta.|Register the loan and physical handover. Approval is linked to your account.
+Registra la entrega firmada y sellada por Administración desde Vista.|Record the signed and stamped Administration handover from View.
+Revisa los campos señalados antes de continuar.|Review the highlighted fields before continuing.
+Revisa los documentos que compondrán el archivo antes de descargarlo.|Review the documents included in the file before downloading it.
+Selecciona el destino físico de los expedientes del grupo.|Select the physical destination for the group of records.
+Selecciona el estante o nivel correspondiente en el croquis.|Select the appropriate shelf or level in the diagram.
+Selecciona la serie documental que quieres exportar.|Select the records series to export.
+Selecciona los expedientes que vas a transferir de tus archivos en el área|Select the records to transfer from your files in the department
+Selecciona otro estado o realiza una búsqueda diferente.|Select a different status or search again.
+Todavía no has seleccionado expedientes.|You have not selected any records yet.
+Todavía no hay evidencias adjuntas.|No evidence has been attached yet.
+Tu contraseña se actualizará de forma segura.|Your password will be updated securely.
+Una persona puede disponer de más de un rol.|A person can have more than one role.
+Utiliza tu cuenta institucional para acceder.|Use your institutional account to sign in.
+Vista ilustrativa del formato de registros.|Illustrative preview of the records format.
+Visto bueno omitido por el rol de origen de la solicitud.|Approval was skipped due to the requester's role.
+y su disponibilidad cambiará a|and its availability will change to
+Aceptada|Accepted
+Aceptadas|Accepted
+Confirmar|Confirm
+Cancelada|Canceled
+Canceladas|Canceled
+Pendiente de recepción|Awaiting receipt
+Diferencias pendientes|Unresolved discrepancies
+Recibida|Received
+Recibidas|Received
+Con observaciones|Returned with comments
+Mis transferencias|My transfers
+Ver solicitud|View request
+Ver historial|View history
+Completar datos del inventario|Complete inventory details
+Pública|Public
+Confidencial|Confidential
+Reservada|Restricted
+Archivo de trámite|Active Records
+Archivo de concentración|Records Center
+Archivo de Concentración|Records Center
+Vencido|Overdue
+Devuelto|Returned
+Devuelta|Returned
+Abierto|Open
+Cerrado|Closed
+Pendiente de visto bueno|Awaiting approval
+Pendiente de dictamen|Awaiting decision
+Pendiente de recepción física|Awaiting physical receipt
+Visto bueno|Approval
+Recepción|Receipt
+Documentos|Documents
+Archivos de origen|Source files
+Vista previa|Preview
+Seleccionar expedientes|Select records
+Ver series|View series
+Ocultar series|Hide series
+Mostrar archivos|Show files
+Ocultar archivos|Hide files
+Mostrar detalles|Show details
+No aplica|Not applicable
+Acceso público|Public access
+Sin registrar|Not recorded
+Sin fecha|No date
+Sin fecha registrada|No date recorded
+Sin título|Untitled
+Sin sección|No section
+Sin serie|No series
+No disponible|Unavailable
+áreas|departments
+usuarios|users
+Buscar áreas|Search departments
+Buscar usuarios|Search users
+Buscar áreas por nombre…|Search departments by name…
+Buscar usuarios por nombre…|Search users by name…
+Esta semana|This week
+Este mes|This month
+Este trimestre|This quarter
+Este año|This year
+Últimos 30 días|Last 30 days
+Últimos 90 días|Last 90 days
+Guardar|Save
+Guardar cambios|Save changes
+Guardando…|Saving…
+Guardando...|Saving…
+Borrar|Delete
+Eliminar|Delete
+Restaurar|Restore
+Restaurar expediente|Restore record
+Restaurar inventario|Restore inventory
+Confirmar eliminación|Confirm deletion
+Eliminar definitivamente|Permanently delete
+Personal de área|Department staff
+Administrador / Coordinador|Administrator / Coordinator
+Encargado de préstamos / Control archivístico|Loans Officer / Records Control
+Bloquear acceso|Block access
+Restaurar acceso|Restore access
+Bloqueado|Blocked
+Permitido|Allowed
+, salvo restricciones documentales.|, subject to records restrictions.
+. Cada edición conserva sus propias series.|. Each edition retains its own series.
+. No se reemplazará.|. It will be retained.
+. Se conserva la ficha y la última ubicación registrada.|. The record and its last logged location are retained.
+· devolución prevista|· expected return
+· Devolución:|· Return:
+· Entrega:|· Handover:
+· La etapa archivística no será modificada.|· The records stage remains unchanged.
+· Nivel|· Level
+· Sección|· Section
+· Seguimiento posterior a la aceptación administrativa.|· Follow-up after administrative approval.
+(inactiva)|(inactive)
+1. Filtros|1. Filters
+2. Selección|2. Selection
+3. Vista previa|3. Preview
+8 caracteres, mayúscula, minúscula y número|8 characters, uppercase, lowercase and a number
+abajo|below
+Adjunta el formato completo por serie con los datos de cierre, los nombres de quienes elaboraron, revisaron y validaron, y las firmas y sellos del área.|Attach the completed form for each series. Include closing details, the names of the preparer, reviewer and approver, and the department signatures and stamps.
+Cambiaste filtros. Regresa al paso 1 y presiona «Aplicar filtros» antes de continuar.|The filters changed. Return to step 1 and select Apply filters before continuing.
+Combina fechas, clasificación y usuarios. Al aplicar los filtros se actualizan los expedientes disponibles.|Combine dates, classification and users. Applying the filters updates the available records.
+de la selección. El envío remitirá la solicitud al responsable de revisión. Los expedientes permanecerán en Archivo de trámite.|from the selection. Submitting sends the request to the reviewer. The records remain in Active Records.
+Descarga la evidencia del área, fírmala y séllala. Adjunta los formatos para completar el registro de entrega. La fecha se asigna automáticamente al guardar.|Download, sign and stamp the department evidence. Attach the forms to complete the handover record. Saving sets the date automatically.
+Edición vigente del CADIDO (Catálogo de Disposición Documental)|Current CADIDO edition (Records Disposition Schedule)
+editar la ubicación no cambia la etapa ni la disponibilidad del expediente.|editing the location preserves the record's stage and availability.
+Ej. 12|E.g. 12
+Ej. 4C.3 / Recursos humanos|E.g. 4C.3 / Human Resources
+Ej. AR-006|E.g. AR-006
+Ej. C-04|E.g. C-04
+Ej. García|E.g. García
+Ej. Hernández|E.g. Hernández
+Ej. Lic., Dra., Mtro., Ing. o Jefe de Despacho|E.g. Lic., Dra., Mtro., Ing. or Chief of Staff
+Ej. María Elena|E.g. María Elena
+Ej. SEMARNAT.1C.11|E.g. SEMARNAT.1C.11
+El estante, nivel y sección se aplicarán al grupo seleccionado. Las cajas registradas en Trámite se conservarán por expediente.|The shelf, level and section apply to the selected group. Each record keeps its box from Active Records.
+El préstamo no se devolvió en tiempo y forma. Se notificará al solicitante que debe devolverlo a la brevedad.|The loan is overdue. The requester will be notified to return it as soon as possible.
+Este campo solo completará|This field will only fill in
+Este reporte reúne los expedientes seleccionados en una hoja. El formato de Transferencia Documental Primaria se descarga desde la solicitud en el módulo Transferencias.|This report lists the selected records on one sheet. Download the Primary Records Transfer form from the request in Transfers.
+Existen expedientes asociados a una transferencia; puedes consultar la información, pero no alterar sus datos históricos.|Records linked to a transfer are available for viewing. Their historical data is read-only.
+expedientes. Los expedientes en préstamo deben devolverse antes de moverlos.|records. Return borrowed records before moving them.
+Fecha de apertura del expediente más antiguo que sigue en Trámite|Opening date of the oldest record still in Active Records
+Han transcurrido siete días naturales. Explica la demora e indica la ampliación antes de otorgar el visto bueno.|Seven calendar days have passed. Explain the delay and specify the extension before approving.
+Herramienta interna para registrar, organizar y dar seguimiento al ciclo de vida de los expedientes institucionales.|Internal system for registering, organizing and tracking the lifecycle of institutional records.
+Inventarios y expedientes retirados, agrupados por fecha. Permanecen 60 días desde su última eliminación; después se depuran automáticamente si no tienen restricciones documentales.|Deleted inventories and records are grouped by date. Items remain for 60 days from the last deletion and are then purged automatically unless a records restriction applies.
+La fecha prevista ya fue superada. El expediente permanece como Prestado hasta registrar su devolución física.|The due date has passed. The record remains on loan until its physical return is recorded.
+Las relaciones se muestran a partir de registros archivísticos y movimientos disponibles en el historial. No se alteran los expedientes.|These lists come from existing records and activity history. Viewing them leaves the records unchanged.
+Marcar autoriza nuevos expedientes en esta área. Desmarcar impide nuevas altas, pero jamás elimina el código ni los expedientes históricos asociados.|Checking allows new records for this department. Unchecking prevents new registrations and retains the code and its historical records.
+Permite enviar inventarios recién registrados, incluso con expedientes abiertos o con el plazo AT pendiente. Las transferencias se guardan en esta misma base de datos.|Allow newly registered inventories to be submitted, including open records or records still within their active retention period. Transfers are stored in this database.
+Por seguridad, debes establecer una contraseña personal antes de continuar utilizando el sistema.|Set a personal password before continuing.
+Puedes asignar a un administrador activo o a un usuario activo de esta área con rol «Encargado de área».|Assign an active administrator or an active Department Lead in this department.
+Puedes consultar tus expedientes históricos. Solicita su traslado desde Transferencias cuando estén listos para Concentración.|You can view historical records. Request a transfer from the Transfers module when they are ready for the records center.
+Últimos 100 periodos registrados, en hora de Nayarit.|Last 100 recorded periods, in Nayarit time.
+Vista previa de los primeros 250 expedientes. El XLSX contendrá los|Preview of the first 250 records. The XLSX includes the
+Sesión, Inicio y ayuda|Signing in, Home and help
+Entra con tu correo institucional y contraseña. Si el sistema solicita cambiarla, completa ese paso para continuar.|Sign in with your institutional email and password. If prompted, change your password before continuing.
+En Inicio revisa Actividad reciente y Pendientes operativos. Pulsa un movimiento para abrir el módulo asociado cuando esté disponible.|On Home, review Recent activity and Tasks. Select an activity to open its associated module when available.
+Abre un módulo desde el menú lateral. Puedes contraer el menú en escritorio o abrirlo desde el botón de navegación en una pantalla pequeña.|Open a module from the sidebar. Collapse the sidebar on a desktop or use the navigation button on a small screen.
+Usa la lupa de la barra superior para buscar por folio, código o asunto. Selecciona un resultado autorizado para abrir su módulo.|Use Search in the top bar to look up a reference, code or subject. Select an authorized result to open its module.
+Abre la campana para revisar avisos. En tu perfil puedes cambiar la contraseña, elegir otro rol asignado o cerrar sesión.|Open the bell to review notifications. From your profile, change your password, switch to another assigned role or sign out.
+Pulsa el signo de interrogación para la ayuda de la pantalla actual. El libro abre este manual. Descargar PDF guarda una copia de la guía correspondiente a tu rol activo.|Select the question mark for help with the current screen. The book opens this manual. Download PDF saves the Spanish guide for your active role.
+Archivo de Trámite · Consultar inventarios|Active Records · View inventories
+Entra a Archivo de Trámite. Usa los filtros de área, fechas, edición o código CADIDO que aparezcan y ejecuta la búsqueda.|Open Active Records. Use the available department, date, edition or CADIDO filters and run the search.
+Localiza el inventario por su folio y abre Ver o el expediente que necesitas. Coteja el encabezado, la clasificación y el contenido de cada fila.|Find the inventory by its reference and open it or select the record you need. Check the header, classification and each row's contents.
+Usa la paginación si hay más resultados. Limpia los filtros antes de iniciar una consulta diferente.|Move through the pages if more results are available. Clear filters before starting a new search.
+Archivo de Trámite · Registrar un inventario|Active Records · Register an inventory
+Abre la opción de nuevo inventario. En Datos generales revisa la unidad administrativa, el área generadora, el responsable y su cargo, el fondo, la fecha de elaboración y la hoja inicial. Captura los campos habilitados para tu cuenta.|Open the new inventory form. In General inventory details, review the administrative unit, originating department, responsible officer and position, fonds, preparation date and first sheet. Complete the fields enabled for your account.
+Elige la edición CADIDO, sección y serie que corresponden al origen y asunto de la documentación. Revisa los campos que el sistema completa o bloquea.|Choose the CADIDO edition, section and series that match the source and subject of the files. Review the fields the system fills in or locks.
+En el paso 2, Expedientes y revisión, agrega un bloque por expediente y completa sus campos de izquierda a derecha, continuando debajo. Indica número de expediente, año del código, caja si aplica y consecutivo cuando sea editable. Comprueba la clave formada por fondo, sección, serie, número y año.|In step 2, Records and review, add an entry for each record and complete its fields from left to right. Enter the record number, code year, box if applicable, and editable sequence number. Check the classification code made up of fonds, section, series, number and year.
+Escribe un título concreto y describe el asunto. Evita nombres como Varios o Generalidades. Captura las fechas de apertura y cierre que constan en el expediente.|Enter a specific title and describe the subject in Spanish. Avoid generic names. Record the opening and closing dates shown in the file.
+Indica la cantidad de legajos y folios. Cuenta cada hoja una vez. Selecciona soporte físico, electrónico o mixto y los valores documentales aplicables según CADIDO.|Enter the folder and page counts. Count each sheet once. Select physical, electronic or mixed media and the applicable CADIDO records values.
+En la misma fila verifica los años de conservación en Trámite y Concentración, la vigencia total, el domicilio completo de resguardo y las observaciones pertinentes. Repite la revisión para cada fila del inventario.|On the same row, verify the active archive and records center retention periods, total retention, full storage address and relevant notes. Repeat for each inventory row.
+Abre la vista previa dentro del paso 2 y comprueba los datos generales, los expedientes, sus códigos y fechas. Corrige lo necesario y guarda cuando el inventario coincida con la documentación.|Open the preview in step 2 and check the general details, records, codes and dates. Correct any differences and save once the inventory matches the documentation.
+Archivo de Trámite · Corregir un inventario|Active Records · Correct an inventory
+Busca el inventario y abre Editar desde sus acciones. La edición está disponible según el estado del registro y tus permisos.|Find the inventory and select Edit from its actions. Editing depends on the inventory status and your permissions.
+Selecciona el expediente o la sección que vas a corregir. Revisa el efecto del cambio en la vista previa y guarda.|Select the record or section to correct. Review the change in the preview and save.
+Si el registro ya está protegido por una transferencia, consulta su estado en Transferencias antes de intentar hacer cambios.|If the record is protected by a transfer, check its status in Transfers before making changes.
+Archivo de Trámite · Papelera|Active Records · Trash
+Abre el menú de acciones de Archivo de Trámite y entra a Papelera si aparece para tu cuenta.|Open the Active Records actions menu and select Trash if available to your account.
+Revisa los registros disponibles. Usa Restaurar para devolver un inventario o expediente a la consulta de Trámite cuando el estado lo permita.|Review the available items. Use Restore to return an inventory or record to Active Records when its status permits it.
+Las acciones definitivas se confirman desde la pantalla de papelera y dependen del estado y de los vínculos del registro. Revisa el folio antes de confirmarlas.|Confirm permanent actions from Trash. Availability depends on the item's status and links to other records. Check the reference before confirming.
+Archivo de Concentración · Consulta y ubicación|Records Center · Search and location
+Entra a Archivo de Concentración. Busca por inventario, expediente o asunto y aplica los filtros disponibles.|Open Records Center. Search for a record, section or series and apply the available filters.
+Abre un inventario para ver sus expedientes. En Ver detalle revisa clasificación, disponibilidad, recepción y ubicación que tenga registrada.|Expand a series to see its records. Open View details to review classification, availability, receipt and the recorded location.
+Un expediente prestado permanece en Concentración y cambia su disponibilidad al registrarse la devolución física.|A loaned record remains in the records center stage. Its availability changes when the physical return is recorded.
+Para corregir una ubicación, abre Actualizar ubicación en el detalle, completa las referencias físicas y guarda. La recepción física debe estar registrada cuando corresponda.|To correct a location, open Edit location from the record details, enter the physical references and save. Record physical receipt first when required.
+Transferencias · Consultar seguimiento|Transfers · Track a request
+Abre la bandeja de Transferencias y busca el folio o filtra por estado.|Open the transfer queue. Search by reference or filter by status.
+Abre la solicitud. Revisa los inventarios, los expedientes, las observaciones y el Historial administrativo para ubicar la etapa del trámite.|Open the request. Review the inventories, records, comments and administrative history to determine its stage.
+Transferencias · Preparar, corregir y enviar|Transfers · Prepare, correct and submit
+Abre Nueva transferencia y selecciona inventarios de Trámite que aparezcan disponibles.|Select New transfer and choose available inventories from Active Records.
+Revisa los expedientes, los datos de la solicitud y la vista previa. Confirma el envío para visto bueno del área.|Review the records, request details and preview. Confirm submission for department approval.
+Si la solicitud vuelve con observaciones, abre su folio, lee la indicación, corrige la selección o la información correspondiente y vuelve a enviar.|If the request is returned with comments, open its reference, review the instructions, correct the selection or details and submit again.
+Transferencias · Visto bueno del área|Transfers · Department approval
+Busca la solicitud de tu área pendiente de visto bueno. Abre el folio y verifica que corresponda a los inventarios entregados para revisión.|Find your department's request awaiting approval. Open the reference and check that it matches the inventories submitted for review.
+Revisa la selección y los expedientes. Si procede, da el visto bueno para que avance a revisión administrativa. Si requiere correcciones, utiliza la opción de devolución disponible y explica el motivo.|Review the selected records. Approve the request to send it to Administration, or use the return action and explain which changes are needed.
+Transferencias · Revisión administrativa|Transfers · Administrative review
+Selecciona un folio pendiente de revisión administrativa. Coteja los datos de la solicitud y su inventario.|Select a reference awaiting administrative review. Compare the request details with its inventory.
+Si detectas diferencias, utiliza Devolver con observaciones y anota qué debe corregir el área.|If you find discrepancies, select Return with comments and explain what the department must correct.
+Si la solicitud procede, usa Aceptar transferencia y confirma. Después podrás consultar el estado en la bandeja.|If the request qualifies, accept and confirm the transfer. Check its status afterward in the queue.
+Transferencias · Recepción física|Transfers · Physical receipt
+Abre una transferencia aceptada pendiente de recepción y entra a Recepción física.|Open an accepted transfer awaiting receipt, then select Physical receipt.
+Verifica lo que se recibió contra el inventario. Registra el resultado de recepción y sus observaciones cuando haya diferencias.|Check the received files against the inventory. Record the receipt outcome and explain any discrepancies.
+Captura la ubicación del lote en el formulario de recepción y confirma cuando la ubicación coincida con el resguardo físico.|Enter the batch location in the receipt form and confirm once it matches the physical storage location.
+Préstamos · Seguimiento y vencimientos|Loans · Tracking and due dates
+Abre Préstamos y usa la bandeja para consultar activos, próximos a vencer, vencidos o devueltos.|Open Loans and use the queue to view active, due soon, overdue or returned loans.
+Desde las acciones abre Ver seguimiento o Ver historial. En préstamos de inventario completo, revisa abajo todos los expedientes entregados y su estado de devolución.|Use the actions to open tracking or history. For a full-inventory loan, review all borrowed records and their return statuses below.
+Préstamos · Registrar entrega física|Loans · Record physical handover
+Abre Nuevo préstamo. Elige Inventarios completos para prestar todo el archivo, o Expedientes para prestar solo uno.|Open New loan. Choose complete inventories to loan the entire file, or Records to loan an individual record.
+Selecciona un registro disponible de Concentración. Revisa que tenga recepción física y ubicación cuando el sistema lo indique.|Select an available records center file. Confirm that physical receipt and location have been registered when required.
+Selecciona el área y la persona solicitantes, la persona que entrega y la fecha prevista de devolución. Captura quién recibe físicamente y cualquier observación.|Select the requesting department and person, the person handing over the files and the expected return date. Enter the physical recipient and any notes.
+Pulsa Revisar entrega. Confirma cuando la documentación se haya entregado. Abre el folio para comprobar el registro.|Select Review handover. Confirm after handing over the files. Open the reference to verify the registration.
+Préstamos · Registrar devolución física|Loans · Record physical return
+Localiza el préstamo activo y abre Registrar devolución. Revisa la fecha real y quién recibe.|Find the active loan and select Record return. Check the actual return date and recipient.
+En un préstamo de inventario completo, marca cada expediente recibido e indica Buen estado o Con incidencias. Usa Observaciones para precisar lo ocurrido.|For a full-inventory loan, mark each received record and indicate its condition. Use Notes to describe any issues.
+Deja sin marcar los expedientes faltantes. La devolución parcial mantiene el préstamo activo hasta recibir el resto.|Leave missing records unchecked. A partial return keeps the loan active until the rest are received.
+Pulsa Revisar devolución y confirma. En un préstamo individual, captura los datos generales de recepción y confirma desde su formulario habitual.|Select Review return and confirm. For an individual loan, enter the general receipt details and confirm in its regular form.
+Inventarios Excel · Configurar y descargar|Excel Inventories · Configure and download
+Abre Inventarios Excel. Elige Archivo de Trámite, Archivo de Concentración o Relación de Transferencia primaria, según las opciones disponibles para tu cuenta.|Open Excel Inventories. Choose Active Records, Records Center or Primary Transfer List, depending on your permissions.
+Configura los filtros de área, fechas y búsqueda que aparezcan. Para Transferencia primaria, selecciona los expedientes autorizados y verifica el resumen.|Set the available department, date and search filters. For primary transfers, select the authorized records and verify the summary.
+Abre Vista previa completa. Comprueba el encabezado, claves CADIDO, ubicación, cantidades y expedientes incluidos.|Open Full preview. Check the header, CADIDO codes, location, quantities and included records.
+Descarga el Excel y verifica el contenido. En la relación primaria, los expedientes seleccionados se consolidan en la hoja principal.|Download the Spanish Excel file and verify its contents. The primary transfer list consolidates the selected records on its main sheet.
+Al cotejar el formato institucional, revisa también el cierre: total de hojas y expedientes, años extremos, cajas y datos de almacenamiento si aplican. Verifica las firmas correspondientes en la versión que se usará formalmente.|When checking the institutional form, review sheet and record totals, the earliest and latest years, box counts and any relevant storage details. Verify the signatures on the version for official use.
+Seguimiento por área · Consultar actividad del personal|Department Tracking · View staff activity
+Abre Seguimiento por área y busca a una persona por nombre o correo. Abre sus acciones y entra a su seguimiento.|Open Department Tracking, find a person by name or email, and select their tracking view from the actions.
+Explora las pestañas de inventarios, expedientes, transferencias y bitácora. Usa la paginación cuando corresponda.|Browse the inventory, records, transfers and log tabs. Move through the pages as needed.
+Identifica el folio y la fecha del movimiento antes de buscar el registro en el módulo correspondiente.|Note the reference and activity date before looking up the entry in the relevant module.
+Administración · Usuarios|Administration · Users
+Abre Usuarios. Busca por nombre o correo y revisa área, estado y roles desde el detalle.|Open Users. Search by name or email and check the department, status and roles in the details.
+Para una cuenta nueva, captura el nombre, apellidos, correo y área. Asigna sus roles y completa los requisitos que muestra el formulario.|For a new account, enter the name, surnames, email and department. Assign roles and complete the required fields.
+Para una cuenta existente, abre Editar o Permisos según la acción necesaria. Revisa los datos y guarda.|For an existing account, open Edit or Permissions as needed. Review the details and save.
+Administración · Áreas, permisos y seguimiento|Administration · Departments, permissions and tracking
+Abre Áreas para consultar las unidades y su relación. Usa las acciones disponibles si corresponde registrar o actualizar un área.|Open Departments to review units and their relationships. Use the available actions to create or update a department when appropriate.
+En Roles y permisos, revisa qué acciones se asignan a cada rol. Guarda los cambios desde la interfaz.|In Roles and permissions, review the actions assigned to each role and save any changes.
+En Seguimiento por área, busca al personal y abre su detalle. Consulta inventarios, expedientes, transferencias o bitácora según la información que necesites.|In Department Tracking, find a staff member and open their details. Review inventories, records, transfers or log entries as needed.
+Administración · Bajas documentales|Administration · Records disposal
+Abre Bajas y filtra por área, usuario o folio. Selecciona el inventario completo y pulsa Dar de baja.|Open Records Disposal and filter by department, user or reference. Select the full inventory and start disposal.
+Verifica el prellenado. Captura los folios y fechas de los documentos del AGN, y la referencia de evidencia que corresponda. Coteja ubicación, cantidades, responsables y método de disposición.|Verify the prefilled details. Enter the AGN document references and dates and the relevant evidence reference. Check location, quantities, responsible officers and the disposal method.
+Revisa las dos confirmaciones. Al confirmar la definitiva, el sistema registra la baja y descarga el Word con el Anexo A.|Review both confirmations. The final confirmation records the disposal and downloads the Spanish Word document with Annex A.
+Si hay expedientes prestados en ese inventario, el sistema bloquea la baja hasta que se registre la devolución.|If any records in the inventory are on loan, record their return before disposing of the inventory.
+Más filtros|More filters
+Selecciona un área.|Select a department.
+Selecciona una sección y serie documental.|Select a records section and series.
+Completa las condiciones de acceso y la tradición documental.|Complete access conditions and original or copy status.
+No se pudo generar el PDF. Intenta descargarlo de nuevo.|Could not generate the PDF. Try downloading it again.
+Revisar propuesta de baja|Review disposal proposal
+Dar seguimiento a propuesta de baja|Track disposal proposal
+Dar seguimiento a transferencia|Track transfer
+Revisar transferencia|Review transfer
+Preparar traslado|Prepare transfer
+Registrar entrega|Record handover
+Registrar recepción física|Record physical receipt
+Recepción registrada|Receipt recorded
+Atender observaciones|Address review comments
+Subir evidencia|Upload evidence
+Entregada|Handed over
+En revisión|Under review
+Enviada|Submitted
+Activa|Active
+Próximos a vencer|Due soon
+Vencidos|Overdue
+Activos|Active
+Error del servidor|Server error
+Debes cambiar tu contraseña|You must change your password
+Primero cambia tu contraseña|Change your password first
+No fue posible consultar los archivos.|Could not load the records.
+No se pudo consultar el historial.|Could not load the history.
+No se pudo guardar el inventario.|Could not save the inventory.
+No se pudo registrar el préstamo.|Could not register the loan.
+No se pudo registrar la devolución.|Could not register the return.
+No se pudo descargar el archivo.|Could not download the file.

@@ -1,3 +1,4 @@
+import { useLocalizedLabels } from "./interfaceLabels";
 import { dateInTepic, formatCivilDate, utcInstant } from "./tepicTime";
 import { useLiveRevision } from "./liveEvents";
 import { useEffect, useMemo, useState } from "react";
@@ -31,6 +32,7 @@ export default function TramiteTrash({
   onBack: () => void;
   onChange: () => Promise<void>;
 }) {
+  const uiLabel = useLocalizedLabels();
   const recordsRevision = useLiveRevision("records");
   const [records, setRecords] = useState<ArchivalRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -125,7 +127,7 @@ export default function TramiteTrash({
         details: <div className="tramite-restore-details">
           <TrashFacts fields={[["Serie de destino", first.cadidoSeriesName || first.cadidoCode],
             ["Folio del inventario", plan.folio]]} />
-          <ul className="tramite-restore-rows" aria-label="Renglones que se restaurarán" tabIndex={0}>
+          <ul className="tramite-restore-rows" aria-label={uiLabel("Renglones que se restaurarán")} tabIndex={0}>
             {plan.rows.map(row => <li key={row.id}><TrashFacts fields={[
               ["Número de expediente", row.number],
               ["Nombre del expediente", titlesById.get(row.id) ?? ""],
@@ -152,10 +154,9 @@ export default function TramiteTrash({
       <div className="records-page-heading">
         <div>
           <button type="button" className="text-button" onClick={onBack}>
-            <ArrowLeft size={17}/> Volver a archivos activos
-          </button>
-          <h2>Papelera de reciclaje</h2>
-          <p>Inventarios y expedientes retirados, agrupados por fecha. Permanecen 60 días desde su última eliminación; después se depuran automáticamente si no tienen restricciones documentales.</p>
+            <ArrowLeft size={17}/>{" "}{uiLabel("Volver a archivos activos")}</button>
+          <h2>{uiLabel("Papelera de reciclaje")}</h2>
+          <p>{uiLabel("Inventarios y expedientes retirados, agrupados por fecha. Permanecen 60 días desde su última eliminación; después se depuran automáticamente si no tienen restricciones documentales.")}</p>
         </div>
         <button
           type="button"
@@ -166,19 +167,19 @@ export default function TramiteTrash({
             tramiteApi.emptyTrash,
             "Papelera vaciada correctamente.",
           )}
-        ><Trash2 size={16}/> Vaciar papelera</button>
+        ><Trash2 size={16}/>{" "}{uiLabel("Vaciar papelera")}</button>
       </div>
       {message && <div className="toast" role="status"><ArchiveRestore size={16}/>{message}</div>}
-      {error && <div className="validation-summary" role="alert">{error}</div>}
+      {error && <div className="validation-summary" role="alert">{uiLabel(error)}</div>}
       <section className="surface records-table-card">
         <div className="records-filter-head">
-          <div><h3>Elementos eliminados</h3><p>{items.length} elementos recuperables</p></div>
+          <div><h3>{uiLabel("Elementos eliminados")}</h3><p>{items.length}{" "}{uiLabel("elementos recuperables")}</p></div>
           <label className="search-box"><Search size={16}/>
-            <input aria-label="Buscar en papelera" value={search} onChange={e=>setSearch(e.target.value)}
-              placeholder="Buscar expediente o inventario..." />
+            <input aria-label={uiLabel("Buscar en papelera")} value={search} onChange={e=>setSearch(e.target.value)}
+              placeholder={uiLabel("Buscar expediente o inventario...")} />
           </label>
         </div>
-        {loading ? <div className="empty-state">Cargando papelera...</div> :
+        {loading ? <div className="empty-state">{uiLabel("Cargando papelera...")}</div> :
           !visible.length ? <div className="empty-state"><Trash2 size={28}/>
             <strong>{items.length ? "Sin coincidencias" : "La papelera está vacía"}</strong>
             <p>{items.length ? "Prueba con otro término." : "Los inventarios eliminados aparecerán aquí."}</p>
@@ -206,7 +207,7 @@ export default function TramiteTrash({
                       ["Legajos", first.filesCount],
                       ["Clave archivística", first.archiveClassificationCode || ""],
                     ]} />}
-                    {expiryLabel(item.date) && <small>Eliminación automática a partir del {expiryLabel(item.date)}, salvo restricciones documentales.</small>}
+                    {expiryLabel(item.date) && <small>{uiLabel("Eliminación automática a partir del")}{" "}{expiryLabel(item.date)}{uiLabel(", salvo restricciones documentales.")}</small>}
                   </div>
                   <RowActionsMenu label={"Acciones para "+(inventory?(first.cadidoSeriesName || first.cadidoCode):first.recordNumber)}
                     actions={[

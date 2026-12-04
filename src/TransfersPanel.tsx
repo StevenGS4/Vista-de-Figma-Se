@@ -1,3 +1,4 @@
+import { useLocalizedLabels } from "./interfaceLabels";
 import { todayInTepic } from "./tepicTime";
 import { useLiveRevision } from "./liveEvents";
 import { transferTask } from "./transferTask";
@@ -81,6 +82,7 @@ function Button({
 }
 
 function TransferStatusBadge({ status }: { status: TransferStatus }) {
+  const uiLabel = useLocalizedLabels();
   const tone =
     status === "Aceptada"
       ? "accepted"
@@ -93,18 +95,19 @@ function TransferStatusBadge({ status }: { status: TransferStatus }) {
   return (
     <span className={`transfer-status transfer-status--${tone}`}>
       <span />
-      {status}
+      {uiLabel(status)}
     </span>
   );
 }
 
 function ReceptionBadge({ status }: { status: ReceptionStatus }) {
+  const uiLabel = useLocalizedLabels();
   const tone =
     status === "Recibida" ? "accepted" : status === "Diferencias pendientes" ? "observed" : "draft";
   return (
     <span className={`transfer-status transfer-status--${tone}`}>
       <span />
-      {status}
+      {uiLabel(status)}
     </span>
   );
 }
@@ -145,6 +148,7 @@ function TransferTray({
   transfers: DocumentaryTransfer[];
   users: UserRecord[];
 }) {
+  const uiLabel = useLocalizedLabels();
   const views = ["Pendiente", "Todas", "Con observaciones", "Aceptadas", "Mis transferencias"] as const;
   const [view, setView] = useState<(typeof views)[number]>("Pendiente");
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -205,25 +209,23 @@ function TransferTray({
     <>
       <div className="records-page-heading">
         <div>
-          <h2>Transferencias documentales</h2>
-          <p>Prepara, revisa y da seguimiento a las transferencias primarias.</p>
+          <h2>{uiLabel("Transferencias documentales")}</h2>
+          <p>{uiLabel("Prepara, revisa y da seguimiento a las transferencias primarias.")}</p>
         </div>
         {canCreate && (
           <Button className="button--primary" onClick={onCreate}>
-            <Plus size={17} />
-            Nueva transferencia
-          </Button>
+            <Plus size={17} />{uiLabel("Nueva transferencia")}</Button>
         )}
       </div>
       <section className="surface transfer-tray">
         <div className="records-filter-head">
           <div>
-            <h3>Bandeja de transferencias</h3>
-            <p>{visibleByRole.filter(item => matchesView(item, "Pendiente")).length} solicitudes en curso</p>
+            <h3>{uiLabel("Bandeja de transferencias")}</h3>
+            <p>{visibleByRole.filter(item => matchesView(item, "Pendiente")).length}{" "}{uiLabel("solicitudes en curso")}</p>
           </div>
 
         </div>
-        <nav className="transfer-tabs flex-wrap" aria-label="Vistas de transferencias">
+        <nav className="transfer-tabs flex-wrap" aria-label={uiLabel("Vistas de transferencias")}>
           {views.filter(item => item !== "Mis transferencias" || isAdmin || role === "Encargado de área").map(item => (
             <button type="button" key={item} className={view === item ? "is-active" : ""}
               aria-current={view === item ? "true" : undefined}
@@ -235,20 +237,19 @@ function TransferTray({
                 }
                 setPage(1);
               }}>
-              {item}<span>{visibleByRole.filter(transfer => matchesView(transfer, item)).length}</span>
+              {uiLabel(item)}<span>{visibleByRole.filter(transfer => matchesView(transfer, item)).length}</span>
             </button>
           ))}
         </nav>
         <div className="transfer-searchbar transfer-tray-search">
           <label className="search-box">
             <Search size={17} />
-            <input aria-label="Buscar transferencias" autoComplete="off" value={search}
+            <input aria-label={uiLabel("Buscar transferencias")} autoComplete="off" value={search}
               onChange={event=>{setSearch(event.target.value);setPage(1);}}
-              placeholder="Buscar por serie, área o solicitante..." />
+              placeholder={uiLabel("Buscar por serie, área o solicitante...")} />
           </label>
           <button type="button" className="button button--secondary" onClick={()=>setFiltersOpen(current=>!current)}
-            aria-expanded={filtersOpen} aria-controls="transfer-tray-filters">
-            Más filtros{appliedCount ? ` (${appliedCount})` : ""} <ChevronDown size={16} className={filtersOpen ? "rotate-180" : ""}/>
+            aria-expanded={filtersOpen} aria-controls="transfer-tray-filters">{uiLabel("Más filtros")}{appliedCount ? ` (${appliedCount})` : ""} <ChevronDown size={16} className={filtersOpen ? "rotate-180" : ""}/>
           </button>
         </div>
         <form id="transfer-tray-filters" className={isAdmin ? "transfer-tray-filters transfer-tray-filters--admin" : "transfer-tray-filters"} hidden={!filtersOpen}
@@ -258,23 +259,23 @@ function TransferTray({
             setFilters(draft);setPage(1);
           }}>
           {isAdmin && <>
-            <label className="form-field"><span>Área</span>
+            <label className="form-field"><span>{uiLabel("Área")}</span>
               <select value={draft.area} onChange={event=>setDraft({...draft,area:event.target.value,requester:""})}>
-                <option value="">Todas las áreas</option>
+                <option value="">{uiLabel("Todas las áreas")}</option>
                 {areas.map(id=><option key={id} value={id}>{areaName(id)}</option>)}
               </select>
             </label>
-            <label className="form-field"><span>Solicitante</span>
+            <label className="form-field"><span>{uiLabel("Solicitante")}</span>
               <select value={draft.requester} onChange={event=>setDraft({...draft,requester:event.target.value})}>
-                <option value="">Todos los solicitantes</option>
+                <option value="">{uiLabel("Todos los solicitantes")}</option>
                 {requesterOptions.map(([id,name])=><option key={id} value={id}>{name}</option>)}
               </select>
             </label>
           </>}
-          <label className="form-field"><span>Envío o creación desde</span>
+          <label className="form-field"><span>{uiLabel("Envío o creación desde")}</span>
             <input type="date" value={draft.from} onChange={event=>setDraft({...draft,from:event.target.value})} />
           </label>
-          <label className="form-field"><span>Hasta</span>
+          <label className="form-field"><span>{uiLabel("Hasta")}</span>
             <input type="date" value={draft.to} onChange={event=>setDraft({...draft,to:event.target.value})} />
           </label>
           <ClassificationFilters items={classifications} section={draft.section} series={draft.seriesFilter}
@@ -283,22 +284,22 @@ function TransferTray({
           <div className="transfer-tray-filter-actions">
             <Button className="button--secondary" onClick={()=>{
               setDraft(emptyTrayFilters);setFilters(emptyTrayFilters);setPage(1);
-            }}>Limpiar</Button>
-            <Button type="submit" className="button--primary" disabled={invalidDates}>Aplicar filtros</Button>
+            }}>{uiLabel("Limpiar")}</Button>
+            <Button type="submit" className="button--primary" disabled={invalidDates}>{uiLabel("Aplicar filtros")}</Button>
           </div>
-          {invalidDates && <p role="alert" className="transfer-tray-filter-error">La fecha inicial debe ser anterior o igual a la fecha final.</p>}
+          {invalidDates && <p role="alert" className="transfer-tray-filter-error">{uiLabel("La fecha inicial debe ser anterior o igual a la fecha final.")}</p>}
         </form>
         <div className="table-scroll">
           <table className="data-table transfer-table">
             <thead>
               <tr>
-                <th className="min-w-[240px] w-[27%]">Transferencia</th>
-                <th>Usuario solicitante</th>
-                <th>Fecha</th>
-                <th>Inventarios / expedientes</th>
-                <th>Estado</th>
-                <th>Siguiente acción</th>
-                <th className="align-right">Acciones</th>
+                <th className="min-w-[240px] w-[27%]">{uiLabel("Transferencia")}</th>
+                <th>{uiLabel("Usuario solicitante")}</th>
+                <th>{uiLabel("Fecha")}</th>
+                <th>{uiLabel("Inventarios / expedientes")}</th>
+                <th>{uiLabel("Estado")}</th>
+                <th>{uiLabel("Siguiente acción")}</th>
+                <th className="align-right">{uiLabel("Acciones")}</th>
               </tr>
             </thead>
             <tbody>
@@ -337,13 +338,13 @@ function TransferTray({
                       )}
                     </td>
                     <td>
-                      {task.mine && <span className="mb-1 block font-semibold text-[#1e5b4f]">Te toca a ti</span>}
-                      <strong className="block">{task.label}</strong>
+                      {task.mine && <span className="mb-1 block font-semibold text-[#1e5b4f]">{uiLabel("Te toca a ti")}</span>}
+                      <strong className="block">{uiLabel(task.label)}</strong>
                       {task.owner && !task.mine && <small>{task.owner}</small>}
                     </td>
                     <td>
                       <RowActionsMenu
-                        label="Acciones de la transferencia"
+                        label={uiLabel("Acciones de la transferencia")}
                         width={210}
                         actions={[
                           { label: "Ver solicitud", icon: <Files size={16}/>,
@@ -366,22 +367,20 @@ function TransferTray({
           {!visible.length && (
             <div className="empty-state">
               <Inbox size={31} />
-              <strong>No hay solicitudes en esta vista</strong>
-              <p>Cambia el filtro o realiza una nueva búsqueda.</p>
+              <strong>{uiLabel("No hay solicitudes en esta vista")}</strong>
+              <p>{uiLabel("Cambia el filtro o realiza una nueva búsqueda.")}</p>
             </div>
           )}
         </div>
         <div className="pagination">
-          <span>
-            Mostrando {visible.length ? (currentPage - 1) * pageSize + 1 : 0}–
-            {Math.min(currentPage * pageSize, filtered.length)} de {filtered.length}
+          <span>{uiLabel("Mostrando")}{" "}{visible.length ? (currentPage - 1) * pageSize + 1 : 0}–
+            {Math.min(currentPage * pageSize, filtered.length)}{" "}{uiLabel("de")}{" "}{filtered.length}
           </span>
           <div>
             <button disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}>
               <ChevronLeft size={16} />
             </button>
-            <span>
-              Página {currentPage} de {pageCount}
+            <span>{uiLabel("Página")}{" "}{currentPage}{" "}{uiLabel("de")}{" "}{pageCount}
             </span>
             <button disabled={currentPage === pageCount} onClick={() => setPage(currentPage + 1)}>
               <ChevronRight size={16} />
@@ -397,19 +396,21 @@ function ClassificationFilters({items,section,series,onSection,onSeries}: {
   items: NonNullable<DocumentaryTransfer["classification"]>;
   section:string;series:string;onSection:(value:string)=>void;onSeries:(value:string)=>void;
 }) {
+  const uiLabel = useLocalizedLabels();
   const sections=new Map(items.map(item=>[item.section,item.sectionName]));
   const options=new Map(items.filter(item=>!section||item.section===section).map(item=>[item.series,item.seriesName]));
   return <>
-    <label className="form-field"><span>Sección</span><select value={section} onChange={event=>onSection(event.target.value)}>
-      <option value="">Todas las secciones</option>{[...sections].map(([code,name])=><option key={code} value={code}>{name||code}</option>)}
+    <label className="form-field"><span>{uiLabel("Sección")}</span><select value={section} onChange={event=>onSection(event.target.value)}>
+      <option value="">{uiLabel("Todas las secciones")}</option>{[...sections].map(([code,name])=><option key={code} value={code}>{name||code}</option>)}
     </select></label>
-    <label className="form-field"><span>Serie</span><select value={series} onChange={event=>onSeries(event.target.value)}>
-      <option value="">Todas las series</option>{[...options].map(([code,name])=><option key={code} value={code}>{name||code}</option>)}
+    <label className="form-field"><span>{uiLabel("Serie")}</span><select value={series} onChange={event=>onSeries(event.target.value)}>
+      <option value="">{uiLabel("Todas las series")}</option>{[...options].map(([code,name])=><option key={code} value={code}>{name||code}</option>)}
     </select></label>
   </>;
 }
 
 function TransferProgress({ current }: { current: number }) {
+  const uiLabel = useLocalizedLabels();
   const steps = transferSteps;
   return (
     <div className="transfer-progress" style={{ gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))` }}>
@@ -425,8 +426,8 @@ function TransferProgress({ current }: { current: number }) {
             aria-current={current === index ? "step" : undefined}
           >
             <span>{current > index ? <Check size={15} /> : <Icon size={16} />}</span>
-            <small>Paso {index + 1}</small>
-            <strong>{step.label}</strong>
+            <small>{uiLabel("Paso")}{" "}{index + 1}</small>
+            <strong>{uiLabel(step.label)}</strong>
           </div>
         );
       })}
@@ -435,6 +436,7 @@ function TransferProgress({ current }: { current: number }) {
 }
 
 function InventoryTable({ records }: { records: ArchivalRecord[] }) {
+  const uiLabel = useLocalizedLabels();
   const [page, setPage] = useState(1);
   const pageSize = 20;
   const pageCount = Math.max(1, Math.ceil(records.length / pageSize));
@@ -445,11 +447,11 @@ function InventoryTable({ records }: { records: ArchivalRecord[] }) {
       <table className="data-table transfer-inventory">
         <thead>
           <tr>
-            <th>Título o asunto</th><th>Identificación archivística</th>
-            <th>Área</th>
-            <th>Fechas</th>
-            <th>Vigencias</th>
-            <th>Datos documentales</th>
+            <th>{uiLabel("Título o asunto")}</th><th>{uiLabel("Identificación archivística")}</th>
+            <th>{uiLabel("Área")}</th>
+            <th>{uiLabel("Fechas")}</th>
+            <th>{uiLabel("Vigencias")}</th>
+            <th>{uiLabel("Datos documentales")}</th>
           </tr>
         </thead>
         <tbody>
@@ -463,25 +465,22 @@ function InventoryTable({ records }: { records: ArchivalRecord[] }) {
               <td>{areaName(record.areaId)}</td>
               <td>
                 <span className="inventory-stack">
-                  <b>Apertura: {formatDate(record.openDate)}</b>
-                  <small>
-                    Cierre: {record.closeDate ? formatDate(record.closeDate) : "Abierto"}
+                  <b>{uiLabel("Apertura:")}{" "}{formatDate(record.openDate)}</b>
+                  <small>{uiLabel("Cierre:")}{" "}{record.closeDate ? formatDate(record.closeDate) : "Abierto"}
                   </small>
                 </span>
               </td>
               <td>
                 <span className="inventory-stack">
-                  <b>{record.totalValidity} años totales</b>
+                  <b>{record.totalValidity}{" "}{uiLabel("años totales")}</b>
                   <small>
-                    {record.currentValidity} trámite · {record.concentrationValidity} concentración
-                  </small>
+                    {record.currentValidity}{" "}{uiLabel("trámite ·")}{" "}{record.concentrationValidity}{" "}{uiLabel("concentración")}</small>
                 </span>
               </td>
               <td>
                 <span className="inventory-stack">
                   <b>
-                    {record.filesCount} legajos · {record.foliosCount} folios
-                  </b>
+                    {record.filesCount}{" "}{uiLabel("legajos ·")}{" "}{record.foliosCount}{" "}{uiLabel("folios")}</b>
                   <small>
                     {record.supportType} · {record.documentaryValues.join(", ")}
                   </small>
@@ -493,15 +492,14 @@ function InventoryTable({ records }: { records: ArchivalRecord[] }) {
       </table>
     </div>
     <div className="pagination">
-      <span>
-        Mostrando {visible.length ? (page - 1) * pageSize + 1 : 0}–
-        {Math.min(page * pageSize, records.length)} de {records.length}
+      <span>{uiLabel("Mostrando")}{" "}{visible.length ? (page - 1) * pageSize + 1 : 0}–
+        {Math.min(page * pageSize, records.length)}{" "}{uiLabel("de")}{" "}{records.length}
       </span>
       <div>
         <button disabled={page === 1} onClick={() => setPage((value) => value - 1)}>
           <ChevronLeft size={16} />
         </button>
-        <span>Página {page} de {pageCount}</span>
+        <span>{uiLabel("Página")}{" "}{page}{" "}{uiLabel("de")}{" "}{pageCount}</span>
         <button disabled={page === pageCount} onClick={() => setPage((value) => value + 1)}>
           <ChevronRight size={16} />
         </button>
@@ -520,6 +518,7 @@ function ConfirmationModal({
   onCancel: () => void;
   onConfirm: () => Promise<void>;
 }) {
+  const uiLabel = useLocalizedLabels();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   return (
@@ -528,29 +527,20 @@ function ConfirmationModal({
         <div className="transfer-confirm-modal__icon">
           <Send size={23} />
         </div>
-        <h2>¿Enviar transferencia a revisión?</h2>
-        <p>
-          Se incluirán {count} expediente{count === 1 ? "" : "s"} de la selección. El envío
-          remitirá la solicitud al responsable de revisión. Los expedientes permanecerán en Archivo de trámite.
-        </p>
+        <h2>{uiLabel("¿Enviar transferencia a revisión?")}</h2>
+        <p>{uiLabel("Se incluirán")}{" "}{count}{" "}{uiLabel("expediente")}{count === 1 ? "" : "s"}{" "}{uiLabel("de la selección. El envío remitirá la solicitud al responsable de revisión. Los expedientes permanecerán en Archivo de trámite.")}</p>
         <div className="transfer-rule">
-          <ShieldCheck size={17} />
-          Enviar no cambia la etapa archivística.
-        </div>
-        {error && <p className="field-error" role="alert">{error}</p>}
+          <ShieldCheck size={17} />{uiLabel("Enviar no cambia la etapa archivística.")}</div>
+        {error && <p className="field-error" role="alert">{uiLabel(error)}</p>}
         <div className="modal__footer">
-          <Button className="button--secondary" onClick={onCancel} disabled={saving}>
-            Cancelar
-          </Button>
+          <Button className="button--secondary" onClick={onCancel} disabled={saving}>{uiLabel("Cancelar")}</Button>
           <Button className="button--primary" disabled={saving} onClick={async()=>{
             setSaving(true);setError("");
             try{await onConfirm();}
             catch(error){setError(error instanceof Error?error.message:"No se pudo enviar la solicitud.");}
             finally{setSaving(false);}
           }}>
-            <Send size={16} />
-            Confirmar envío
-          </Button>
+            <Send size={16} />{uiLabel("Confirmar envío")}</Button>
         </div>
       </div>
     </div>
@@ -570,6 +560,7 @@ function TransferWizard({
   onSubmit: (recordIds: string[]) => Promise<void>;
   transfers: DocumentaryTransfer[];
 }) {
+  const uiLabel = useLocalizedLabels();
   const settingsRevision = useLiveRevision("settings");
   const [testMode, setTestMode] = useState<boolean | null>(null);
   const [settingsError, setSettingsError] = useState("");
@@ -641,19 +632,12 @@ function TransferWizard({
       <div className="record-form-top">
         <div>
           <button className="text-button" onClick={onCancel}>
-            <ArrowLeft size={17} />
-            Volver a la bandeja
-          </button>
-          <h2>Nueva transferencia</h2>
-          <p>
-            Prepara el inventario de transferencia primaria sin modificar la etapa de los
-            expedientes.
-          </p>
+            <ArrowLeft size={17} />{uiLabel("Volver a la bandeja")}</button>
+          <h2>{uiLabel("Nueva transferencia")}</h2>
+          <p>{uiLabel("Prepara el inventario de transferencia primaria sin modificar la etapa de los expedientes.")}</p>
         </div>
         <span className="record-mode">
-          <Files size={16} />
-          Transferencia primaria
-        </span>
+          <Files size={16} />{uiLabel("Transferencia primaria")}</span>
       </div>
       <TransferProgress current={step} />
       <section className="surface transfer-wizard">
@@ -661,19 +645,19 @@ function TransferWizard({
           <div className="transfer-step">
             <div className="step-heading">
               <span><FolderArchive size={21} /></span>
-              <div><h3>Selecciona los archivos de Trámite</h3><p>Marca uno o varios de tus archivos. Después elegirás los expedientes de cada uno.</p></div>
+              <div><h3>{uiLabel("Selecciona los archivos de Trámite")}</h3><p>{uiLabel("Marca uno o varios de tus archivos. Después elegirás los expedientes de cada uno.")}</p></div>
             </div>
             <form className="mb-4 flex flex-wrap items-end gap-3" onSubmit={event=>{event.preventDefault();setClassification(draftClassification);}}>
               <ClassificationFilters items={eligible.map(record=>({section:record.cadidoSectionId,sectionName:record.cadidoSectionName||record.cadidoSectionId,series:record.cadidoCode,seriesName:record.cadidoSeriesName||record.cadidoCode}))}
                 section={draftClassification.section} series={draftClassification.series}
                 onSection={section=>setDraftClassification({section,series:""})}
                 onSeries={series=>setDraftClassification(current=>({...current,series}))} />
-              <Button type="submit" className="button--primary">Aplicar filtros</Button>
-              <Button className="button--secondary" onClick={()=>{const empty={section:"",series:""};setDraftClassification(empty);setClassification(empty);}}>Limpiar</Button>
+              <Button type="submit" className="button--primary">{uiLabel("Aplicar filtros")}</Button>
+              <Button className="button--secondary" onClick={()=>{const empty={section:"",series:""};setDraftClassification(empty);setClassification(empty);}}>{uiLabel("Limpiar")}</Button>
             </form>
             {settingsError && <p role="alert" className="field-error">{settingsError}</p>}
-            {testMode === null && !settingsError && <p role="status">Consultando archivos elegibles…</p>}
-            {!eligibleInventories.length && testMode !== null && <p>No hay archivos con expedientes elegibles.</p>}
+            {testMode === null && !settingsError && <p role="status">{uiLabel("Consultando archivos elegibles…")}</p>}
+            {!eligibleInventories.length && testMode !== null && <p>{uiLabel("No hay archivos con expedientes elegibles.")}</p>}
             <div className="grid gap-3 sm:grid-cols-2">
               {eligibleInventories.filter(([, [record]]) =>
                 (!sourceArea || record.areaId === sourceArea) &&
@@ -691,15 +675,13 @@ function TransferWizard({
                         }
                       }} />
                     <span className="min-w-0 break-words"><strong className="block text-sm">{records[0].cadidoSeriesName || records[0].cadidoCode}</strong>
-                      <small className="block text-[#435951]">{records[0].areaName || areaName(records[0].areaId)} · {records.length} expedientes elegibles</small></span>
+                      <small className="block text-[#435951]">{records[0].areaName || areaName(records[0].areaId)} · {records.length}{" "}{uiLabel("expedientes elegibles")}</small></span>
                 </label>
               ))}
             </div>
             {!!selectedSources.length && <section className="transfer-selected-series" aria-labelledby="transfer-selected-series-title">
               <h4 id="transfer-selected-series-title">
-                <ListChecks size={17} aria-hidden="true" />
-                Series seleccionadas
-                <span aria-label={`${selectedSources.length} archivos seleccionados`}>{selectedSources.length}</span>
+                <ListChecks size={17} aria-hidden="true" />{uiLabel("Series seleccionadas")}<span aria-label={`${selectedSources.length} archivos seleccionados`}>{selectedSources.length}</span>
               </h4>
               <ul>{selectedSources.map(([id,[record]])=><li key={id}>
                 <div className="transfer-selected-series__item">
@@ -713,7 +695,7 @@ function TransferWizard({
                   aria-label={`Quitar ${record.cadidoSeriesName||record.cadidoCode}`} onClick={()=>{
                   setSourceIds(current=>current.filter(source=>source!==id));
                   setSelectedIds(current=>current.filter(recordId=>!eligible.some(row=>row.id===recordId&&(row.inventoryId||row.id)===id)));
-                }}><X size={14} aria-hidden="true" /> Quitar</button>
+                }}><X size={14} aria-hidden="true" />{" "}{uiLabel("Quitar")}</button>
               </li>)}</ul>
             </section>}
           </div>
@@ -725,9 +707,8 @@ function TransferWizard({
                 <ListChecks size={21} />
               </span>
               <div>
-                <h3>Seleccionar expedientes de Trámite</h3>
-                <p>
-                  Selecciona los expedientes que vas a transferir de tus archivos en el área{" "}
+                <h3>{uiLabel("Seleccionar expedientes de Trámite")}</h3>
+                <p>{uiLabel("Selecciona los expedientes que vas a transferir de tus archivos en el área")}{" "}
                   {areaName(currentUser.areaId)}.
                 </p>
               </div>
@@ -737,15 +718,15 @@ function TransferWizard({
                 <Search size={17} />
                 <input
                   onChange={(event) => setSearch(event.target.value)}
-                  placeholder="Buscar por número, asunto o código CADIDO..."
+                  placeholder={uiLabel("Buscar por número, asunto o código CADIDO...")}
                   value={search}
                 />
               </label>
-              <label className="form-field"><span>Año</span><select value={year} onChange={event=>setYear(event.target.value)}>
-                <option value="">Todos los años</option>
+              <label className="form-field"><span>{uiLabel("Año")}</span><select value={year} onChange={event=>setYear(event.target.value)}>
+                <option value="">{uiLabel("Todos los años")}</option>
                 {[...new Set(selectedSources.flatMap(([,rows])=>rows.map(record=>record.recordYear || record.archiveClassificationCode?.slice(-4) || record.openDate.slice(0,4))))].filter(Boolean).sort().reverse().map(value=><option key={value}>{value}</option>)}
               </select></label>
-              <span>{selectedIds.length} expedientes seleccionados</span>
+              <span>{selectedIds.length}{" "}{uiLabel("expedientes seleccionados")}</span>
             </div>
             {settingsError && <p role="alert" className="field-error">{settingsError}</p>}
             <div className="eligible-list inventory-eligible-list">
@@ -753,8 +734,8 @@ function TransferWizard({
                 <div className="table-scroll">
                   <table className="data-table">
                     <thead><tr>
-                      <th>Seleccionar</th><th>Número de expediente</th><th>Título o asunto</th>
-                      <th>Clave archivística</th><th>Archivo de origen</th>
+                      <th>{uiLabel("Seleccionar")}</th><th>{uiLabel("Número de expediente")}</th><th>{uiLabel("Título o asunto")}</th>
+                      <th>{uiLabel("Clave archivística")}</th><th>{uiLabel("Archivo de origen")}</th>
                     </tr></thead>
                     <tbody>{visibleExpedientes.map(record => {
                       const checked = selectedIds.includes(record.id);
@@ -777,11 +758,8 @@ function TransferWizard({
               ) : (
                 <div className="empty-state compact-empty">
                   <Files size={27} />
-                  <strong>No hay expedientes elegibles</strong>
-                  <p>
-                    Los expedientes incluidos en solicitudes activas no pueden seleccionarse
-                    nuevamente.
-                  </p>
+                  <strong>{uiLabel("No hay expedientes elegibles")}</strong>
+                  <p>{uiLabel("Los expedientes incluidos en solicitudes activas no pueden seleccionarse nuevamente.")}</p>
                 </div>
               )}
             </div>
@@ -795,48 +773,38 @@ function TransferWizard({
                 <Files size={21} />
               </span>
               <div>
-                <h3>Vista previa del inventario</h3>
-                <p>
-                  Inventario de transferencia primaria generado con los datos archivísticos
-                  registrados.
-                </p>
+                <h3>{uiLabel("Vista previa del inventario")}</h3>
+                <p>{uiLabel("Inventario de transferencia primaria generado con los datos archivísticos registrados.")}</p>
               </div>
             </div>
             <dl className="mb-4 grid gap-3 rounded-lg border border-[#b4c4ba] bg-[#e5eae2] px-4 py-3 text-sm sm:grid-cols-3">
-              <div><dt className="text-xs text-[#435951]">Solicitante</dt><dd className="font-semibold">{fullName(currentUser)}</dd></div>
-              <div><dt className="text-xs text-[#435951]">Área solicitante</dt><dd className="font-semibold">{areaName(currentUser.areaId)}</dd></div>
-              <div><dt className="text-xs text-[#435951]">Selección</dt><dd className="font-semibold">{new Set(selectedRecords.map(record => record.inventoryId)).size} archivos · {selectedRecords.length} expedientes</dd></div>
+              <div><dt className="text-xs text-[#435951]">{uiLabel("Solicitante")}</dt><dd className="font-semibold">{fullName(currentUser)}</dd></div>
+              <div><dt className="text-xs text-[#435951]">{uiLabel("Área solicitante")}</dt><dd className="font-semibold">{areaName(currentUser.areaId)}</dd></div>
+              <div><dt className="text-xs text-[#435951]">{uiLabel("Selección")}</dt><dd className="font-semibold">{new Set(selectedRecords.map(record => record.inventoryId)).size}{" "}{uiLabel("archivos ·")}{" "}{selectedRecords.length}{" "}{uiLabel("expedientes")}</dd></div>
             </dl>
             <InventoryTable records={selectedRecords} />
             <div className="inventory-note">
-              <ShieldCheck size={17} />
-              Esta vista previa no modifica los expedientes ni su etapa archivística.
-            </div>
+              <ShieldCheck size={17} />{uiLabel("Esta vista previa no modifica los expedientes ni su etapa archivística.")}</div>
           </div>
         )}
         <div className="record-wizard__footer transfer-step-actions">
-          <Button className="button--ghost" onClick={onCancel}>
-            Cancelar
-          </Button>
+          <Button className="button--ghost" onClick={onCancel}>{uiLabel("Cancelar")}</Button>
           <div>
             {step > 0 && (
               <Button
                 className="button--secondary"
                 onClick={() => goToStep(step - 1)}
               >
-                <ChevronLeft size={17} />
-                Anterior
-              </Button>
+                <ChevronLeft size={17} />{uiLabel("Anterior")}</Button>
             )}
             {step < finalStep ? (
               <Button className="button--primary" disabled={step === 0 ? !selectedSources.length : !selectedRecords.length}
                 onClick={() => goToStep(step + 1)}>
-                {step === 0 ? "Continuar" : "Ver vista previa"} <ArrowRight size={17} />
+                {step === 0 ? uiLabel("Continuar") : uiLabel("Ver vista previa")} <ArrowRight size={17} />
               </Button>
             ) : (
               <Button className="button--primary" disabled={!selectedRecords.length} onClick={() => setConfirmOpen(true)}>
-                <Send size={17} /> Enviar solicitud
-              </Button>
+                <Send size={17} />{" "}{uiLabel("Enviar solicitud")}</Button>
             )}
           </div>
         </div>
@@ -856,6 +824,7 @@ const hasStorageLocation = (record: ArchivalRecord) =>
   record.stage === "Archivo de concentración" && Boolean(record.shelf && record.level && record.physicalSection);
 
 function TransferStorage({ records }: { records: ArchivalRecord[] }) {
+  const uiLabel = useLocalizedLabels();
   const groups = new Map<string, ArchivalRecord[]>();
   const located = records.filter(hasStorageLocation);
   for (const record of located) {
@@ -867,10 +836,10 @@ function TransferStorage({ records }: { records: ArchivalRecord[] }) {
   return (
     <section className="surface transfer-storage">
       <div className="records-filter-head">
-        <div className="transfer-storage__heading"><MapPin size={19} aria-hidden="true" /><h3>Ubicación actual en Concentración</h3></div>
+        <div className="transfer-storage__heading"><MapPin size={19} aria-hidden="true" /><h3>{uiLabel("Ubicación actual en Concentración")}</h3></div>
       </div>
       <div className="transfer-storage__groups">
-        {!groups.size && <p>No hay una ubicación disponible para los expedientes visibles.</p>}
+        {!groups.size && <p>{uiLabel("No hay una ubicación disponible para los expedientes visibles.")}</p>}
         {[...groups.entries()].map(([key, group]) => {
           const record = group[0];
           const boxes = [...new Set(group.map(item => item.locationBox || item.boxNumber).filter(Boolean))];
@@ -878,16 +847,16 @@ function TransferStorage({ records }: { records: ArchivalRecord[] }) {
             <article key={key} className="transfer-storage__group">
               <div className="transfer-storage__heading">
                 <Files size={17} aria-hidden="true" />
-                <h4>Expedientes en esta ubicación</h4>
+                <h4>{uiLabel("Expedientes en esta ubicación")}</h4>
                 <span className="transfer-storage__count">{group.length}</span>
               </div>
-              <ul className="transfer-storage__records" aria-label="Expedientes en esta ubicación">
+              <ul className="transfer-storage__records" aria-label={uiLabel("Expedientes en esta ubicación")}>
                 {group.map(item => <li key={item.id}>
                   <strong>{item.title || "Sin asunto registrado"}</strong>
                   <dl>
-                    <div><dt>Número de expediente</dt><dd>{item.recordNumber || "Sin número"}</dd></div>
-                    <div><dt>Clave archivística</dt><dd>{item.archiveClassificationCode || "Sin clave"}</dd></div>
-                    <div><dt>Folios</dt><dd>{item.foliosCount || "Sin registro"}</dd></div>
+                    <div><dt>{uiLabel("Número de expediente")}</dt><dd>{item.recordNumber || "Sin número"}</dd></div>
+                    <div><dt>{uiLabel("Clave archivística")}</dt><dd>{item.archiveClassificationCode || "Sin clave"}</dd></div>
+                    <div><dt>{uiLabel("Folios")}</dt><dd>{item.foliosCount || "Sin registro"}</dd></div>
                   </dl>
                 </li>)}
               </ul>
@@ -895,17 +864,17 @@ function TransferStorage({ records }: { records: ArchivalRecord[] }) {
                 <MapPin size={18} aria-hidden="true" />
                 <div>
                   <p>{[record.archiveZone, record.room].filter(Boolean).join(" · ")}</p>
-                  <p><strong>Estante {record.shelf} · Nivel {record.level} · Sección {record.physicalSection}</strong></p>
-                  {record.position && <p>Posición {record.position}</p>}
-                  {boxes.length > 0 && <p>{boxes.length === 1 ? "Caja" : "Cajas"} {boxes.join(", ")}</p>}
+                  <p><strong>{uiLabel("Estante")}{" "}{record.shelf}{" "}{uiLabel("· Nivel")}{" "}{record.level}{" "}{uiLabel("· Sección")}{" "}{record.physicalSection}</strong></p>
+                  {record.position && <p>{uiLabel("Posición")}{" "}{record.position}</p>}
+                  {boxes.length > 0 && <p>{boxes.length === 1 ? uiLabel("Caja") : "Cajas"} {boxes.join(", ")}</p>}
                 </div>
               </div>
               <LocationShelf level={record.level} section={record.physicalSection} />
               <details className="transfer-storage__details">
-                <summary>Ver caja y notas por expediente</summary>
+                <summary>{uiLabel("Ver caja y notas por expediente")}</summary>
                 <ul>
                   {group.map(item => <li key={item.id}>
-                    <strong>{item.title || item.recordNumber || "Expediente"}</strong>
+                    <strong>{item.title || item.recordNumber || uiLabel("Expediente")}</strong>
                     <span>{item.locationBox || item.boxNumber ? `Caja ${item.locationBox || item.boxNumber}` : "Sin caja registrada"}</span>
                     {item.locationNotes && <small>{item.locationNotes}</small>}
                   </li>)}
@@ -914,7 +883,7 @@ function TransferStorage({ records }: { records: ArchivalRecord[] }) {
             </article>
           );
         })}
-        {located.length > 0 && located.length < records.length && <p>Hay expedientes visibles sin ubicación completa.</p>}
+        {located.length > 0 && located.length < records.length && <p>{uiLabel("Hay expedientes visibles sin ubicación completa.")}</p>}
       </div>
     </section>
   );
@@ -957,6 +926,7 @@ function RequestDetail({
   transfer: DocumentaryTransfer;
   users: UserRecord[];
 }) {
+  const uiLabel = useLocalizedLabels();
   const [detailView, setDetailView] = useState<TransferDetailView>("overview");
   const task = transferTask(transfer, currentUser, role, permissions);
   const [openEvidence, setOpenEvidence] = useState<string>();
@@ -982,27 +952,24 @@ function RequestDetail({
   return (
     <div className="transfer-detail-page">
       <button className="text-button" onClick={onBack}>
-        <ArrowLeft size={17} />
-        Volver a la bandeja
-      </button>
+        <ArrowLeft size={17} />{uiLabel("Volver a la bandeja")}</button>
       <header className="surface transfer-request-hero">
         <div className="transfer-request-identity">
           <span className="transfer-panel-icon"><FolderArchive size={21} aria-hidden="true" /></span>
           <div className="min-w-0">
-          <h2 className="break-words text-xl font-semibold text-[#002f2a]">Transferencia primaria · {areaName(transfer.areaId)}</h2>
-          <p className="text-sm text-[#435951]">{included.length} expedientes</p>
+          <h2 className="break-words text-xl font-semibold text-[#002f2a]">{uiLabel("Transferencia primaria ·")}{" "}{areaName(transfer.areaId)}</h2>
+          <p className="text-sm text-[#435951]">{included.length}{" "}{uiLabel("expedientes")}</p>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <TransferStatusBadge status={transfer.status} />
           {transfer.status === "Aceptada" && <ReceptionBadge status={transfer.receptionStatus} />}
           <button type="button" className="button button--secondary" onClick={onHistory}>
-            <History size={15} /> Historial
-          </button>
+            <History size={15} />{" "}{uiLabel("Historial")}</button>
         </div>
       </header>
       <section className="surface transfer-request-facts">
-        <div className="transfer-panel-heading"><ListChecks size={18} aria-hidden="true" /><h3>Datos de la solicitud</h3></div>
+        <div className="transfer-panel-heading"><ListChecks size={18} aria-hidden="true" /><h3>{uiLabel("Datos de la solicitud")}</h3></div>
         <dl>
           {([
             ["Solicitante", requesterName(transfer, users), UserRound],
@@ -1016,25 +983,25 @@ function RequestDetail({
               ["Recepción", <><ReceptionBadge status={transfer.receptionStatus} />{transfer.receptionDate && <> · {formatDate(transfer.receptionDate)}</>}{transfer.receptionResponsible && <> · {transfer.receptionResponsibleName || userName(users, transfer.receptionResponsible)}</>}</>, PackageCheck] as const,
             ] : []),
           ] as const).map(([label,value,Icon])=><div key={String(label)}>
-            <dt><Icon size={15} aria-hidden="true" /> {label}</dt><dd>{value}</dd>
+            <dt><Icon size={15} aria-hidden="true" /> {uiLabel(label)}</dt><dd>{value}</dd>
           </div>)}
         </dl>
       </section>
-      <nav className="mb-4 flex flex-wrap gap-2 rounded-xl border border-[#c8d4cc] bg-[#e9eee8] p-2" aria-label="Detalle de la transferencia">
+      <nav className="mb-4 flex flex-wrap gap-2 rounded-xl border border-[#c8d4cc] bg-[#e9eee8] p-2" aria-label={uiLabel("Detalle de la transferencia")}>
         {([["overview", "Vista"], ["tracking", "Seguimiento"], ["documents", "Documentos de la transferencia"]] as const).map(([value, label]) => (
           <button type="button" key={value} aria-current={detailView === value ? "true" : undefined}
             className={`inline-flex items-center gap-2 rounded-md border px-3 py-2.5 text-sm font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1e5b4f] ${detailView === value ? "border-[#789b8a] bg-[#fbfaf6] text-[#002f2a] shadow-sm" : "border-transparent text-[#35584b] hover:bg-[#dce7df]"}`} onClick={() => setDetailView(value)}>
             {value === "overview" ? <Files size={16} aria-hidden="true" /> : value === "tracking" ? <ListChecks size={16} aria-hidden="true" /> : <FolderArchive size={16} aria-hidden="true" />}
-            {label}{value === "documents" && <span className="rounded-full bg-[#dce7df] px-1.5 text-xs text-[#244f41]">{documents.length+1}</span>}
+            {uiLabel(label)}{value === "documents" && <span className="rounded-full bg-[#dce7df] px-1.5 text-xs text-[#244f41]">{documents.length+1}</span>}
           </button>
         ))}
       </nav>
-      {transfer.status === "Con observaciones" && <section className="transfer-observation-banner" aria-label="Motivo de cierre">
+      {transfer.status === "Con observaciones" && <section className="transfer-observation-banner" aria-label={uiLabel("Motivo de cierre")}>
         <span className="transfer-observation-banner__icon"><MessageSquareText size={19} aria-hidden="true" /></span>
         <div className="transfer-observation-banner__body">
-          <h3>Solicitud cerrada con observaciones</h3>
+          <h3>{uiLabel("Solicitud cerrada con observaciones")}</h3>
           {transfer.observation && <p className="transfer-observation-banner__message">{transfer.observation}</p>}
-          <p className="transfer-observation-banner__next">Atiende estas observaciones y registra una nueva transferencia.</p>
+          <p className="transfer-observation-banner__next">{uiLabel("Atiende estas observaciones y registra una nueva transferencia.")}</p>
         </div>
       </section>}
       {transfer.cancellationReason && <section className="transfer-observation-banner">
@@ -1042,63 +1009,57 @@ function RequestDetail({
         <div className="transfer-observation-banner__body">
           <h3>{transfer.pendingCancellation ? "Solicitud de cancelación en revisión" : "Solicitud de cancelación atendida"}</h3>
           <p className="transfer-observation-banner__message">{transfer.cancellationReason}</p>
-          {transfer.cancellationResponse && <p className="transfer-observation-banner__message">Respuesta de Administración: {transfer.cancellationResponse}</p>}
+          {transfer.cancellationResponse && <p className="transfer-observation-banner__message">{uiLabel("Respuesta de Administración:")}{" "}{transfer.cancellationResponse}</p>}
         </div>
-        {onAnswerCancellation && <Button className="button--primary" onClick={onAnswerCancellation}>Atender solicitud</Button>}
+        {onAnswerCancellation && <Button className="button--primary" onClick={onAnswerCancellation}>{uiLabel("Atender solicitud")}</Button>}
       </section>}
       {!transfer.cancellationReason && transfer.status === "Cancelada" && transfer.cancellationResponse &&
-        <p className="transfer-observation-banner">Motivo de cancelación: {transfer.cancellationResponse}</p>}
+        <p className="transfer-observation-banner">{uiLabel("Motivo de cancelación:")}{" "}{transfer.cancellationResponse}</p>}
       {detailView === "overview" && (
         <>
           <section className="surface request-inventory">
             <div className="section-heading flex-wrap gap-3">
               <div>
-                <h2>Expedientes de la solicitud</h2>
-                <p>{included.length} expedientes en el inventario de transferencia</p>
+                <h2>{uiLabel("Expedientes de la solicitud")}</h2>
+                <p>{included.length}{" "}{uiLabel("expedientes en el inventario de transferencia")}</p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 {transfer.status !== "Cancelada" && <a className="button button--secondary" href={transferApi.documentUrl(transfer.id)}>
-                  <Download size={15} /> Descargar transferencia primaria (Excel)
-                </a>}
+                  <Download size={15} />{" "}{uiLabel("Descargar transferencia primaria (Excel)")}</a>}
               </div>
             </div>
             <InventoryTable records={included} />
           </section>
           <div className="mt-4 grid gap-3">
             {canAccept && (
-              <p className="text-sm">El dictamen favorable autoriza el traslado. La etapa cambia al confirmar la recepción física.</p>
+              <p className="text-sm">{uiLabel("El dictamen favorable autoriza el traslado. La etapa cambia al confirmar la recepción física.")}</p>
             )}
               {"kind" in task && task.kind==="OFICIO_TRANSFERENCIA" && !task.mine &&
-                <p className="w-full rounded-lg border border-[#c8d4cc] bg-[#edf2ec] p-3 text-sm text-[#35584b]">
-                  Oficio pendiente de adjuntar por {transfer.submitterRole==="Administrador / Coordinador"
+                <p className="w-full rounded-lg border border-[#c8d4cc] bg-[#edf2ec] p-3 text-sm text-[#35584b]">{uiLabel("Oficio pendiente de adjuntar por")}{" "}{transfer.submitterRole==="Administrador / Coordinador"
                     ? requesterName(transfer,users) : transfer.assignedAreaManagerName || "el encargado del área"}.
                 </p>}
             <div className="transfer-step-actions">
-              {onCancelRequest && <Button className="button--danger-outline" onClick={onCancelRequest}>Cancelar solicitud</Button>}
-              {onRequestCancellation && <Button className="button--danger-outline" onClick={onRequestCancellation}>Solicitar cancelación</Button>}
+              {onCancelRequest && <Button className="button--danger-outline" onClick={onCancelRequest}>{uiLabel("Cancelar solicitud")}</Button>}
+              {onRequestCancellation && <Button className="button--danger-outline" onClick={onRequestCancellation}>{uiLabel("Solicitar cancelación")}</Button>}
               {(canAreaReview || canReview) && (
                 <Button className="button--danger-outline" onClick={onReturn}>
-                  <RotateCcw size={16} /> Devolver con observaciones
-                </Button>
+                  <RotateCcw size={16} />{" "}{uiLabel("Devolver con observaciones")}</Button>
               )}
               {canAreaReview && (
                 <Button className="button--primary" onClick={onAreaApprove}>
-                  <Check size={17} /> Dar visto bueno
-                </Button>
+                  <Check size={17} />{" "}{uiLabel("Dar visto bueno")}</Button>
               )}
               {canAccept && (
                 <Button className="button--primary" onClick={onAccept}>
-                  <Check size={17} /> Emitir dictamen
-                </Button>
+                  <Check size={17} />{" "}{uiLabel("Emitir dictamen")}</Button>
               )}
               {task.mine && "kind" in task && ["OFICIO_TRANSFERENCIA","ENTREGA_FIRMADA"].includes(task.kind) &&
                 <Button className="button--primary" onClick={() => setOpenEvidence(openEvidence === task.kind ? undefined : task.kind)}>
-                  <Upload size={16} aria-hidden="true" /> {task.label}
+                  <Upload size={16} aria-hidden="true" /> {uiLabel(task.label)}
                 </Button>}
               {canReceive && task.mine && task.step === 4 && !("kind" in task) && (
                 <Button className="button--primary" onClick={onReceive}>
-                  <PackageCheck size={16} /> Registrar recepción
-                </Button>
+                  <PackageCheck size={16} />{" "}{uiLabel("Registrar recepción")}</Button>
               )}
             </div>
             {task.mine && "kind" in task && openEvidence === task.kind &&
@@ -1110,22 +1071,21 @@ function RequestDetail({
       {detailView === "documents" && <div className="transfer-document-stack">
         <section className="surface transfer-document-card">
           <span className="transfer-document-icon"><ListChecks size={20} aria-hidden="true" /></span>
-          <div className="transfer-document-copy"><h3>Relación de expedientes</h3>
-            <p>{included.length} expedientes en la transferencia</p>
+          <div className="transfer-document-copy"><h3>{uiLabel("Relación de expedientes")}</h3>
+            <p>{included.length}{" "}{uiLabel("expedientes en la transferencia")}</p>
           </div>
           {transfer.status !== "Cancelada" && <a className="button button--secondary" href={transferApi.documentUrl(transfer.id)}>
-            <Download size={16}/> Formato de transferencia primaria (Excel)
-          </a>}
+            <Download size={16}/>{" "}{uiLabel("Formato de transferencia primaria (Excel)")}</a>}
         </section>
-        <section className="transfer-document-stack" aria-label="Evidencias de la transferencia">
+        <section className="transfer-document-stack" aria-label={uiLabel("Evidencias de la transferencia")}>
           {documents.length ? <EvidenceLinks transfer={transfer} documents={documents}/>
-            : <p className="surface transfer-document-empty">Todavía no hay evidencias adjuntas.</p>}
+            : <p className="surface transfer-document-empty">{uiLabel("Todavía no hay evidencias adjuntas.")}</p>}
         </section>
       </div>}
       {detailView === "tracking" && <>
       <div className={showStorage ? "grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]" : "grid gap-4"}>
         <section className="surface min-w-0 overflow-hidden rounded-xl">
-          <div className="records-filter-head"><h3>Progreso de la transferencia</h3></div>
+          <div className="records-filter-head"><h3>{uiLabel("Progreso de la transferencia")}</h3></div>
           <div className="grid min-w-0 gap-4 bg-[#e5eae2] p-4 sm:p-5">
             {task.step >= 0 && <ol className="m-0 list-none p-0">
               {trackingSteps.map(({ title, kinds }, index) => {
@@ -1142,30 +1102,30 @@ function RequestDetail({
                       {done ? <Check size={14} /> : index + 1}
                     </span>
                     <span className="flex-1">
-                      <strong>{title}</strong>
-                      <small className="block text-[#435951]">{index===1&&transfer.bypassedAreaReview ? "Omitido por rol" : current ? "En curso" : done ? "Completado" : "Pendiente"}</small>
+                      <strong>{uiLabel(title)}</strong>
+                      <small className="block text-[#435951]">{index===1&&transfer.bypassedAreaReview ? "Omitido por rol" : current ? "En curso" : done ? "Completado" : uiLabel("Pendiente")}</small>
                     </span>
                     <ChevronDown size={16} aria-hidden="true" className={expanded ? "rotate-180" : ""} />
                   </button>
                   {expanded && <div className="ml-8 mt-2 rounded-lg border border-[#b4c4ba] bg-[#f8f7f2] p-3">
-                    {index === 0 && transfer.status !== "Cancelada" ? <a className="text-button" href={transferApi.documentUrl(transfer.id)}><Download size={14}/> Relación por serie (Excel)</a>
-                    : index === 1 && transfer.bypassedAreaReview ? <p>Visto bueno omitido por el rol de origen de la solicitud.</p>
+                    {index === 0 && transfer.status !== "Cancelada" ? <a className="text-button" href={transferApi.documentUrl(transfer.id)}><Download size={14}/>{" "}{uiLabel("Relación por serie (Excel)")}</a>
+                    : index === 1 && transfer.bypassedAreaReview ? <p>{uiLabel("Visto bueno omitido por el rol de origen de la solicitud.")}</p>
                     : index === 1 && transfer.deadlineExtension ? <p>{transfer.deadlineExtension}</p>
                     : index === 2 && transfer.verdict ? <p className="whitespace-pre-wrap">{transfer.verdict}</p>
                     : evidence.length > 0 ? <ul className="grid gap-2">
                       {evidence.map(doc => <li key={doc.id} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 text-sm">
                         <span>{documentNames[doc.kind] ?? doc.kind}{doc.date && <small className="block text-[#435951]">{formatDate(doc.date)}</small>}</span>
-                        <a className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-sm font-semibold text-[#1e5b4f] hover:bg-[#dfebe3] focus-visible:outline-2" aria-label={`Descargar ${documentNames[doc.kind] ?? doc.kind}`} href={transferApi.documentUrl(transfer.id, doc.id)}><Download size={14} /> Descargar</a>
-                        {doc.detail && <details className="basis-full text-xs"><summary className="cursor-pointer text-[#1e5b4f]">Ver datos</summary><p className="mt-1 whitespace-pre-wrap [overflow-wrap:anywhere]">{doc.detail}</p></details>}
+                        <a className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-sm font-semibold text-[#1e5b4f] hover:bg-[#dfebe3] focus-visible:outline-2" aria-label={`Descargar ${documentNames[doc.kind] ?? doc.kind}`} href={transferApi.documentUrl(transfer.id, doc.id)}><Download size={14} />{" "}{uiLabel("Descargar")}</a>
+                        {doc.detail && <details className="basis-full text-xs"><summary className="cursor-pointer text-[#1e5b4f]">{uiLabel("Ver datos")}</summary><p className="mt-1 whitespace-pre-wrap [overflow-wrap:anywhere]">{doc.detail}</p></details>}
                       </li>)}
-                    </ul> : <p className="text-sm">Sin documentos registrados para esta etapa.</p>}
+                    </ul> : <p className="text-sm">{uiLabel("Sin documentos registrados para esta etapa.")}</p>}
                   </div>}
                 </li>;
               })}
             </ol>}
           {!received && <div className="rounded-lg border border-[#b4c4ba] bg-[#f8f7f2] p-4">
-            <p className="text-sm font-semibold text-[#1e5b4f]">{task.mine ? "Te toca a ti" : task.owner ? "Siguiente acción" : "Solicitud cerrada"}</p>
-            <h3 className="mt-1 text-lg font-semibold">{task.label}</h3>
+            <p className="text-sm font-semibold text-[#1e5b4f]">{task.mine ? uiLabel("Te toca a ti") : task.owner ? uiLabel("Siguiente acción") : "Solicitud cerrada"}</p>
+            <h3 className="mt-1 text-lg font-semibold">{uiLabel(task.label)}</h3>
             {task.owner && <p className="mt-1 text-sm">{task.owner}</p>}
 
           </div>}
@@ -1174,7 +1134,7 @@ function RequestDetail({
         {showStorage && <TransferStorage records={included} />}
       </div>
       {onRequestCancellation && <div className="mt-4 transfer-step-actions">
-        <Button className="button--danger-outline" onClick={onRequestCancellation}>Solicitar cancelación</Button>
+        <Button className="button--danger-outline" onClick={onRequestCancellation}>{uiLabel("Solicitar cancelación")}</Button>
       </div>}
       </>}
     </div>
@@ -1188,6 +1148,7 @@ function ReturnModal({
   onCancel: () => void;
   onConfirm: (observation: string) => void;
 }) {
+  const uiLabel = useLocalizedLabels();
   const [observation, setObservation] = useState("");
   const [error, setError] = useState("");
   return (
@@ -1195,38 +1156,32 @@ function ReturnModal({
       <div className="modal decision-modal">
         <div className="modal__header">
           <div>
-            <span>Decisión administrativa</span>
-            <h2>Devolver con observaciones</h2>
+            <span>{uiLabel("Decisión administrativa")}</span>
+            <h2>{uiLabel("Devolver con observaciones")}</h2>
           </div>
           <button className="icon-action" onClick={onCancel}>
             <X size={18} />
           </button>
         </div>
         <div className="modal__body">
-          <p className="modal__intro">
-            La observación será visible para el área solicitante y deberá atenderse antes del
-            reenvío.
-          </p>
+          <p className="modal__intro">{uiLabel("La observación será visible para el área solicitante y deberá atenderse antes del reenvío.")}</p>
           <label className={`form-field ${error ? "has-error" : ""}`}>
-            <span>
-              Observaciones de la revisión<b>*</b>
+            <span>{uiLabel("Observaciones de la revisión")}<b>*</b>
             </span>
             <textarea
               onChange={(event) => {
                 setObservation(event.target.value);
                 setError("");
               }}
-              placeholder="Describe con claridad los ajustes requeridos..."
+              placeholder={uiLabel("Describe con claridad los ajustes requeridos...")}
               rows={5}
               value={observation}
             />
-            {error && <small className="field-error">{error}</small>}
+            {error && <small className="field-error">{uiLabel(error)}</small>}
           </label>
         </div>
         <div className="modal__footer">
-          <Button className="button--secondary" onClick={onCancel}>
-            Cancelar
-          </Button>
+          <Button className="button--secondary" onClick={onCancel}>{uiLabel("Cancelar")}</Button>
           <Button
             className="button--danger"
             onClick={() => {
@@ -1237,9 +1192,7 @@ function ReturnModal({
               onConfirm(observation.trim());
             }}
           >
-            <RotateCcw size={16} />
-            Confirmar devolución
-          </Button>
+            <RotateCcw size={16} />{uiLabel("Confirmar devolución")}</Button>
         </div>
       </div>
     </div>
@@ -1264,6 +1217,7 @@ function visibleTransferDocuments(transfer: DocumentaryTransfer, role: Role) {
 }
 
 function EvidenceLinks({transfer,documents}: {transfer:DocumentaryTransfer;documents:NonNullable<DocumentaryTransfer["documents"]>}) {
+  const uiLabel = useLocalizedLabels();
   return <ul className="transfer-document-stack transfer-document-list">
     {documents.map(doc=><li key={doc.id} className="surface transfer-document-card">
       <span className="transfer-document-icon"><FilePenLine size={20} aria-hidden="true" /></span>
@@ -1271,14 +1225,14 @@ function EvidenceLinks({transfer,documents}: {transfer:DocumentaryTransfer;docum
         <strong>{doc.kind==="OFICIO_TRANSFERENCIA"?"Oficio del área":doc.kind==="ENTREGA_FIRMADA"?"Entrega firmada por Administración":documentNames[doc.kind]}</strong>
         <dl className="transfer-document-meta">
           {doc.number&&<div><dt>{doc.kind==="OFICIO_TRANSFERENCIA"?"Número de oficio":"Folio de entrega"}</dt><dd>{doc.number}</dd></div>}
-          {doc.officeDate&&<div><dt>Fecha de oficio</dt><dd>{formatDate(doc.officeDate)}</dd></div>}
+          {doc.officeDate&&<div><dt>{uiLabel("Fecha de oficio")}</dt><dd>{formatDate(doc.officeDate)}</dd></div>}
           {(doc.kind==="ENTREGA_FIRMADA"||doc.kind==="FORMATO_FIRMADO")&&doc.date&&
-            <div><dt>Fecha de registro de la entrega</dt><dd><time dateTime={doc.date}>{formatDate(doc.date)}</time></dd></div>}
-          {doc.fileName&&<div><dt>Archivo</dt><dd>{doc.fileName}</dd></div>}
+            <div><dt>{uiLabel("Fecha de registro de la entrega")}</dt><dd><time dateTime={doc.date}>{formatDate(doc.date)}</time></dd></div>}
+          {doc.fileName&&<div><dt>{uiLabel("Archivo")}</dt><dd>{doc.fileName}</dd></div>}
         </dl>
         {doc.detail && <p className="transfer-document-note">{doc.detail}</p>}
       </div>
-      <a className="button button--secondary" href={transferApi.documentUrl(transfer.id,doc.id)}><Download size={16}/> Descargar</a>
+      <a className="button button--secondary" href={transferApi.documentUrl(transfer.id,doc.id)}><Download size={16}/>{" "}{uiLabel("Descargar")}</a>
     </li>)}
   </ul>;
 }
@@ -1286,6 +1240,7 @@ function EvidenceLinks({transfer,documents}: {transfer:DocumentaryTransfer;docum
 function SignedEvidenceForm({transfer,office,onSaved}: {
   transfer:DocumentaryTransfer;office:boolean;onSaved:(value:DocumentaryTransfer)=>void;
 }) {
+  const uiLabel = useLocalizedLabels();
   const [number,setNumber]=useState("");
   const [date,setDate]=useState(todayInTepic);
   const [detail,setDetail]=useState("");
@@ -1295,8 +1250,8 @@ function SignedEvidenceForm({transfer,office,onSaved}: {
   const title=office?"Datos del oficio de transferencia primaria":"Registrar entrega firmada";
   return <section className="surface w-full rounded-lg p-4" data-tour-context={title}>
     <h3 className="font-semibold">{title}</h3>
-    {office ? <p className="my-2 text-sm">Adjunta el formato completo por serie con los datos de cierre, los nombres de quienes elaboraron, revisaron y validaron, y las firmas y sellos del área.</p>
-      : <><p className="my-2 text-sm">Descarga la evidencia del área, fírmala y séllala. Adjunta los formatos para completar el registro de entrega. La fecha se asigna automáticamente al guardar.</p>
+    {office ? <p className="my-2 text-sm">{uiLabel("Adjunta el formato completo por serie con los datos de cierre, los nombres de quienes elaboraron, revisaron y validaron, y las firmas y sellos del área.")}</p>
+      : <><p className="my-2 text-sm">{uiLabel("Descarga la evidencia del área, fírmala y séllala. Adjunta los formatos para completar el registro de entrega. La fecha se asigna automáticamente al guardar.")}</p>
         <EvidenceLinks transfer={transfer} documents={(transfer.documents??[]).filter(doc=>doc.kind==="OFICIO_TRANSFERENCIA")} /></>}
     <form className="mt-3 grid gap-3" onSubmit={async event=>{
       event.preventDefault();
@@ -1321,7 +1276,7 @@ function SignedEvidenceForm({transfer,office,onSaved}: {
         <label className="form-field"><span>{office?"Número de oficio":"Folio de entrega"} *</span>
           <input required maxLength={120} value={number} onChange={event=>setNumber(event.target.value)} />
         </label>
-        {office&&<label className="form-field"><span>Fecha de oficio *</span>
+        {office&&<label className="form-field"><span>{uiLabel("Fecha de oficio *")}</span>
           <input required type="date" max={todayInTepic()} value={date} onChange={event=>setDate(event.target.value)} />
         </label>}
       </div>
@@ -1329,7 +1284,7 @@ function SignedEvidenceForm({transfer,office,onSaved}: {
         <textarea required={office} maxLength={1000} rows={3} value={detail} onChange={event=>setDetail(event.target.value)} />
       </label>
       <label className="transfer-signed-picker">
-        <Upload size={21} aria-hidden="true"/><span><strong>Adjuntar evidencia firmada y sellada</strong><small>PDF o Excel (.xlsx) · Hasta 20 archivos y 100 MB en total</small></span>
+        <Upload size={21} aria-hidden="true"/><span><strong>{uiLabel("Adjuntar evidencia firmada y sellada")}</strong><small>{uiLabel("PDF o Excel (.xlsx) · Hasta 20 archivos y 100 MB en total")}</small></span>
         <input className="sr-only" type="file" multiple accept=".pdf,.xlsx" onChange={event=>{
           const selected=Array.from(event.target.files??[]);
           const invalid=selected.length>20||selected.some(file=>!/\.(pdf|xlsx)$/i.test(file.name)||!file.size)||
@@ -1340,7 +1295,7 @@ function SignedEvidenceForm({transfer,office,onSaved}: {
         }}/>
       </label>
       {!!files.length&&<ul className="grid gap-1 text-sm">{files.map((file,i)=><li className="break-all" key={i}>{file.name}</li>)}</ul>}
-      {error&&<p className="field-error" role="alert">{error}</p>}
+      {error&&<p className="field-error" role="alert">{uiLabel(error)}</p>}
       <div className="flex justify-end"><Button type="submit" className="button--primary" disabled={saving||!files.length}>
         {saving?"Subiendo evidencia…":office?"Guardar oficio y evidencia":"Registrar entrega firmada"}
       </Button></div>
@@ -1352,6 +1307,7 @@ function TransferReasonModal({mode,onClose,onSave}: {
   mode:"cancel"|"request"|"answer"|"extension";onClose:()=>void;
   onSave:(reason:string,days:number,cancel:boolean)=>Promise<void>;
 }) {
+  const uiLabel = useLocalizedLabels();
   const [reason,setReason]=useState("");
   const [days,setDays]=useState(7);
   const [error,setError]=useState("");
@@ -1370,20 +1326,20 @@ function TransferReasonModal({mode,onClose,onSave}: {
   return <div className="modal-backdrop">
     <form className="modal decision-modal" role="dialog" aria-modal="true" aria-labelledby="transfer-reason-title"
       onSubmit={event=>{event.preventDefault();void submit(mode==="cancel");}}>
-      <div className="modal__header"><h2 id="transfer-reason-title">{title}</h2></div>
+      <div className="modal__header"><h2 id="transfer-reason-title">{uiLabel(title)}</h2></div>
       <div className="modal__body">
-        {mode==="extension" && <p>Han transcurrido siete días naturales. Explica la demora e indica la ampliación antes de otorgar el visto bueno.</p>}
+        {mode==="extension" && <p>{uiLabel("Han transcurrido siete días naturales. Explica la demora e indica la ampliación antes de otorgar el visto bueno.")}</p>}
         <label className="form-field"><span>{mode==="answer"?"Comentario de Administración":"Fundamento o motivo"}</span>
           <textarea autoFocus rows={4} maxLength={mode==="extension"?1500:2000} value={reason} onChange={event=>setReason(event.target.value)}/>
         </label>
-        {mode==="extension"&&<label className="form-field"><span>Días naturales de ampliación</span>
+        {mode==="extension"&&<label className="form-field"><span>{uiLabel("Días naturales de ampliación")}</span>
           <input type="number" min={1} max={365} value={days} onChange={event=>setDays(Number(event.target.value))}/>
         </label>}
-        {error && <p className="field-error" role="alert">{error}</p>}
+        {error && <p className="field-error" role="alert">{uiLabel(error)}</p>}
       </div>
       <div className="modal__footer">
-        <Button className="button--secondary" disabled={saving} onClick={onClose}>Volver</Button>
-        {mode==="answer" && <Button className="button--danger-outline" disabled={saving} onClick={()=>void submit(true)}>Cancelar solicitud</Button>}
+        <Button className="button--secondary" disabled={saving} onClick={onClose}>{uiLabel("Volver")}</Button>
+        {mode==="answer" && <Button className="button--danger-outline" disabled={saving} onClick={()=>void submit(true)}>{uiLabel("Cancelar solicitud")}</Button>}
         <Button className={mode==="cancel"?"button--danger":"button--primary"} type="submit" disabled={saving}>
           {mode==="answer"?"Enviar comentario":mode==="request"?"Notificar a Administración":mode==="extension"?"Registrar ampliación y visto bueno":"Confirmar cancelación"}
         </Button>
@@ -1401,6 +1357,7 @@ function AcceptModal({
   onCancel: () => void;
   onConfirm: (detail: string) => void;
 }) {
+  const uiLabel = useLocalizedLabels();
   const [detail, setDetail] = useState("");
   const [error, setError] = useState("");
   return (
@@ -1409,30 +1366,23 @@ function AcceptModal({
         <div className="transfer-confirm-modal__icon">
           <CheckCircle2 size={24} />
         </div>
-        <h2>Emitir dictamen favorable</h2>
-        <p>
-          Se autorizará preparar el traslado de {count} expediente{count === 1 ? "" : "s"}.
+        <h2>{uiLabel("Emitir dictamen favorable")}</h2>
+        <p>{uiLabel("Se autorizará preparar el traslado de")}{" "}{count}{" "}{uiLabel("expediente")}{count === 1 ? "" : "s"}.
         </p>
         <div className="accept-warning">
-          <AlertCircle size={17} />
-          La recepción física se registrará posteriormente.
-        </div>
+          <AlertCircle size={17} />{uiLabel("La recepción física se registrará posteriormente.")}</div>
         <div className="modal__body" style={{ boxSizing: "border-box", width: "100%", padding: "12px 24px 20px" }}>
           <label className="form-field transfer-dictamen-field" style={{ width: "auto", margin: 0 }}>
-            <span>Fundamento del dictamen <b>*</b></span>
+            <span>{uiLabel("Fundamento del dictamen")}{" "}<b>*</b></span>
             <textarea rows={4} value={detail} onChange={e => {setDetail(e.target.value); setError("");}} maxLength={2000}
-              placeholder="Explica por qué procede la transferencia." aria-invalid={Boolean(error)} />
-            {error && <small className="field-error" role="alert">{error}</small>}
+              placeholder={uiLabel("Explica por qué procede la transferencia.")} aria-invalid={Boolean(error)} />
+            {error && <small className="field-error" role="alert">{uiLabel(error)}</small>}
           </label>
         </div>
         <div className="modal__footer">
-          <Button className="button--secondary" onClick={onCancel}>
-            Cancelar
-          </Button>
+          <Button className="button--secondary" onClick={onCancel}>{uiLabel("Cancelar")}</Button>
           <Button className="button--primary" onClick={() => { if (detail.trim().length >= 5) onConfirm(detail.trim()); else setError("Captura un fundamento de al menos 5 caracteres."); }}>
-            <Check size={17} />
-            Confirmar dictamen
-          </Button>
+            <Check size={17} />{uiLabel("Confirmar dictamen")}</Button>
         </div>
       </div>
     </div>
@@ -1452,6 +1402,7 @@ function ReceptionForm({
   transfer: DocumentaryTransfer;
   records: ArchivalRecord[];
 }) {
+  const uiLabel = useLocalizedLabels();
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     heading.current?.focus();
@@ -1517,16 +1468,12 @@ function ReceptionForm({
       <div className="record-form-top">
         <div>
           <button className="text-button" onClick={onBack}>
-            <ArrowLeft size={17} />
-            Volver a la solicitud
-          </button>
-          <h2 ref={heading} tabIndex={-1}>Recepción física</h2>
-          <p>{areaName(transfer.areaId)} · Seguimiento posterior a la aceptación administrativa.</p>
+            <ArrowLeft size={17} />{uiLabel("Volver a la solicitud")}</button>
+          <h2 ref={heading} tabIndex={-1}>{uiLabel("Recepción física")}</h2>
+          <p>{areaName(transfer.areaId)}{" "}{uiLabel("· Seguimiento posterior a la aceptación administrativa.")}</p>
         </div>
         <span className="record-mode">
-          <Truck size={16} />
-          Seguimiento físico
-        </span>
+          <Truck size={16} />{uiLabel("Seguimiento físico")}</span>
       </div>
       <form
         className="surface reception-form"
@@ -1569,25 +1516,25 @@ function ReceptionForm({
             <PackageCheck size={21} />
           </span>
           <div>
-            <h3>Registrar resultado de recepción</h3>
-            <p>La recepción cotejada y acreditada incorpora los expedientes a Concentración.</p>
+            <h3>{uiLabel("Registrar resultado de recepción")}</h3>
+            <p>{uiLabel("La recepción cotejada y acreditada incorpora los expedientes a Concentración.")}</p>
 
           </div>
         </div>
         {status === "Recibida" && missingEvidence && (
           <div className="transfer-evidence" role="status">
-            <strong>Evidencia pendiente</strong>
-            <p>Registra la entrega firmada y sellada por Administración desde Vista.</p>
-            <Button className="button--secondary" onClick={onBack}>Volver a Vista</Button>
+            <strong>{uiLabel("Evidencia pendiente")}</strong>
+            <p>{uiLabel("Registra la entrega firmada y sellada por Administración desde Vista.")}</p>
+            <Button className="button--secondary" onClick={onBack}>{uiLabel("Volver a Vista")}</Button>
           </div>
         )}
         <section className="reception-panel reception-panel--records" data-tour-context="Seleccionar grupo para recepción">
           <div className="reception-record-heading">
-            <div className="transfer-panel-heading"><FolderArchive size={19} aria-hidden="true" /><h3>Expedientes pendientes de ubicar</h3></div>
+            <div className="transfer-panel-heading"><FolderArchive size={19} aria-hidden="true" /><h3>{uiLabel("Expedientes pendientes de ubicar")}</h3></div>
             <div className="reception-record-totals" role="status">
-              <span><FileClock size={15} aria-hidden="true" /> {pending.length} pendientes</span>
-              <span><CheckCircle2 size={15} aria-hidden="true" /> {done.size} registrados</span>
-              <span><ListChecks size={15} aria-hidden="true" /> {ids.length} seleccionados</span>
+              <span><FileClock size={15} aria-hidden="true" /> {pending.length}{" "}{uiLabel("pendientes")}</span>
+              <span><CheckCircle2 size={15} aria-hidden="true" /> {done.size}{" "}{uiLabel("registrados")}</span>
+              <span><ListChecks size={15} aria-hidden="true" /> {ids.length}{" "}{uiLabel("seleccionados")}</span>
             </div>
           </div>
           {batchMessage && <p role="status">{batchMessage}</p>}
@@ -1595,8 +1542,8 @@ function ReceptionForm({
             <ClassificationFilters items={pending.map(record=>({section:record.cadidoSectionId,sectionName:record.cadidoSectionName||record.cadidoSectionId,series:record.cadidoCode,seriesName:record.cadidoSeriesName||record.cadidoCode}))}
               section={section} series={series} onSection={value=>{setSection(value);setSeries("");}} onSeries={setSeries} />
             <Button className="button--secondary" disabled={!visible.length}
-              onClick={()=>setSelection(current=>[...new Set([...current,...visible.map(record=>record.id)])] )}><ListChecks size={15} aria-hidden="true" /> Seleccionar filtrados</Button>
-            <Button className="button--secondary" onClick={()=>setSelection([])}><X size={15} aria-hidden="true" /> Limpiar selección</Button>
+              onClick={()=>setSelection(current=>[...new Set([...current,...visible.map(record=>record.id)])] )}><ListChecks size={15} aria-hidden="true" />{" "}{uiLabel("Seleccionar filtrados")}</Button>
+            <Button className="button--secondary" onClick={()=>setSelection([])}><X size={15} aria-hidden="true" />{" "}{uiLabel("Limpiar selección")}</Button>
           </div>
           {!visible.length && <p className="reception-record-empty">{pending.length ? "No hay expedientes con estos filtros." : "No quedan expedientes por ubicar."}</p>}
           <ul className="reception-record-list">
@@ -1606,14 +1553,14 @@ function ReceptionForm({
               <span><strong>{record.title}</strong><small>{record.recordNumber} · {record.cadidoSeriesName||record.cadidoCode}</small></span>
             </label></li>)}
           </ul>
-          {!!done.size&&<details className="reception-registered" open><summary>Ver expedientes ya registrados ({done.size})</summary>
+          {!!done.size&&<details className="reception-registered" open><summary>{uiLabel("Ver expedientes ya registrados (")}{done.size})</summary>
             <ul className="reception-record-list">{records.filter(record=>done.has(record.id)).map(record=><li key={record.id}>
               <label><input type="checkbox" checked disabled/><span><strong>{record.title}</strong>
                 <small>{[record.room,record.shelf&&`Estante ${record.shelf}`,record.level&&`Nivel ${record.level}`,record.physicalSection&&`Sección ${record.physicalSection}`].filter(Boolean).join(" · ")||"Ubicación registrada"}</small></span></label>
             </li>)}</ul>
           </details>}
         </section>
-        <section className="reception-panel" aria-label="Resultado de la recepción">
+        <section className="reception-panel" aria-label={uiLabel("Resultado de la recepción")}>
         <div className="reception-options">
           {(["Recibida", "Diferencias pendientes"] as ReceptionStatus[]).map((item) => (
             <label className={status === item ? "is-selected" : ""} key={item}>
@@ -1636,8 +1583,7 @@ function ReceptionForm({
         </div>
         <div className="record-form-grid reception-fields">
           <label className="form-field">
-            <span>
-              Fecha de recepción<b>*</b>
+            <span>{uiLabel("Fecha de recepción")}<b>*</b>
             </span>
             <input
               onChange={(event) => setDate(event.target.value)}
@@ -1647,12 +1593,12 @@ function ReceptionForm({
             />
           </label>
           <label className="form-field">
-            <span>Responsable</span>
+            <span>{uiLabel("Responsable")}</span>
             <input disabled value={fullName(currentUser)} />
           </label>
           <label className="form-field record-field--wide">
             <span>
-              {status === "Diferencias pendientes" ? <>Describe las diferencias <b>*</b></> : "Observaciones generales (opcional)"}
+              {status === "Diferencias pendientes" ? <>{uiLabel("Describe las diferencias")}{" "}<b>*</b></> : "Observaciones generales (opcional)"}
             </span>
             <textarea
               onChange={(event) => {
@@ -1669,8 +1615,8 @@ function ReceptionForm({
         </section>
         {status==="Recibida" && <section className="surface reception-panel transfer-reception-location">
           <div className="step-heading"><span><FolderArchive size={21}/></span><div>
-            <h3>Ubicación física del inventario recibido</h3>
-            <p>Selecciona el destino físico de los expedientes del grupo.</p>
+            <h3>{uiLabel("Ubicación física del inventario recibido")}</h3>
+            <p>{uiLabel("Selecciona el destino físico de los expedientes del grupo.")}</p>
           </div></div>
           <div className="reception-location-layout">
             <div className="record-form-grid reception-location-fields">
@@ -1687,32 +1633,28 @@ function ReceptionForm({
                 onChange={e=>updateLocation("locationBox",e.target.value)}
                 className={allBoxesLocked?"reception-box-locked":""}
               />
-              {uniformBox&&<small className="reception-box-note">Caja heredada de Archivo de trámite. No se puede modificar.</small>}
-              {existingBoxes.length>1&&<small className="reception-box-note">Se conservarán las cajas originales: {existingBoxes.join(", ")}.</small>}
-              {existingBoxes.length===1&&!uniformBox&&<small className="reception-box-note">Caja existente: {existingBoxes[0]}. No se reemplazará.</small>}
-              {boxNeedsManual&&existingBoxes.length>0&&<small className="reception-box-note">Este campo solo completará {missingBoxCount} expediente(s) sin caja.</small>}
+              {uniformBox&&<small className="reception-box-note">{uiLabel("Caja heredada de Archivo de trámite. No se puede modificar.")}</small>}
+              {existingBoxes.length>1&&<small className="reception-box-note">{uiLabel("Se conservarán las cajas originales:")}{" "}{existingBoxes.join(", ")}.</small>}
+              {existingBoxes.length===1&&!uniformBox&&<small className="reception-box-note">{uiLabel("Caja existente:")}{" "}{existingBoxes[0]}{uiLabel(". No se reemplazará.")}</small>}
+              {boxNeedsManual&&existingBoxes.length>0&&<small className="reception-box-note">{uiLabel("Este campo solo completará")}{" "}{missingBoxCount}{" "}{uiLabel("expediente(s) sin caja.")}</small>}
               {boxesError&&<small className="field-error" role="alert">{boxesError}</small>}
             </label>
-            <label className="form-field"><span>Posición</span>
+            <label className="form-field"><span>{uiLabel("Posición")}</span>
               <input maxLength={45} value={location.position} onChange={e=>updateLocation("position",e.target.value.toUpperCase())}/>
             </label>
-            <label className="form-field record-field--wide"><span>Observaciones de ubicación</span>
+            <label className="form-field record-field--wide"><span>{uiLabel("Observaciones de ubicación")}</span>
               <textarea rows={2} value={location.locationNotes} onChange={e=>updateLocation("locationNotes",e.target.value)}/>
             </label>
             </div>
             {currentShelf&&<LocationShelf level={location.level} section={location.physicalSection} levels={currentShelf}/>}
           </div>
-          <p className="catalog-note">El estante, nivel y sección se aplicarán al grupo seleccionado. Las cajas registradas en Trámite se conservarán por expediente.</p>
+          <p className="catalog-note">{uiLabel("El estante, nivel y sección se aplicarán al grupo seleccionado. Las cajas registradas en Trámite se conservarán por expediente.")}</p>
         </section>}
         {error && <div role="alert" className="validation-summary">{error}</div>}
         <div className="reception-rule">
-          <ShieldCheck size={17} />
-          La recepción física incluirá la ubicación registrada.
-        </div>
+          <ShieldCheck size={17} />{uiLabel("La recepción física incluirá la ubicación registrada.")}</div>
         <div className="concentration-location-form__footer transfer-step-actions">
-          <Button className="button--secondary" onClick={onBack}>
-            Cancelar
-          </Button>
+          <Button className="button--secondary" onClick={onBack}>{uiLabel("Cancelar")}</Button>
           <Button className="button--primary" type="submit" disabled={saving || !ids.length || (status==="Recibida" && (missingEvidence || boxesLoading || Boolean(boxesError) || !hasPhysicalAddress(physicalRooms.rooms,location)))}>
             <Check size={17} />
             {saving ? "Guardando…" : "Guardar recepción"}
@@ -1732,6 +1674,7 @@ function TransferHistory({
   transfer: DocumentaryTransfer;
   users: UserRecord[];
 }) {
+  const uiLabel = useLocalizedLabels();
   const [audit,setAudit]=useState<Awaited<ReturnType<typeof transferApi.historyRecords>>>();
   const [failed,setFailed]=useState(false);
   const revision=useLiveRevision("transfers");
@@ -1768,16 +1711,16 @@ function TransferHistory({
     <div className="transfer-history">
       <div className="record-form-top transfer-history__header">
         <div>
-          <button className="text-button" onClick={onBack}><ArrowLeft size={17} /> Volver a la solicitud</button>
-          <h2>Historial de la transferencia</h2>
+          <button className="text-button" onClick={onBack}><ArrowLeft size={17} />{" "}{uiLabel("Volver a la solicitud")}</button>
+          <h2>{uiLabel("Historial de la transferencia")}</h2>
           <p>{areaName(transfer.areaId)}</p>
         </div>
         <TransferStatusBadge status={transfer.status} />
       </div>
-      {failed && <p className="transfer-history__status" role="alert">No se pudo actualizar el historial de origen y evidencias.</p>}
-      {!audit&&!failed&&<p className="transfer-history__status" role="status">Consultando el historial…</p>}
+      {failed && <p className="transfer-history__status" role="alert">{uiLabel("No se pudo actualizar el historial de origen y evidencias.")}</p>}
+      {!audit&&!failed&&<p className="transfer-history__status" role="status">{uiLabel("Consultando el historial…")}</p>}
       <section className="surface transfer-history__card">
-        <div className="transfer-history__section-head"><FileClock size={19} aria-hidden="true" /><h3>Fechas y responsables</h3></div>
+        <div className="transfer-history__section-head"><FileClock size={19} aria-hidden="true" /><h3>{uiLabel("Fechas y responsables")}</h3></div>
         <dl className="transfer-history__facts">
           {[
             ["Inventario de Trámite más antiguo",oldest&&formatDate(oldest)],
@@ -1786,15 +1729,15 @@ function TransferHistory({
             ["Visto bueno",transfer.bypassedAreaReview?(transfer.areaInactive?"Revisión directa por Administración":"Omitido por el rol de origen"):[audit?.approvedAt,transfer.areaApproverName].filter(Boolean).join(" · ")],
             ["Dictamen",[audit?.dictatedAt,transfer.reviewerName].filter(Boolean).join(" · ")],
             ["Recepción física",[transfer.receptionDate&&formatDate(transfer.receptionDate),transfer.receptionResponsibleName].filter(Boolean).join(" · ")],
-          ].map(([label,value])=><div key={label} className="min-w-0 break-words"><dt className="font-semibold">{label}</dt><dd>{value||unknown}</dd></div>)}
+          ].map(([label,value])=><div key={label} className="min-w-0 break-words"><dt className="font-semibold">{uiLabel(label ?? "")}</dt><dd>{value||unknown}</dd></div>)}
         </dl>
       </section>
       <section className="surface transfer-history__card">
         <div className="transfer-history__section-head">
-          <FolderArchive size={19} aria-hidden="true" /><h3>Origen de los expedientes</h3>
+          <FolderArchive size={19} aria-hidden="true" /><h3>{uiLabel("Origen de los expedientes")}</h3>
           {audit && <span className="transfer-history__count" aria-label={`${records.length} expedientes`}>{records.length}</span>}
         </div>
-        {audit&&!records.length&&<p>Sin expedientes de origen disponibles.</p>}
+        {audit&&!records.length&&<p>{uiLabel("Sin expedientes de origen disponibles.")}</p>}
         {records.map(record=>{
           const details=[
             ["Clave archivística",record.archiveCode],
@@ -1827,13 +1770,13 @@ function TransferHistory({
               <ChevronDown size={18} aria-hidden="true" />
             </summary>
             <dl className="transfer-history__facts transfer-history__facts--record">
-              {details.map(([label,value])=><div key={label} className="min-w-0 break-words"><dt className="font-semibold">{label}</dt><dd className="whitespace-pre-wrap">{value||unknown}</dd></div>)}
+              {details.map(([label,value])=><div key={label} className="min-w-0 break-words"><dt className="font-semibold">{uiLabel(label)}</dt><dd className="whitespace-pre-wrap">{value||unknown}</dd></div>)}
             </dl>
           </details>;
         })}
       </section>
       <section className="surface transfer-history__card">
-        <div className="transfer-history__section-head"><History size={19} aria-hidden="true" /><h3>Línea de tiempo</h3></div>
+        <div className="transfer-history__section-head"><History size={19} aria-hidden="true" /><h3>{uiLabel("Línea de tiempo")}</h3></div>
         <ol className="transfer-history__timeline">
           {events.map(event=>(
             <li className="transfer-history__event" key={event.id}>
@@ -1842,7 +1785,7 @@ function TransferHistory({
                 <h4>{event.type}</h4>
                 <p className="transfer-history__byline">{event.actor||unknown} · {event.date||unknown}</p>
                 {event.detail&&<p className="whitespace-pre-wrap break-words">{event.detail}</p>}
-                {event.fileId&&<a className="text-button" href={transferApi.documentUrl(transfer.id,event.fileId)}><Download size={15} /> Descargar evidencia</a>}
+                {event.fileId&&<a className="text-button" href={transferApi.documentUrl(transfer.id,event.fileId)}><Download size={15} />{" "}{uiLabel("Descargar evidencia")}</a>}
               </div>
             </li>
           ))}

@@ -1,3 +1,4 @@
+import { useLocalizedLabels } from "./interfaceLabels";
 import { useInterfaceText } from "./WorkspacePreferences";
 import { tepicHour, formatTepicTimestamp } from "./tepicTime";
 import { useLiveRevision } from "./liveEvents";
@@ -68,6 +69,7 @@ export default function HomeDashboard({user,role,allowedModules,onNavigate,onOpe
   staffLoans:LoanSummary[];
   transfers:DocumentaryTransfer[];personalLoans:PersonalLoan[];permissions:string[];onOpenLoans:()=>void;records:ArchivalRecord[];
 }) {
+  const uiLabel = useLocalizedLabels();
   const activityRevision = useLiveRevision("activity");
   const t = useInterfaceText();
   const [activity,setActivity]=useState<HomeActivity[]>([]);
@@ -140,15 +142,15 @@ export default function HomeDashboard({user,role,allowedModules,onNavigate,onOpe
           })}
           {overdue.map(loan => <PendingCard key={loan.id} icon={Clock3} color="home-pending--amber" title={t("Dar seguimiento a préstamo vencido", "Follow up on an overdue loan")}
             summary={`${loan.folio} · Venció el ${dueDateLabel(loan.expectedReturnDate)}`}
-            description="Consulta los expedientes que siguen prestados. Registra la devolución cuando los recibas o emite un reporte de atraso si corresponde."
+            description={uiLabel("Consulta los expedientes que siguen prestados. Registra la devolución cuando los recibas o emite un reporte de atraso si corresponde.")}
             onClick={()=>onOpenFolio("prestamos",loan.folio)}/>)}
-          {pending.map(({transfer,task}) => <PendingCard key={transfer.id} icon={FolderArchive} color="home-pending--blue" title={task.label}
+          {pending.map(({transfer,task}) => <PendingCard key={transfer.id} icon={FolderArchive} color="home-pending--blue" title={uiLabel(task.label)}
             summary={`${transfer.seriesNames?.join(", ") || "Transferencia primaria"} · ${areaName(transfer.areaId)} · ${countRecords(transfer.recordIds.length)}`}
             description={[`${transfer.status}.`, transferInstructions[task.label],
               transfer.status === "Con observaciones" && transfer.observation ? `Observación: ${transfer.observation}` : ""].filter(Boolean).join(" ")}
             onClick={()=>onOpenFolio("transferencias",transfer.folio)}/>)}
           {pendingDisposals.map(proposal => <PendingCard key={"baja-"+proposal.id} icon={ClipboardList}
-            title={canResolve ? "Revisar propuesta de baja" : "Dar seguimiento a propuesta de baja"}
+            title={uiLabel(canResolve ? "Revisar propuesta de baja" : "Dar seguimiento a propuesta de baja")}
             summary={`${proposal.folio} · ${proposal.area} · ${proposal.requester} · ${countRecords(proposal.recordCount)}`}
             description={`En propuesta desde el ${dueDateLabel(proposal.createdDate)}. ${canResolve
               ? "Coteja la relación de expedientes y registra la resolución cuando recibas el dictamen."

@@ -1,3 +1,4 @@
+import { useLocalizedLabels } from "./interfaceLabels";
 import { useInterfaceText } from "./WorkspacePreferences";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -17,6 +18,7 @@ export default function HomeHeaderTools({user,role,records,transfers,loans,allow
  onRefresh:()=>Promise<void>;
  manualOpen:boolean;onManual:()=>void;
 }) {
+  const uiLabel = useLocalizedLabels();
   const t = useInterfaceText();
  const [searchOpen,setSearchOpen]=useState(false);
  const [notificationsOpen,setNotificationsOpen]=useState(false);
@@ -125,14 +127,14 @@ export default function HomeHeaderTools({user,role,records,transfers,loans,allow
       {results.map(record=><button type="button" key={record.id} onClick={()=>{onSearchRecord(record);setSearchOpen(false);setQuery("");}}>
         <FileText size={17}/><span><b>{record.recordNumber}</b><small>{record.title} · {record.stage}</small></span>
       </button>)}
-      {transferMatches.map(t=><button type="button" key={t.id} onClick={()=>{onSearchFolio("transferencias",t.folio);setSearchOpen(false);setQuery("");}}><FileText size={17}/><span><b>{t.seriesNames?.join(", ") || "Transferencia primaria"}</b><small>{t.status}</small></span></button>)}
-      {loanMatches.map(l=><button type="button" key={l.id} onClick={()=>{onSearchFolio("prestamos",l.folio);setSearchOpen(false);setQuery("");}}><FileText size={17}/><span><b>{l.folio}</b><small>Préstamo · {l.status}</small></span></button>)}
+      {transferMatches.map(t=><button type="button" key={t.id} onClick={()=>{onSearchFolio("transferencias",t.folio);setSearchOpen(false);setQuery("");}}><FileText size={17}/><span><b>{t.seriesNames?.join(", ") || uiLabel("Transferencia primaria")}</b><small>{t.status}</small></span></button>)}
+      {loanMatches.map(l=><button type="button" key={l.id} onClick={()=>{onSearchFolio("prestamos",l.folio);setSearchOpen(false);setQuery("");}}><FileText size={17}/><span><b>{l.folio}</b><small>{uiLabel("Préstamo ·")}{" "}{l.status}</small></span></button>)}
     </div>
   </div>}
   {notificationsOpen && <div ref={notificationMenu} className="header-popover header-popover--notifications home-header-popover">
     <div className="home-notice-heading"><strong>{t("Notificaciones", "Notifications")}</strong><small>{unread} {t("sin leer","unread")}</small></div>
     <div className="home-notice-items">
-      {error && <p className="home-no-notices" role="alert">{error}</p>}
+      {error && <p className="home-no-notices" role="alert">{uiLabel(error)}</p>}
       {!unread && !error && <p className="home-no-notices">{t("No tienes notificaciones pendientes.", "You have no unread notifications.")}</p>}
       {pendingNotices.slice(0,12).map(n=><button type="button" key={n.id} onClick={()=>void openNotice(n)}>
         <span className={"activity-item__icon activity-item__icon--"+n.color}><Bell size={15}/></span>
@@ -149,11 +151,11 @@ export default function HomeHeaderTools({user,role,records,transfers,loans,allow
           <div><span>{openReport.number}</span><h2 id="loan-report-notice-title">{t("Reporte por tardanza de devolución", "Overdue return report")}</h2></div>
         </div>
         <div className="modal__body grid gap-3 text-sm">
-          <p>Se emitió el reporte <strong>{openReport.number}</strong> para el préstamo <strong>{openReport.loanFolio}</strong>.</p>
-          <p>La fecha prevista de devolución era {openReport.dueDate.split("-").reverse().join("/")}. {openReport.reason}</p>
+          <p>{uiLabel("Se emitió el reporte")}{" "}<strong>{openReport.number}</strong>{" "}{uiLabel("para el préstamo")}{" "}<strong>{openReport.loanFolio}</strong>.</p>
+          <p>{uiLabel("La fecha prevista de devolución era")}{" "}{openReport.dueDate.split("-").reverse().join("/")}. {openReport.reason}</p>
           <p>{openReport.loanStatus==="ACTIVO" ? "Devuelve los expedientes pendientes a la brevedad." : "La devolución ya quedó registrada."}</p>
         </div>
-        <div className="modal__footer"><button type="button" className="button button--primary" autoFocus onClick={()=>setOpenReport(null)}>Entendido</button></div>
+        <div className="modal__footer"><button type="button" className="button button--primary" autoFocus onClick={()=>setOpenReport(null)}>{uiLabel("Entendido")}</button></div>
       </section>
     </div>, document.body)}
  </>;

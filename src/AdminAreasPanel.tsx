@@ -1,3 +1,4 @@
+import { useLocalizedLabels } from "./interfaceLabels";
 import { useConfirmAction } from "./useConfirmAction";
 import { useLiveRevision } from "./liveEvents";
 import { FormEvent, useEffect, useMemo, useState } from "react";
@@ -10,6 +11,7 @@ type View="list"|"edit"|"assign";
 const blank:AdminArea={id:"",name:"",parent:"",parentId:"",manager:"",managerId:null};
 
 export default function AdminAreasPanel(){
+  const uiLabel = useLocalizedLabels();
  const {confirm,dialog}=useConfirmAction();
  const [items,setItems]=useState<AdminArea[]>([]);
  const [managers,setManagers]=useState<AdminManager[]>([]);
@@ -124,83 +126,82 @@ export default function AdminAreasPanel(){
  const back=()=>{clear();setView("list");setSelected(null);};
  const status=<>{error&&<div role="alert" className="inline-notice" style={{margin:"12px 0",color:"#9d253c"}}>{error}</div>}
   {success&&<div role="status" className="success-banner" style={{margin:"12px 0"}}><Check size={17}/>{success}</div>}</>;
- if(loading&&view==="list")return <div className="surface" style={{padding:24}}>Cargando áreas...</div>;
+ if(loading&&view==="list")return <div className="surface" style={{padding:24}}>{uiLabel("Cargando áreas...")}</div>;
  if(view==="edit")return <div className="admin-form-page">
-  <button className="text-button" onClick={back}><ArrowLeft size={17}/>Volver al catálogo</button>
+  <button className="text-button" onClick={back}><ArrowLeft size={17}/>{uiLabel("Volver al catálogo")}</button>
   <div className="surface form-surface admin-catalog-surface">
    <div className="surface-heading"><div className="heading-icon"><Pencil size={22}/></div><div>
     <h2>{editing?"Editar área administrativa":"Registrar área administrativa"}</h2>
-    <p>Configura el encargado y los códigos autorizados para esta área.</p>
+    <p>{uiLabel("Configura el encargado y los códigos autorizados para esta área.")}</p>
    </div></div>{status}
    <form onSubmit={submitArea}>
     <div className="form-grid">
-     <label className="form-field"><span>Código de área *</span><input required maxLength={32} disabled={editing}
-      value={form.id} onChange={e=>setForm({...form,id:e.target.value.toUpperCase()})} placeholder="Ej. AR-006"/></label>
-     <label className="form-field"><span>Nombre del área *</span><input required maxLength={200}
+     <label className="form-field"><span>{uiLabel("Código de área *")}</span><input required maxLength={32} disabled={editing}
+      value={form.id} onChange={e=>setForm({...form,id:e.target.value.toUpperCase()})} placeholder={uiLabel("Ej. AR-006")}/></label>
+     <label className="form-field"><span>{uiLabel("Nombre del área *")}</span><input required maxLength={200}
       value={form.name} onChange={e=>setForm({...form,name:e.target.value})}/></label>
-     <label className="form-field"><span>Área superior</span><select disabled defaultValue="">
-      <option value="">Oficina de Representación</option>
+     <label className="form-field"><span>{uiLabel("Área superior")}</span><select disabled defaultValue="">
+      <option value="">{uiLabel("Oficina de Representación")}</option>
      </select></label>
-     <label className="form-field"><span>Encargado de área</span><select value={form.managerId??""}
+     <label className="form-field"><span>{uiLabel("Encargado de área")}</span><select value={form.managerId??""}
       onChange={e=>setForm({...form,managerId:e.target.value?Number(e.target.value):null})}>
-      <option value="">Sin asignar</option>{managers.filter(x=>x.isAdmin || x.areaId===form.id)
+      <option value="">{uiLabel("Sin asignar")}</option>{managers.filter(x=>x.isAdmin || x.areaId===form.id)
        .map(u=><option key={u.id} value={u.id}>{u.name}{u.isAdmin ? " · Administrador" : ""} ({u.email})</option>)}
      </select></label>
     </div>
-    <p className="catalog-note">Puedes asignar a un administrador activo o a un usuario activo de esta área con rol «Encargado de área».</p>
-    <div className="form-actions"><button className="button button--secondary" type="button" onClick={back}>Cancelar</button>
+    <p className="catalog-note">{uiLabel("Puedes asignar a un administrador activo o a un usuario activo de esta área con rol «Encargado de área».")}</p>
+    <div className="form-actions"><button className="button button--secondary" type="button" onClick={back}>{uiLabel("Cancelar")}</button>
      <button className="button button--primary" disabled={saving} type="submit">{saving?"Guardando...":"Guardar área"}</button></div>
    </form>
   </div></div>;
  if(view==="assign"&&selected)return <div className="admin-form-page">
-  <button className="text-button" onClick={back}><ArrowLeft size={17}/>Volver al catálogo</button>
+  <button className="text-button" onClick={back}><ArrowLeft size={17}/>{uiLabel("Volver al catálogo")}</button>
   <div className="surface form-surface admin-catalog-surface">
    <div className="surface-heading"><div className="heading-icon"><FolderTree size={22}/></div><div>
-    <h2>Asignar códigos CADIDO</h2><p><strong>{selected.name}</strong> · {selected.id}. Cada edición conserva sus propias series.</p>
+    <h2>{uiLabel("Asignar códigos CADIDO")}</h2><p><strong>{selected.name}</strong> · {selected.id}{uiLabel(". Cada edición conserva sus propias series.")}</p>
    </div></div>{status}
    <div className="form-grid">
-    <label className="form-field"><span>Edición del catálogo</span><select value={year} onChange={e=>void changeYear(Number(e.target.value))}>
+    <label className="form-field"><span>{uiLabel("Edición del catálogo")}</span><select value={year} onChange={e=>void changeYear(Number(e.target.value))}>
      {versions.map(v=><option key={v.id} value={v.year}>{v.year} — {v.name}</option>)}</select></label>
-    <label className="form-field"><span>Buscar sección, código o serie</span><input value={filter}
-      onChange={e=>setFilter(e.target.value)} placeholder="Ej. 4C.3 / Recursos humanos"/></label>
+    <label className="form-field"><span>{uiLabel("Buscar sección, código o serie")}</span><input value={filter}
+      onChange={e=>setFilter(e.target.value)} placeholder={uiLabel("Ej. 4C.3 / Recursos humanos")}/></label>
    </div>
    <div className="admin-catalog-actions">
     <button className="button button--secondary" type="button" onClick={()=>setOnlyEnabled(!onlyEnabled)}>
      {onlyEnabled?"Mostrar todos":"Solo seleccionados"} ({chosen.length})
     </button>
    </div>
-   <p className="catalog-note">Marcar autoriza nuevos expedientes en esta área. Desmarcar impide nuevas altas,
-    pero jamás elimina el código ni los expedientes históricos asociados.</p>
-   {loading?<p>Cargando series...</p>:<div className="table-scroll admin-cadido-assignment-table">
-    <table className="data-table"><thead><tr><th>Habilitar</th><th>Código</th><th>Sección</th><th>Serie</th><th>Plazos AT / AC</th><th>Expedientes históricos</th></tr></thead>
+   <p className="catalog-note">{uiLabel("Marcar autoriza nuevos expedientes en esta área. Desmarcar impide nuevas altas, pero jamás elimina el código ni los expedientes históricos asociados.")}</p>
+   {loading?<p>{uiLabel("Cargando series...")}</p>:<div className="table-scroll admin-cadido-assignment-table">
+    <table className="data-table"><thead><tr><th>{uiLabel("Habilitar")}</th><th>{uiLabel("Código")}</th><th>{uiLabel("Sección")}</th><th>{uiLabel("Serie")}</th><th>{uiLabel("Plazos AT / AC")}</th><th>{uiLabel("Expedientes históricos")}</th></tr></thead>
     <tbody>{visible.map(s=><tr key={s.id}><td><input aria-label={"Autorizar "+s.code} type="checkbox"
      checked={chosen.includes(s.id)} disabled={!s.active} onChange={e=>setChosen(prev=>e.target.checked?[...prev,s.id]:prev.filter(x=>x!==s.id))}/></td>
      <td><span className="record-id">{s.code}</span></td><td>{s.sectionName}</td><td>{s.name}</td><td>{s.tramiteYears ?? '—'} / {s.concentrationYears ?? '—'}</td><td>{s.records}</td></tr>)}
-    {!visible.length&&<tr><td colSpan={6}>No hay códigos con estos filtros.</td></tr>}</tbody></table></div>}
-   <div className="form-actions"><button className="button button--secondary" type="button" onClick={back}>Volver</button>
+    {!visible.length&&<tr><td colSpan={6}>{uiLabel("No hay códigos con estos filtros.")}</td></tr>}</tbody></table></div>}
+   <div className="form-actions"><button className="button button--secondary" type="button" onClick={back}>{uiLabel("Volver")}</button>
     <button className="button button--primary" type="button" disabled={saving||loading} onClick={()=>void saveAssignments()}>
       <ShieldCheck size={17}/>{saving?"Guardando...":"Guardar asignación ("+chosen.length+")"}
     </button></div>
   </div></div>;
  return <div className="surface table-surface admin-catalog-surface">
   {dialog}
-  <div className="table-titlebar"><div><h2>Catálogo de áreas</h2>
-   <p>Administra áreas, responsables de archivo y series CADIDO autorizadas por edición.</p></div>
-   <button className="button button--primary" onClick={()=>edit()}><Plus size={17}/> Registrar área</button>
+  <div className="table-titlebar"><div><h2>{uiLabel("Catálogo de áreas")}</h2>
+   <p>{uiLabel("Administra áreas, responsables de archivo y series CADIDO autorizadas por edición.")}</p></div>
+   <button className="button button--primary" onClick={()=>edit()}><Plus size={17}/>{" "}{uiLabel("Registrar área")}</button>
   </div>{status}
   <div className="table-scroll"><table className="data-table"><thead><tr>
-   <th>Código</th><th>Área administrativa</th><th>Área superior</th><th>Encargado</th><th>Estado</th><th>Operaciones</th>
+   <th>{uiLabel("Código")}</th><th>{uiLabel("Área administrativa")}</th><th>{uiLabel("Área superior")}</th><th>{uiLabel("Encargado")}</th><th>{uiLabel("Estado")}</th><th>{uiLabel("Operaciones")}</th>
   </tr></thead><tbody>{items.map(a=><tr key={a.id}>
    <td><span className="record-id">{a.id}</span></td><td><strong className="cell-primary">{a.name}</strong></td>
-   <td>{a.parent}</td><td>{a.manager||"Sin asignar"}</td>
+   <td>{a.parent}</td><td>{a.manager||uiLabel("Sin asignar")}</td>
    <td><span className={a.active?"admin-catalog-state":"admin-catalog-state is-inactive"}>{a.active?"Activa":"Inactiva"}</span></td>
    <td><div className="admin-catalog-actions">
-    {Boolean(a.active) && <button className="button button--secondary" onClick={()=>edit(a)}><Pencil size={15}/> Editar / Encargado</button>}
-    {Boolean(a.active) && <button className="button button--primary" onClick={()=>void assign(a)}><FolderTree size={15}/> Asignar CADIDO</button>}
+    {Boolean(a.active) && <button className="button button--secondary" onClick={()=>edit(a)}><Pencil size={15}/>{" "}{uiLabel("Editar / Encargado")}</button>}
+    {Boolean(a.active) && <button className="button button--primary" onClick={()=>void assign(a)}><FolderTree size={15}/>{" "}{uiLabel("Asignar CADIDO")}</button>}
     <button className={a.active?"button button--danger-outline":"button button--secondary"} disabled={saving} onClick={()=>void changeAreaState(a)}>{a.active?<Archive size={15}/>:<RotateCcw size={15}/>} {a.active?"Deshabilitar":"Reactivar"}</button>
     {Boolean(a.canDelete)&&<button className="button button--danger-outline" type="button" disabled={saving}
-      aria-label={`Eliminar ${a.name}`} title="Eliminar área definitivamente" onClick={()=>void deleteArea(a)}><Trash2 size={16} aria-hidden="true"/></button>}
-   </div></td></tr>)}{!items.length&&<tr><td colSpan={6}>Sin áreas registradas.</td></tr>}</tbody></table></div>
+      aria-label={`Eliminar ${a.name}`} title={uiLabel("Eliminar área definitivamente")} onClick={()=>void deleteArea(a)}><Trash2 size={16} aria-hidden="true"/></button>}
+   </div></td></tr>)}{!items.length&&<tr><td colSpan={6}>{uiLabel("Sin áreas registradas.")}</td></tr>}</tbody></table></div>
 
  </div>;
 }

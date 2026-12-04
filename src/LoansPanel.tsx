@@ -1,3 +1,4 @@
+import { useLocalizedLabels } from "./interfaceLabels";
 import { todayInTepic, civilDaysBetween } from "./tepicTime";
 import { FormEvent, ReactNode, useEffect, useId, useMemo, useState } from "react";
 import {
@@ -112,6 +113,7 @@ function Button({
 }
 
 function LoanStatusBadge({ loan }: { loan: ArchivalLoan }) {
+  const uiLabel = useLocalizedLabels();
   const status = effectiveLoanStatus(loan);
   const icon =
     status === "Devuelto" ? (
@@ -124,7 +126,7 @@ function LoanStatusBadge({ loan }: { loan: ArchivalLoan }) {
   return (
     <span className={`loan-status loan-status--${status.toLowerCase()}`}>
       {icon}
-      {status}
+      {uiLabel(status)}
     </span>
   );
 }
@@ -154,6 +156,7 @@ function LoanTray({
   onOpen: (loan: ArchivalLoan, action?: "return" | "history") => void;
   records: ArchivalRecord[];
 }) {
+  const uiLabel = useLocalizedLabels();
   const [filter, setFilter] = useState<LoanFilter>(() => {
     const selected=loans.find(item=>item.folio===initialSearch);
     if(!selected)return "Activos";
@@ -202,23 +205,21 @@ function LoanTray({
     <>
       <div className="records-page-heading">
         <div>
-          <h2>Préstamos y devoluciones</h2>
-          <p>Controla la entrega física y devolución de expedientes en concentración.</p>
+          <h2>{uiLabel("Préstamos y devoluciones")}</h2>
+          <p>{uiLabel("Controla la entrega física y devolución de expedientes en concentración.")}</p>
         </div>
         {canCreate && (
           <Button className="button--primary" onClick={onCreate}>
-            <Plus size={17} />
-            Registrar préstamo
-          </Button>
+            <Plus size={17} />{uiLabel("Registrar préstamo")}</Button>
         )}
       </div>
       <section className="surface loan-tray">
         <div className="records-filter-head">
           <div>
-            <h3>Bandeja de préstamos</h3>
-            <p>{loans.length} préstamos registrados</p>
+            <h3>{uiLabel("Bandeja de préstamos")}</h3>
+            <p>{loans.length}{" "}{uiLabel("préstamos registrados")}</p>
           </div>
-          <span className="demo-label">Préstamos registrados</span>
+          <span className="demo-label">{uiLabel("Préstamos registrados")}</span>
         </div>
         <div className="loan-filterbar">
           <div className="transfer-tabs">
@@ -251,9 +252,7 @@ function LoanTray({
                 </span>
               </button>
             ))}
-            <button type="button" className={reportsOpen ? "is-active" : ""} onClick={() => setReportsOpen(true)}>
-              Reportes levantados
-            </button>
+            <button type="button" className={reportsOpen ? "is-active" : ""} onClick={() => setReportsOpen(true)}>{uiLabel("Reportes levantados")}</button>
           </div>
           {!reportsOpen && <label className="search-box">
             <Search size={17} />
@@ -263,7 +262,7 @@ function LoanTray({
                 setPage(1);
                 setSearched(Boolean(event.target.value.trim()));
               }}
-              placeholder="Buscar folio, expediente o solicitante..."
+              placeholder={uiLabel("Buscar folio, expediente o solicitante...")}
               value={search}
             />
           </label>}
@@ -271,23 +270,23 @@ function LoanTray({
         {reportsOpen ? <OverdueReports /> : !searched ? (
           <div className="empty-state concentration-search-empty">
             <Search size={30} />
-            <strong>Busca o selecciona una vista rápida</strong>
-            <p>Los préstamos no se muestran automáticamente al entrar al módulo.</p>
+            <strong>{uiLabel("Busca o selecciona una vista rápida")}</strong>
+            <p>{uiLabel("Los préstamos no se muestran automáticamente al entrar al módulo.")}</p>
           </div>
         ) : <div className="table-scroll">
           <table className="data-table loan-table">
             <thead>
               <tr>
-                <th>Folio de préstamo</th>
-                <th>Inventario de origen</th>
-                <th>Número de expediente</th>
-                <th>Título</th>
-                <th>Área solicitante</th>
-                <th>Solicitante</th>
-                <th>Fecha de préstamo</th>
-                <th>Devolución prevista</th>
-                <th>Estado</th>
-                <th className="align-right">Acciones</th>
+                <th>{uiLabel("Folio de préstamo")}</th>
+                <th>{uiLabel("Inventario de origen")}</th>
+                <th>{uiLabel("Número de expediente")}</th>
+                <th>{uiLabel("Título")}</th>
+                <th>{uiLabel("Área solicitante")}</th>
+                <th>{uiLabel("Solicitante")}</th>
+                <th>{uiLabel("Fecha de préstamo")}</th>
+                <th>{uiLabel("Devolución prevista")}</th>
+                <th>{uiLabel("Estado")}</th>
+                <th className="align-right">{uiLabel("Acciones")}</th>
               </tr>
             </thead>
             <tbody>
@@ -304,7 +303,7 @@ function LoanTray({
                     </td>
                     <td>
                       {count > 1 && loan.mode !== "Inventario completo" ? "Selección de expedientes" : loan.inventoryFolio || record?.inventoryId || "Sin referencia"}
-                      {count > 1 && <small className="record-count"> · {count} expedientes</small>}
+                      {count > 1 && <small className="record-count"> · {count}{" "}{uiLabel("expedientes")}</small>}
                     </td>
                     <td>
                       <span className="record-id">{count > 1 ? `${count} expedientes` : loan.items?.[0]?.number || record?.recordNumber}</span>
@@ -349,22 +348,20 @@ function LoanTray({
           {!visible.length && (
             <div className="empty-state">
               <Inbox size={31} />
-              <strong>No hay préstamos en esta vista</strong>
-              <p>Selecciona otro estado o realiza una búsqueda diferente.</p>
+              <strong>{uiLabel("No hay préstamos en esta vista")}</strong>
+              <p>{uiLabel("Selecciona otro estado o realiza una búsqueda diferente.")}</p>
             </div>
           )}
         </div>}
         {searched && <div className="pagination">
-          <span>
-            Mostrando {visible.length ? (page - 1) * pageSize + 1 : 0}–
-            {Math.min(page * pageSize, filtered.length)} de {filtered.length}
+          <span>{uiLabel("Mostrando")}{" "}{visible.length ? (page - 1) * pageSize + 1 : 0}–
+            {Math.min(page * pageSize, filtered.length)}{" "}{uiLabel("de")}{" "}{filtered.length}
           </span>
           <div>
             <button disabled={page === 1} onClick={() => setPage((current) => current - 1)}>
               <ChevronLeft size={16} />
             </button>
-            <span>
-              Página {page} de {pageCount}
+            <span>{uiLabel("Página")}{" "}{page}{" "}{uiLabel("de")}{" "}{pageCount}
             </span>
             <button disabled={page === pageCount} onClick={() => setPage((current) => current + 1)}>
               <ChevronRight size={16} />
@@ -377,6 +374,7 @@ function LoanTray({
 }
 
 function OverdueReports() {
+  const uiLabel = useLocalizedLabels();
   const [reports, setReports] = useState<OverdueLoanReport[]>([]);
   const [area, setArea] = useState("");
   const [requester, setRequester] = useState("");
@@ -396,25 +394,23 @@ function OverdueReports() {
     .sort(([, left], [, right]) => left.localeCompare(right, "es"));
   const filtered = byArea.filter(report => !requester || report.requesterId === requester);
   return (
-    <section aria-label="Reportes levantados">
+    <section aria-label={uiLabel("Reportes levantados")}>
       <div className="flex flex-wrap gap-3 p-4">
-        <label className="grid gap-1 text-xs font-semibold">Área
-          <select className="filter-select" value={area} onChange={event => { setArea(event.target.value); setRequester(""); }}>
-            <option value="">Todas las áreas</option>
+        <label className="grid gap-1 text-xs font-semibold">{uiLabel("Área")}<select className="filter-select" value={area} onChange={event => { setArea(event.target.value); setRequester(""); }}>
+            <option value="">{uiLabel("Todas las áreas")}</option>
             {areaOptions.map(id => <option key={id} value={id}>{areaName(id)}</option>)}
           </select>
         </label>
-        <label className="grid gap-1 text-xs font-semibold">Solicitante
-          <select className="filter-select" value={requester} onChange={event => setRequester(event.target.value)}>
-            <option value="">Todos los solicitantes</option>
+        <label className="grid gap-1 text-xs font-semibold">{uiLabel("Solicitante")}<select className="filter-select" value={requester} onChange={event => setRequester(event.target.value)}>
+            <option value="">{uiLabel("Todos los solicitantes")}</option>
             {requesters.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
           </select>
         </label>
       </div>
-      {loading ? <p className="p-4" role="status">Cargando reportes…</p> :
-        error ? <p className="p-4" role="alert">{error}</p> :
+      {loading ? <p className="p-4" role="status">{uiLabel("Cargando reportes…")}</p> :
+        error ? <p className="p-4" role="alert">{uiLabel(error)}</p> :
         filtered.length ? <div className="table-scroll"><table className="data-table">
-          <thead><tr><th>Reporte</th><th>Préstamo</th><th>Área</th><th>Solicitante</th><th>Vencimiento</th><th>Emisión</th><th>Estado</th></tr></thead>
+          <thead><tr><th>{uiLabel("Reporte")}</th><th>{uiLabel("Préstamo")}</th><th>{uiLabel("Área")}</th><th>{uiLabel("Solicitante")}</th><th>{uiLabel("Vencimiento")}</th><th>{uiLabel("Emisión")}</th><th>{uiLabel("Estado")}</th></tr></thead>
           <tbody>{filtered.map(report => (
             <tr key={report.id}>
               <td><strong>{report.number}</strong></td><td>{report.loanFolio}</td><td>{areaName(report.areaId)}</td>
@@ -422,7 +418,7 @@ function OverdueReports() {
               <td>{report.loanStatus === "ACTIVO" ? "Vencido" : "Devuelto"}</td>
             </tr>
           ))}</tbody>
-        </table></div> : <p className="p-4">No hay reportes para los filtros seleccionados.</p>}
+        </table></div> : <p className="p-4">{uiLabel("No hay reportes para los filtros seleccionados.")}</p>}
     </section>
   );
 }
@@ -436,6 +432,7 @@ function RecordSelector({
   records: ArchivalRecord[];
   selection: ArchivalRecord[];
 }) {
+  const uiLabel = useLocalizedLabels();
   const [search, setSearch] = useState("");
   const [area, setArea] = useState("");
   const [section, setSection] = useState("");
@@ -504,40 +501,40 @@ function RecordSelector({
     <div className="loan-select-page">
       <div className="record-form-top">
         <div>
-          <button className="text-button" onClick={onBack}><ArrowLeft size={17} /> Volver a la bandeja</button>
-          <h2>Seleccionar expedientes para préstamo</h2>
-          <p>Despliega una serie y marca uno o varios expedientes disponibles.</p>
+          <button className="text-button" onClick={onBack}><ArrowLeft size={17} />{" "}{uiLabel("Volver a la bandeja")}</button>
+          <h2>{uiLabel("Seleccionar expedientes para préstamo")}</h2>
+          <p>{uiLabel("Despliega una serie y marca uno o varios expedientes disponibles.")}</p>
         </div>
-        <span className="record-mode"><Archive size={16} /> Concentración</span>
+        <span className="record-mode"><Archive size={16} />{" "}{uiLabel("Concentración")}</span>
       </div>
       <section className="surface select-record-card">
         <div className="loan-selection-filters" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 150px), 1fr))" }}>
           <label className="search-box"><Search size={16} />
-            <input aria-label="Buscar expediente" placeholder="Nombre, número o código CADIDO" value={search}
+            <input aria-label={uiLabel("Buscar expediente")} placeholder={uiLabel("Nombre, número o código CADIDO")} value={search}
               onChange={event => { setSearch(event.target.value); setPage(1); }} />
           </label>
-          <select aria-label="Área" value={area} onChange={event => { setArea(event.target.value); setPage(1); }}>
-            <option value="">Todas las áreas</option>
+          <select aria-label={uiLabel("Área")} value={area} onChange={event => { setArea(event.target.value); setPage(1); }}>
+            <option value="">{uiLabel("Todas las áreas")}</option>
             {[...new Set(concentration.map(record => record.areaId))].sort().map(id => <option value={id} key={id}>{areaName(id)}</option>)}
           </select>
-          <select aria-label="Sección documental" value={section} onChange={event => { setSection(event.target.value); setSeries(""); setPage(1); }}>
-            <option value="">Todas las secciones</option>
+          <select aria-label={uiLabel("Sección documental")} value={section} onChange={event => { setSection(event.target.value); setSeries(""); setPage(1); }}>
+            <option value="">{uiLabel("Todas las secciones")}</option>
             {[...new Set(concentration.map(record => record.cadidoSectionId).filter(Boolean))].sort().map(id => <option value={id} key={id}>{sectionName(id)}</option>)}
           </select>
-          <select aria-label="Serie documental" value={series} onChange={event => { setSeries(event.target.value); setPage(1); }}>
-            <option value="">Todas las series</option>
+          <select aria-label={uiLabel("Serie documental")} value={series} onChange={event => { setSeries(event.target.value); setPage(1); }}>
+            <option value="">{uiLabel("Todas las series")}</option>
             {[...seriesOptions].sort(([a], [b]) => a.localeCompare(b, "es", { numeric: true })).map(([code, title]) => <option value={code} key={code}>{code} · {title}</option>)}
           </select>
-          <label className="loan-date-filter"><span>Ingreso desde</span><input type="date" value={from} onChange={event => { setFrom(event.target.value); setPage(1); }} /></label>
-          <label className="loan-date-filter"><span>Hasta</span><input type="date" value={until} onChange={event => { setUntil(event.target.value); setPage(1); }} /></label>
-          <Button className="button--secondary" onClick={() => { setArea(""); setSection(""); setSeries(""); setFrom(""); setUntil(""); setSearch(""); setPage(1); }}>Limpiar filtros</Button>
+          <label className="loan-date-filter"><span>{uiLabel("Ingreso desde")}</span><input type="date" value={from} onChange={event => { setFrom(event.target.value); setPage(1); }} /></label>
+          <label className="loan-date-filter"><span>{uiLabel("Hasta")}</span><input type="date" value={until} onChange={event => { setUntil(event.target.value); setPage(1); }} /></label>
+          <Button className="button--secondary" onClick={() => { setArea(""); setSection(""); setSeries(""); setFrom(""); setUntil(""); setSearch(""); setPage(1); }}>{uiLabel("Limpiar filtros")}</Button>
         </div>
-        {from && until && from > until && <p role="alert" className="px-5 py-2">La fecha inicial debe ser anterior o igual a la final.</p>}
+        {from && until && from > until && <p role="alert" className="px-5 py-2">{uiLabel("La fecha inicial debe ser anterior o igual a la final.")}</p>}
         <div className="grid gap-3 px-5 py-4">
           {grouped.slice((currentPage - 1) * pageSize, currentPage * pageSize).map(([key, items]) => (
             <details key={key} className="overflow-hidden rounded-lg border border-[#d0d7d2] bg-[#faf9f5]" open={terms.length > 0 || Boolean(series) || undefined}>
               <summary className="cursor-pointer bg-[#edf0ec] px-4 py-3 text-sm font-semibold text-[#243931]">
-                {sectionName(items[0].cadidoSectionId)} · {items[0].cadidoCode} · {items[0].cadidoSeriesName || "Serie documental"} <small>({items.length})</small>
+                {sectionName(items[0].cadidoSectionId)} · {items[0].cadidoCode} · {items[0].cadidoSeriesName || uiLabel("Serie documental")} <small>({items.length})</small>
               </summary>
               <ul className="grid gap-2 p-3">
                 {items.map(record => {
@@ -560,9 +557,9 @@ function RecordSelector({
                         </span>
                         {borrowed ? (
                           <span className="grid gap-0.5 text-xs">
-                            <strong>Prestado</strong>
+                            <strong>{uiLabel("Prestado")}</strong>
                             <span>{remainingTime(activeLoan?.expectedReturnDate)}</span>
-                            {activeLoan?.expectedReturnDate && <span>Fecha prevista: {formatDate(activeLoan.expectedReturnDate)}</span>}
+                            {activeLoan?.expectedReturnDate && <span>{uiLabel("Fecha prevista:")}{" "}{formatDate(activeLoan.expectedReturnDate)}</span>}
                           </span>
                         ) : !available && <small>{missingLoanData(record) || "No disponible"}</small>}
                       </label>
@@ -572,17 +569,17 @@ function RecordSelector({
               </ul>
             </details>
           ))}
-          {!grouped.length && <p className="py-4 text-center">No hay expedientes que coincidan con los filtros.</p>}
+          {!grouped.length && <p className="py-4 text-center">{uiLabel("No hay expedientes que coincidan con los filtros.")}</p>}
         </div>
         <div className="pagination">
-          <span>Página {currentPage} de {pageCount}</span>
+          <span>{uiLabel("Página")}{" "}{currentPage}{" "}{uiLabel("de")}{" "}{pageCount}</span>
           <div>
-            <button type="button" aria-label="Página anterior" disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}><ChevronLeft size={16} /></button>
-            <button type="button" aria-label="Página siguiente" disabled={currentPage === pageCount} onClick={() => setPage(currentPage + 1)}><ChevronRight size={16} /></button>
+            <button type="button" aria-label={uiLabel("Página anterior")} disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}><ChevronLeft size={16} /></button>
+            <button type="button" aria-label={uiLabel("Página siguiente")} disabled={currentPage === pageCount} onClick={() => setPage(currentPage + 1)}><ChevronRight size={16} /></button>
           </div>
         </div>
         <section className="mx-5 mt-3 overflow-hidden rounded-lg border border-[#b4c4bb]" aria-labelledby="loan-selection-summary">
-          <h3 id="loan-selection-summary" className="bg-[#edf0ec] px-4 py-3 text-sm font-semibold text-[#243931]">Expedientes seleccionados</h3>
+          <h3 id="loan-selection-summary" className="bg-[#edf0ec] px-4 py-3 text-sm font-semibold text-[#243931]">{uiLabel("Expedientes seleccionados")}</h3>
           {selectedRecords.length ? (
             <ul className="divide-y divide-[#d9e3dc] bg-[#f8f7f2] px-4">
               {selectedRecords.map(record => (
@@ -592,16 +589,15 @@ function RecordSelector({
                     <small className="text-[#687570]">{record.recordNumber}</small>
                   </span>
                   <button type="button" className="text-button" aria-label={`Quitar selección de ${record.recordNumber}`} onClick={() => removeSelection(record.id)}>
-                    <X size={14} /> Quitar selección
-                  </button>
+                    <X size={14} />{" "}{uiLabel("Quitar selección")}</button>
                 </li>
               ))}
             </ul>
-          ) : <p className="px-4 py-3 text-sm text-[#687570]">Todavía no has seleccionado expedientes.</p>}
+          ) : <p className="px-4 py-3 text-sm text-[#687570]">{uiLabel("Todavía no has seleccionado expedientes.")}</p>}
         </section>
         <div className="flex flex-wrap items-center justify-end gap-3 p-4">
-          <span aria-live="polite">{selectedRecords.length} seleccionados</span>
-          <Button className="button--primary" disabled={!selectedRecords.length} onClick={() => onSelect(selectedRecords)}>Continuar</Button>
+          <span aria-live="polite">{selectedRecords.length}{" "}{uiLabel("seleccionados")}</span>
+          <Button className="button--primary" disabled={!selectedRecords.length} onClick={() => onSelect(selectedRecords)}>{uiLabel("Continuar")}</Button>
         </div>
       </section>
     </div>
@@ -629,6 +625,7 @@ function LoanField({
   label: string;
   required?: boolean;
 }) {
+  const uiLabel = useLocalizedLabels();
   return (
     <label className={`form-field ${error ? "has-error" : ""}`}>
       <span>
@@ -636,7 +633,7 @@ function LoanField({
         {required && <b>*</b>}
       </span>
       {children}
-      {error && <small className="field-error">{error}</small>}
+      {error && <small className="field-error">{uiLabel(error)}</small>}
     </label>
   );
 }
@@ -650,6 +647,7 @@ function LoanConfirmModal({
   onConfirm: () => Promise<void>;
   records: ArchivalRecord[];
 }) {
+  const uiLabel = useLocalizedLabels();
   const [saving, setSaving] = useState(false);
   return (
     <div className="modal-backdrop">
@@ -657,22 +655,16 @@ function LoanConfirmModal({
         <div className="transfer-confirm-modal__icon">
           <BriefcaseBusiness size={23} />
         </div>
-        <h2>Confirmar entrega física</h2>
-        <p>
-          Se registrará el préstamo de{" "}
+        <h2>{uiLabel("Confirmar entrega física")}</h2>
+        <p>{uiLabel("Se registrará el préstamo de")}{" "}
           <strong>
             {records.length === 1 ? records[0].recordNumber : `${records.length} expedientes`}
-          </strong>{" "}
-          y su disponibilidad cambiará a <strong>Prestado</strong>.
+          </strong>{" "}{uiLabel("y su disponibilidad cambiará a")}{" "}<strong>{uiLabel("Prestado")}</strong>.
         </p>
         <div className="transfer-rule">
-          <ShieldCheck size={17} />
-          La etapa permanecerá en Archivo de concentración.
-        </div>
+          <ShieldCheck size={17} />{uiLabel("La etapa permanecerá en Archivo de concentración.")}</div>
         <div className="modal__footer">
-          <Button className="button--secondary" disabled={saving} onClick={onCancel}>
-            Cancelar
-          </Button>
+          <Button className="button--secondary" disabled={saving} onClick={onCancel}>{uiLabel("Cancelar")}</Button>
           <Button className="button--primary" disabled={saving} onClick={async () => {
             setSaving(true);
             try { await onConfirm(); } finally { setSaving(false); }
@@ -697,6 +689,7 @@ function LoanForm({
   onConfirm: (data: LoanFormData) => Promise<void>;
   records: ArchivalRecord[];
 }) {
+  const uiLabel = useLocalizedLabels();
   const record = records[0];
   const [form, setForm] = useState<LoanFormData>({
     requestingAreaId: "",
@@ -754,18 +747,12 @@ function LoanForm({
       <div className="record-form-top">
         <div>
           <button className="text-button" onClick={onBack}>
-            <ArrowLeft size={17} />
-            Cambiar selección
-          </button>
-          <h2>Registrar préstamo</h2>
-          <p>
-            Registra el préstamo y la entrega física. La autorización queda vinculada a tu cuenta.
-          </p>
+            <ArrowLeft size={17} />{uiLabel("Cambiar selección")}</button>
+          <h2>{uiLabel("Registrar préstamo")}</h2>
+          <p>{uiLabel("Registra el préstamo y la entrega física. La autorización queda vinculada a tu cuenta.")}</p>
         </div>
         <span className="record-mode">
-          <BriefcaseBusiness size={16} />
-          Nuevo préstamo
-        </span>
+          <BriefcaseBusiness size={16} />{uiLabel("Nuevo préstamo")}</span>
       </div>
       <form
         className="surface loan-form"
@@ -780,32 +767,28 @@ function LoanForm({
               <Files size={21} />
             </span>
             <div>
-              <h3>Expedientes seleccionados</h3>
+              <h3>{uiLabel("Expedientes seleccionados")}</h3>
             </div>
           </div>
           {records.length === 1 && <div className="loan-record-readonly">
             <div>
-              <span>Inventario de origen</span>
+              <span>{uiLabel("Inventario de origen")}</span>
               <strong>{record.inventoryId}</strong>
             </div>
             <div>
-              <span>Modalidad</span>
-              <strong>
-                Expediente individual
-              </strong>
+              <span>{uiLabel("Modalidad")}</span>
+              <strong>{uiLabel("Expediente individual")}</strong>
             </div>
             <div>
-              <span>Área generadora</span>
+              <span>{uiLabel("Área generadora")}</span>
               <strong>{areaName(record.areaId)}</strong>
             </div>
             <div>
-              <span>Código CADIDO</span>
+              <span>{uiLabel("Código CADIDO")}</span>
               <strong>{record.cadidoCode}</strong>
             </div>
             <span className="record-badge record-badge--green">
-              <span />
-              En archivo
-            </span>
+              <span />{uiLabel("En archivo")}</span>
           </div>}
           <ul className="grid gap-2">
             {records.map(item => <SelectedLoanRecord key={item.id} record={item} />)}
@@ -817,14 +800,14 @@ function LoanForm({
               <UserCheck size={21} />
             </span>
             <div>
-              <h3>Datos del préstamo</h3>
-              <p>Personas responsables y periodo previsto de consulta.</p>
+              <h3>{uiLabel("Datos del préstamo")}</h3>
+              <p>{uiLabel("Personas responsables y periodo previsto de consulta.")}</p>
             </div>
           </div>
-          {staffError && <div className="validation-summary" role="alert">No se pudo consultar el personal: {staffError}</div>}
-          {staffLoading && <p className="field-hint">Cargando personal autorizado…</p>}
+          {staffError && <div className="validation-summary" role="alert">{uiLabel("No se pudo consultar el personal:")}{" "}{staffError}</div>}
+          {staffLoading && <p className="field-hint">{uiLabel("Cargando personal autorizado…")}</p>}
           <div className="record-form-grid">
-            <LoanField error={errors.requestingAreaId} label="Área solicitante" required>
+            <LoanField error={errors.requestingAreaId} label={uiLabel("Área solicitante")} required>
               <select
                 value={form.requestingAreaId}
                 onChange={(event) => {
@@ -832,7 +815,7 @@ function LoanForm({
                   setErrors(current => ({ ...current, requestingAreaId: undefined, requesterUserId: undefined }));
                 }}
               >
-                <option value="">Selecciona un área</option>
+                <option value="">{uiLabel("Selecciona un área")}</option>
                 {areas.map((area) => (
                   <option key={area.id} value={area.id}>
                     {area.name}
@@ -840,7 +823,7 @@ function LoanForm({
                 ))}
               </select>
             </LoanField>
-            <LoanField error={errors.requesterUserId} label="Persona solicitante" required>
+            <LoanField error={errors.requesterUserId} label={uiLabel("Persona solicitante")} required>
               <select
                 value={form.requesterUserId}
                 onChange={(event) => update("requesterUserId", event.target.value)}
@@ -850,7 +833,7 @@ function LoanForm({
                 {requesterOptions.map(employee => <option key={employee.id} value={employee.id}>{employee.name}</option>)}
               </select>
             </LoanField>
-            <LoanField error={errors.loanDate} label="Fecha del préstamo" required>
+            <LoanField error={errors.loanDate} label={uiLabel("Fecha del préstamo")} required>
               <input
                 type="date"
                 value={form.loanDate}
@@ -859,7 +842,7 @@ function LoanForm({
             </LoanField>
             <LoanField
               error={errors.expectedReturnDate}
-              label="Fecha prevista de devolución"
+              label={uiLabel("Fecha prevista de devolución")}
               required
             >
               <input
@@ -869,26 +852,26 @@ function LoanForm({
                 onChange={(event) => update("expectedReturnDate", event.target.value)}
               />
             </LoanField>
-            <LoanField label="Persona que autoriza (sesión actual)">
+            <LoanField label={uiLabel("Persona que autoriza (sesión actual)")}>
               <input value={fullName(currentUser)} readOnly disabled />
             </LoanField>
-            <LoanField error={errors.delivererUserId} label="Persona que entrega" required>
+            <LoanField error={errors.delivererUserId} label={uiLabel("Persona que entrega")} required>
               <select
                 value={form.delivererUserId}
                 onChange={(event) => update("delivererUserId", event.target.value)}
                 disabled={staffLoading || Boolean(staffError)}
               >
-                <option value="">Selecciona quién entrega el expediente</option>
+                <option value="">{uiLabel("Selecciona quién entrega el expediente")}</option>
                 {delivererOptions.map(employee => <option key={employee.id} value={employee.id}>{employee.name}</option>)}
               </select>
             </LoanField>
-            <LoanField error={errors.receivedBy} label="Persona que recibe" required>
+            <LoanField error={errors.receivedBy} label={uiLabel("Persona que recibe")} required>
               <input
                 value={form.receivedBy}
                 onChange={(event) => update("receivedBy", event.target.value)}
               />
             </LoanField>
-            <LoanField label="Observaciones">
+            <LoanField label={uiLabel("Observaciones")}>
               <textarea
                 rows={3}
                 value={form.observations}
@@ -898,13 +881,9 @@ function LoanForm({
           </div>
         </section>
         <div className="concentration-location-form__footer">
-          <Button className="button--secondary" onClick={onBack}>
-            Cancelar
-          </Button>
+          <Button className="button--secondary" onClick={onBack}>{uiLabel("Cancelar")}</Button>
           <Button className="button--primary" type="submit">
-            <Check size={17} />
-            Revisar entrega
-          </Button>
+            <Check size={17} />{uiLabel("Revisar entrega")}</Button>
         </div>
       </form>
       {confirmOpen && (
@@ -919,6 +898,7 @@ function LoanForm({
 }
 
 function SelectedLoanRecord({ record }: { record: ArchivalRecord }) {
+  const uiLabel = useLocalizedLabels();
   const [showLocation, setShowLocation] = useState(false);
   const locationId = useId();
   const locationTitleId = useId();
@@ -947,18 +927,18 @@ function SelectedLoanRecord({ record }: { record: ArchivalRecord }) {
       </div>
       <div id={locationId} hidden={!showLocation} className="loan-record-location mt-3">
         <section className="record-detail-group" aria-labelledby={locationTitleId}>
-          <h3 id={locationTitleId}><MapPin size={17} /> Croquis de ubicación</h3>
+          <h3 id={locationTitleId}><MapPin size={17} />{" "}{uiLabel("Croquis de ubicación")}</h3>
           <div>
             <div className="col-span-full grid min-w-0 gap-2">
               <p className="text-sm">{location}</p>
               {hasShelf ? <LocationShelf level={record.level} section={record.physicalSection} /> : (
-                <p className="text-sm text-[#61726b]">Faltan datos de estante, nivel o sección para mostrar el croquis.</p>
+                <p className="text-sm text-[#61726b]">{uiLabel("Faltan datos de estante, nivel o sección para mostrar el croquis.")}</p>
               )}
             </div>
-            {record.position?.trim() && <DetailField label="Posición alfanumérica" value={record.position} />}
+            {record.position?.trim() && <DetailField label={uiLabel("Posición alfanumérica")} value={record.position} />}
             {record.locationNotes?.trim() && (
               <div className="col-span-full whitespace-pre-wrap break-words">
-                <DetailField label="Observaciones de ubicación" value={record.locationNotes} />
+                <DetailField label={uiLabel("Observaciones de ubicación")} value={record.locationNotes} />
               </div>
             )}
           </div>
@@ -994,6 +974,7 @@ function LoanDetail({
   onReport: () => void;
   record?: ArchivalRecord;
 }) {
+  const uiLabel = useLocalizedLabels();
   const status = effectiveLoanStatus(loan);
   const inventoryLoan = loan.mode === "Inventario completo";
   const multiple = (loan.items?.length ?? 0) > 1;
@@ -1001,18 +982,16 @@ function LoanDetail({
   return (
     <div className="loan-detail-page">
       <button className="text-button" onClick={onBack}>
-        <ArrowLeft size={17} />
-        Volver a la bandeja
-      </button>
+        <ArrowLeft size={17} />{uiLabel("Volver a la bandeja")}</button>
       <div className="surface loan-detail-hero">
         <div className="transfer-detail-hero__icon">
           <BriefcaseBusiness size={23} />
         </div>
         <div>
-          <span>Préstamo físico</span>
+          <span>{uiLabel("Préstamo físico")}</span>
           <h2 data-tour-context="Detalle de préstamo">{loan.folio}</h2>
           <p>
-            {inventoryLoan ? loan.inventoryFolio || "Inventario completo" : multiple ? `${loan.items?.length} expedientes` : loan.items?.[0]?.title || record?.title || "Expediente"}
+            {inventoryLoan ? loan.inventoryFolio || "Inventario completo" : multiple ? `${loan.items?.length} expedientes` : loan.items?.[0]?.title || record?.title || uiLabel("Expediente")}
           </p>
         </div>
         <LoanStatusBadge loan={loan} />
@@ -1020,20 +999,14 @@ function LoanDetail({
           setReceiptError("");
           void downloadLoanReceipt(loan, record).catch(() => setReceiptError("No fue posible generar el recibo. Inténtalo nuevamente."));
         }}>
-          <Download size={16} /> Descargar recibo PDF
-        </Button>
+          <Download size={16} />{" "}{uiLabel("Descargar recibo PDF")}</Button>
         <Button className="button--secondary" onClick={onHistory}>
-          <History size={16} />
-          Historial
-        </Button>
+          <History size={16} />{uiLabel("Historial")}</Button>
         {status === "Vencido" && <Button className="button--danger-outline" onClick={onReport}>
-          <FileCheck2 size={16} /> Emitir reporte
-        </Button>}
+          <FileCheck2 size={16} />{" "}{uiLabel("Emitir reporte")}</Button>}
         {loan.status === "Activo" && canReturn && (
           <Button className="button--primary" onClick={onReturn}>
-            <RotateCcw size={16} />
-            Registrar devolución
-          </Button>
+            <RotateCcw size={16} />{uiLabel("Registrar devolución")}</Button>
         )}
       </div>
       {receiptError && <p role="alert" className="field-error">{receiptError}</p>}
@@ -1041,68 +1014,57 @@ function LoanDetail({
         <div className="overdue-banner">
           <AlertCircle size={18} />
           <span>
-            <strong>Préstamo vencido y activo</strong>
-            La fecha prevista ya fue superada. El expediente permanece como Prestado hasta registrar
-            su devolución física.
-          </span>
+            <strong>{uiLabel("Préstamo vencido y activo")}</strong>{uiLabel("La fecha prevista ya fue superada. El expediente permanece como Prestado hasta registrar su devolución física.")}</span>
         </div>
       )}
       <div className="loan-detail-grid">
         {record && !inventoryLoan && !multiple && <section className="record-detail-group">
           <h3>
-            <Files size={17} />
-            Expediente
-          </h3>
+            <Files size={17} />{uiLabel("Expediente")}</h3>
           <div>
-            <DetailField label="Inventario de origen" value={record.inventoryId} />
-            <DetailField label="Número de expediente" value={record.recordNumber} />
-            <DetailField label="Título o asunto" value={record.title} />
-            <DetailField label="Área generadora" value={areaName(record.areaId)} />
-            <DetailField label="Código CADIDO" value={record.cadidoCode} />
-            <DetailField label="Ubicación de origen" value={locationSummary(record)} />
-            <DetailField label="Etapa archivística" value={record.stage} />
+            <DetailField label={uiLabel("Inventario de origen")} value={record.inventoryId} />
+            <DetailField label={uiLabel("Número de expediente")} value={record.recordNumber} />
+            <DetailField label={uiLabel("Título o asunto")} value={record.title} />
+            <DetailField label={uiLabel("Área generadora")} value={areaName(record.areaId)} />
+            <DetailField label={uiLabel("Código CADIDO")} value={record.cadidoCode} />
+            <DetailField label={uiLabel("Ubicación de origen")} value={locationSummary(record)} />
+            <DetailField label={uiLabel("Etapa archivística")} value={uiLabel(record.stage)} />
           </div>
         </section>}
         <section className="record-detail-group">
           <h3>
-            <CalendarClock size={17} />
-            Datos del préstamo
-          </h3>
+            <CalendarClock size={17} />{uiLabel("Datos del préstamo")}</h3>
           <div>
-            <DetailField label="Área solicitante" value={areaName(loan.requestingAreaId)} />
-            <DetailField label="Solicitante" value={loan.requesterName} />
-            <DetailField label="Fecha del préstamo" value={formatDate(loan.loanDate)} />
-            <DetailField label="Devolución prevista" value={formatDate(loan.expectedReturnDate)} />
-            <DetailField label="Devolución real" value={formatDate(loan.actualReturnDate)} />
-            <DetailField label="Estado" value={status} />
+            <DetailField label={uiLabel("Área solicitante")} value={areaName(loan.requestingAreaId)} />
+            <DetailField label={uiLabel("Solicitante")} value={loan.requesterName} />
+            <DetailField label={uiLabel("Fecha del préstamo")} value={formatDate(loan.loanDate)} />
+            <DetailField label={uiLabel("Devolución prevista")} value={formatDate(loan.expectedReturnDate)} />
+            <DetailField label={uiLabel("Devolución real")} value={formatDate(loan.actualReturnDate)} />
+            <DetailField label={uiLabel("Estado")} value={uiLabel(status)} />
           </div>
         </section>
         <section className="record-detail-group">
           <h3>
-            <UserCheck size={17} />
-            Responsables
-          </h3>
+            <UserCheck size={17} />{uiLabel("Responsables")}</h3>
           <div>
-            <DetailField label="Persona que autoriza" value={loan.authorizedBy} />
-            <DetailField label="Persona que entrega" value={loan.deliveredBy} />
-            <DetailField label="Persona que recibe" value={loan.receivedBy} />
-            <DetailField label="Recibió devolución" value={loan.returnReceivedBy} />
+            <DetailField label={uiLabel("Persona que autoriza")} value={loan.authorizedBy} />
+            <DetailField label={uiLabel("Persona que entrega")} value={loan.deliveredBy} />
+            <DetailField label={uiLabel("Persona que recibe")} value={loan.receivedBy} />
+            <DetailField label={uiLabel("Recibió devolución")} value={loan.returnReceivedBy} />
           </div>
         </section>
         <section className="record-detail-group">
           <h3>
-            <FileCheck2 size={17} />
-            Observaciones
-          </h3>
+            <FileCheck2 size={17} />{uiLabel("Observaciones")}</h3>
           <div>
-            <DetailField label="Observaciones del préstamo" value={loan.observations} />
-            <DetailField label="Observaciones de devolución" value={loan.returnObservations} />
+            <DetailField label={uiLabel("Observaciones del préstamo")} value={loan.observations} />
+            <DetailField label={uiLabel("Observaciones de devolución")} value={loan.returnObservations} />
           </div>
         </section>
       </div>
       {Boolean(loan.items?.length) && (
         <section className="record-detail-group mt-4">
-          <h3><Files size={17} /> Expedientes prestados ({loan.items?.length})</h3>
+          <h3><Files size={17} />{" "}{uiLabel("Expedientes prestados (")}{loan.items?.length})</h3>
           <ul className="divide-y divide-[#d9e3dc] px-4">
             {loan.items?.map(item => (
               <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
@@ -1114,11 +1076,11 @@ function LoanDetail({
             ))}
           </ul>
           <details className="border-t border-[#d9e3dc] px-4 py-3">
-            <summary className="cursor-pointer font-semibold">Estado físico de los expedientes</summary>
+            <summary className="cursor-pointer font-semibold">{uiLabel("Estado físico de los expedientes")}</summary>
             <ul className="mt-2 grid gap-2 text-sm">
               {loan.items?.map(item => (
                 <li key={item.id}>
-                  <strong>{item.number || item.id}</strong> · Entrega: {physicalCondition(item.deliveryCondition)} · Devolución: {item.returnedDate ? physicalCondition(item.condition) : "Pendiente"}
+                  <strong>{item.number || item.id}</strong>{" "}{uiLabel("· Entrega:")}{" "}{physicalCondition(item.deliveryCondition)}{" "}{uiLabel("· Devolución:")}{" "}{item.returnedDate ? physicalCondition(item.condition) : uiLabel("Pendiente")}
                 </li>
               ))}
             </ul>
@@ -1128,9 +1090,7 @@ function LoanDetail({
       <div className="record-rule-note">
         <ShieldCheck size={18} />
         <span>
-          <strong>Etapa archivística protegida</strong>El préstamo y la devolución no cambian la
-          etapa Archivo de concentración.
-        </span>
+          <strong>{uiLabel("Etapa archivística protegida")}</strong>{uiLabel("El préstamo y la devolución no cambian la etapa Archivo de concentración.")}</span>
       </div>
     </div>
   );
@@ -1147,30 +1107,25 @@ function ReturnConfirmModal({
   onCancel: () => void;
   onConfirm: () => void;
 }) {
+  const uiLabel = useLocalizedLabels();
   return (
     <div className="modal-backdrop">
       <div className="modal loan-confirm-modal return-confirm-modal">
         <div className="transfer-confirm-modal__icon">
           <PackageCheck size={23} />
         </div>
-        <h2>Confirmar devolución física</h2>
+        <h2>{uiLabel("Confirmar devolución física")}</h2>
         <p>
           {complete
             ? "El préstamo cambiará a Devuelto y todos los expedientes recibidos volverán a estar En archivo."
             : "Se registrará una devolución parcial; los expedientes faltantes continuarán Prestados y el préstamo seguirá activo."}
         </p>
         <div className="transfer-rule">
-          <ShieldCheck size={17} />
-          La etapa permanecerá en Archivo de concentración.
-        </div>
+          <ShieldCheck size={17} />{uiLabel("La etapa permanecerá en Archivo de concentración.")}</div>
         <div className="modal__footer">
-          <Button className="button--secondary" disabled={busy} onClick={onCancel}>
-            Cancelar
-          </Button>
+          <Button className="button--secondary" disabled={busy} onClick={onCancel}>{uiLabel("Cancelar")}</Button>
           <Button className="button--primary" disabled={busy} onClick={onConfirm}>
-            <Check size={17} />
-            Confirmar devolución
-          </Button>
+            <Check size={17} />{uiLabel("Confirmar devolución")}</Button>
         </div>
       </div>
     </div>
@@ -1190,6 +1145,7 @@ function ReturnForm({
   onSave: (date: string, receivedBy: string, notes: string, returnedIds: string[], conditions: Record<string, LoanReturnCondition>) => Promise<void>;
   record?: ArchivalRecord;
 }) {
+  const uiLabel = useLocalizedLabels();
   const date = todayIso();
   const [receivedBy, setReceivedBy] = useState(fullName(currentUser));
   const [notes, setNotes] = useState("");
@@ -1209,10 +1165,8 @@ function ReturnForm({
       <div className="record-form-top">
         <div>
           <button className="text-button" onClick={onBack}>
-            <ArrowLeft size={17} />
-            Volver al préstamo
-          </button>
-          <h2>Registrar devolución</h2>
+            <ArrowLeft size={17} />{uiLabel("Volver al préstamo")}</button>
+          <h2>{uiLabel("Registrar devolución")}</h2>
           <p>
             {loan.folio} · {inventoryLoan ? loan.inventoryFolio || "Inventario completo" : record?.recordNumber}
           </p>
@@ -1239,12 +1193,12 @@ function ReturnForm({
           <div className="form-section__title">
             <span><BriefcaseBusiness size={15} /></span>
             <div>
-              <h3>Datos de la devolución</h3>
-              <p>{loan.folio} · {loan.requesterName} · devolución prevista {formatDate(loan.expectedReturnDate)}</p>
+              <h3>{uiLabel("Datos de la devolución")}</h3>
+              <p>{loan.folio} · {loan.requesterName}{" "}{uiLabel("· devolución prevista")}{" "}{formatDate(loan.expectedReturnDate)}</p>
             </div>
           </div>
           <div className="record-form-grid">
-            <LoanField error={errors.date} label="Fecha real de devolución" required>
+            <LoanField error={errors.date} label={uiLabel("Fecha real de devolución")} required>
               <input
                 min={loan.loanDate}
                 type="date"
@@ -1252,11 +1206,11 @@ function ReturnForm({
                 readOnly
               />
             </LoanField>
-            <LoanField error={errors.receivedBy} label="Persona que recibe la devolución" required>
+            <LoanField error={errors.receivedBy} label={uiLabel("Persona que recibe la devolución")} required>
               <input value={receivedBy} onChange={(event) => setReceivedBy(event.target.value)} />
             </LoanField>
             <div className="col-span-full">
-              <LoanField label="Observaciones">
+              <LoanField label={uiLabel("Observaciones")}>
                 <textarea rows={4} value={notes} onChange={(event) => setNotes(event.target.value)} />
               </LoanField>
             </div>
@@ -1267,13 +1221,13 @@ function ReturnForm({
             <div className="form-section__title">
               <span><PackageCheck size={15} /></span>
               <div>
-                <h3>Recepción por expediente</h3>
-                <p>{selectedIds.length} de {pendingItems.length} expedientes pendientes marcados como recibidos.</p>
+                <h3>{uiLabel("Recepción por expediente")}</h3>
+                <p>{selectedIds.length}{" "}{uiLabel("de")}{" "}{pendingItems.length}{" "}{uiLabel("expedientes pendientes marcados como recibidos.")}</p>
               </div>
             </div>
             <div className="table-scroll rounded-lg border border-[#c8d4cc] bg-[#fbfaf6]">
               <table className="data-table">
-                <thead><tr>{allowsPartialReturn && <th>Recibido</th>}<th>Expediente</th><th>Asunto</th><th>Estado al recibir</th></tr></thead>
+                <thead><tr>{allowsPartialReturn && <th>{uiLabel("Recibido")}</th>}<th>{uiLabel("Expediente")}</th><th>{uiLabel("Asunto")}</th><th>{uiLabel("Estado al recibir")}</th></tr></thead>
                 <tbody>{pendingItems.map(item => {
                   const checked = selectedIds.includes(item.id);
                   return (
@@ -1288,9 +1242,9 @@ function ReturnForm({
                             const value = event.target.value as LoanReturnCondition;
                             setConditions(current => ({ ...current, [item.id]: value }));
                           }}>
-                          <option value="">Selecciona el estado</option>
-                          <option value="GOOD">Buen estado</option>
-                          <option value="ISSUE">Con incidencias</option>
+                          <option value="">{uiLabel("Selecciona el estado")}</option>
+                          <option value="GOOD">{uiLabel("Buen estado")}</option>
+                          <option value="ISSUE">{uiLabel("Con incidencias")}</option>
                         </select>
                       </label></td>
                     </tr>
@@ -1302,13 +1256,9 @@ function ReturnForm({
           </section>
         )}
         <div className="concentration-location-form__footer">
-          <Button className="button--secondary" onClick={onBack}>
-            Cancelar
-          </Button>
+          <Button className="button--secondary" onClick={onBack}>{uiLabel("Cancelar")}</Button>
           <Button className="button--primary" type="submit">
-            <Check size={17} />
-            Revisar devolución
-          </Button>
+            <Check size={17} />{uiLabel("Revisar devolución")}</Button>
         </div>
       </form>
       {confirmOpen && (
@@ -1341,15 +1291,14 @@ function LoanHistory({
   onBack: () => void;
   record: ArchivalRecord;
 }) {
+  const uiLabel = useLocalizedLabels();
   return (
     <div className="history-page">
       <div className="record-form-top">
         <div>
           <button className="text-button" onClick={onBack}>
-            <ArrowLeft size={17} />
-            Volver al préstamo
-          </button>
-          <h2>Historial de movimientos</h2>
+            <ArrowLeft size={17} />{uiLabel("Volver al préstamo")}</button>
+          <h2>{uiLabel("Historial de movimientos")}</h2>
           <p>
             {loan.folio} · {record.recordNumber}
           </p>
@@ -1360,18 +1309,18 @@ function LoanHistory({
         <div className="timeline-card__heading">
           <History size={20} />
           <div>
-            <h3>Entrega y devolución</h3>
-            <p>Movimientos físicos registrados para el expediente.</p>
+            <h3>{uiLabel("Entrega y devolución")}</h3>
+            <p>{uiLabel("Movimientos físicos registrados para el expediente.")}</p>
           </div>
         </div>
         <div className="table-scroll">
           <table className="data-table loan-history-table">
             <thead>
               <tr>
-                <th>Movimiento</th>
-                <th>Fecha</th>
-                <th>Responsable</th>
-                <th>Detalle</th>
+                <th>{uiLabel("Movimiento")}</th>
+                <th>{uiLabel("Fecha")}</th>
+                <th>{uiLabel("Responsable")}</th>
+                <th>{uiLabel("Detalle")}</th>
               </tr>
             </thead>
             <tbody>
@@ -1418,6 +1367,7 @@ export default function LoansPanel({
   records: ArchivalRecord[];
   role: Role;
 }) {
+  const uiLabel = useLocalizedLabels();
   const initialLoanId = loans.find(loan => loan.folio === initialSearch)?.id;
   const [view, setView] = useState<PanelView>(() => initialLoanId ? "detail" : "list");
   const [selectedRecords, setSelectedRecords] = useState<ArchivalRecord[]>([]);
@@ -1543,7 +1493,7 @@ export default function LoansPanel({
           <p id="loan-error-detail" className="break-words text-sm">{loanError.detail}</p>
         </div>
         <div className="modal__footer">
-          <button type="button" className="button button--primary" autoFocus onClick={() => setLoanError(null)}>Entendido</button>
+          <button type="button" className="button button--primary" autoFocus onClick={() => setLoanError(null)}>{uiLabel("Entendido")}</button>
         </div>
       </section>
     </div>
@@ -1553,16 +1503,16 @@ export default function LoansPanel({
     <div className="modal-backdrop">
       <section className="modal decision-modal" role="dialog" aria-modal="true" aria-labelledby="issue-loan-report">
         <div className="modal__header">
-          <div><span>{reportLoan.folio}</span><h2 id="issue-loan-report">Emitir reporte por tardanza</h2></div>
+          <div><span>{reportLoan.folio}</span><h2 id="issue-loan-report">{uiLabel("Emitir reporte por tardanza")}</h2></div>
         </div>
         <div className="modal__body grid gap-3 text-sm">
-          <p><strong>Solicitante:</strong> {reportLoan.requesterName}</p>
-          <p><strong>Vencimiento:</strong> {formatDate(reportLoan.expectedReturnDate)}</p>
-          <p>El préstamo no se devolvió en tiempo y forma. Se notificará al solicitante que debe devolverlo a la brevedad.</p>
+          <p><strong>{uiLabel("Solicitante:")}</strong> {reportLoan.requesterName}</p>
+          <p><strong>{uiLabel("Vencimiento:")}</strong> {formatDate(reportLoan.expectedReturnDate)}</p>
+          <p>{uiLabel("El préstamo no se devolvió en tiempo y forma. Se notificará al solicitante que debe devolverlo a la brevedad.")}</p>
           {reportError && <p className="field-error" role="alert">{reportError}</p>}
         </div>
         <div className="modal__footer">
-          <Button className="button--secondary" disabled={reportBusy} onClick={() => setReportLoan(null)}>Cancelar</Button>
+          <Button className="button--secondary" disabled={reportBusy} onClick={() => setReportLoan(null)}>{uiLabel("Cancelar")}</Button>
           <Button className="button--primary" disabled={reportBusy} onClick={async () => {
             setReportBusy(true);
             setReportError("");
@@ -1575,7 +1525,7 @@ export default function LoansPanel({
             } finally {
               setReportBusy(false);
             }
-          }}>{reportBusy ? "Emitiendo…" : "Emitir reporte"}</Button>
+          }}>{reportBusy ? "Emitiendo…" : uiLabel("Emitir reporte")}</Button>
         </div>
       </section>
     </div>

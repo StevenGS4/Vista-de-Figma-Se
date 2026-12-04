@@ -1,3 +1,4 @@
+import { useLocalizedLabels } from "./interfaceLabels";
 import { useLiveRevision } from "./liveEvents";
 import { useEffect, useState } from "react";
 import { ArrowLeft, ChevronLeft, ChevronRight, Download, Plus, Search, X } from "lucide-react";
@@ -26,9 +27,10 @@ const proposalTabs: {id: DisposalTab; label: string}[] = [
 function AreaFilter({ records, area, onChange, placeholder }: {
   records: DisposalRecord[]; area: string; onChange: (area: string) => void; placeholder: string;
 }) {
+  const uiLabel = useLocalizedLabels();
   const choices = [...new Map(records.map(record => [record.areaId, record.areaName])).entries()]
     .sort((a, b) => a[1].localeCompare(b[1], "es"));
-  return <label className="form-field max-w-xs"><span>Área</span>
+  return <label className="form-field max-w-xs"><span>{uiLabel("Área")}</span>
     <select value={area} onChange={event => onChange(event.target.value)}>
       <option value="">{placeholder}</option>
       {choices.map(([code, label]) => <option key={code} value={code}>{label}</option>)}
@@ -42,9 +44,10 @@ function RecordsTable({ records, selection, toggle, showArea }: {
   toggle?: (id: string) => void;
   showArea?: boolean;
 }) {
+  const uiLabel = useLocalizedLabels();
   return <div className="table-scroll">
     <table className="data-table">
-      <thead><tr>{toggle && <th>Elegir</th>}<th>Expediente</th>{showArea && <th>Área</th>}<th>Clasificación</th><th>Cierre</th><th>Vigencia total</th></tr></thead>
+      <thead><tr>{toggle && <th>{uiLabel("Elegir")}</th>}<th>{uiLabel("Expediente")}</th>{showArea && <th>{uiLabel("Área")}</th>}<th>{uiLabel("Clasificación")}</th><th>{uiLabel("Cierre")}</th><th>{uiLabel("Vigencia total")}</th></tr></thead>
       <tbody>{records.map(record => <tr key={record.id}>
         {toggle && <td><input type="checkbox" className="accent-[#205b4d]" checked={selection?.has(record.id) ?? false}
           aria-label={`Seleccionar ${record.number} ${record.title}`} onChange={() => toggle(record.id)} /></td>}
@@ -57,6 +60,7 @@ function RecordsTable({ records, selection, toggle, showArea }: {
 }
 
 function AvailableRecords({ records, canFilterArea }: { records: DisposalRecord[]; canFilterArea: boolean }) {
+  const uiLabel = useLocalizedLabels();
   const [search, setSearch] = useState("");
   const [area, setArea] = useState("");
   const [from, setFrom] = useState("");
@@ -78,39 +82,40 @@ function AvailableRecords({ records, canFilterArea }: { records: DisposalRecord[
 
   return <>
     <div className="grid items-end gap-3 px-4 pb-4 sm:grid-cols-2 xl:grid-cols-5">
-      <label className="form-field"><span>Buscar expediente</span>
-        <input type="search" placeholder="Nombre o número de expediente" value={search}
+      <label className="form-field"><span>{uiLabel("Buscar expediente")}</span>
+        <input type="search" placeholder={uiLabel("Nombre o número de expediente")} value={search}
           onChange={event => { setSearch(event.target.value); setPage(1); }} />
       </label>
-      {canFilterArea && <AreaFilter records={records} area={area} placeholder="Todas las áreas"
+      {canFilterArea && <AreaFilter records={records} area={area} placeholder={uiLabel("Todas las áreas")}
         onChange={value => { setArea(value); setPage(1); }} />}
-      <label className="form-field"><span>Fecha de cierre desde</span>
+      <label className="form-field"><span>{uiLabel("Fecha de cierre desde")}</span>
         <input type="date" value={from} max={to || undefined}
           onChange={event => { setFrom(event.target.value); setPage(1); }} />
       </label>
-      <label className="form-field"><span>Fecha de cierre hasta</span>
+      <label className="form-field"><span>{uiLabel("Fecha de cierre hasta")}</span>
         <input type="date" value={to} min={from || undefined}
           onChange={event => { setTo(event.target.value); setPage(1); }} />
       </label>
       <button type="button" className="button button--secondary justify-self-start" disabled={!search && !area && !from && !to}
-        onClick={() => { setSearch(""); setArea(""); setFrom(""); setTo(""); setPage(1); }}>Limpiar filtros</button>
+        onClick={() => { setSearch(""); setArea(""); setFrom(""); setTo(""); setPage(1); }}>{uiLabel("Limpiar filtros")}</button>
     </div>
     {filtered.length ? <>
       <RecordsTable records={filtered.slice(offset, offset + pageSize)} showArea={canFilterArea} />
-      <nav className="primary-builder__pagination" aria-label="Páginas de expedientes disponibles">
-        <button type="button" aria-label="Página anterior" disabled={currentPage <= 1}
+      <nav className="primary-builder__pagination" aria-label={uiLabel("Páginas de expedientes disponibles")}>
+        <button type="button" aria-label={uiLabel("Página anterior")} disabled={currentPage <= 1}
           onClick={() => setPage(currentPage - 1)}><ChevronLeft size={16} /></button>
-        <span aria-live="polite">Página {currentPage} de {pages} · {offset + 1}–{Math.min(offset + pageSize, filtered.length)} de {filtered.length}</span>
-        <button type="button" aria-label="Página siguiente" disabled={currentPage >= pages}
+        <span aria-live="polite">{uiLabel("Página")}{" "}{currentPage}{" "}{uiLabel("de")}{" "}{pages} · {offset + 1}–{Math.min(offset + pageSize, filtered.length)}{" "}{uiLabel("de")}{" "}{filtered.length}</span>
+        <button type="button" aria-label={uiLabel("Página siguiente")} disabled={currentPage >= pages}
           onClick={() => setPage(currentPage + 1)}><ChevronRight size={16} /></button>
       </nav>
-    </> : <p className="p-4">No hay expedientes disponibles que coincidan con los filtros.</p>}
+    </> : <p className="p-4">{uiLabel("No hay expedientes disponibles que coincidan con los filtros.")}</p>}
   </>;
 }
 
 function NewProposal({ records, chooseArea, busy, onSubmit, onBack }: {
   records: DisposalRecord[]; chooseArea: boolean; busy: boolean; onSubmit: (ids: string[]) => void; onBack: () => void;
 }) {
+  const uiLabel = useLocalizedLabels();
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
   const [area, setArea] = useState("");
   const [search, setSearch] = useState("");
@@ -137,7 +142,7 @@ function NewProposal({ records, chooseArea, busy, onSubmit, onBack }: {
   return <>
     <button type="button" className="text-button justify-self-start" disabled={busy}
       onClick={review ? () => setReview(false) : onBack}>
-      <ArrowLeft size={16} /> {review ? "Cambiar selección" : "Volver a Bajas"}
+      <ArrowLeft size={16} /> {review ? uiLabel("Cambiar selección") : uiLabel("Volver a Bajas")}
     </button>
     <section className="surface primary-builder__panel">
       <div className="primary-builder__heading"><div>
@@ -146,27 +151,25 @@ function NewProposal({ records, chooseArea, busy, onSubmit, onBack }: {
       </div></div>
       <fieldset disabled={busy} className="grid gap-3 p-4">
         {review ? <RecordsTable records={chosen} showArea={chooseArea} /> : <>
-          {chooseArea && <AreaFilter records={records} area={area} placeholder="Selecciona un área" onChange={value => {
+          {chooseArea && <AreaFilter records={records} area={area} placeholder={uiLabel("Selecciona un área")} onChange={value => {
             setArea(value);
             setSelected(new Set());
           }} />}
           <label className="search-box">
             <Search size={16} />
-            <input type="search" aria-label="Buscar expedientes" placeholder="Buscar por nombre, número, sección o serie"
+            <input type="search" aria-label={uiLabel("Buscar expedientes")} placeholder={uiLabel("Buscar por nombre, número, sección o serie")}
               value={search} onChange={event => setSearch(event.target.value)} />
           </label>
           {!groups.size && <p>{chooseArea && !area ? "Selecciona un área para ver sus expedientes." : "No hay expedientes disponibles que coincidan con la búsqueda."}</p>}
           {[...groups].map(([key, group]) => <details key={key} className="primary-builder__inventory" open={query ? true : undefined}>
             <summary className="cursor-pointer px-4 py-3 text-sm">
-              <strong>{group[0].code} · {group[0].series}</strong> <span>· {group[0].section} · {group.length} expedientes</span>
+              <strong>{group[0].code} · {group[0].series}</strong> <span>· {group[0].section} · {group.length}{" "}{uiLabel("expedientes")}</span>
             </summary>
             <RecordsTable records={group} selection={selected} toggle={toggle} />
           </details>)}
           {chosen.length > 0 && (
             <section className="overflow-hidden rounded-lg border border-[#b4c4bb]" aria-labelledby="disposal-selection-heading">
-              <h4 id="disposal-selection-heading" className="bg-[#edf0ec] px-4 py-3 text-sm font-semibold text-[#243931]">
-                Expedientes seleccionados
-              </h4>
+              <h4 id="disposal-selection-heading" className="bg-[#edf0ec] px-4 py-3 text-sm font-semibold text-[#243931]">{uiLabel("Expedientes seleccionados")}</h4>
               <ul className="divide-y divide-[#d6dfd9]">
                 {chosen.map(record => (
                   <li key={record.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
@@ -176,8 +179,7 @@ function NewProposal({ records, chooseArea, busy, onSubmit, onBack }: {
                     </div>
                     <button type="button" className="text-button" aria-label={`Quitar ${record.number} de la selección`}
                       onClick={() => toggle(record.id)}>
-                      <X size={14} aria-hidden="true" /> Quitar
-                    </button>
+                      <X size={14} aria-hidden="true" />{" "}{uiLabel("Quitar")}</button>
                   </li>
                 ))}
               </ul>
@@ -185,7 +187,7 @@ function NewProposal({ records, chooseArea, busy, onSubmit, onBack }: {
           )}
         </>}
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <span aria-live="polite">{selected.size} seleccionados</span>
+          <span aria-live="polite">{selected.size}{" "}{uiLabel("seleccionados")}</span>
           <button type="button" className="button button--primary" disabled={!selected.size}
             onClick={() => review ? onSubmit([...selected]) : setReview(true)}>
             {review ? "Registrar propuesta" : "Revisar selección"}
@@ -200,6 +202,7 @@ function ResolutionForm({ busy, onResolve }: {
   busy: boolean;
   onResolve: (decision: {status:"BAJA"|"NO_PROCEDE";date:string;reference:string;notes:string}) => void;
 }) {
+  const uiLabel = useLocalizedLabels();
   const [status, setStatus] = useState<"" | "BAJA" | "NO_PROCEDE">("");
   const [reference, setReference] = useState("");
   const [date, setDate] = useState("");
@@ -212,21 +215,21 @@ function ResolutionForm({ busy, onResolve }: {
     event.preventDefault();
     if (status && confirmed && !busy) onResolve({status, reference, date, notes});
   }}>
-    <h3 className="font-semibold">Registrar dictamen recibido</h3>
+    <h3 className="font-semibold">{uiLabel("Registrar dictamen recibido")}</h3>
     <fieldset disabled={busy} className="grid gap-3 sm:grid-cols-3">
-      <label className="form-field"><span>Resultado</span>
+      <label className="form-field"><span>{uiLabel("Resultado")}</span>
         <select value={status} required onChange={event => { setStatus(event.target.value as typeof status); setConfirmed(false); }}>
-          <option value="">Selecciona el resultado</option><option value="BAJA">Baja autorizada</option><option value="NO_PROCEDE">No procede</option>
+          <option value="">{uiLabel("Selecciona el resultado")}</option><option value="BAJA">{uiLabel("Baja autorizada")}</option><option value="NO_PROCEDE">{uiLabel("No procede")}</option>
         </select>
       </label>
-      <label className="form-field"><span>Folio del dictamen</span>
+      <label className="form-field"><span>{uiLabel("Folio del dictamen")}</span>
         <input required maxLength={160} value={reference} onChange={event => setReference(event.target.value)} />
       </label>
-      <label className="form-field"><span>Fecha del dictamen</span>
+      <label className="form-field"><span>{uiLabel("Fecha del dictamen")}</span>
         <input type="date" required min={earliest.toISOString().slice(0, 10)} max={today} value={date} onChange={event => setDate(event.target.value)} />
-        <small>Hasta 90 días anteriores a hoy.</small>
+        <small>{uiLabel("Hasta 90 días anteriores a hoy.")}</small>
       </label>
-      <label className="form-field sm:col-span-3"><span>Observaciones</span>
+      <label className="form-field sm:col-span-3"><span>{uiLabel("Observaciones")}</span>
         <textarea rows={2} maxLength={2000} value={notes} onChange={event => setNotes(event.target.value)} />
       </label>
       {status && <label className="flex items-start gap-2 text-sm sm:col-span-3">
@@ -234,13 +237,14 @@ function ResolutionForm({ busy, onResolve }: {
         {status === "BAJA" ? "Confirmo que el dictamen autoriza la baja de todos los expedientes de esta propuesta." : "Confirmo que el dictamen indica que la baja no procede."}
       </label>}
     </fieldset>
-    <div className="flex justify-end"><button type="submit" className="button button--primary" disabled={busy || !confirmed}>Registrar resolución</button></div>
+    <div className="flex justify-end"><button type="submit" className="button button--primary" disabled={busy || !confirmed}>{uiLabel("Registrar resolución")}</button></div>
   </form>;
 }
 
 export default function DisposalsPanel({ currentUser, role, initialProposalId, onDischarged }: {
   currentUser: UserRecord; role: Role; initialProposalId?: string; onDischarged: (ids: string[]) => void;
 }) {
+  const uiLabel = useLocalizedLabels();
   const disposalRevision=useLiveRevision("disposals","records");
   const [proposals, setProposals] = useState<DisposalProposal[]>([]);
   const [detail, setDetail] = useState<DisposalDetail>();
@@ -305,8 +309,7 @@ export default function DisposalsPanel({ currentUser, role, initialProposalId, o
 
   if (canResolve && archive) return <>
     <button type="button" className="text-button mb-3" onClick={() => setArchive(undefined)}>
-      <ArrowLeft size={16} /> Volver a propuestas
-    </button>
+      <ArrowLeft size={16} />{" "}{uiLabel("Volver a propuestas")}</button>
     <ConcentrationPanel disposed currentUser={currentUser} role={role} records={archive}
       permissions={[]} onRecordsChange={setArchive} />
   </>;
@@ -314,24 +317,21 @@ export default function DisposalsPanel({ currentUser, role, initialProposalId, o
   return <>
     <div className="records-page-heading">
       <div>
-        <h2>Bajas</h2>
-        <p>Propón expedientes de Concentración y consulta la resolución de cada solicitud.</p>
+        <h2>{uiLabel("Bajas")}</h2>
+        <p>{uiLabel("Propón expedientes de Concentración y consulta la resolución de cada solicitud.")}</p>
       </div>
       {!candidates && !detail && <div className="flex flex-wrap gap-2">
         {canResolve && <button type="button" className="button button--secondary" disabled={busy}
-          onClick={() => void run(async () => setArchive((await disposalApi.archive()).records))}>
-          Expedientes dados de baja
-        </button>}
+          onClick={() => void run(async () => setArchive((await disposalApi.archive()).records))}>{uiLabel("Expedientes dados de baja")}</button>}
         <button type="button" className="button button--primary" disabled={busy}
           onClick={() => void run(async () => { setNotice(""); setCandidates((await disposalApi.candidates()).records); })}>
-          <Plus size={17} /> Nueva propuesta
-        </button>
+          <Plus size={17} />{" "}{uiLabel("Nueva propuesta")}</button>
       </div>}
     </div>
     <div className="primary-builder grid gap-4">
-      {error && <p className="validation-summary" role="alert">{error}</p>}
+      {error && <p className="validation-summary" role="alert">{uiLabel(error)}</p>}
       {notice && <p className="success-banner" role="status">{notice}</p>}
-      {(busy || loading) && <p role="status">Procesando…</p>}
+      {(busy || loading) && <p role="status">{uiLabel("Procesando…")}</p>}
       {candidates ? <NewProposal records={candidates} chooseArea={canResolve} busy={busy} onBack={() => setCandidates(undefined)}
         onSubmit={ids => void run(async () => {
           const created = await disposalApi.create(ids);
@@ -344,20 +344,19 @@ export default function DisposalsPanel({ currentUser, role, initialProposalId, o
         })} /> : detail ? <>
         <button type="button" className="text-button justify-self-start" disabled={busy}
           onClick={() => { setDetail(undefined); void run(refresh); }}>
-          <ArrowLeft size={16} /> Volver a Bajas
-        </button>
+          <ArrowLeft size={16} />{" "}{uiLabel("Volver a Bajas")}</button>
         <section className="surface primary-builder__panel">
           <div className="primary-builder__heading">
             <div className="grow">
               <h3 data-tour-context="Detalle de propuesta de baja">{detail.folio} · {statuses[detail.status]}</h3>
               <p>{detail.area} · {detail.requester} · {dateLabel(detail.createdDate)}</p>
             </div>
-            <button type="button" className="button button--secondary" disabled={busy} onClick={() => void run(() => disposalApi.download(detail))}><Download size={16} /> Descargar listado Excel</button>
+            <button type="button" className="button button--secondary" disabled={busy} onClick={() => void run(() => disposalApi.download(detail))}><Download size={16} />{" "}{uiLabel("Descargar listado Excel")}</button>
           </div>
           <RecordsTable records={detail.records} />
           {detail.status !== "PROPUESTA" && <div className="grid gap-1 p-4 text-sm">
-            <strong>Dictamen {detail.decisionReference} · {dateLabel(detail.decisionDate)}</strong>
-            <p>Registró {detail.resolvedBy} · {dateLabel(detail.resolvedDate)}</p>
+            <strong>{uiLabel("Dictamen")}{" "}{detail.decisionReference} · {dateLabel(detail.decisionDate)}</strong>
+            <p>{uiLabel("Registró")}{" "}{detail.resolvedBy} · {dateLabel(detail.resolvedDate)}</p>
             {detail.notes && <p className="whitespace-pre-wrap">{detail.notes}</p>}
           </div>}
         </section>
@@ -373,9 +372,9 @@ export default function DisposalsPanel({ currentUser, role, initialProposalId, o
           })} />}
       </> : <section className="surface primary-builder__panel">
         <div className="primary-builder__heading flex-wrap">
-          <div className="grow"><h3>Propuestas y resoluciones</h3><p>Consulta el estado y descarga la relación de expedientes de cada propuesta.</p></div>
+          <div className="grow"><h3>{uiLabel("Propuestas y resoluciones")}</h3><p>{uiLabel("Consulta el estado y descarga la relación de expedientes de cada propuesta.")}</p></div>
         </div>
-        <nav className="primary-builder__tabs m-4" aria-label="Vistas de Bajas">
+        <nav className="primary-builder__tabs m-4" aria-label={uiLabel("Vistas de Bajas")}>
           {tabs.map(item => <button key={item.id} type="button" className={tab === item.id ? "is-active" : ""}
             aria-pressed={tab === item.id} disabled={busy} onClick={() => {
               setTab(item.id);
@@ -384,20 +383,20 @@ export default function DisposalsPanel({ currentUser, role, initialProposalId, o
                 const { records } = await disposalApi.candidates();
                 setAvailable(records);
               });
-            }}>{item.label}</button>)}
+            }}>{uiLabel(item.label)}</button>)}
         </nav>
         {tab === "available" ? (
           available && <AvailableRecords records={available} canFilterArea={canResolve} />
         ) : <>
           <div className="table-scroll"><table className="data-table">
-            <thead><tr><th>Folio</th><th>Área</th><th>Propuesta por</th><th>Fecha</th><th>Estado</th><th>Acción</th></tr></thead>
+            <thead><tr><th>{uiLabel("Folio")}</th><th>{uiLabel("Área")}</th><th>{uiLabel("Propuesta por")}</th><th>{uiLabel("Fecha")}</th><th>{uiLabel("Estado")}</th><th>{uiLabel("Acción")}</th></tr></thead>
             <tbody>{visibleProposals.map(item => <tr key={item.id}>
               <td><strong>{item.folio}</strong></td><td>{item.area}</td><td>{item.requester}</td><td>{dateLabel(item.createdDate)}</td>
               <td>{statuses[item.status]}</td><td>{(canResolve || item.status !== "BAJA") && <button type="button" className="button button--secondary" disabled={busy}
-                onClick={() => void run(async () => { setNotice(""); await open(item.id); })}>Ver detalle</button>}</td>
+                onClick={() => void run(async () => { setNotice(""); await open(item.id); })}>{uiLabel("Ver detalle")}</button>}</td>
             </tr>)}</tbody>
           </table></div>
-          {!busy && !visibleProposals.length && <p className="p-4">No hay propuestas en este estado.</p>}
+          {!busy && !visibleProposals.length && <p className="p-4">{uiLabel("No hay propuestas en este estado.")}</p>}
         </>}
       </section>}
     </div>
