@@ -194,11 +194,15 @@ homeRouter.post('/actividad-sesion',async(req,res,next)=>{
 homeRouter.get('/actividad-sesion/:id',requireAdmin,async(req,res,next)=>{
  try{
   if(!/^[1-9]\d{0,19}$/.test(req.params.id))return res.status(400).json({error:'Usuario inválido'});
-  const [periods]=await pool.execute(`SELECT CAST(id AS CHAR) AS id,
-    inicio_utc AS startedAt, ultima_actividad_utc AS lastActiveAt
-   FROM usuario_actividad_sesion WHERE usuario_id=? ORDER BY inicio_utc DESC,id DESC LIMIT 100`,[req.params.id]);
+  const [periods]=await pool.execute(`SELECT CAST(p.id AS CHAR) AS id,
+    p.inicio_utc AS startedAt, p.ultima_actividad_utc AS lastActiveAt,
+    GREATEST(0,TIMESTAMPDIFF(SECOND,p.inicio_utc,p.ultima_actividad_utc)) AS observedSeconds,
+    NOT EXISTS (SELECT 1 FROM usuario_actividad_sesion previous
+      WHERE previous.sesion_id=p.sesion_id AND previous.usuario_id=p.usuario_id AND previous.id<p.id) AS firstInSession
+   FROM usuario_actividad_sesion p WHERE p.usuario_id=? ORDER BY p.inicio_utc DESC,p.id DESC LIMIT 100`,[req.params.id]);
   res.set('Cache-Control','private, no-store').json({periods:periods.map(period=>({
    ...period, startedAt:sqlTimeInTepic(period.startedAt), lastActiveAt:sqlTimeInTepic(period.lastActiveAt),
+   observedSeconds:Number(period.observedSeconds), firstInSession:Boolean(Number(period.firstInSession)),
   }))});
  }catch(error){next(error);}
 });

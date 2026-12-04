@@ -105,7 +105,7 @@ export default function AreaControlPanel({ mode }: {mode:"area"|"admin"}) {
             data-area-tour-tab={id} aria-selected={detailTab===id} className={detailTab===id?"is-active":""}
             type="button" onClick={()=>setDetailTab(id)}><Icon size={16}/>{uiLabel(label)}</button>)}
         </div>
-        <section className="surface area-control__table">
+        <section className={detailTab==="activity"?"surface area-control__table area-control__activity":"surface area-control__table"}>
           <div className="area-control__section-head">
             <h3>{detailTab==="inventories"?"Inventarios registrados":detailTab==="records"?uiLabel("Expedientes relacionados"):detailTab==="transfers"?"Transferencias enviadas":"Bitácora cronológica"}</h3>
             <span>{uiLabel("Consulta de solo lectura")}</span>

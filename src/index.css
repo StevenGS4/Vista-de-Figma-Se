@@ -9153,16 +9153,84 @@
   .admin-information-access .data-table button { padding-inline: 8px; }
 }
 
-.admin-role-assignment {
-  margin-bottom: 18px;
-}
-
-.admin-role-assignment .form-field {
-  max-width: 38rem;
-}
-
 .archive-confirm-dialog {
   max-height: calc(100dvh - 40px);
   overflow-y: auto;
   overflow-wrap: anywhere;
+}
+
+.admin-module > *,
+.admin-module .admin-form-page,
+.admin-module .admin-catalog-surface {
+  min-width: 0;
+}
+
+.admin-cadido-assignment-table,
+.area-control__activity > .table-scroll,
+.admin-information-access__users > .table-scroll {
+  max-width: 100%;
+}
+
+:is(.admin-cadido-assignment-table, .area-control__activity, .admin-information-access, .admin-session-activity) .data-table {
+  width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+}
+
+:is(.admin-cadido-assignment-table, .area-control__activity, .admin-information-access, .admin-session-activity) .data-table :is(th, td),
+.admin-cadido-assignment-table .record-id {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.admin-cadido-assignment-table .data-table th:nth-child(1) { width: 11%; }
+.admin-cadido-assignment-table .data-table th:nth-child(2) { width: 13%; }
+.admin-cadido-assignment-table .data-table th:nth-child(3) { width: 23%; }
+.admin-cadido-assignment-table .data-table th:nth-child(5) { width: 12%; }
+.admin-cadido-assignment-table .data-table th:nth-child(6) { width: 15%; }
+
+.area-control__activity .data-table th:nth-child(3) { width: 30%; }
+.area-control__activity .data-table th:last-child { width: 16%; }
+
+.admin-information-access__body {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  padding: var(--admin-panel-padding);
+}
+
+.admin-information-access__body .form-field :is(input, select) {
+  width: 100%;
+  min-width: 0;
+}
+
+.admin-information-access__users {
+  margin-top: 0;
+}
+
+.admin-information-access .data-table button {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.admin-user-detail {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+
+.admin-user-detail > .text-button { justify-self: start; }
+
+.admin-session-activity__help {
+  display: grid;
+  gap: 6px;
+  padding: 14px 20px;
+  color: var(--gray-600);
+  line-height: 1.5;
+}
+
+@media (max-width: 650px) {
+  :is(.admin-cadido-assignment-table, .area-control__activity, .admin-session-activity) .data-table :is(th, td) {
+    padding-inline: 6px;
+  }
 }

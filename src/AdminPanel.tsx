@@ -402,6 +402,13 @@ function FormField({
   );
 }
 
+function formatObservedDuration(seconds: number) {
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor(seconds % 3600 / 60);
+  const remainder = seconds % 60;
+  return [hours && hours + " h", minutes && minutes + " min", remainder + " s"].filter(Boolean).join(" ");
+}
+
 function UserDetail({
   onBack,
   onEdit,
@@ -428,7 +435,7 @@ function UserDetail({
   }, [user.id]);
 
   return (
-    <div className="admin-form-page">
+    <div className="admin-form-page admin-user-detail">
       <button className="text-button" onClick={onBack}>
         <ArrowLeft size={17} />{uiLabel("Volver al listado")}</button>
       <div className="surface detail-surface">
@@ -474,17 +481,24 @@ function UserDetail({
         </div>
 
       </div>
-      <section className="surface detail-surface">
+      <section className="surface detail-surface admin-session-activity">
         <div className="records-filter-head"><div>
           <h3>{uiLabel("Actividad de sesión")}</h3>
           <p>{uiLabel("Últimos 100 periodos registrados, en hora de Nayarit.")}</p>
         </div></div>
+        <div className="admin-session-activity__help">
+          <p>{uiLabel("El inicio indica el primer registro del periodo. La última actividad indica la interacción más reciente que registró el sistema.")}</p>
+          <p>{uiLabel("Tras más de cinco minutos sin registros, la siguiente interacción inicia otro periodo. El tiempo observado es la diferencia entre ambas marcas. Para ver acciones específicas, consulta Seguimiento por área → Bitácora.")}</p>
+        </div>
         {activityLoading ? <p className="p-4" role="status">{uiLabel("Cargando actividad…")}</p>
           : activityError ? <p className="p-4 field-error" role="alert">{activityError}</p>
           : periods.length ? <div className="table-scroll"><table className="data-table">
-            <thead><tr><th>{uiLabel("Inicio del periodo")}</th><th>{uiLabel("Última actividad")}</th></tr></thead>
+            <thead><tr><th scope="col">{uiLabel("Tipo de registro")}</th><th scope="col">{uiLabel("Inicio del periodo")}</th>
+              <th scope="col">{uiLabel("Última actividad")}</th><th scope="col">{uiLabel("Tiempo observado")}</th></tr></thead>
             <tbody>{periods.map(period => <tr key={period.id}>
+              <td><strong>{uiLabel(period.firstInSession ? "Primer registro de la sesión" : "Actividad retomada")}</strong></td>
               <td>{period.startedAt}</td><td>{period.lastActiveAt}</td>
+              <td>{period.observedSeconds === 0 ? uiLabel("Una sola marca") : formatObservedDuration(period.observedSeconds)}</td>
             </tr>)}</tbody>
           </table></div> : <p className="p-4">{uiLabel("Aún no hay actividad registrada para esta cuenta.")}</p>}
       </section>
@@ -1130,21 +1144,7 @@ export default function AdminPanel({
       {tab === "physical-layout" && <AdminPhysicalLayout />}
       {tab === "information-access" && <AdminInformationAccess />}
       {tab === "permissions" && (
-        <>
-          <section className="surface form-surface admin-role-assignment">
-            <div className="surface-heading">
-              <div className="heading-icon"><UserCog size={22} aria-hidden="true" /></div>
-              <div><h2>{uiLabel("Asignar roles a un usuario")}</h2><p>{uiLabel("Selecciona una cuenta para agregar o quitar sus roles.")}</p></div>
-            </div>
-            <label className="form-field"><span>{uiLabel("Usuario")}</span>
-              <select value="" onChange={event => openRoles(users.find(user => user.id === event.target.value) ?? null)}>
-                <option value="">{uiLabel("Selecciona un usuario")}</option>
-                {users.map(user => <option key={user.id} value={user.id}>{fullName(user)} · {user.email}</option>)}
-              </select>
-            </label>
-          </section>
-          <PermissionMatrix onChange={onRolePermissionsChange} rolePermissions={rolePermissions} />
-        </>
+        <PermissionMatrix onChange={onRolePermissionsChange} rolePermissions={rolePermissions} />
       )}
       {permissionsUser && (
         <PermissionsDialog key={permissionsUser.id} busy={isSaving} error={roleError}

@@ -1057,3 +1057,10 @@ No se pudo registrar la devolución.|Could not register the return.
 No se pudo descargar el archivo.|Could not download the file.
 Ocultar detalles|Hide details
 Folio del inventario|Inventory reference
+Tipo de registro|Record type
+Primer registro de la sesión|First record of the session
+Actividad retomada|Activity resumed
+Tiempo observado|Observed time
+Una sola marca|Single timestamp
+El inicio indica el primer registro del periodo. La última actividad indica la interacción más reciente que registró el sistema.|The start is the first record in the period. Last activity is the most recent interaction recorded by the system.
+Tras más de cinco minutos sin registros, la siguiente interacción inicia otro periodo. El tiempo observado es la diferencia entre ambas marcas. Para ver acciones específicas, consulta Seguimiento por área → Bitácora.|After more than five minutes with no records, the next interaction starts another period. Observed time is the difference between those timestamps. For specific actions, see Department Oversight → Activity Log.

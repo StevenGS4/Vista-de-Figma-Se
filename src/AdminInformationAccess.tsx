@@ -46,25 +46,27 @@ export default function AdminInformationAccess() {
           <p>{uiLabel("Controla qué personas pueden consultar cada expediente de Concentración.")}</p>
         </div>
       </div>
-      <div className="form-grid">
-        <label className="form-field"><span>{uiLabel("Buscar expediente")}</span>
-          <input type="search" value={recordQuery} onChange={event => setRecordQuery(event.target.value)}
-            placeholder={uiLabel("Título, clave archivística, folio o área")} />
-        </label>
-        <label className="form-field"><span>{uiLabel("Expediente de Concentración")}</span>
-          <select value={selected?.id ?? ""} onChange={event => setRecordId(event.target.value)}
-            disabled={recordsLoading || Boolean(recordsError)}>
-            <option value="">{uiLabel("Selecciona un expediente")}</option>
-            {filtered.map(record => <option key={record.id} value={record.id}>
-              {[record.title, record.archiveClassificationCode, record.areaName].filter(Boolean).join(" · ")}
-            </option>)}
-          </select>
-        </label>
+      <div className="admin-information-access__body">
+        <div className="form-grid">
+          <label className="form-field"><span>{uiLabel("Buscar expediente")}</span>
+            <input type="search" value={recordQuery} onChange={event => setRecordQuery(event.target.value)}
+              placeholder={uiLabel("Título, clave archivística, folio o área")} />
+          </label>
+          <label className="form-field"><span>{uiLabel("Expediente de Concentración")}</span>
+            <select value={selected?.id ?? ""} onChange={event => setRecordId(event.target.value)}
+              disabled={recordsLoading || Boolean(recordsError)}>
+              <option value="">{uiLabel("Selecciona un expediente")}</option>
+              {filtered.map(record => <option key={record.id} value={record.id}>
+                {[record.title, record.archiveClassificationCode, record.areaName].filter(Boolean).join(" · ")}
+              </option>)}
+            </select>
+          </label>
+        </div>
+        {recordsLoading && <p role="status">{uiLabel("Cargando expedientes…")}</p>}
+        {recordsError && <p className="field-error" role="alert">{recordsError}</p>}
+        {!recordsLoading && !recordsError && !filtered.length && <p className="catalog-note">{uiLabel("No se encontraron expedientes.")}</p>}
+        {selected && !recordsError && <AccessList key={selected.id} record={selected} revision={revision} />}
       </div>
-      {recordsLoading && <p role="status">{uiLabel("Cargando expedientes…")}</p>}
-      {recordsError && <p className="field-error" role="alert">{recordsError}</p>}
-      {!recordsLoading && !recordsError && !filtered.length && <p className="catalog-note">{uiLabel("No se encontraron expedientes.")}</p>}
-      {selected && !recordsError && <AccessList key={selected.id} record={selected} revision={revision} />}
     </section>
   );
 }

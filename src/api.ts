@@ -262,7 +262,7 @@ export type StoredNotice = {
  id:string;title:string;detail:string;module:"inicio"|"transferencias"|"prestamos";
  targetFolio?:string;date:string;color:"green"|"wine"|"gold";report?:OverdueLoanReport;read:boolean;
 };
-export type SessionActivityPeriod = { id:string; startedAt:string; lastActiveAt:string };
+export type SessionActivityPeriod = { id:string; startedAt:string; lastActiveAt:string; observedSeconds:number; firstInSession:boolean };
 export const homeApi={
  notifications:async(role:string)=>((await request<{notices:StoredNotice[]}>('/api/inicio/notificaciones?role='+encodeURIComponent(role))).notices),
  markNoticesRead:(role:string,ids:string[])=>request<{ok:boolean}>('/api/inicio/notificaciones/revisadas',{
