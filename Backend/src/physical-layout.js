@@ -97,8 +97,12 @@ async function transaction(handler){
  finally{conn.release();}
 }
 
+export async function readPhysicalRooms(db=pool){
+ return layout(db,await configuration(db));
+}
+
 physicalLayoutRouter.get('/',endpoint(async(_req,res)=>{
- res.json({rooms:await layout(pool,await configuration(pool))});
+ res.json({rooms:await readPhysicalRooms()});
 }));
 physicalLayoutRouter.post('/ocupacion',endpoint(async(req,res)=>{
  res.json({records:await recordsAt(pool,selection(req.body))});

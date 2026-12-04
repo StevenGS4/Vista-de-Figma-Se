@@ -6,7 +6,7 @@ const routes = [
   [/^\/transferencias(\/|$)/, ['transfers', 'records', 'notices', 'activity']],
   [/^\/ubicaciones-fisicas(\/|$)/, ['settings', 'records', 'transfers', 'activity'], /\/ocupacion\/?$/],
   [/^\/concentracion(\/|$)/, ['records', 'activity']],
-  [/^\/prestamos(\/|$)/, ['loans', 'records', 'notices', 'activity']],
+  [/^\/prestamos(\/|$)/, ['loans', 'records', 'notices', 'activity'], /^\/prestamos\/concentrado\.xlsx\/?$/],
   [/^\/bajas(\/|$)/, ['disposals', 'records', 'activity']],
   [/^\/users(\/|$)/, ['users', 'catalog', 'activity']],
   [/^\/(admin-catalog|catalogos)(\/|$)/, ['catalog', 'records', 'users', 'activity']],

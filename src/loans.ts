@@ -16,6 +16,12 @@ export type LoanItem = {
   number: string;
   title: string;
   classification: string;
+  inventoryFolio?: string;
+  recordYear?: string;
+  filesCount?: string;
+  foliosCount?: string;
+  location?: string;
+  sourceLocation?: string | null;
   returnedDate: string;
   condition: LoanReturnCondition | "";
   deliveryCondition?: LoanReturnCondition | "";

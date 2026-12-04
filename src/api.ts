@@ -184,20 +184,38 @@ export type NewLoanPayload={
 export type OverdueLoanReport = {
  id:string; number:string; loanFolio:string; requesterId:string; requesterName:string;
  areaId:string; loanStatus:"ACTIVO"|"DEVUELTO"; dueDate:string; date:string; reason:string;
+ loanDate?:string; items?:import("./loans").LoanItem[];
 };
 export type LoanSummary = Pick<ArchivalLoan, "id" | "folio" | "status" | "expectedReturnDate">;
 export const loanApi={
  summaries:async()=>((await request<{loans:LoanSummary[]}>("/api/prestamos/resumen")).loans),
  reports:async()=>((await request<{reports:OverdueLoanReport[]}>('/api/prestamos/reportes')).reports),
- reportOverdue:async(id:string)=>(await request<{number:string}>('/api/prestamos/'+encodeURIComponent(id)+'/reportes',{method:'POST'})).number,
+ reportOverdue:async(id:string,reason:string)=>(await request<{number:string}>('/api/prestamos/'+encodeURIComponent(id)+'/reportes',{
+  method:'POST',body:JSON.stringify({reason}),
+ })).number,
+ returnLocations:async()=> (await request<{rooms:PhysicalRoom[]}>("/api/prestamos/ubicaciones-devolucion")).rooms,
+ downloadSummary:async(rows:{loanId:string;recordIds:string[]}[],status:string)=>{
+  const response=await fetch(API_BASE+'/api/prestamos/concentrado.xlsx',{
+   method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify({rows,status}),
+  });
+  if(!response.ok){
+   const data=await response.json().catch(()=>null);
+   throw new Error(data?.error||'No se pudo generar el concentrado.');
+  }
+  const url=URL.createObjectURL(await response.blob());
+  const link=document.createElement('a');
+  link.href=url;link.download='Concentrado-prestamos.xlsx';
+  document.body.appendChild(link);link.click();link.remove();
+  window.setTimeout(()=>URL.revokeObjectURL(url),30_000);
+ },
  eligibleUsers:async()=>((await request<{users:LoanEligibleUser[]}>('/api/prestamos/usuarios-elegibles')).users),
  list:async()=>((await request<{loans:ArchivalLoan[]}>('/api/prestamos')).loans),
  create:async(payload:NewLoanPayload)=>(await request<{loan:ArchivalLoan}>('/api/prestamos',{
   method:'POST',body:JSON.stringify(payload)
  })).loan,
- returnItems:async(id:string,recordIds:string[],date:string,receivedBy:string,notes:string,conditions?:Record<string,LoanReturnCondition>)=>
+ returnItems:async(id:string,recordIds:string[],date:string,receivedBy:string,notes:string,conditions?:Record<string,LoanReturnCondition>,locations?:Record<string,PhysicalAddress>)=>
   (await request<{loan:ArchivalLoan}>('/api/prestamos/'+encodeURIComponent(id)+'/returns',{
-    method:'POST',body:JSON.stringify({recordIds,date,receivedBy,notes,conditions})
+    method:'POST',body:JSON.stringify({recordIds,date,receivedBy,notes,conditions,locations})
   })).loan,
 };
 

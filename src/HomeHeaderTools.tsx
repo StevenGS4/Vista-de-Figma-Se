@@ -1,3 +1,4 @@
+import OverdueLoanReminder from "./OverdueLoanReminder";
 import { useLocalizedLabels } from "./interfaceLabels";
 import { useInterfaceText } from "./WorkspacePreferences";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -23,9 +24,11 @@ export default function HomeHeaderTools({user,role,records,transfers,loans,allow
  const [searchOpen,setSearchOpen]=useState(false);
  const [notificationsOpen,setNotificationsOpen]=useState(false);
  const [openReport,setOpenReport]=useState<OverdueLoanReport|null>(null);
+ const [reminderDismissed,setReminderDismissed]=useState(false);
  const [query,setQuery]=useState("");
  const {notices,markRead,reload,error,loading}=useProfileNotices(user.id,role,user.roles);
  const pendingNotices=notices.filter(notice=>!notice.read && allowed.includes(notice.module));
+ const overdueReports=notices.flatMap(notice=>notice.report?.loanStatus==="ACTIVO"?[notice.report]:[]);
  const unread=pendingNotices.length;
  const notificationButton=useRef<HTMLButtonElement>(null);
  const notificationMenu=useRef<HTMLDivElement>(null);
@@ -143,6 +146,8 @@ export default function HomeHeaderTools({user,role,records,transfers,loans,allow
     </div>
     <small>{t("Consulta el historial en Perfil → Mis notificaciones.", "View history in Profile → My notifications.")}</small>
   </div>}
+  {!reminderDismissed && overdueReports.length>0 &&
+    <OverdueLoanReminder reports={overdueReports} onClose={()=>setReminderDismissed(true)}/>}
   {openReport && createPortal(
     <div className="modal-backdrop">
       <section className="modal decision-modal" role="dialog" aria-modal="true" aria-labelledby="loan-report-notice-title"

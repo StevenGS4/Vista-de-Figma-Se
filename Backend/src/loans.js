@@ -1,9 +1,11 @@
 import { todayInTepic } from './tepic-time.js';
 import express from 'express';
+import ExcelJS from 'exceljs';
 import { randomUUID } from 'node:crypto';
 import { pool } from './config/database.js';
 import { requireAuth } from './auth.js';
 import { parseLocation } from './concentration-policy.js';
+import { lockPhysicalLayout, readPhysicalRooms, requirePhysicalDestination } from './physical-layout.js';
 import { canManageLoans, parseLoanSelection, parseReturnItems, validDate } from './loan-policy.js';
 
 export const loansRouter=express.Router();
@@ -67,6 +69,8 @@ export async function readLoans(db, id) {
  const [rows]=await db.execute(`SELECT p.id,p.folio,p.modalidad,i.folio AS inventoryFolio,a.codigo AS areaCode,
   p.solicitante_nombre,p.solicitante_usuario_id,p.fecha_prestamo,p.fecha_prevista,p.cerrado_en,p.estado,p.observaciones,
   p.recibido_por_nombre,
+  (SELECT au.detalle FROM auditoria au WHERE au.entidad='prestamos' AND au.entidad_id=p.id AND au.accion='ENTREGA'
+    ORDER BY au.id DESC LIMIT 1) AS deliveryAudit,
   CONCAT_WS(' ',ua.nombres,ua.apellido_paterno,ua.apellido_materno) AS autorizado_nombre,
   CONCAT_WS(' ',ue.nombres,ue.apellido_paterno,ue.apellido_materno) AS entregado_nombre
   FROM prestamos p JOIN areas a ON a.id=p.area_solicitante_id
@@ -77,11 +81,15 @@ export async function readLoans(db, id) {
  const ids=rows.map(row=>row.id);
  const placeholders=ids.map(()=>'?').join(',');
  const [items]=await db.execute(`SELECT pe.prestamo_id,pe.expediente_id,e.numero_expediente,e.titulo_asunto,e.codigo_clasificacion,
+  i.folio AS sourceFolio,YEAR(e.apertura) AS recordYear,CAST(e.legajos AS CHAR) AS filesCount,CAST(e.folios AS CHAR) AS foliosCount,
+  CONCAT_WS(' · ',NULLIF(e.archivo_zona,''),NULLIF(e.lugar_resguardo,''),CONCAT('Estante ',e.estante),
+    CONCAT('Nivel ',e.nivel),CONCAT('Sección ',e.seccion_fisica)) AS physicalLocation,
   DATE_FORMAT(pe.devuelto_en,'%Y-%m-%d') AS returnedDate,
   pe.observaciones_devolucion,
   CONCAT_WS(' ',ud.nombres,ud.apellido_paterno,ud.apellido_materno) AS returnedBy
   FROM prestamo_expedientes pe
   JOIN expedientes e ON e.id=pe.expediente_id
+  JOIN inventarios i ON i.id=e.inventario_id
   LEFT JOIN usuarios ud ON ud.id=pe.recibido_devolucion_por
   WHERE pe.prestamo_id IN (${placeholders}) ORDER BY pe.prestamo_id,pe.expediente_id`,ids);
  const [movements]=await db.execute(`SELECT ph.prestamo_id,ph.id,ph.expediente_id,ph.accion,ph.detalle,
@@ -99,7 +107,13 @@ export async function readLoans(db, id) {
   return groups;
  };
  const itemGroups=byLoan(items),movementGroups=byLoan(movements);
- return rows.map(row=>formatLoan(row,itemGroups.get(String(row.id))??[],movementGroups.get(String(row.id))??[]));
+ return rows.map(row=>{
+  let detail=row.deliveryAudit;
+  if(typeof detail==='string'){
+   try{detail=JSON.parse(detail);}catch{detail=null;}
+  }
+  return formatLoan(row,itemGroups.get(String(row.id))??[],movementGroups.get(String(row.id))??[],detail?.sourceLocations??{});
+ });
 }
 
 async function oneLoan(id,db=pool){
@@ -109,7 +123,7 @@ async function oneLoan(id,db=pool){
 
 const loanStatus=state=>state==='DEVUELTO'?'Devuelto':'Activo';
 
-function formatLoan(p,items,movements){
+function formatLoan(p,items,movements,sourceLocations){
  const deliveryConditions=new Map(movements.filter(m=>m.accion==='ENTREGA').map(m=>[
   String(m.expediente_id),conditionFromNotes(m.detalle,'Estado al entregar')
  ]));
@@ -121,7 +135,9 @@ function formatLoan(p,items,movements){
   inventoryFolio:p.inventoryFolio||'',
   items:items.map(x=>({
    id:'REG-'+x.expediente_id,number:x.numero_expediente,title:x.titulo_asunto,
-   classification:x.codigo_clasificacion||'',returnedDate:x.returnedDate||'',
+   classification:x.codigo_clasificacion||'',inventoryFolio:x.sourceFolio,
+   recordYear:x.codigo_clasificacion?.match(/\.(\d{4})$/)?.[1]||(x.recordYear?String(x.recordYear):''),filesCount:x.filesCount,foliosCount:x.foliosCount,location:x.physicalLocation,sourceLocation:sourceLocations['REG-'+x.expediente_id]??null,
+   returnedDate:x.returnedDate||'',
    deliveryCondition:deliveryConditions.get(String(x.expediente_id))||'',
    condition:x.returnedDate?conditionFromNotes(x.observaciones_devolucion):''
   })),
@@ -152,6 +168,7 @@ export async function readOverdueLoanReports(requesterId=null,db=pool){
  const [rows]=await db.execute(`SELECT CAST(r.id AS CHAR) AS id,p.folio AS loanFolio,
   CAST(p.solicitante_usuario_id AS CHAR) AS requesterId,p.solicitante_nombre AS requesterName,
   a.codigo AS areaId,p.estado AS loanStatus,DATE_FORMAT(p.fecha_prevista,'%Y-%m-%d') AS dueDate,
+  DATE_FORMAT(p.fecha_prestamo,'%Y-%m-%d') AS loanDate,
   r.detalle AS reportData
   FROM auditoria r JOIN prestamos p ON p.id=r.entidad_id
   JOIN areas a ON a.id=p.area_solicitante_id
@@ -159,7 +176,9 @@ export async function readOverdueLoanReports(requesterId=null,db=pool){
   ORDER BY r.id DESC`,requesterId===null?[reportAction]:[reportAction,requesterId]);
  return rows.map(({reportData,...row})=>{
   const data=typeof reportData==='string'?JSON.parse(reportData):reportData;
-  return {...row,number:'RPT-'+row.id,date:data.date,reason:data.reason||reportReason};
+  return {...row,number:'RPT-'+row.id,date:data.date,reason:data.reason||reportReason,
+   ...(requesterId===null?{items:data.items??[]}:{}),
+  };
  });
 }
 loansRouter.get('/reportes',async(req,res,next)=>{
@@ -175,6 +194,8 @@ loansRouter.post('/:id/reportes',async(req,res,next)=>{
   const user=req.auth.user;guard(user);
   if(!/^LOAN-[1-9]\d*$/.test(req.params.id))throw fail('Préstamo inválido');
   const id=req.params.id.slice(5);
+  const reason=typeof req.body?.reason==='string'?req.body.reason.trim():'';
+  if(!reason||reason.length>2000)throw fail('Redacta la incidencia en un máximo de 2,000 caracteres');
   conn=await pool.getConnection();
   await conn.beginTransaction();
   const today=todayInTepic();
@@ -186,8 +207,10 @@ loansRouter.post('/:id/reportes',async(req,res,next)=>{
   const [[existing]]=await conn.execute(`SELECT id FROM auditoria WHERE entidad='prestamos'
    AND entidad_id=? AND accion=? LIMIT 1`,[id,reportAction]);
   if(existing)throw fail('Ya se emitió el reporte RPT-'+existing.id+' para este préstamo.',409);
+  const snapshot=await oneLoan(id,conn);
+  const items=snapshot.items.filter(item=>!item.returnedDate);
   const [{insertId}]=await conn.execute('INSERT INTO auditoria(actor_id,entidad,entidad_id,accion,detalle) VALUES (?,?,?,?,?)',
-   [user.id,'prestamos',id,reportAction,JSON.stringify({folio:loan.folio,date:today,reason:reportReason})]);
+   [user.id,'prestamos',id,reportAction,JSON.stringify({folio:loan.folio,date:today,reason,items})]);
   await conn.commit();
   res.status(201).json({number:'RPT-'+insertId});
  }catch(e){
@@ -196,6 +219,64 @@ loansRouter.post('/:id/reportes',async(req,res,next)=>{
  }finally{conn?.release();}
 });
 
+loansRouter.get('/ubicaciones-devolucion',async(req,res,next)=>{
+ try{
+  guard(req.auth.user);
+  res.set('Cache-Control','private, no-store').json({rooms:await readPhysicalRooms()});
+ }catch(error){next(error);}
+});
+loansRouter.post('/concentrado.xlsx',async(req,res,next)=>{
+ try{
+  guard(req.auth.user);
+  const rows=req.body?.rows;
+  if(!Array.isArray(rows)||!rows.length||rows.length>2000||rows.some(row=>
+    typeof row?.loanId!=='string'||!/^LOAN-[1-9]\d*$/.test(row.loanId)||
+    !Array.isArray(row.recordIds)||!row.recordIds.length||row.recordIds.length>1000||
+    row.recordIds.some(id=>typeof id!=='string'||!/^REG-[1-9]\d*$/.test(id))))
+   throw fail('Selecciona préstamos para el concentrado');
+  const selected=new Map(rows.map(row=>[row.loanId,new Set(row.recordIds)]));
+  const requestedState=req.body?.status??'Todos';
+  if(!['Todos','Activos','Próximos a vencer','Vencidos','Devueltos'].includes(requestedState))
+   throw fail('Estado inválido');
+  const today=todayInTepic();
+  const loans=(await readLoans(pool)).filter(loan=>selected.has(loan.id));
+  const [areas]=await pool.query('SELECT codigo,nombre FROM areas');
+  const names=new Map(areas.map(area=>[area.codigo,area.nombre]));
+  const workbook=new ExcelJS.Workbook();
+  const sheet=workbook.addWorksheet('Concentrado',{views:[{state:'frozen',ySplit:4}]});
+  sheet.columns=[23,29,17,45,36,29,32,17,17,17,23,22,22].map(width=>({width}));
+  sheet.mergeCells('A1:M1');sheet.getCell('A1').value='SEMARNAT Nayarit | Concentrado de préstamos';
+  sheet.getRow(1).height=32;sheet.getCell('A1').font={bold:true,size:16,color:{argb:'FFFFFFFF'}};
+  sheet.getCell('A1').fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF194F44'}};
+  sheet.getCell('A1').alignment={vertical:'middle'};
+  sheet.mergeCells('A2:M2');sheet.getCell('A2').value='Corte: '+today+' · Vista: '+requestedState;
+  sheet.getRow(4).values=['Folio de préstamo','Inventario de origen','Núm. de expediente','Nombre del expediente','Ubicación al prestar','Área solicitante','Solicitante','Fecha de préstamo','Vencimiento','Devolución','Estado del expediente','Estado al entregar','Estado al recibir'];
+  sheet.getRow(4).eachCell(cell=>{cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFE0ECE5'}};cell.font={bold:true,color:{argb:'FF194F44'}};});
+  sheet.autoFilter='A4:M4';
+  for(const loan of loans){
+   const days=Math.round((Date.parse(loan.expectedReturnDate)-Date.parse(today))/86400000);
+   for(const item of loan.items){
+    if(!selected.get(loan.id).has(item.id))continue;
+    const returned=Boolean(item.returnedDate);
+    if(requestedState==='Devueltos'?!returned:requestedState!=='Todos'&&returned)continue;
+    if(requestedState==='Vencidos'&&days>=0||requestedState==='Activos'&&days<0||
+       requestedState==='Próximos a vencer'&&(days<0||days>10))continue;
+    const state=returned?'Devuelto':days<0?'Vencido':days<=10?'Próximo a vencer':'Activo';
+    const row=sheet.addRow([loan.folio,item.inventoryFolio,item.number,item.title,item.sourceLocation||item.location,names.get(loan.requestingAreaId)??loan.requestingAreaId,
+      loan.requesterName,loan.loanDate,loan.expectedReturnDate,item.returnedDate,state,conditionLabel[item.deliveryCondition]??'Sin registro',
+      conditionLabel[item.condition]??'Sin registro']);
+    row.alignment={vertical:'middle',wrapText:true};
+    row.eachCell(cell=>{if(row.number%2===0)cell.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFF1F6F2'}};});
+    const badge=row.getCell(11);
+    badge.font={bold:true,color:{argb:state==='Vencido'?'FF8E2340':'FF194F44'}};
+   }
+  }
+  const output=await workbook.xlsx.writeBuffer();
+  res.set('Cache-Control','private, no-store');
+  res.type('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  res.attachment('Concentrado-prestamos-'+today+'.xlsx').send(Buffer.from(output));
+ }catch(error){next(error);}
+});
 loansRouter.get('/',async(req,res,next)=>{
  try{
   guard(req.auth.user);
@@ -313,7 +394,9 @@ loansRouter.post('/',async(req,res,next)=>{
    [ids.map(expId=>[id,expId,user.id,'ENTREGA','Estado al entregar: '+conditionLabel.GOOD+'.'])]);
   await conn.execute('INSERT INTO auditoria(actor_id,entidad,entidad_id,accion,detalle) VALUES (?,?,?,?,?)',
     [user.id,'prestamos',id,'ENTREGA',JSON.stringify({folio,mode,count:ids.length,requesterUserId:String(requesterId),
-     delivererUserId:String(delivererId),conditions:Object.fromEntries(ids.map(expId=>['REG-'+expId,'GOOD']))})]);
+     delivererUserId:String(delivererId),conditions:Object.fromEntries(ids.map(expId=>['REG-'+expId,'GOOD'])),
+     sourceLocations:Object.fromEntries(found.map(row=>['REG-'+row.id,
+      [row.archivo_zona,row.lugar_resguardo,'Estante '+row.estante,'Nivel '+row.nivel,'Sección '+row.seccion_fisica].join(' · ')]))})]);
   await conn.commit();
   committedFolio=folio;
   res.status(201).json({loan:await oneLoan(id,conn)});
@@ -347,6 +430,15 @@ loansRouter.post('/:id/returns',async(req,res,next)=>{
   if(ids.some(expId=>!returnConditions.has(conditions?.['REG-'+expId])))
    throw fail('Indica el estado de cada expediente recibido');
 
+  const provided=req.body?.locations??{};
+  if(typeof provided!=='object'||Array.isArray(provided))throw fail('Ubicaciones inválidas');
+  const targets=new Map();
+  for(const [recordId,address] of Object.entries(provided)){
+   const expId=ids.find(value=>'REG-'+value===recordId);
+   if(!expId)throw fail('Solo se puede reubicar un expediente recibido en esta devolución');
+   try{targets.set(expId,parseLocation(address));}catch(error){throw fail(error.message);}
+  }
+
   ({conn,timeZone}=await loanConnection());
   const date=await mysqlToday(conn);
   const [[loan]]=await conn.execute(`SELECT estado,DATE_FORMAT(fecha_prestamo,'%Y-%m-%d') AS loanDate
@@ -358,6 +450,12 @@ loansRouter.post('/:id/returns',async(req,res,next)=>{
   const wanted=new Set(pending.map(row=>Number(row.expediente_id)));
   if(ids.some(expId=>!wanted.has(expId)))throw fail('Uno o más expedientes ya fueron devueltos o no pertenecen al préstamo',409);
 
+  if(targets.size){
+   await conn.beginTransaction();
+   const configured=await lockPhysicalLayout(conn);
+   for(const target of targets.values())await requirePhysicalDestination(conn,configured,target);
+   await conn.commit();
+  }
   for(const expId of ids){
    const recordId='REG-'+expId;
    const condition=conditions[recordId];
@@ -367,6 +465,19 @@ loansRouter.post('/:id/returns',async(req,res,next)=>{
    await conn.query('CALL sp_devolver_expediente(?,?,?)',[id,expId,user.id]);
    completed.push(recordId);
    await conn.beginTransaction();
+   const destination=targets.get(expId);
+   if(destination){
+    await requirePhysicalDestination(conn,await lockPhysicalLayout(conn),destination);
+    const [{affectedRows}]=await conn.execute(`UPDATE expedientes SET archivo_zona=?,lugar_resguardo=?,estante=?,nivel=?,seccion_fisica=?
+      WHERE id=? AND etapa='CONCENTRACION' AND disponibilidad='EN_ARCHIVO'`,
+      [destination.archiveZone,destination.room,destination.shelf,destination.level,destination.physicalSection,expId]);
+    if(!affectedRows){
+     const [[current]]=await conn.execute("SELECT disponibilidad FROM expedientes WHERE id=? FOR UPDATE",[expId]);
+     if(current?.disponibilidad!=='EN_ARCHIVO')throw fail('La disponibilidad del expediente cambió durante la reubicación',409);
+    }
+    await conn.execute('INSERT INTO auditoria(actor_id,entidad,entidad_id,accion,detalle) VALUES (?,?,?,?,?)',
+     [user.id,'expedientes',expId,'ACTUALIZAR_UBICACION',JSON.stringify({prestamoId:id,...destination})]);
+   }
    await conn.execute('UPDATE prestamo_expedientes SET observaciones_devolucion=? WHERE prestamo_id=? AND expediente_id=?',
     [observation,id,expId]);
    await conn.execute('INSERT INTO auditoria(actor_id,entidad,entidad_id,accion,detalle) VALUES (?,?,?,?,?)',

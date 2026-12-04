@@ -10,7 +10,8 @@ const {readLoans}=await import('../src/loans.js');
 
 test('carga 1,000 préstamos en tres consultas y conserva expedientes, devoluciones e historial',async()=>{
  const headers=Array.from({length:1000},(_,index)=>({
-  id:1000-index,folio:'PRE-'+(1000-index),estado:'ACTIVO'
+  id:1000-index,folio:'PRE-'+(1000-index),estado:'ACTIVO',
+  ...(index===0?{deliveryAudit:JSON.stringify({sourceLocations:{'REG-1000':'Sótano · Estante 2'}})}:{})
  }));
  const ids=headers.map(row=>row.id);
  let calls=0;
@@ -32,6 +33,8 @@ test('carga 1,000 préstamos en tres consultas y conserva expedientes, devolucio
  assert.equal(calls,3);
  assert.deepEqual(loans.map(loan=>loan.id),ids.map(id=>'LOAN-'+id));
  assert.deepEqual(loans[0].recordIds,['REG-1000']);
+ assert.equal(loans[0].items[0].sourceLocation,'Sótano · Estante 2');
+ assert.equal(loans[1].items[0].sourceLocation,null);
  assert.deepEqual(loans[0].deliveredRecordIds,['REG-1000','REG-1001']);
  assert.equal(loans[0].returnReceivedBy,'Encargado');
  assert.equal(loans[0].history[0].type,'Devolución');

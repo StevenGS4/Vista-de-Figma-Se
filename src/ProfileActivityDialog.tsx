@@ -3,7 +3,7 @@ import { useInterfaceText } from "./WorkspacePreferences";
 import { useLiveRevision } from "./liveEvents";
 import { Fragment, useEffect, useId, useRef, useState } from "react";
 import { Archive, Bell, BriefcaseBusiness, Check, ChevronLeft, ChevronRight, Clock3, FileText, FolderArchive, Search, X } from "lucide-react";
-import { homeApi, type PersonalLoan } from "./api";
+import { homeApi, type PersonalLoan, type OverdueLoanReport } from "./api";
 import type { Role, UserRecord } from "./data";
 import type { ArchivalRecord } from "./records";
 import type { DocumentaryTransfer } from "./transfers";
@@ -111,7 +111,7 @@ function Notifications({ notices, markRead, onOpenNotice, loading, error }: {
   </>;
 }
 
-function MyLoans({ loans, today, loading, error, targetFolio }: { loans: PersonalLoan[]; today: string; loading: boolean; error: string; targetFolio?: string }) {
+function MyLoans({ loans, today, loading, error, targetFolio, reports }: { loans: PersonalLoan[]; today: string; loading: boolean; error: string; targetFolio?: string; reports: OverdueLoanReport[] }) {
   const uiLabel = useLocalizedLabels();
   const detailId = useId();
   const [openRecord, setOpenRecord] = useState<string | null>(null);
@@ -179,6 +179,11 @@ function MyLoans({ loans, today, loading, error, targetFolio }: { loans: Persona
             })}</tbody>
           </table>
         </div> : <p className="profile-activity-empty">{loan.record || "Expediente sin identificar"}</p>}
+        {reports.filter(report=>report.loanFolio===loan.folio).map(report=><details className="profile-loan-report" key={report.id}>
+          <summary>{uiLabel("Reporte de no devolución")} · {report.number}</summary>
+          <p>{displayDate(report.date)} · {report.loanStatus==="DEVUELTO"?uiLabel("Devuelto"):uiLabel("Pendiente de devolución")}</p>
+          <p className="whitespace-pre-wrap">{report.reason}</p>
+        </details>)}
       </article>;
     })}
     {!loading && !error && !filtered.length && <p className="profile-activity-empty">{focused ? "El préstamo de esta notificación ya no está disponible." : view === "pending" ? "No tienes préstamos por devolver." : "No tienes préstamos devueltos."}</p>}
@@ -200,7 +205,7 @@ export default function ProfileActivityDialog({view,user,role,permissions,allowe
   const [error,setError] = useState("");
   const [today,setToday] = useState(homeToday);
   const loanRevision = useLiveRevision("loans");
-  const serverNotices = useProfileNotices(user.id,role,user.roles,view === "notifications");
+  const serverNotices = useProfileNotices(user.id,role,user.roles,view === "notifications" || view === "loans");
   useEffect(() => { dialog.current?.showModal(); },[]);
   useEffect(() => {
     if (view === "notifications") return;
@@ -264,7 +269,7 @@ export default function ProfileActivityDialog({view,user,role,permissions,allowe
           <span className="profile-status profile-status--pending">{personalLoanTiming(loan,today).label}</span>
         </article>)}
       </>}
-      {view === "loans" && <MyLoans targetFolio={targetFolio} loans={personalLoans} today={today} loading={loading} error={error} />}
+      {view === "loans" && <MyLoans reports={serverNotices.notices.flatMap(notice=>notice.report?[notice.report]:[])} targetFolio={targetFolio} loans={personalLoans} today={today} loading={loading} error={error} />}
     </div>
   </dialog>;
 }

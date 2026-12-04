@@ -1,6 +1,6 @@
 import { useLocalizedLabels } from "./interfaceLabels";
 import { todayInTepic, civilDaysBetween } from "./tepicTime";
-import { FormEvent, ReactNode, useEffect, useId, useMemo, useState } from "react";
+import { FormEvent, ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   AlertCircle,
   Archive,
@@ -29,6 +29,8 @@ import {
   UserRound,
   X,
 } from "lucide-react";
+import { emptyLoanFilters, LoanFilterFields, loanStates, matchesLoanState, matchLoanFilters, matchLoanItem, type LoanView } from "./loanFilters";
+import LoanReturnLocations, { returnLocationText, type ReturnLocationMap } from "./LoanReturnLocations";
 import LocationShelf from "./LocationShelf";
 import RowActionsMenu from "./RowActionsMenu";
 import { Role, UserRecord, areaName, areas, fullName } from "./data";
@@ -53,43 +55,54 @@ const physicalCondition = (value?: LoanReturnCondition | "") =>
 
 async function downloadLoanReceipt(loan: ArchivalLoan, record?: ArchivalRecord) {
   const { jsPDF } = await import("jspdf");
-  const pdf = new jsPDF();
-  const margin = 18;
-  const width = pdf.internal.pageSize.getWidth() - 2 * margin;
-  let y = 22;
-  const write = (value: string, bold = false) => {
-    pdf.setFont("helvetica", bold ? "bold" : "normal");
-    const lines: string[] = pdf.splitTextToSize(value, width);
-    for (const line of lines) {
-      if (y > 277) { pdf.addPage(); y = 22; }
-      pdf.text(line, margin, y);
-      y += 6;
+  // The supplied CIS template uses 8.5 × 5.5 in landscape and 73 pt side margins.
+  const pdf = new jsPDF({ orientation:"landscape", unit:"pt", format:[612,396] });
+  const records = loan.items?.length ? loan.items : [{
+    number:record?.recordNumber || "", classification:record?.archiveClassificationCode || "", title:record?.title || "",
+  }];
+  const left=73, right=539;
+  const field=(label:string,value:string,y:number,start=left,end=right)=>{
+    pdf.setFont("helvetica","bold").setFontSize(12.5).text(label,start,y);
+    const x=start+pdf.getTextWidth(label)+6;
+    pdf.setFont("helvetica","normal");
+    const available=end-x;
+    let size=12.5;
+    while(pdf.getTextWidth(value)>available && size>9) pdf.setFontSize(--size);
+    if (pdf.getTextWidth(value)<=available){
+      pdf.text(value,x,y);
+      pdf.line(x,y+2,end,y+2);
+      return 0;
     }
+    const words:string[]=pdf.splitTextToSize(value,available);
+    pdf.text(words[0],x,y);
+    pdf.line(x,y+2,end,y+2);
+    const continued=words.slice(1).join(" ");
+    const fullWidth=end-start;
+    pdf.setFontSize(Math.max(6,size*Math.min(1,fullWidth/Math.max(fullWidth,pdf.getTextWidth(continued)))));
+    pdf.text(continued,start,y+11);
+    pdf.line(start,y+13,end,y+13);
+    return 11;
   };
-  pdf.setProperties({ title: `Recibo de préstamo ${loan.folio}` });
-  pdf.setTextColor(23, 60, 52).setFontSize(17);
-  write("SEMARNAT Nayarit · Recibo de préstamo", true);
-  pdf.setTextColor(30, 40, 36).setFontSize(11);
-  write(loan.folio, true);
-  y += 3;
-  write(`Préstamo: ${formatDate(loan.loanDate)} · Devolución prevista: ${formatDate(loan.expectedReturnDate)}`);
-  write(`Área solicitante: ${areaName(loan.requestingAreaId)}`);
-  write(`Solicitó: ${loan.requesterName}`);
-  write(`Autorizó: ${loan.authorizedBy} · Entregó: ${loan.deliveredBy}`);
-  write(`Recibió: ${loan.receivedBy}`);
-  if (loan.observations) write(`Observaciones: ${loan.observations}`);
-  y += 3;
-  write("Expedientes entregados", true);
-  if (loan.items?.length) {
-    for (const item of loan.items) {
-      write(item.title, true);
-      write(`${item.number || item.id} · Estado al entregar: ${physicalCondition(item.deliveryCondition)}`);
-    }
-  } else {
-    write(record?.title || "Expediente");
-    write(record?.recordNumber || loan.recordId);
+  pdf.setProperties({title:`Control de préstamo CIS · ${loan.folio}`});
+  for(const [index,item] of records.entries()){
+    if(index)pdf.addPage();
+    pdf.setFont("helvetica","bold").setFontSize(19.5).text("CONTROL DE PRESTAMO DE EXPEDIENTES",306,49,{align:"center"});
+    pdf.setFontSize(18.5).text("CENTRO INTEGRAL DE SERVICIOS (CIS)",306,71,{align:"center"});
+    const folioShift=field("No. DE FOLIO DEL EXPEDIENTE",item.classification || item.number,105,left,411);
+    const titleShift=field("NOMBRE DEL EXPEDIENTE:",item.title,135+folioShift);
+    if(!titleShift)pdf.line(left,165+folioShift,right,165+folioShift);
+    const areaShift=field("UNIDAD ADMINISTRATIVA SOLICITANTE:",areaName(loan.requestingAreaId),193+folioShift);
+    const receiverShift=field("NOMBRE DE QUIEN RECIBE EL (LOS) EXPEDIENTE(S):",loan.receivedBy,223+folioShift+areaShift);
+    const extra=folioShift+areaShift;
+    if(!receiverShift)pdf.line(left,253+extra,right,253+extra);
+    field("FECHA DE SOLICITUD:",formatDate(loan.loanDate),281+extra,left,317);
+    field("FECHA DE DEVOLUCIÓN:",formatDate(loan.actualReturnDate || loan.expectedReturnDate),281+extra,322,right);
+    pdf.line(93,342+extra,297,342+extra);pdf.line(340,342+extra,519,342+extra);
+    pdf.setFont("helvetica","bold").setFontSize(12.5);
+    pdf.text("ENTREGO",197,358+extra,{align:"center"});
+    pdf.text("RECIBIO",439,358+extra,{align:"center"});
   }
-  pdf.save(`Recibo-${loan.folio}.pdf`);
+  pdf.save(`Control-CIS-${loan.folio}.pdf`);
 }
 
 function Button({
@@ -164,42 +177,34 @@ function LoanTray({
     return state==="Devuelto"?"Devueltos":state==="Vencido"?"Vencidos":"Activos";
   });
   const [reportsOpen, setReportsOpen] = useState(false);
+  const [summaryOpen, setSummaryOpen] = useState(false);
   const [search, setSearch] = useState(initialSearch);
-  const [searched, setSearched] = useState(Boolean(initialSearch));
+  const [showFilters, setShowFilters] = useState(false);
+  const [draft, setDraft] = useState(emptyLoanFilters);
+  const [applied, setApplied] = useState(emptyLoanFilters);
   const [page, setPage] = useState(1);
   const pageSize = 5;
   const filtered = useMemo(
     () =>
       loans.filter((loan) => {
-        const status = effectiveLoanStatus(loan);
-        const days = civilDaysBetween(todayInTepic(), loan.expectedReturnDate);
-        const expected =
-          filter === "Activos"
-            ? "Activo"
-            : filter === "Próximos a vencer"
-              ? "Próximo"
-              : filter === "Vencidos"
-                ? "Vencido"
-                : "Devuelto";
         const record = recordFor(records, loan.recordId);
-        const query = search.toLowerCase();
+        const query = search.trim().toLowerCase();
         return (
-          (expected === "Próximo"
-            ? loan.status === "Activo" && days >= 0 && days <= 10
-            : status === expected) &&
+          matchesLoanState(loan, filter, todayInTepic()) && matchLoanFilters(loan, applied) &&
           (!query ||
             loan.folio.toLowerCase().includes(query) ||
             loan.requesterName.toLowerCase().includes(query) ||
             record?.recordNumber.toLowerCase().includes(query) ||
             record?.title.toLowerCase().includes(query) ||
             loan.items?.some(item => [item.number, item.title, item.classification]
-              .some(value => value.toLowerCase().includes(query))))
+              .some(value => value?.toLowerCase().includes(query))))
         );
       }),
-    [filter, loans, records, search],
+    [filter, loans, records, search, applied],
   );
   const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
-  const visible = filtered.slice((page - 1) * pageSize, page * pageSize);
+  const currentPage = Math.min(page, pageCount);
+  const visible = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
   return (
     <>
@@ -208,10 +213,14 @@ function LoanTray({
           <h2>{uiLabel("Préstamos y devoluciones")}</h2>
           <p>{uiLabel("Controla la entrega física y devolución de expedientes en concentración.")}</p>
         </div>
-        {canCreate && (
-          <Button className="button--primary" onClick={onCreate}>
-            <Plus size={17} />{uiLabel("Registrar préstamo")}</Button>
-        )}
+        <div className="loan-heading-actions">
+          {canCreate && <Button className="button--primary" onClick={onCreate}><Plus size={17}/>{uiLabel("Registrar préstamo")}</Button>}
+          <RowActionsMenu label={uiLabel("Más opciones de préstamos")} width={276} actions={[
+            {label:"Reportes de préstamos vencidos",icon:<FileCheck2 size={16}/>,onSelect:()=>setReportsOpen(true)},
+            {label:"Concentrado de préstamos",icon:<Download size={16}/>,onSelect:()=>setSummaryOpen(true)},
+          ]}/>
+        </div>
+        {summaryOpen && <LoanSummaryDialog loans={loans} onClose={()=>setSummaryOpen(false)}/>}
       </div>
       <section className="surface loan-tray">
         <div className="records-filter-head">
@@ -231,7 +240,6 @@ function LoanTray({
                   setReportsOpen(false);
                   setFilter(item);
                   setPage(1);
-                  setSearched(true);
                 }}
               >
                 {item}
@@ -252,7 +260,7 @@ function LoanTray({
                 </span>
               </button>
             ))}
-            <button type="button" className={reportsOpen ? "is-active" : ""} onClick={() => setReportsOpen(true)}>{uiLabel("Reportes levantados")}</button>
+
           </div>
           {!reportsOpen && <label className="search-box">
             <Search size={17} />
@@ -260,20 +268,26 @@ function LoanTray({
               onChange={(event) => {
                 setSearch(event.target.value);
                 setPage(1);
-                setSearched(Boolean(event.target.value.trim()));
               }}
               placeholder={uiLabel("Buscar folio, expediente o solicitante...")}
               value={search}
             />
           </label>}
         </div>
-        {reportsOpen ? <OverdueReports /> : !searched ? (
-          <div className="empty-state concentration-search-empty">
-            <Search size={30} />
-            <strong>{uiLabel("Busca o selecciona una vista rápida")}</strong>
-            <p>{uiLabel("Los préstamos no se muestran automáticamente al entrar al módulo.")}</p>
-          </div>
-        ) : <div className="table-scroll">
+        {!reportsOpen && <div className="loan-filter-tools">
+          <Button className="button--secondary" onClick={()=>setShowFilters(open=>!open)}>
+            <Search size={16}/>{uiLabel(showFilters ? "Ocultar filtros" : "Filtros")}
+          </Button>
+          {showFilters && <form onSubmit={event=>{event.preventDefault();setApplied(draft);setPage(1);}}>
+            <LoanFilterFields filters={draft} loans={loans} onChange={setDraft}/>
+            <p className="field-hint">{uiLabel("El folio PRE identifica el préstamo. El sistema lo genera al registrar la entrega con el año y un identificador aleatorio.")}</p>
+            <div className="loan-filter-actions">
+              <Button className="button--secondary" onClick={()=>{setDraft(emptyLoanFilters);setApplied(emptyLoanFilters);setSearch("");setPage(1);}}>{uiLabel("Limpiar filtros")}</Button>
+              <Button className="button--primary" type="submit">{uiLabel("Aplicar filtros")}</Button>
+            </div>
+          </form>}
+        </div>}
+        {reportsOpen ? <OverdueReports loans={loans} onOpen={onOpen}/> : <div className="table-scroll">
           <table className="data-table loan-table">
             <thead>
               <tr>
@@ -353,17 +367,17 @@ function LoanTray({
             </div>
           )}
         </div>}
-        {searched && <div className="pagination">
-          <span>{uiLabel("Mostrando")}{" "}{visible.length ? (page - 1) * pageSize + 1 : 0}–
-            {Math.min(page * pageSize, filtered.length)}{" "}{uiLabel("de")}{" "}{filtered.length}
+        {!reportsOpen && <div className="pagination">
+          <span>{uiLabel("Mostrando")}{" "}{visible.length ? (currentPage - 1) * pageSize + 1 : 0}–
+            {Math.min(currentPage * pageSize, filtered.length)}{" "}{uiLabel("de")}{" "}{filtered.length}
           </span>
           <div>
-            <button disabled={page === 1} onClick={() => setPage((current) => current - 1)}>
+            <button disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}>
               <ChevronLeft size={16} />
             </button>
-            <span>{uiLabel("Página")}{" "}{page}{" "}{uiLabel("de")}{" "}{pageCount}
+            <span>{uiLabel("Página")}{" "}{currentPage}{" "}{uiLabel("de")}{" "}{pageCount}
             </span>
-            <button disabled={page === pageCount} onClick={() => setPage((current) => current + 1)}>
+            <button disabled={currentPage === pageCount} onClick={() => setPage(currentPage + 1)}>
               <ChevronRight size={16} />
             </button>
           </div>
@@ -373,8 +387,58 @@ function LoanTray({
   );
 }
 
-function OverdueReports() {
+function LoanSummaryDialog({loans,onClose}:{loans:ArchivalLoan[];onClose:()=>void}) {
+  const label=useLocalizedLabels();
+  const dialog=useRef<HTMLDialogElement>(null);
+  const [filters,setFilters]=useState(emptyLoanFilters);
+  const [status,setStatus]=useState<LoanView>("Activos");
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState("");
+  useEffect(()=>{dialog.current?.showModal();},[]);
+  const today=todayInTepic();
+  const rows=loans.filter(loan=>matchLoanFilters(loan,filters)).flatMap(loan=>
+    (loan.items??[]).filter(item=>matchLoanItem(item,filters)&&(item.returnedDate ? status==="Todos"||status==="Devueltos" :
+      status!=="Devueltos"&&matchesLoanState(loan,status,today))).map(item=>({loan,item})));
+  return <dialog ref={dialog} className="modal loan-summary-dialog" aria-labelledby="loan-summary-title" onClose={onClose}>
+    <div className="modal__header"><h2 id="loan-summary-title">{label("Concentrado de préstamos")}</h2>
+      <button type="button" className="icon-action" aria-label={label("Cerrar")} onClick={onClose}><X size={18}/></button></div>
+    <div className="modal__body">
+      <label className="form-field max-w-xs"><span>{label("Estado")}</span><select value={status} onChange={event=>setStatus(event.target.value as LoanView)}>
+        {loanStates.map(state=><option key={state} value={state}>{label(state)}</option>)}</select></label>
+      <LoanFilterFields filters={filters} loans={loans} onChange={setFilters}/>
+      <p className="field-hint">{rows.length} {label("expedientes")}</p>
+      {rows.length>0 && <div className="table-scroll"><table className="data-table">
+        <thead><tr>{["Folio de préstamo","Expediente","Ubicación al prestar","Fecha del préstamo","Solicitante","Estado al entregar","Estado"].map(h=><th key={h}>{label(h)}</th>)}</tr></thead>
+        <tbody>{rows.slice(0,20).map(({loan,item})=><tr key={loan.id+"-"+item.id}>
+          <td>{loan.folio}</td><td>{item.title}</td><td>{item.sourceLocation||item.location||"—"}</td><td>{formatDate(loan.loanDate)}</td><td>{loan.requesterName}</td>
+          <td>{label(physicalCondition(item.deliveryCondition))}</td><td>{label(item.returnedDate?"Devuelto":matchesLoanState(loan,"Próximos a vencer",today)?"Próximo a vencer":effectiveLoanStatus(loan))}</td></tr>)}</tbody>
+      </table></div>}
+      {rows.length>20 && <p className="field-hint">{label("Se muestran los primeros 20 expedientes. El Excel incluye todos los resultados.")}</p>}
+      {error && <p className="field-error" role="alert">{error}</p>}
+    </div>
+    <div className="modal__footer">
+      <Button className="button--secondary" onClick={()=>{setFilters(emptyLoanFilters);setStatus("Activos");}}>{label("Limpiar filtros")}</Button>
+      <Button className="button--primary" disabled={busy||!rows.length} onClick={async()=>{
+        setBusy(true);setError("");
+        try{
+          const byLoan=new Map<string,string[]>();
+          for(const {loan,item} of rows){
+            const ids=byLoan.get(loan.id)??[];
+            ids.push(item.id);
+            byLoan.set(loan.id,ids);
+          }
+          await loanApi.downloadSummary([...byLoan].map(([loanId,recordIds])=>({loanId,recordIds})),status);
+        }
+        catch(error){setError(error instanceof Error?error.message:"No se pudo generar el concentrado.");}
+        finally{setBusy(false);}
+      }}><Download size={16}/>{label("Descargar Excel")}</Button>
+    </div>
+  </dialog>;
+}
+
+function OverdueReports({loans,onOpen}:{loans:ArchivalLoan[];onOpen:(loan:ArchivalLoan)=>void}) {
   const uiLabel = useLocalizedLabels();
+  const [opened,setOpened]=useState<OverdueLoanReport|null>(null);
   const [reports, setReports] = useState<OverdueLoanReport[]>([]);
   const [area, setArea] = useState("");
   const [requester, setRequester] = useState("");
@@ -410,17 +474,53 @@ function OverdueReports() {
       {loading ? <p className="p-4" role="status">{uiLabel("Cargando reportes…")}</p> :
         error ? <p className="p-4" role="alert">{uiLabel(error)}</p> :
         filtered.length ? <div className="table-scroll"><table className="data-table">
-          <thead><tr><th>{uiLabel("Reporte")}</th><th>{uiLabel("Préstamo")}</th><th>{uiLabel("Área")}</th><th>{uiLabel("Solicitante")}</th><th>{uiLabel("Vencimiento")}</th><th>{uiLabel("Emisión")}</th><th>{uiLabel("Estado")}</th></tr></thead>
+          <thead><tr><th>{uiLabel("Reporte")}</th><th>{uiLabel("Préstamo")}</th><th>{uiLabel("Expedientes")}</th><th>{uiLabel("Área")}</th><th>{uiLabel("Solicitante")}</th><th>{uiLabel("Fecha del préstamo")}</th><th>{uiLabel("Vencimiento")}</th><th>{uiLabel("Emisión")}</th><th>{uiLabel("Estado")}</th><th>{uiLabel("Acciones")}</th></tr></thead>
           <tbody>{filtered.map(report => (
             <tr key={report.id}>
-              <td><strong>{report.number}</strong></td><td>{report.loanFolio}</td><td>{areaName(report.areaId)}</td>
-              <td>{report.requesterName}</td><td>{formatDate(report.dueDate)}</td><td>{formatDate(report.date)}</td>
+              <td><strong>{report.number}</strong></td><td>{report.loanFolio}</td><td>{(report.items??[]).map(item=>item.title).join(" · ")||"—"}</td><td>{areaName(report.areaId)}</td>
+              <td>{report.requesterName}</td><td>{formatDate(report.loanDate??"")}</td><td>{formatDate(report.dueDate)}</td><td>{formatDate(report.date)}</td>
               <td>{report.loanStatus === "ACTIVO" ? "Vencido" : "Devuelto"}</td>
+              <td><RowActionsMenu label={`Acciones de ${report.number}`} actions={[{label:"Ver reporte",icon:<Eye size={16}/>,onSelect:()=>setOpened(report)}]}/></td>
             </tr>
           ))}</tbody>
         </table></div> : <p className="p-4">{uiLabel("No hay reportes para los filtros seleccionados.")}</p>}
+      {opened && <OverdueReportDetail report={opened} loan={loans.find(loan=>loan.folio===opened.loanFolio)} onClose={()=>setOpened(null)} onOpen={onOpen}/>}
     </section>
   );
+}
+
+function OverdueReportDetail({report,loan,onClose,onOpen}:{report:OverdueLoanReport;loan?:ArchivalLoan;onClose:()=>void;onOpen:(loan:ArchivalLoan)=>void}) {
+  const label=useLocalizedLabels();
+  const dialog=useRef<HTMLDialogElement>(null);
+  useEffect(()=>{dialog.current?.showModal();},[]);
+  return <dialog ref={dialog} className="modal loan-summary-dialog" aria-labelledby="overdue-report-title" onClose={onClose}>
+    <div className="modal__header"><h2 id="overdue-report-title">{label("Reporte de no devolución")} · {report.number}</h2>
+      <button type="button" className="icon-action" aria-label={label("Cerrar")} onClick={onClose}><X size={18}/></button></div>
+    <div className="modal__body grid gap-4">
+      <div className="loan-advanced-filters">
+        <DetailField label={label("Folio de préstamo")} value={report.loanFolio}/>
+        <DetailField label={label("Solicitante")} value={report.requesterName}/>
+        <DetailField label={label("Área solicitante")} value={areaName(report.areaId)}/>
+        <DetailField label={label("Fecha del préstamo")} value={formatDate(report.loanDate??"")}/>
+        <DetailField label={label("Vencimiento")} value={formatDate(report.dueDate)}/>
+        <DetailField label={label("Fecha del reporte")} value={formatDate(report.date)}/>
+      </div>
+      {(report.items?.length ? report.items : loan?.items??[]).map(item=>{
+        const current=loan?.items?.find(row=>row.id===item.id);
+        return <section key={item.id} className="surface p-3">
+          <h3 className="font-semibold">{item.title} · {item.number}</h3>
+          <p>{[item.classification,item.inventoryFolio,item.location].filter(Boolean).join(" · ")}</p>
+          <p>{label("Legajos")} {item.filesCount??"—"} · {label("Folios")} {item.foliosCount??"—"} · {label("Estado al entregar")} {label(physicalCondition(item.deliveryCondition))}</p>
+          <p>{current?.returnedDate ? label("Devuelto") + " · " + formatDate(current.returnedDate) : label("Pendiente de devolución")}</p>
+        </section>;
+      })}
+      <section className="surface p-3"><h3 className="font-semibold">{label("Incidencia registrada")}</h3><p className="whitespace-pre-wrap">{report.reason}</p></section>
+    </div>
+    <div className="modal__footer">
+      {loan && <Button className="button--secondary" onClick={()=>onOpen(loan)}>{label("Ver préstamo")}</Button>}
+      <Button className="button--primary" onClick={onClose}>{label("Cerrar")}</Button>
+    </div>
+  </dialog>;
 }
 
 function RecordSelector({
@@ -811,7 +911,7 @@ function LoanForm({
               <select
                 value={form.requestingAreaId}
                 onChange={(event) => {
-                  setForm(current => ({ ...current, requestingAreaId: event.target.value, requesterUserId: "" }));
+                  setForm(current => ({ ...current, requestingAreaId: event.target.value, requesterUserId: "", receivedBy: "" }));
                   setErrors(current => ({ ...current, requestingAreaId: undefined, requesterUserId: undefined }));
                 }}
               >
@@ -826,7 +926,12 @@ function LoanForm({
             <LoanField error={errors.requesterUserId} label={uiLabel("Persona solicitante")} required>
               <select
                 value={form.requesterUserId}
-                onChange={(event) => update("requesterUserId", event.target.value)}
+                onChange={(event) => {
+                  const id=event.target.value;
+                  const requester=requesterOptions.find(employee=>employee.id===id);
+                  setForm(current=>({...current,requesterUserId:id,receivedBy:requester?.name??""}));
+                  setErrors(current=>({...current,requesterUserId:undefined,receivedBy:undefined}));
+                }}
                 disabled={!form.requestingAreaId || staffLoading || Boolean(staffError)}
               >
                 <option value="">{!form.requestingAreaId ? "Selecciona primero el área" : "Selecciona un empleado del área"}</option>
@@ -1142,7 +1247,7 @@ function ReturnForm({
   currentUser: UserRecord;
   loan: ArchivalLoan;
   onBack: () => void;
-  onSave: (date: string, receivedBy: string, notes: string, returnedIds: string[], conditions: Record<string, LoanReturnCondition>) => Promise<void>;
+  onSave: (date: string, receivedBy: string, notes: string, returnedIds: string[], conditions: Record<string, LoanReturnCondition>, locations: ReturnLocationMap) => Promise<void>;
   record?: ArchivalRecord;
 }) {
   const uiLabel = useLocalizedLabels();
@@ -1152,10 +1257,12 @@ function ReturnForm({
   const inventoryLoan = loan.mode === "Inventario completo";
   const pendingIds = loanRecordIds(loan);
   const pendingItems = pendingIds.map(id => loan.items?.find(item => item.id === id) ??
-    { id, number: record?.recordNumber || id, title: record?.title || "Expediente" });
+    { id, number: record?.recordNumber || id, title: record?.title || "Expediente", location:record?.id===id?locationSummary(record):"" });
   const allowsPartialReturn = inventoryLoan || (loan.items?.length ?? pendingIds.length) > 1;
   const [returnedIds, setReturnedIds] = useState<string[]>([]);
   const [conditions, setConditions] = useState<Record<string, LoanReturnCondition>>({});
+  const [locations,setLocations]=useState<ReturnLocationMap>({});
+  const [locationOpen,setLocationOpen]=useState(false);
   const [saving, setSaving] = useState(false);
   const selectedIds = allowsPartialReturn ? returnedIds.filter(id => pendingIds.includes(id)) : pendingIds;
   const [errors, setErrors] = useState<{ date?: string; receivedBy?: string; items?: string }>({});
@@ -1227,7 +1334,7 @@ function ReturnForm({
             </div>
             <div className="table-scroll rounded-lg border border-[#c8d4cc] bg-[#fbfaf6]">
               <table className="data-table">
-                <thead><tr>{allowsPartialReturn && <th>{uiLabel("Recibido")}</th>}<th>{uiLabel("Expediente")}</th><th>{uiLabel("Asunto")}</th><th>{uiLabel("Estado al recibir")}</th></tr></thead>
+                <thead><tr>{allowsPartialReturn && <th>{uiLabel("Recibido")}</th>}<th>{uiLabel("Expediente")}</th><th>{uiLabel("Asunto")}</th><th>{uiLabel("Ubicación física")}</th><th>{uiLabel("Estado al recibir")}</th></tr></thead>
                 <tbody>{pendingItems.map(item => {
                   const checked = selectedIds.includes(item.id);
                   return (
@@ -1236,6 +1343,7 @@ function ReturnForm({
                         onChange={() => setReturnedIds(current => checked
                           ? current.filter(id => id !== item.id) : [...current, item.id])} /></td>}
                       <td>{item.number}</td><td>{item.title}</td>
+                      <td>{item.location||"—"}{checked && locations[item.id] && <small className="block">{uiLabel("Destino")} · {returnLocationText(locations[item.id])}</small>}</td>
                       <td><label className="filter-select">
                         <select className="w-full" aria-label={`Estado de ${item.number}`} disabled={!checked}
                           value={checked ? conditions[item.id] ?? "" : ""} onChange={event => {
@@ -1252,6 +1360,11 @@ function ReturnForm({
                 })}</tbody>
               </table>
             </div>
+            <div className="loan-filter-actions">
+              <Button className="button--secondary" disabled={!selectedIds.length||saving} onClick={()=>setLocationOpen(true)}>
+                <MapPin size={16}/>{uiLabel("Editar ubicación física")}
+              </Button>
+            </div>
             {errors.items && <p className="inline-notice" role="alert">{errors.items}</p>}
           </section>
         )}
@@ -1261,6 +1374,8 @@ function ReturnForm({
             <Check size={17} />{uiLabel("Revisar devolución")}</Button>
         </div>
       </form>
+      {locationOpen && <LoanReturnLocations items={pendingItems.filter(item=>selectedIds.includes(item.id))}
+        current={locations} onClose={()=>setLocationOpen(false)} onApply={next=>{setLocations(next);setLocationOpen(false);}}/>}
       {confirmOpen && (
         <ReturnConfirmModal
           complete={selectedIds.length === pendingIds.length}
@@ -1270,7 +1385,7 @@ function ReturnForm({
             if (saving) return;
             setSaving(true);
             try {
-              await onSave(date, receivedBy.trim(), notes.trim(), selectedIds, conditions);
+              await onSave(date, receivedBy.trim(), notes.trim(), selectedIds, conditions, Object.fromEntries(selectedIds.filter(id=>locations[id]).map(id=>[id,locations[id]])));
             } finally {
               setSaving(false);
               setConfirmOpen(false);
@@ -1376,10 +1491,12 @@ export default function LoansPanel({
   const setSelectedLoan = (loan: ArchivalLoan | null) => setSelectedLoanId(loan?.id);
   const [message, setMessage] = useState("");
   const [reportLoan, setReportLoan] = useState<ArchivalLoan | null>(null);
+  const [reportReason,setReportReason]=useState("");
   const [reportBusy, setReportBusy] = useState(false);
   const [reportError, setReportError] = useState("");
   const openReport = (loan: ArchivalLoan) => {
     setReportError("");
+    setReportReason("");
     setReportLoan(loan);
   };
   const [loanError, setLoanError] = useState<{ title: string; detail: string } | null>(null);
@@ -1430,10 +1547,10 @@ export default function LoansPanel({
       setLoanError({ title: "No se pudo registrar el préstamo", detail: message });
     }
   };
-  const returnLoan=async(date:string,receivedBy:string,notes:string,returnedIds:string[],conditions:Record<string,LoanReturnCondition>)=>{
+  const returnLoan=async(date:string,receivedBy:string,notes:string,returnedIds:string[],conditions:Record<string,LoanReturnCondition>,locations:ReturnLocationMap)=>{
     if(!selectedLoan)return;
     try{
-      const updated=await loanApi.returnItems(selectedLoan.id,returnedIds,date,receivedBy,notes,conditions);
+      const updated=await loanApi.returnItems(selectedLoan.id,returnedIds,date,receivedBy,notes,conditions,locations);
       onLoansChange(loans.map(l=>l.id===updated.id?updated:l));
       const updatedRecords=await concentrationApi.list().catch(error=>{
         console.error("Devolución confirmada; no se pudo actualizar la consulta:",error);
@@ -1509,15 +1626,23 @@ export default function LoansPanel({
           <p><strong>{uiLabel("Solicitante:")}</strong> {reportLoan.requesterName}</p>
           <p><strong>{uiLabel("Vencimiento:")}</strong> {formatDate(reportLoan.expectedReturnDate)}</p>
           <p>{uiLabel("El préstamo no se devolvió en tiempo y forma. Se notificará al solicitante que debe devolverlo a la brevedad.")}</p>
+          <p>{uiLabel("Fecha del préstamo")} {formatDate(reportLoan.loanDate)} · {uiLabel("Fecha del reporte")} {formatDate(todayInTepic())}</p>
+          <p>{uiLabel("Área solicitante")} {areaName(reportLoan.requestingAreaId)}</p>
+          <ul>{reportLoan.items?.filter(item=>!item.returnedDate).map(item=><li key={item.id}>
+            <strong>{item.title}</strong> · {item.number} · {item.inventoryFolio} · {item.filesCount??"—"} {uiLabel("legajos")} · {item.foliosCount??"—"} {uiLabel("folios")} · {uiLabel(physicalCondition(item.deliveryCondition))}
+          </li>)}</ul>
+          <label className="form-field"><span>{uiLabel("Motivo de la incidencia")}</span>
+            <textarea rows={4} maxLength={2000} value={reportReason} onChange={event=>setReportReason(event.target.value)} required/>
+          </label>
           {reportError && <p className="field-error" role="alert">{reportError}</p>}
         </div>
         <div className="modal__footer">
           <Button className="button--secondary" disabled={reportBusy} onClick={() => setReportLoan(null)}>{uiLabel("Cancelar")}</Button>
-          <Button className="button--primary" disabled={reportBusy} onClick={async () => {
+          <Button className="button--primary" disabled={reportBusy||!reportReason.trim()} onClick={async () => {
             setReportBusy(true);
             setReportError("");
             try {
-              const number = await loanApi.reportOverdue(reportLoan.id);
+              const number = await loanApi.reportOverdue(reportLoan.id,reportReason.trim());
               setMessage(`Reporte ${number} registrado correctamente. Se notificó al solicitante.`);
               setReportLoan(null);
             } catch (error) {

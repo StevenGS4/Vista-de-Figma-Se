@@ -9,20 +9,20 @@ export const roomId=(address:Pick<PhysicalAddress,"archiveZone"|"room">)=>
   JSON.stringify([fold(address.archiveZone),fold(address.room)]);
 export const sortedIndexes=(items:object)=>Object.keys(items).map(Number).sort((a,b)=>a-b);
 
-export function usePhysicalRooms(){
+export function usePhysicalRooms(load = physicalLayoutApi.list){
   const revision=useLiveRevision("settings");
   const [rooms,setRooms]=useState<PhysicalRoom[]>([]);
   const [error,setError]=useState("");
   const [loading,setLoading]=useState(true);
   useEffect(()=>{
     let active=true;
-    physicalLayoutApi.list().then(items=>{
+    load().then(items=>{
       if(active){setRooms(items);setError("");}
     }).catch(err=>{
       if(active){setRooms([]);setError(err instanceof Error?err.message:"No se pudo consultar el catálogo.");}
     }).finally(()=>{if(active)setLoading(false);});
     return ()=>{active=false;};
-  },[revision]);
+  },[revision,load]);
   return {rooms,setRooms,loading,error};
 }
 
