@@ -361,10 +361,12 @@ function requesterHistoryWindow() {
 loansRouter.get('/historial-solicitantes',async(req,res,next)=>{
  try {
   guard(req.auth.user);
-  const [rows]=await pool.execute(`SELECT CAST(u.id AS CHAR) AS id,
-   CONCAT_WS(' ',u.nombres,u.apellido_paterno,u.apellido_materno) AS name
-   FROM usuarios u WHERE EXISTS (SELECT 1 FROM prestamos p WHERE p.solicitante_usuario_id=u.id)
-   ORDER BY u.nombres,u.apellido_paterno,u.apellido_materno,u.id`);
+  const [rows]=await pool.execute(`SELECT DISTINCT CAST(u.id AS CHAR) AS id,
+   CONCAT_WS(' ',u.nombres,u.apellido_paterno,u.apellido_materno) AS name,
+   a.codigo AS areaId,a.nombre AS areaName
+   FROM prestamos p JOIN usuarios u ON u.id=p.solicitante_usuario_id
+   JOIN areas a ON a.id=COALESCE(u.area_id,p.area_solicitante_id)
+   ORDER BY areaName,name,id`);
   res.set('Cache-Control','private, no-store').json({requesters:rows});
  }catch(error){next(error);}
 });

@@ -217,7 +217,7 @@ export const loanApi={
   document.body.appendChild(link);link.click();link.remove();
   window.setTimeout(()=>URL.revokeObjectURL(url),30_000);
  },
- historyRequesters: async () => (await request<{requesters: LoanRequester[]}>("/api/prestamos/historial-solicitantes")).requesters,
+ historyRequesters: async () => (await request<{requesters: (LoanRequester & { areaId: string; areaName: string })[]}>("/api/prestamos/historial-solicitantes")).requesters,
  requesterHistory: (id: string, recent: boolean) => request<LoanRequesterHistory>(
   "/api/prestamos/historial-solicitantes/" + encodeURIComponent(id) + (recent ? "?period=recent" : "")),
  eligibleUsers:async()=>((await request<{users:LoanEligibleUser[]}>('/api/prestamos/usuarios-elegibles')).users),

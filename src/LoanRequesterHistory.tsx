@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, History, Inbox, X } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, History, Inbox, X } from "lucide-react";
 import { loanApi, type LoanRequester, type LoanRequesterHistory as HistoryData } from "./api";
 import { useLocalizedLabels } from "./interfaceLabels";
 import { formatCivilDate, todayInTepic } from "./tepicTime";
 
 export function RequesterHistory({ requester }: { requester?: LoanRequester }) {
   const label = useLocalizedLabels();
-  const [people, setPeople] = useState<LoanRequester[]>([]);
+  const [people, setPeople] = useState<Awaited<ReturnType<typeof loanApi.historyRequesters>>>([]);
+  const [areaId, setAreaId] = useState("");
+  const [page, setPage] = useState(1);
   const [selectedId, setSelectedId] = useState("");
   const [result, setResult] = useState<{ id: string; data?: HistoryData; error?: string }>();
   const [peopleError, setPeopleError] = useState(false);
@@ -14,6 +16,18 @@ export function RequesterHistory({ requester }: { requester?: LoanRequester }) {
   const [period, setPeriod] = useState({ year: "", from: "", to: "" });
   const [today, setToday] = useState(todayInTepic);
   const id = requester?.id ?? selectedId;
+  const areas = [...new Map(people.map(person => [person.areaId, person.areaName]))];
+  const areaPeople = people.filter(person => person.areaId === areaId);
+  const selectRequester = (id: string) => {
+    setSelectedId(id);
+    setResult(undefined);
+    setPeriod({ year: "", from: "", to: "" });
+    setPage(1);
+  };
+  const updatePeriod = (key: keyof typeof period, value: string) => {
+    setPeriod(current => ({ ...current, [key]: value }));
+    setPage(1);
+  };
 
   useEffect(() => {
     if (!requester) return;
@@ -54,32 +68,42 @@ export function RequesterHistory({ requester }: { requester?: LoanRequester }) {
     const date = entryDate(entry);
     return (!period.year || date.startsWith(period.year)) && (!period.from || date >= period.from) && (!period.to || date <= period.to);
   });
+  const pageSize = 5;
+  const pageCount = Math.max(1, Math.ceil(visible.length / pageSize));
+  const currentPage = Math.min(page, pageCount);
+  const firstIndex = (currentPage - 1) * pageSize;
+  const pageEntries = visible.slice(firstIndex, firstIndex + pageSize);
   return (
     <>
       {!requester && <div className="loan-report-filters requester-history-filters">
-        <label>{label("Solicitante")}
-          <select value={selectedId} disabled={loadingPeople || peopleError || !people.length} onChange={event => {
-            setSelectedId(event.target.value);
-            setResult(undefined);
-            setPeriod({ year: "", from: "", to: "" });
+        <label>{label("Área solicitante")}
+          <select value={areaId} disabled={loadingPeople || peopleError || !areas.length} onChange={event => {
+            setAreaId(event.target.value);
+            selectRequester("");
           }}>
+            <option value="">{label("Selecciona un área")}</option>
+            {areas.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+          </select>
+        </label>
+        <label>{label("Solicitante")}
+          <select value={selectedId} disabled={!areaPeople.length} onChange={event => selectRequester(event.target.value)}>
             <option value="">{label("Selecciona un solicitante")}</option>
-            {people.map(person => <option key={person.id} value={person.id}>{person.name}</option>)}
+            {areaPeople.map(person => <option key={person.id} value={person.id}>{person.name}</option>)}
           </select>
         </label>
         <label>{label("Año")}
-          <select value={period.year} onChange={event => setPeriod({ ...period, year: event.target.value })}>
+          <select value={period.year} onChange={event => updatePeriod("year", event.target.value)}>
             <option value="">{label("Todos")}</option>
             {years.map(year => <option key={year}>{year}</option>)}
           </select>
         </label>
         <label>{label("Desde")}
           <input type="date" max={period.to || undefined} value={period.from}
-            onChange={event => setPeriod({ ...period, from: event.target.value })} />
+            onChange={event => updatePeriod("from", event.target.value)} />
         </label>
         <label>{label("Hasta")}
           <input type="date" min={period.from || undefined} value={period.to}
-            onChange={event => setPeriod({ ...period, to: event.target.value })} />
+            onChange={event => updatePeriod("to", event.target.value)} />
         </label>
         <p className="field-hint">{label("Se filtra por fecha de devolución o, si sigue pendiente, por fecha del préstamo.")}</p>
       </div>}
@@ -98,7 +122,7 @@ export function RequesterHistory({ requester }: { requester?: LoanRequester }) {
           <table className="data-table requester-history-table">
             <thead><tr>{["Folio de préstamo", "Expediente", "Fecha del préstamo", "Devolución", "Estado", "Detalle"].map(heading =>
               <th key={heading} scope="col">{label(heading)}</th>)}</tr></thead>
-            <tbody>{visible.map(entry => <tr key={entry.folio + "-" + entry.recordId}>
+            <tbody>{pageEntries.map(entry => <tr key={entry.folio + "-" + entry.recordId}>
               <td>{entry.folio}</td>
               <td><strong>{entry.title || "—"}</strong><br />{entry.recordNumber}</td>
               <td>{formatCivilDate(entry.loanDate, "—")}</td>
@@ -111,6 +135,18 @@ export function RequesterHistory({ requester }: { requester?: LoanRequester }) {
             </tr>)}</tbody>
           </table>
         </div> : <div className="loan-report-empty"><Inbox size={28} aria-hidden="true" />{label("No hay expedientes en este periodo.")}</div>}
+        {visible.length > pageSize && <div className="pagination">
+          <span>{label("Mostrando")} {firstIndex + 1}–{firstIndex + pageEntries.length} {label("de")} {visible.length}</span>
+          <div>
+            <button type="button" aria-label={label("Anterior")} disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}>
+              <ChevronLeft size={16} />
+            </button>
+            <span>{label("Página")} {currentPage} {label("de")} {pageCount}</span>
+            <button type="button" aria-label={label("Siguiente")} disabled={currentPage === pageCount} onClick={() => setPage(currentPage + 1)}>
+              <ChevronRight size={16} />
+            </button>
+          </div>
+        </div>}
       </>}
     </>
   );
