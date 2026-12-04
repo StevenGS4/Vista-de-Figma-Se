@@ -18,7 +18,8 @@ const sectionName=(r:ArchivalRecord)=>r.cadidoSectionName||r.cadidoSectionId||"S
 const seriesName=(r:ArchivalRecord)=>[r.cadidoCode,r.cadidoSeriesName].filter(Boolean).join(" · ")||"Sin serie";
 const seriesKey=(r:ArchivalRecord)=>JSON.stringify([r.cadidoSectionId,r.cadidoCode||r.cadidoSeriesId]);
 const created=(r:ArchivalRecord)=>r.openDate||r.inventoryDate;
-const yearOf=(r:ArchivalRecord)=>r.recordYear||created(r)?.slice(0,4)||"";
+const yearOf=(r:ArchivalRecord)=>r.archiveClassificationCode?.match(/\.(\d{4})$/)?.[1]||
+  r.recordYear||created(r)?.slice(0,4)||"";
 const added=(r:ArchivalRecord)=>r.receptionDate||r.transferAcceptedDate||r.transferDate||r.inventoryDate;
 const latestFirst=(a:ArchivalRecord,b:ArchivalRecord)=>
   order(added(b)||"",added(a)||"")||order(b.id,a.id);

@@ -163,6 +163,7 @@ export async function readRecords(conn,where='',params=[],includeDeleted=false){
  administrativeUnit:r.administrativeUnit,areaId:r.areaId,areaName:r.areaName,areaActive:Boolean(r.areaActive),responsible:r.responsible,fund:r.fund,
  catalogValuation:seriesValuation(r.cadidoYear,r.cadidoCode,r.seriesAT,r.seriesAC,r.seriesValues),
  consecutive:r.consecutive,cadidoYear:r.cadidoYear?String(r.cadidoYear):'',recordNumber:r.recordNumber,
+ recordYear:r.archiveClassificationCode?.match(/\.(\d{4})$/)?.[1]||r.openDate?.slice(0,4)||r.inventoryDate?.slice(0,4)||'',
  archiveClassificationCode:r.archiveClassificationCode||'',boxNumber:r.boxNumber||'',title:r.title,
  description:r.description||'',archiveAddress:r.archiveAddress||'',observations:r.observations||'',
  cadidoSectionId:r.cadidoSectionId,cadidoSectionName:r.cadidoSectionName,cadidoSeriesId:seriesId(r.dbSeriesId),cadidoCode:r.cadidoCode,cadidoSeriesName:r.cadidoSeriesName,
