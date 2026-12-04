@@ -164,7 +164,7 @@ function MyLoans({ loans, today, loading, error, targetFolio }: { loans: Persona
                 ["Tradición documental", uiLabel(traditionLabels[details.tradition ?? ""] ?? "")],
               ] : [];
               return <Fragment key={key}><tr>
-                <td><span className="profile-record-title"><FileText size={16} aria-hidden="true" /> {record.title || "Expediente sin título"}</span></td>
+                <td><span className="profile-record-title"><FileText size={16} aria-hidden="true" /><span>{record.title || "Expediente sin título"}</span></span></td>
                 <td>{record.number || "—"}</td>
                 <td>{returnedOn ? displayDate(returnedOn) : returned ? uiLabel("Devuelto") : uiLabel("Pendiente")}</td>
                 <td>{details ? <button type="button" className="button button--secondary" aria-expanded={expanded}

@@ -8398,7 +8398,16 @@
 .profile-loan-card > header > div { flex: 1; min-width: min(12rem, 100%); overflow-wrap: anywhere; }
 .profile-loan-card h3 { font-weight: 700; font-size: 14px; }
 .profile-loan-card header p { color: var(--gray-600); font-size: 12px; }
-.profile-loan-table { min-width: 31rem; }
+.profile-loan-table { table-layout: fixed; }
+.profile-loan-table :is(th, td) { white-space: normal; overflow-wrap: anywhere; }
+.profile-loan-table th:first-child { width: 36%; }
+.profile-loan-table th:nth-child(2) { width: 15%; }
+.profile-loan-table td .button { max-width: 100%; white-space: normal; }
+.profile-loan-table .profile-record-title > span { min-width: 0; }
+@media (max-width: 540px) {
+  .profile-loan-table :is(th, td) { padding-inline: 6px; }
+  .profile-loan-table td .button { padding-inline: 6px; }
+}
 .profile-record-title { display: inline-flex; align-items: center; gap: 8px; color: var(--green-950); font-weight: 600; }
 .profile-record-title svg { color: var(--green-800); flex-shrink: 0; }
 .profile-activity-pagination { padding: 4px 0; }
@@ -9077,11 +9086,19 @@
   font-size: .75rem;
 }
 
+.profile-loan-table .profile-loan-record-details {
+  height: auto;
+  padding: 12px 16px;
+  background: var(--gray-50);
+  white-space: normal;
+}
+
 .profile-loan-record-details dl {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: 12px 20px;
-  padding: 10px 8px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 14px 24px;
+  padding: 8px 0;
 }
-.profile-loan-record-details dt { color: var(--gray-600); font-size: .75rem; }
+.profile-loan-record-details dl > div { min-width: 0; }
+.profile-loan-record-details dt { overflow-wrap: anywhere; color: var(--gray-600); font-size: .75rem; }
 .profile-loan-record-details dd { margin: 4px 0 0; font-weight: 600; overflow-wrap: anywhere; }

@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight, CircleHelp, X } from "lucide-react";
 import { actionDescription, cleanText, contextDescription, fieldDescription, filterDescription, homeTour, moduleTour, tramiteTours } from "./guidedTourContent";
 import { useInterfaceText, useWorkspacePreferences } from "./WorkspacePreferences";
+import { areaControlTour } from "./areaControlTour";
 import { concentrationTour } from "./concentrationTour";
 import type { Role } from "./data";
 import { englishTourRules } from "./englishTour";
@@ -257,12 +258,14 @@ export default function GuidedTour({ module, role }: { module: string; role: Rol
 
   const close = () => { dialog.current?.close(); setSteps([]); };
   const start = () => {
-    const concentrationRoot = module === "concentracion"
-      ? activeModal() ?? document.querySelector<HTMLElement>(".workspace")
-      : null;
-    const available = concentrationRoot
+    const modal = activeModal();
+    const workspace = document.querySelector<HTMLElement>(".workspace");
+    const concentrationRoot = modal ?? workspace;
+    const available = module === "concentracion" && concentrationRoot
       ? concentrationTour(concentrationRoot, role, language, isVisible)
-      : language === "en" ? collectEnglishSteps(module) : collectSteps(module);
+      : module === "control-area" && workspace && !modal
+        ? areaControlTour(workspace, language, isVisible)
+        : language === "en" ? collectEnglishSteps(module) : collectSteps(module);
     setIndex(0);
     setSteps(available.length ? available : [{
       target: null, title: t("Ayuda de la pantalla","Screen help"),
