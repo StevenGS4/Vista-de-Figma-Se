@@ -10,9 +10,9 @@ const toggleExpanded=(items:string[],key:string)=>
   items.includes(key) ? items.filter(item=>item!==key) : [...items,key].slice(-MAX_OPEN);
 const order=(a:string,b:string)=>a.localeCompare(b,"es",{numeric:true});
 const fold=(value:string)=>value.trim().normalize("NFD").replace(/\p{M}/gu,"").toLocaleLowerCase("es");
-const matches=(record:ArchivalRecord,query:string)=>{
+const matches=(query:string,...fields:(string|undefined)[])=>{
   const search=fold(query);
-  return !search||fold(record.title).includes(search)||fold(record.recordNumber).includes(search);
+  return !search||fields.some(value=>value&&fold(value).includes(search));
 };
 const sectionName=(r:ArchivalRecord)=>r.cadidoSectionName||r.cadidoSectionId||"Sin sección";
 const seriesName=(r:ArchivalRecord)=>[r.cadidoCode,r.cadidoSeriesName].filter(Boolean).join(" · ")||"Sin serie";
@@ -66,7 +66,8 @@ export default function ConcentrationDirectory({records,initialSearch,canFilterA
   const groups=useMemo(()=>{
     const sections=new Map<string,{records:ArchivalRecord[];series:Map<string,ArchivalRecord[]>}>();
     const visible=[...new Map(records.map(record=>[record.id,record])).values()].filter(r=>
-      matches(r,query)&&(!filters.year||yearOf(r)===filters.year)&&(!filters.section||r.cadidoSectionId===filters.section)&&
+      matches(query,r.title,r.recordNumber,r.cadidoSectionId,sectionName(r),r.cadidoSeriesId,seriesName(r))
+      &&(!filters.year||yearOf(r)===filters.year)&&(!filters.section||r.cadidoSectionId===filters.section)&&
       (!filters.series||seriesKey(r)===filters.series)&&(!filters.area||r.areaId===filters.area)&&
       (!filters.owner||r.createdBy===filters.owner)&&(!filters.edition||r.cadidoYear===filters.edition)&&
       (!filters.availability||r.availability===filters.availability)&&
@@ -100,7 +101,7 @@ export default function ConcentrationDirectory({records,initialSearch,canFilterA
       </header>
       <div className="records-filters concentration-directory__filters">
         <label className="search-box records-search"><Search size={20} aria-hidden="true"/>
-          <input type="search" aria-label={t("Buscar por título o número de expediente","Search by record title or number")} placeholder={t("Nombre o número de expediente","Record title or number")}
+          <input type="search" aria-label={t("Buscar por expediente, sección o serie","Search by record, section or series")} placeholder={t("Expediente, sección o serie","Record, section or series")}
             value={query} onChange={e=>{setQuery(e.target.value);setPage(1);}}/>
         </label>
         <Select label={t("Año","Year")} items={years(records)} value={filters.year} onChange={v=>change("year",v)} all={t("Todos los años","All years")}/>
@@ -216,7 +217,7 @@ function Expedients({records,actions,onView,isLocked}:{
   const [query,setQuery]=useState("");
   const [year,setYear]=useState("");
   const [more,setMore]=useState(false);
-  const visible=records.filter(r=>matches(r,query)&&(!year||yearOf(r)===year));
+  const visible=records.filter(r=>matches(query,r.title,r.recordNumber)&&(!year||yearOf(r)===year));
   return <>
     <div className="concentration-directory__mini">
       <label className="search-box"><Search size={20} aria-hidden="true"/>
