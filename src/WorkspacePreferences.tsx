@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { workspacePreferencesApi, type WorkspacePreferences as Preferences } from "./api";
 import { Moon, Settings, Sun, X } from "lucide-react";
 
-type Language = "es" | "en";
 const backgrounds = {
   institutional: ["Institucional", "Institutional"],
   white: ["Blanco", "White"],
@@ -11,13 +11,6 @@ const backgrounds = {
   blue: ["Azul pastel", "Pastel blue"],
 } as const;
 type Background = keyof typeof backgrounds;
-type Preferences = {
-  language: Language;
-  background: Background;
-  textSize: 100 | 112 | 125;
-  softLight: boolean;
-  reduceMotion: boolean;
-};
 const defaults: Preferences = {
   language: "es", background: "institutional", textSize: 100, softLight: false, reduceMotion: false,
 };
@@ -28,10 +21,10 @@ export function useInterfaceText() {
   return (spanish: string, english: string) => language === "en" ? english : spanish;
 }
 
-function readPreferences(key: string): Preferences {
+function readLegacyPreferences(key: string): Preferences | null {
   try {
     const saved = JSON.parse(localStorage.getItem(key) ?? "null");
-    if (!saved) return defaults;
+    if (!saved) return null;
     return {
       language: saved.language === "en" ? "en" : "es",
       background: Object.prototype.hasOwnProperty.call(backgrounds, saved.background) ? saved.background : defaults.background,
@@ -40,7 +33,7 @@ function readPreferences(key: string): Preferences {
       reduceMotion: saved.reduceMotion === true,
     };
   } catch {
-    return defaults;
+    return null;
   }
 }
 
@@ -49,7 +42,12 @@ export function WorkspacePreferencesProvider({userId,children}:{
   children: (openSettings: () => void) => ReactNode;
 }) {
   const key = "semarnat.workspace-preferences." + userId;
-  const [preferences,setPreferences] = useState(() => readPreferences(key));
+  const [preferences,setPreferences] = useState(defaults);
+  const [loading,setLoading] = useState(true);
+  const [saving,setSaving] = useState(false);
+  const savingRef = useRef(false);
+  const [loadError,setLoadError] = useState(false);
+  const [retry,setRetry] = useState(0);
   const [open,setOpen] = useState(false);
   const [saveError,setSaveError] = useState(false);
   useEffect(() => {
@@ -58,27 +56,59 @@ export function WorkspacePreferencesProvider({userId,children}:{
     return () => { document.documentElement.lang = previous; };
   },[preferences.language]);
 
-  function change(next: Preferences) {
-    setPreferences(next);
+  useEffect(() => {
+    let active = true;
+    async function load() {
+      try {
+        const stored = await workspacePreferencesApi.get();
+        const previous = stored ? null : readLegacyPreferences(key);
+        if (!active) return;
+        const current = stored ?? (previous ? await workspacePreferencesApi.save(previous,true) : defaults);
+        if (!active) return;
+        setPreferences(current);
+        setLoadError(false);
+        try { localStorage.removeItem(key); } catch {}
+      } catch {
+        if (active) setLoadError(true);
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+    void load();
+    return () => { active = false; };
+  },[key,retry]);
+
+  async function change(next: Preferences) {
+    if (loading || loadError || savingRef.current) return;
+    savingRef.current = true;
+    setSaving(true);
+    setSaveError(false);
     try {
-      localStorage.setItem(key,JSON.stringify(next));
-      setSaveError(false);
+      setPreferences(await workspacePreferencesApi.save(next));
     } catch {
       setSaveError(true);
+    } finally {
+      savingRef.current = false;
+      setSaving(false);
     }
   }
 
   return <preferencesContext.Provider value={preferences}>
     {children(() => setOpen(true))}
-    {open && <SettingsDialog preferences={preferences} change={change} close={() => setOpen(false)} saveError={saveError} />}
+    {open && <SettingsDialog preferences={preferences} change={change} close={() => setOpen(false)} saveError={saveError} loading={loading} saving={saving} loadError={loadError}
+      retry={() => { setLoading(true);setLoadError(false);setRetry(value=>value+1); }} />}
   </preferencesContext.Provider>;
 }
 
-function SettingsDialog({preferences,change,close,saveError}:{
+function SettingsDialog({preferences,change,close,saveError,loading,saving,loadError,retry}:{
   preferences: Preferences;
   change: (next: Preferences) => void;
   close: () => void;
   saveError: boolean;
+  loading: boolean;
+  saving: boolean;
+  loadError: boolean;
+  retry: () => void;
 }) {
   const t = useInterfaceText();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -91,9 +121,13 @@ function SettingsDialog({preferences,change,close,saveError}:{
         <h2 id="workspace-preferences-title">{t("Configuración","Settings")}</h2>
         <button className="icon-button" type="button" aria-label={t("Cerrar configuración","Close settings")} onClick={close}><X size={21} /></button>
       </header>
-      <div className="workspace-preferences-dialog__fields">
+      {loadError && <div className="workspace-preferences-dialog__fields">
+        <p role="alert">{t("No se pudieron cargar las preferencias de tu cuenta.","Your account preferences could not be loaded.")}</p>
+        <button type="button" className="button button--secondary" onClick={retry}>{t("Reintentar","Try again")}</button>
+      </div>}
+      <fieldset className="workspace-preferences-dialog__fields" disabled={loading||saving||loadError}>
         <label className="form-field"><span>{t("Idioma de la aplicación","Application language")}</span>
-          <select autoFocus value={preferences.language} onChange={event => change({...preferences,language:event.target.value as Language})}>
+          <select autoFocus value={preferences.language} onChange={event => change({...preferences,language:event.target.value as Preferences["language"]})}>
             <option value="es">Español</option>
             <option value="en">English</option>
           </select>
@@ -139,10 +173,12 @@ function SettingsDialog({preferences,change,close,saveError}:{
           onChange={event => change({...preferences,reduceMotion:event.target.checked})} />
           {t("Reducir animaciones","Reduce motion")}
         </label>
-        {saveError && <p role="alert">{t("El navegador no pudo guardar tus preferencias.","The browser could not save your preferences.")}</p>}
-      </div>
+        {saveError && <p role="alert">{t("El sistema no pudo guardar el cambio en tu cuenta.","The system could not save the change to your account.")}</p>}
+      </fieldset>
       <footer>
-        <button type="button" className="button button--secondary" onClick={() => change(defaults)}>{t("Restablecer","Reset")}</button>
+        {(loading||saving)&&<span role="status">{loading?t("Cargando…","Loading…"):t("Guardando…","Saving…")}</span>}
+
+        <button type="button" className="button button--secondary" disabled={loading||saving||loadError} onClick={() => change(defaults)}>{t("Restablecer","Reset")}</button>
         <button type="button" className="button button--primary" onClick={close}>{t("Listo","Done")}</button>
       </footer>
     </div>

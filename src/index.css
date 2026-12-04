@@ -9073,3 +9073,6 @@
 .workspace-preferences-swatch [data-swatch="blue"] { background: #e7eef7; }
 .workspace-preferences-toggle { display: flex; align-items: center; gap: 10px; min-height: 28px; }
 .workspace-preferences-toggle input { accent-color: #1e5b4f; }
+
+.workspace-preferences-dialog fieldset.workspace-preferences-dialog__fields { padding: 20px; }
+.workspace-preferences-dialog fieldset:disabled { opacity: .68; }

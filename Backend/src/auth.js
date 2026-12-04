@@ -81,6 +81,37 @@ authRouter.post('/login',async(req,res,next)=>{
   } catch(e){next(e);} finally { clearTimeout(slowLogin); }
 });
 authRouter.get('/me',requireAuth,(req,res)=>res.json({user:req.auth.user}));
+const preferenceBackgrounds=new Set(['institutional','white','gray','slate','black','blue']);
+async function readWorkspacePreferences(userId){
+ const [[row]]=await pool.execute('SELECT preferencias FROM preferencias_usuario WHERE usuario_id=?',[userId]);
+ return typeof row?.preferencias==='string' ? JSON.parse(row.preferencias) : row?.preferencias ?? null;
+}
+authRouter.get('/preferences',requireAuth,async(req,res,next)=>{
+ try{
+  if(req.auth.user.mustChangePassword)return res.status(403).json({error:'Debes cambiar tu contraseña'});
+  res.set('Cache-Control','private, no-store').json({preferences:await readWorkspacePreferences(req.auth.user.id)});
+ }catch(error){next(error);}
+});
+authRouter.put('/preferences',requireAuth,async(req,res,next)=>{
+ try{
+  if(req.auth.user.mustChangePassword)return res.status(403).json({error:'Debes cambiar tu contraseña'});
+  const {language,background,textSize,softLight,reduceMotion}=req.body||{};
+  if(!['es','en'].includes(language)||!preferenceBackgrounds.has(background)||![100,112,125].includes(textSize)
+   ||typeof softLight!=='boolean'||typeof reduceMotion!=='boolean')
+   return res.status(400).json({error:'Preferencias inválidas'});
+  const preferences={language,background,textSize,softLight,reduceMotion};
+  const serialized=JSON.stringify(preferences);
+  if(req.query.initialize==='1'){
+   // Importar una configuración anterior del navegador solo si la cuenta aún no tiene una.
+   await pool.execute('INSERT IGNORE INTO preferencias_usuario (usuario_id,preferencias) VALUES (?,?)',
+    [req.auth.user.id,serialized]);
+  }else{
+   await pool.execute(`INSERT INTO preferencias_usuario (usuario_id,preferencias) VALUES (?,?)
+    ON DUPLICATE KEY UPDATE preferencias=?`,[req.auth.user.id,serialized,serialized]);
+  }
+  res.set('Cache-Control','private, no-store').json({preferences:await readWorkspacePreferences(req.auth.user.id)});
+ }catch(error){next(error);}
+});
 authRouter.post('/logout',requireAuth,async(req,res,next)=>{
   let conn;
   try {

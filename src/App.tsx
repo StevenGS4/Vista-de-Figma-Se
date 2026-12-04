@@ -648,7 +648,7 @@ function Sidebar({
             onClick={onCollapse}
           >
             {collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
-            {!collapsed && <span>Contraer menú</span>}
+            {!collapsed && <span>{t("Contraer menú","Collapse menu")}</span>}
           </button>
         </div>
       </aside>

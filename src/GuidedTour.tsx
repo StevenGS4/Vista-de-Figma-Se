@@ -2,6 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight, CircleHelp, X } from "lucide-react";
 import { actionDescription, cleanText, contextDescription, fieldDescription, filterDescription, homeTour, moduleTour, tramiteTours } from "./guidedTourContent";
+import { useInterfaceText, useWorkspacePreferences } from "./WorkspacePreferences";
+import { englishTourRules } from "./englishTour";
 import { administrationTour, transferTour } from "./moduleTours";
 import "./guidedTour.css";
 
@@ -158,7 +160,30 @@ function collectSteps(module: string): Step[] {
   return steps;
 }
 
+function collectEnglishSteps(module: string): Step[] {
+  const modal = activeModal();
+  const root = modal ?? (module==="inicio" ? document : document.querySelector(".workspace"));
+  const seen = new Set<HTMLElement>();
+  const steps: Step[] = [];
+  if (root) {
+    for (const [selector,title,description] of englishTourRules(modal ? "" : module)) {
+      const target = [...root.querySelectorAll<HTMLElement>(selector)].find(node => !seen.has(node) && isVisible(node));
+      if (target) {
+        seen.add(target);
+        steps.push({target,title,description});
+      }
+    }
+  }
+  return [{
+    target:null,
+    title:"Working with records in English",
+    description:"English changes the interface. Enter institutional procedure and record data in Spanish. Existing information and official documents remain in their original language.",
+  },...steps];
+}
+
 export default function GuidedTour({ module }: { module: string; role: string }) {
+  const t = useInterfaceText();
+  const {language} = useWorkspacePreferences();
   const [steps, setSteps] = useState<Step[]>([]);
   const [index, setIndex] = useState(0);
   const [modalTarget, setModalTarget] = useState<HTMLElement | null>(null);
@@ -183,6 +208,8 @@ export default function GuidedTour({ module }: { module: string; role: string })
     if (layer && !layer.open) layer.showModal();
     return () => { if (layer?.open) layer.close(); };
   }, [isOpen]);
+
+  useEffect(() => { setSteps([]); },[language]);
 
   useLayoutEffect(() => {
     if (!active) return;
@@ -228,7 +255,7 @@ export default function GuidedTour({ module }: { module: string; role: string })
 
   const close = () => { dialog.current?.close(); setSteps([]); };
   const start = () => {
-    const available = collectSteps(module);
+    const available = language === "en" ? collectEnglishSteps(module) : collectSteps(module);
     setIndex(0);
     setSteps(available.length ? available : [{
       target: null, title: "Ayuda de la pantalla", description: "Espera a que el panel termine de cargar y vuelve a abrir la ayuda.",
@@ -236,7 +263,7 @@ export default function GuidedTour({ module }: { module: string; role: string })
   };
 
   const helpButton = (
-    <button type="button" className={modalTarget ? "guided-tour-help guided-tour-help--modal" : "guided-tour-help"} title="Ayuda guiada" aria-label="Abrir ayuda guiada" onClick={start}>
+    <button type="button" className={modalTarget ? "guided-tour-help guided-tour-help--modal" : "guided-tour-help"} title={t("Ayuda guiada","Guided help")} aria-label={t("Abrir ayuda guiada","Open guided help")} onClick={start}>
       <CircleHelp size={22} aria-hidden="true" />
     </button>
   );
@@ -255,10 +282,10 @@ export default function GuidedTour({ module }: { module: string; role: string })
           {spot ? <div className="guided-tour__spot" style={spot} aria-hidden="true" />
             : <div className="guided-tour__shade" aria-hidden="true" />}
           <div className="guided-tour__card" ref={card} style={position}>
-            <button type="button" className="icon-action guided-tour__close" aria-label="Cerrar recorrido" onClick={close}>
+            <button type="button" className="icon-action guided-tour__close" aria-label={t("Cerrar recorrido","Close tour")} onClick={close}>
               <X size={18} />
             </button>
-            <p className="guided-tour__count">Paso {index + 1} de {steps.length}</p>
+            <p className="guided-tour__count">{t("Paso","Step")} {index + 1} {t("de","of")} {steps.length}</p>
             <h2 id="guided-tour-title" ref={heading} tabIndex={-1}>{active.title}</h2>
             <p key={index} id="guided-tour-description">{active.description}</p>
             <div className="guided-tour__dots" aria-hidden="true">
@@ -266,11 +293,11 @@ export default function GuidedTour({ module }: { module: string; role: string })
             </div>
             <div className="guided-tour__navigation">
               <button type="button" className="button button--secondary" disabled={index === 0}
-                onClick={() => setIndex(index - 1)}><ChevronLeft size={17} />Anterior</button>
+                onClick={() => setIndex(index - 1)}><ChevronLeft size={17} />{t("Anterior","Back")}</button>
               <button type="button" className="button button--primary" onClick={() => {
                 if (index + 1 === steps.length) close();
                 else setIndex(index + 1);
-              }}>{index + 1 === steps.length ? "Finalizar" : "Siguiente"}<ChevronRight size={17} /></button>
+              }}>{index + 1 === steps.length ? t("Finalizar","Finish") : t("Siguiente","Next")}<ChevronRight size={17} /></button>
             </div>
           </div>
         </dialog>,

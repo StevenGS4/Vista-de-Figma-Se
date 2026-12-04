@@ -17,6 +17,20 @@ async function request<T>(path:string,options:RequestInit={}):Promise<T>{
  return data as T;
 }
 export const toUiUser=(u:UserRecord):UserRecord=>({...u,id:String(u.id),areaId:String(u.areaId),password:''});
+export type WorkspacePreferences = {
+ language:'es'|'en';
+ background:'institutional'|'white'|'gray'|'slate'|'black'|'blue';
+ textSize:100|112|125;
+ softLight:boolean;
+ reduceMotion:boolean;
+};
+export const workspacePreferencesApi={
+ get:async()=> (await request<{preferences:WorkspacePreferences|null}>('/api/auth/preferences')).preferences,
+ save:async(preferences:WorkspacePreferences,initialize=false)=>
+  (await request<{preferences:WorkspacePreferences}>('/api/auth/preferences'+(initialize?'?initialize=1':''),{
+   method:'PUT',body:JSON.stringify(preferences),
+  })).preferences,
+};
 export const authApi={
  login:async(email:string,password:string)=>toUiUser((await request<{user:UserRecord}>('/api/auth/login',{method:'POST',body:JSON.stringify({email,password}),signal:AbortSignal.timeout(15000)})).user),
  me:async()=>toUiUser((await request<{user:UserRecord}>('/api/auth/me')).user),

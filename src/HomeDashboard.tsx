@@ -43,6 +43,23 @@ function PendingCard({ title, summary, description, icon: Icon, color, onClick }
   </button>;
 }
 
+const englishActivityTitles: Record<string,string> = {
+  "Movimiento registrado": "Activity recorded",
+  "Inventario registrado": "Inventory registered",
+  "Inventario actualizado": "Inventory updated",
+  "Inventario eliminado": "Inventory deleted",
+  "Transferencia solicitada": "Transfer requested",
+  "Transferencia reenviada": "Transfer resubmitted",
+  "Visto bueno registrado": "Approval recorded",
+  "Observaciones registradas": "Review comments recorded",
+  "Transferencia aceptada": "Transfer accepted",
+  "Recepción física registrada": "Physical receipt recorded",
+  "Préstamo registrado": "Loan registered",
+  "Devolución registrada": "Return recorded",
+  "Reporte por tardanza emitido": "Overdue report issued",
+  "Ubicación actualizada": "Location updated",
+  "Inventario Excel descargado": "Excel inventory downloaded",
+};
 export default function HomeDashboard({user,role,allowedModules,onNavigate,onOpenFolio,onOpenInventory,onOpenDisposal,transfers,personalLoans,staffLoans,permissions,onOpenLoans,records}:{
   user:UserRecord;role:Role;allowedModules:HomeModule[];onNavigate:(module:HomeModule)=>void;
   onOpenFolio:(module:"transferencias"|"prestamos",folio:string)=>void;
@@ -152,8 +169,8 @@ export default function HomeDashboard({user,role,allowedModules,onNavigate,onOpe
           {activity.map(item=>{const Icon=activityIcon(item.action);const target=allowedModules.includes(item.module as HomeModule)?item.module as HomeModule:null;return (
             <button type="button" className="activity-item home-activity-button" key={item.id} disabled={!target} onClick={()=>target&&onNavigate(target)}>
               <span className={"activity-item__icon activity-item__icon--"+activityColor(item.action)}><Icon size={17}/></span>
-              <span><strong>{item.title}</strong><small>{item.detail}</small></span>
-              <time><Clock3 size={14}/>{item.date ? formatTepicTimestamp(item.date) : "Registrado"}</time>
+              <span><strong>{t(item.title,englishActivityTitles[item.title] ?? "Activity recorded")}</strong><small>{item.detail}</small></span>
+              <time><Clock3 size={14}/>{item.date ? formatTepicTimestamp(item.date) : t("Registrado","Recorded")}</time>
             </button>
           );})}
         </div>
