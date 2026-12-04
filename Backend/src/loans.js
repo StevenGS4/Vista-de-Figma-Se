@@ -6,7 +6,7 @@ import { pool } from './config/database.js';
 import { requireAuth } from './auth.js';
 import { parseLocation } from './concentration-policy.js';
 import { lockPhysicalLayout, readPhysicalRooms, requirePhysicalDestination } from './physical-layout.js';
-import { canManageLoans, parseLoanSelection, parseReturnItems, validDate } from './loan-policy.js';
+import { canManageLoans, parseLoanSelection, parseReturnItems, parseReturnIncidents, readReturnIncident, returnObservation, validDate } from './loan-policy.js';
 
 export const loansRouter=express.Router();
 loansRouter.use(requireAuth);
@@ -142,6 +142,7 @@ function formatLoan(p,items,movements,sourceLocations){
    recordYear:x.codigo_clasificacion?.match(/\.(\d{4})$/)?.[1]||(x.recordYear?String(x.recordYear):''),filesCount:x.filesCount,foliosCount:x.foliosCount,location:x.physicalLocation,sourceLocation:sourceLocations['REG-'+x.expediente_id]??null,
    returnedDate:x.returnedDate||'',
    deliveryCondition:deliveryConditions.get(String(x.expediente_id))||'',
+   returnIncident:x.returnedDate?readReturnIncident(x.observaciones_devolucion):null,
    condition:x.returnedDate?conditionFromNotes(x.observaciones_devolucion):''
   })),
   deliveredRecordIds:items.map(x=>'REG-'+x.expediente_id),
@@ -346,6 +347,9 @@ loansRouter.get('/usuarios-elegibles',async(req,res,next)=>{
   guard(req.auth.user);
   const [rows]=await pool.query(`SELECT u.id, CONCAT_WS(' ',u.nombres,u.apellido_paterno,u.apellido_materno) AS name,
   a.codigo AS areaId,
+  (SELECT COUNT(*) FROM prestamos p JOIN prestamo_expedientes pe ON pe.prestamo_id=p.id
+    WHERE p.solicitante_usuario_id=u.id AND pe.devuelto_en IS NOT NULL
+      AND pe.observaciones_devolucion LIKE 'Estado al recibir: Con incidencias.%') AS returnIncidentCount,
   (LOWER(a.nombre) LIKE '%concentraci%' OR EXISTS(
    SELECT 1 FROM usuario_roles ur JOIN roles r ON r.id=ur.rol_id
    WHERE ur.usuario_id=u.id AND r.codigo IN ('PRESTAMOS','ADMIN'))) AS canDeliver
@@ -353,7 +357,7 @@ loansRouter.get('/usuarios-elegibles',async(req,res,next)=>{
   WHERE u.estado='ACTIVO' AND a.activo=1 ORDER BY a.nombre,u.nombres,u.apellido_paterno`);
   res.set('Cache-Control','private, no-store');
   res.json({users:rows.map(row=>({
-   id:String(row.id),name:row.name,areaId:row.areaId,canDeliver:Boolean(row.canDeliver)
+   id:String(row.id),name:row.name,areaId:row.areaId,canDeliver:Boolean(row.canDeliver),returnIncidentCount:Number(row.returnIncidentCount)
   }))});
  }catch(e){next(e);}
 });
@@ -477,6 +481,9 @@ loansRouter.post('/:id/returns',async(req,res,next)=>{
   if(ids.some(expId=>!returnConditions.has(conditions?.['REG-'+expId])))
    throw fail('Indica el estado de cada expediente recibido');
 
+  let incidents;
+  try{incidents=parseReturnIncidents(ids,conditions,req.body?.incidents);}catch(error){throw fail(error.message);}
+
   const provided=req.body?.locations??{};
   if(typeof provided!=='object'||Array.isArray(provided))throw fail('Ubicaciones inválidas');
   const targets=new Map();
@@ -507,13 +514,20 @@ loansRouter.post('/:id/returns',async(req,res,next)=>{
    const recordId='REG-'+expId;
    const condition=conditions[recordId];
    const prefix='Estado al recibir: '+conditionLabel[condition]+'. Recibido físicamente por: '+receiver;
-   const observation=(prefix+(notes?' | '+notes:'')).slice(0,2000);
+   const incident=incidents.get(recordId);
+   const observation=returnObservation(prefix,notes,incident);
    // El procedimiento valida el pendiente y cambia la disponibilidad con el permiso del trigger.
    await conn.query('CALL sp_devolver_expediente(?,?,?)',[id,expId,user.id]);
    completed.push(recordId);
    await conn.beginTransaction();
+   await conn.execute('UPDATE prestamo_expedientes SET observaciones_devolucion=? WHERE prestamo_id=? AND expediente_id=?',
+    [observation,id,expId]);
+   await conn.execute('INSERT INTO auditoria(actor_id,entidad,entidad_id,accion,detalle) VALUES (?,?,?,?,?)',
+    [user.id,'prestamos',id,'DEVOLUCION',JSON.stringify({recordIds:[recordId],receivedBy:receiver,conditions:{[recordId]:condition},...(incident?{incidents:{[recordId]:incident}}:{})})]);
+   await conn.commit();
    const destination=targets.get(expId);
    if(destination){
+    await conn.beginTransaction();
     await requirePhysicalDestination(conn,await lockPhysicalLayout(conn),destination);
     const [{affectedRows}]=await conn.execute(`UPDATE expedientes SET archivo_zona=?,lugar_resguardo=?,estante=?,nivel=?,seccion_fisica=?
       WHERE id=? AND etapa='CONCENTRACION' AND disponibilidad='EN_ARCHIVO'`,
@@ -524,12 +538,8 @@ loansRouter.post('/:id/returns',async(req,res,next)=>{
     }
     await conn.execute('INSERT INTO auditoria(actor_id,entidad,entidad_id,accion,detalle) VALUES (?,?,?,?,?)',
      [user.id,'expedientes',expId,'ACTUALIZAR_UBICACION',JSON.stringify({prestamoId:id,...destination})]);
+    await conn.commit();
    }
-   await conn.execute('UPDATE prestamo_expedientes SET observaciones_devolucion=? WHERE prestamo_id=? AND expediente_id=?',
-    [observation,id,expId]);
-   await conn.execute('INSERT INTO auditoria(actor_id,entidad,entidad_id,accion,detalle) VALUES (?,?,?,?,?)',
-    [user.id,'prestamos',id,'DEVOLUCION',JSON.stringify({recordIds:[recordId],receivedBy:receiver,conditions:{[recordId]:condition}})]);
-   await conn.commit();
   }
   res.json({loan:await oneLoan(id,conn)});
  }catch(e){

@@ -23,6 +23,7 @@ export type LoanItem = {
   location?: string;
   sourceLocation?: string | null;
   returnedDate: string;
+  returnIncident?: string | null;
   condition: LoanReturnCondition | "";
   deliveryCondition?: LoanReturnCondition | "";
 };

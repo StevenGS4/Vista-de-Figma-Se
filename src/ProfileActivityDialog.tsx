@@ -175,6 +175,7 @@ function MyLoans({ loans, today, loading, error, targetFolio, reports }: { loans
                 <dl>{fields.map(([label,value]) => <div key={label}>
                   <dt>{uiLabel(label)}</dt><dd>{value || "—"}</dd>
                 </div>)}</dl>
+                {record.returnIncident && <p className="mt-2 whitespace-pre-wrap"><strong>{uiLabel("Incidencia de devolución")}</strong> · {record.returnIncident}</p>}
               </td></tr>}</Fragment>;
             })}</tbody>
           </table>

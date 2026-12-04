@@ -23,3 +23,25 @@ export function parseReturnItems(records){
   throw new Error('Expedientes devueltos duplicados o inválidos');
  return ids;
 }
+
+const incidentLabel = '\nIncidencia de devolución: ';
+export function parseReturnIncidents(ids, conditions, raw) {
+ const issues=raw??{};
+ if(typeof issues!=='object'||Array.isArray(issues))throw new Error('Incidencias inválidas');
+ const expected=new Set(ids.map(id=>'REG-'+id).filter(id=>conditions[id]==='ISSUE'));
+ if(Object.keys(issues).some(id=>!expected.has(id)))throw new Error('Solo describe incidencias de los expedientes marcados con incidencias');
+ return new Map([...expected].map(id=>{
+  const detail=typeof issues[id]==='string'?issues[id].trim():'';
+  if(!detail||detail.length>1000)throw new Error('Describe cada incidencia en un máximo de 1,000 caracteres.');
+  return [id,detail];
+ }));
+}
+export function returnObservation(prefix,notes,incident) {
+ const suffix=incident?incidentLabel+incident:'';
+ return (prefix+(notes?' | '+notes.replaceAll(incidentLabel,' | Incidencia de devolución: '):'')).slice(0,2000-suffix.length)+suffix;
+}
+export function readReturnIncident(observation) {
+ if(typeof observation!=='string'||!observation.startsWith('Estado al recibir: Con incidencias.'))return null;
+ const start=observation.indexOf(incidentLabel);
+ return start<0?null:observation.slice(start+incidentLabel.length)||null;
+}

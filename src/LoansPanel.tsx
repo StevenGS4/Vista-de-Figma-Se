@@ -282,12 +282,11 @@ function LoanTray({
         </div>
         {!reportsOpen && showFilters && <div className="loan-filter-tools">
           <form onSubmit={event=>{event.preventDefault();setApplied(draft);setPage(1);}}>
-            <LoanFilterFields filters={draft} loans={loans} onChange={setDraft}/>
-            <p className="field-hint">{uiLabel("El folio PRE identifica el préstamo. El sistema lo genera al registrar la entrega con el año y un identificador aleatorio.")}</p>
-            <div className="loan-filter-actions">
+            <LoanFilterFields filters={draft} loans={loans} onChange={setDraft} actions={<div className="loan-filter-inline-actions">
               <Button className="button--secondary" onClick={()=>{setDraft(emptyLoanFilters);setApplied(emptyLoanFilters);setSearch("");setPage(1);}}>{uiLabel("Limpiar filtros")}</Button>
               <Button className="button--primary" type="submit">{uiLabel("Aplicar filtros")}</Button>
-            </div>
+            </div>}/>
+            <p className="field-hint">{uiLabel("El folio PRE identifica el préstamo. El sistema lo genera al registrar la entrega con el año y un identificador aleatorio.")}</p>
           </form>
         </div>}
         {reportsOpen ? <OverdueReports loans={loans} onOpen={onOpen}/> : <div className="table-scroll">
@@ -826,6 +825,7 @@ function LoanForm({
   }, [currentUser.id]);
   const requesterOptions = staff.filter(user => user.areaId === form.requestingAreaId);
   const delivererOptions = staff.filter(user => user.canDeliver);
+  const previousIncidents = requesterOptions.find(user=>user.id===form.requesterUserId)?.returnIncidentCount ?? 0;
   const [errors, setErrors] = useState<Partial<Record<keyof LoanFormData, string>>>({});
   const [confirmOpen, setConfirmOpen] = useState(false);
 
@@ -944,6 +944,7 @@ function LoanForm({
                 <option value="">{!form.requestingAreaId ? "Selecciona primero el área" : "Selecciona un empleado del área"}</option>
                 {requesterOptions.map(employee => <option key={employee.id} value={employee.id}>{employee.name}</option>)}
               </select>
+              {previousIncidents>0 && <small className="loan-incidence-count" role="status">{uiLabel("Incidencias previas de devolución")} · {previousIncidents}</small>}
             </LoanField>
             <LoanField error={errors.loanDate} label={uiLabel("Fecha del préstamo")} required>
               <input
@@ -1254,7 +1255,7 @@ function ReturnForm({
   currentUser: UserRecord;
   loan: ArchivalLoan;
   onBack: () => void;
-  onSave: (date: string, receivedBy: string, notes: string, returnedIds: string[], conditions: Record<string, LoanReturnCondition>, locations: ReturnLocationMap) => Promise<void>;
+  onSave: (date: string, receivedBy: string, notes: string, returnedIds: string[], conditions: Record<string, LoanReturnCondition>, locations: ReturnLocationMap, incidents: Record<string,string>) => Promise<void>;
   record?: ArchivalRecord;
 }) {
   const uiLabel = useLocalizedLabels();
@@ -1267,6 +1268,7 @@ function ReturnForm({
     { id, number: record?.recordNumber || id, title: record?.title || "Expediente", location:record?.id===id?locationSummary(record):"" });
   const allowsPartialReturn = inventoryLoan || (loan.items?.length ?? pendingIds.length) > 1;
   const [returnedIds, setReturnedIds] = useState<string[]>([]);
+  const [incidents,setIncidents]=useState<Record<string,string>>({});
   const [conditions, setConditions] = useState<Record<string, LoanReturnCondition>>({});
   const [locations,setLocations]=useState<ReturnLocationMap>({});
   const [locationOpen,setLocationOpen]=useState(false);
@@ -1300,6 +1302,8 @@ function ReturnForm({
           if (!selectedIds.length) next.items = "Marca al menos un expediente recibido.";
           else if (selectedIds.some(id => !conditions[id]))
             next.items = "Indica el estado de cada expediente marcado.";
+          else if (selectedIds.some(id=>conditions[id]==="ISSUE"&&!incidents[id]?.trim()))
+            next.items = "Describe la incidencia de cada expediente marcado con incidencias.";
           setErrors(next);
           if (!Object.keys(next).length) setConfirmOpen(true);
         }}
@@ -1362,7 +1366,12 @@ function ReturnForm({
                           <option value="GOOD">{uiLabel("Buen estado")}</option>
                           <option value="ISSUE">{uiLabel("Con incidencias")}</option>
                         </select>
-                      </label></td>
+                      </label>
+                      {checked && conditions[item.id]==="ISSUE" && <label className="form-field loan-return-incident">
+                        <span>{uiLabel("Describe la incidencia")}</span>
+                        <textarea required maxLength={1000} rows={3} value={incidents[item.id]??""}
+                          onChange={event=>setIncidents(current=>({...current,[item.id]:event.target.value}))}/>
+                      </label>}</td>
                     </tr>
                   );
                 })}</tbody>
@@ -1397,7 +1406,8 @@ function ReturnForm({
             if (saving) return;
             setSaving(true);
             try {
-              await onSave(date, receivedBy.trim(), notes.trim(), selectedIds, conditions, Object.fromEntries(selectedIds.filter(id=>locations[id]).map(id=>[id,locations[id]])));
+              await onSave(date, receivedBy.trim(), notes.trim(), selectedIds, conditions, Object.fromEntries(selectedIds.filter(id=>locations[id]).map(id=>[id,locations[id]])),
+                Object.fromEntries(selectedIds.filter(id=>conditions[id]==="ISSUE").map(id=>[id,incidents[id].trim()])));
             } finally {
               setSaving(false);
               setConfirmOpen(false);
@@ -1416,7 +1426,7 @@ function LoanHistory({
 }: {
   loan: ArchivalLoan;
   onBack: () => void;
-  record: ArchivalRecord;
+  record?: ArchivalRecord;
 }) {
   const uiLabel = useLocalizedLabels();
   return (
@@ -1427,11 +1437,19 @@ function LoanHistory({
             <ArrowLeft size={17} />{uiLabel("Volver al préstamo")}</button>
           <h2>{uiLabel("Historial de movimientos")}</h2>
           <p>
-            {loan.folio} · {record.recordNumber}
+            {loan.folio} · {record?.recordNumber ?? loan.items?.[0]?.number ?? "—"}
           </p>
         </div>
         <LoanStatusBadge loan={loan} />
       </div>
+      {loan.items?.some(item=>item.returnIncident) && <section className="surface loan-incidence-history">
+        <h3>{uiLabel("Incidencias de devolución del solicitante")}</h3>
+        {loan.items.filter(item=>item.returnIncident).map(item=><article key={item.id}>
+          <strong>{item.title} · {item.number}</strong>
+          <p>{loan.requesterName} · {formatDate(item.returnedDate)}</p>
+          <p className="whitespace-pre-wrap">{item.returnIncident}</p>
+        </article>)}
+      </section>}
       <section className="surface loan-history-card">
         <div className="timeline-card__heading">
           <History size={20} />
@@ -1559,10 +1577,10 @@ export default function LoansPanel({
       setLoanError({ title: "No se pudo registrar el préstamo", detail: message });
     }
   };
-  const returnLoan=async(date:string,receivedBy:string,notes:string,returnedIds:string[],conditions:Record<string,LoanReturnCondition>,locations:ReturnLocationMap)=>{
+  const returnLoan=async(date:string,receivedBy:string,notes:string,returnedIds:string[],conditions:Record<string,LoanReturnCondition>,locations:ReturnLocationMap,incidents:Record<string,string>)=>{
     if(!selectedLoan)return;
     try{
-      const updated=await loanApi.returnItems(selectedLoan.id,returnedIds,date,receivedBy,notes,conditions,locations);
+      const updated=await loanApi.returnItems(selectedLoan.id,returnedIds,date,receivedBy,notes,conditions,locations,incidents);
       onLoansChange(loans.map(l=>l.id===updated.id?updated:l));
       const updatedRecords=await concentrationApi.list().catch(error=>{
         console.error("Devolución confirmada; no se pudo actualizar la consulta:",error);
@@ -1701,8 +1719,7 @@ export default function LoansPanel({
 
   if (view === "history" && selectedLoan) {
     const record = recordFor(records, selectedLoan.recordId);
-    if (record)
-      return <LoanHistory loan={selectedLoan} onBack={() => setView("detail")} record={record} />;
+    return <LoanHistory loan={selectedLoan} onBack={() => setView("detail")} record={record} />;
   }
 
   if (view === "detail" && selectedLoan) {

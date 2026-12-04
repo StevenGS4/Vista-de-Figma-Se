@@ -9287,3 +9287,29 @@
   .loan-search-controls { width: 100%; }
   .loan-filterbar .loan-search-controls .search-box { width: auto; }
 }
+
+.loan-filter-tools { container-type: inline-size; }
+.loan-filter-inline-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: flex-end;
+  grid-column: 1 / -1;
+  gap: 8px;
+}
+.loan-filter-inline-actions > button { min-height: 36px; }
+.loan-filter-tools .field-hint { margin-top: 6px; }
+@container (min-width: 800px) {
+  .loan-filter-tools .loan-advanced-filters { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .loan-filter-inline-actions { grid-column: span 2; }
+}
+@container (min-width: 1030px) {
+  .loan-filter-tools .loan-advanced-filters { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .loan-filter-inline-actions { grid-column: 6 / -1; }
+}
+.loan-return-incident { margin-top: 8px; min-width: min(220px, 45vw); }
+.loan-return-incident textarea { width: 100%; white-space: pre-wrap; }
+.loan-incidence-count { color: var(--work-warm-fg, #684a17); }
+.loan-incidence-history { padding: 16px; margin-bottom: 14px; }
+.loan-incidence-history article { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--gray-200); }
+.loan-incidence-history h3 { font-weight: 700; }

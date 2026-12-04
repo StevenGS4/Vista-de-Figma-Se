@@ -4,6 +4,7 @@ import express from 'express';
 import { pool } from './config/database.js';
 import { requireAuth, requireAdmin } from './auth.js';
 import { readOverdueLoanReports } from './loans.js';
+import { readReturnIncident } from './loan-policy.js';
 import { noticeScope, recordSessionActivity, saveNotices, staffNotices } from './profile-activity.js';
 
 // Solo acciones realizadas por la cuenta autenticada. La tabla auditoria ya
@@ -73,7 +74,7 @@ homeRouter.get('/mis-prestamos',async(req,res,next)=>{
    DATE_FORMAT(e.apertura,'%Y') AS openingYear,sc.codigo AS sectionCode,sc.nombre AS sectionName,
    sr.codigo AS seriesCode,sr.nombre AS seriesName,origin.folio AS recordInventory,
    CAST(e.legajos AS CHAR) AS filesCount,d.tradicion AS tradition,
-   DATE_FORMAT(pe.devuelto_en,'%Y-%m-%d') AS recordReturnedDate
+   DATE_FORMAT(pe.devuelto_en,'%Y-%m-%d') AS recordReturnedDate, pe.observaciones_devolucion AS recordReturnNotes
    FROM prestamos p LEFT JOIN inventarios i ON i.id=p.inventario_id
    LEFT JOIN prestamo_expedientes pe ON pe.prestamo_id=p.id
    LEFT JOIN expedientes e ON e.id=pe.expediente_id AND ${visibility.sql}
@@ -86,13 +87,14 @@ homeRouter.get('/mis-prestamos',async(req,res,next)=>{
     pe.devuelto_en IS NOT NULL,pe.expediente_id`,[...visibility.args,req.auth.user.id]);
   const loansByFolio=new Map();
   for(const {recordId,recordNumber,title,recordReturnedDate,recordVisible,classificationCode,openingYear,
-   sectionCode,sectionName,seriesCode,seriesName,recordInventory,filesCount,tradition,...summary} of rows){
+   sectionCode,sectionName,seriesCode,seriesName,recordInventory,filesCount,tradition,recordReturnNotes,...summary} of rows){
    if(!loansByFolio.has(summary.folio)){
     const record=[recordNumber,title].filter(Boolean).join(' · ')||null;
     loansByFolio.set(summary.folio,{...summary,record,records:[]});
    }
    if(recordId)loansByFolio.get(summary.folio).records.push({
     id:recordId,number:recordNumber,title,returnedDate:recordReturnedDate,
+    returnIncident:recordVisible?readReturnIncident(recordReturnNotes):null,
     details:recordVisible?{
      year:classificationCode?.match(/\.(\d{4})$/)?.[1]||openingYear,
      classificationCode,sectionCode,sectionName,seriesCode,seriesName,

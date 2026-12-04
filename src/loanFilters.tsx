@@ -32,7 +32,7 @@ export function matchLoanFilters(loan: ArchivalLoan, f: LoanFilters) {
     (!(f.title.trim() || f.recordYear || f.folios) || items.some(item=>matchLoanItem(item,f)));
 }
 
-export function LoanFilterFields({filters, loans, onChange}: {filters:LoanFilters;loans:ArchivalLoan[];onChange:(value:LoanFilters)=>void}) {
+export function LoanFilterFields({filters, loans, onChange, actions}: {filters:LoanFilters;loans:ArchivalLoan[];onChange:(value:LoanFilters)=>void;actions?:React.ReactNode}) {
   const label = useLocalizedLabels();
   const bind = (key: keyof LoanFilters) => ({
     value:filters[key],onChange:(event:React.ChangeEvent<HTMLInputElement|HTMLSelectElement>)=>onChange({...filters,[key]:event.target.value}),
@@ -50,5 +50,6 @@ export function LoanFilterFields({filters, loans, onChange}: {filters:LoanFilter
     <label className="form-field"><span>{label("Mes del préstamo")}</span><select {...bind("month")}><option value="">{label("Todos")}</option>{Array.from({length:12},(_,i)=><option key={i} value={String(i+1).padStart(2,"0")}>{new Intl.DateTimeFormat("es-MX",{month:"long",timeZone:"UTC"}).format(new Date(Date.UTC(2025,i,1)))}</option>)}</select></label>
     <label className="form-field"><span>{label("Préstamo desde")}</span><input type="date" max={filters.to || todayInTepic()} {...bind("from")}/></label>
     <label className="form-field"><span>{label("Préstamo hasta")}</span><input type="date" min={filters.from || undefined} max={todayInTepic()} {...bind("to")}/></label>
+    {actions}
   </div>;
 }

@@ -169,7 +169,7 @@ export const concentrationApi={
 };
 
 import type { ArchivalLoan, LoanReturnCondition } from './loans';
-export type LoanEligibleUser={id:string;name:string;areaId:string;canDeliver:boolean};
+export type LoanEligibleUser={id:string;name:string;areaId:string;canDeliver:boolean;returnIncidentCount?:number};
 export type NewLoanPayload={
  mode:'INDIVIDUAL';
  recordIds:string[];
@@ -213,9 +213,9 @@ export const loanApi={
  create:async(payload:NewLoanPayload)=>(await request<{loan:ArchivalLoan}>('/api/prestamos',{
   method:'POST',body:JSON.stringify(payload)
  })).loan,
- returnItems:async(id:string,recordIds:string[],date:string,receivedBy:string,notes:string,conditions?:Record<string,LoanReturnCondition>,locations?:Record<string,PhysicalAddress>)=>
+ returnItems:async(id:string,recordIds:string[],date:string,receivedBy:string,notes:string,conditions?:Record<string,LoanReturnCondition>,locations?:Record<string,PhysicalAddress>,incidents?:Record<string,string>)=>
   (await request<{loan:ArchivalLoan}>('/api/prestamos/'+encodeURIComponent(id)+'/returns',{
-    method:'POST',body:JSON.stringify({recordIds,date,receivedBy,notes,conditions,locations})
+    method:'POST',body:JSON.stringify({recordIds,date,receivedBy,notes,conditions,locations,incidents})
   })).loan,
 };
 
@@ -269,7 +269,7 @@ export type PersonalLoan = {
  folio:string;status:string;inventory:string|null;record:string|null;
  loanDate:string;dueDate:string|null;returnedDate:string|null;
  records:{
-  id:string;number:string|null;title:string|null;returnedDate:string|null;
+  id:string;number:string|null;title:string|null;returnedDate:string|null;returnIncident?:string|null;
   details?:{
    year:string|null;classificationCode:string|null;sectionCode:string|null;sectionName:string|null;
    seriesCode:string|null;seriesName:string|null;inventoryFolio:string|null;filesCount:string|null;tradition:string|null;
