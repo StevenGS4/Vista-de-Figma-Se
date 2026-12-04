@@ -3,6 +3,8 @@ import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight, CircleHelp, X } from "lucide-react";
 import { actionDescription, cleanText, contextDescription, fieldDescription, filterDescription, homeTour, moduleTour, tramiteTours } from "./guidedTourContent";
 import { useInterfaceText, useWorkspacePreferences } from "./WorkspacePreferences";
+import { concentrationTour } from "./concentrationTour";
+import type { Role } from "./data";
 import { englishTourRules } from "./englishTour";
 import { administrationTour, transferTour } from "./moduleTours";
 import "./guidedTour.css";
@@ -181,7 +183,7 @@ function collectEnglishSteps(module: string): Step[] {
   },...steps];
 }
 
-export default function GuidedTour({ module }: { module: string; role: string }) {
+export default function GuidedTour({ module, role }: { module: string; role: Role }) {
   const t = useInterfaceText();
   const {language} = useWorkspacePreferences();
   const [steps, setSteps] = useState<Step[]>([]);
@@ -255,10 +257,16 @@ export default function GuidedTour({ module }: { module: string; role: string })
 
   const close = () => { dialog.current?.close(); setSteps([]); };
   const start = () => {
-    const available = language === "en" ? collectEnglishSteps(module) : collectSteps(module);
+    const concentrationRoot = module === "concentracion"
+      ? activeModal() ?? document.querySelector<HTMLElement>(".workspace")
+      : null;
+    const available = concentrationRoot
+      ? concentrationTour(concentrationRoot, role, language, isVisible)
+      : language === "en" ? collectEnglishSteps(module) : collectSteps(module);
     setIndex(0);
     setSteps(available.length ? available : [{
-      target: null, title: "Ayuda de la pantalla", description: "Espera a que el panel termine de cargar y vuelve a abrir la ayuda.",
+      target: null, title: t("Ayuda de la pantalla","Screen help"),
+      description: t("Espera a que el panel termine de cargar y vuelve a abrir la ayuda.","Wait for the panel to load, then reopen help."),
     }]);
   };
 

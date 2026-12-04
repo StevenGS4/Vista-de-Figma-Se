@@ -49,8 +49,8 @@ function Select({label,value,onChange,items,all}:{
 const initial={year:"",section:"",series:"",area:"",owner:"",edition:"",availability:"",from:"",to:""};
 type Filters=typeof initial;
 
-export default function ConcentrationDirectory({records,initialSearch,canFilterArea,canFilterOwner,actions,onView,isLocked}:{
-  records:ArchivalRecord[];initialSearch:string;canFilterArea:boolean;canFilterOwner:boolean;
+export default function ConcentrationDirectory({records,initialSearch,canEdit,canFilterArea,canFilterOwner,actions,onView,isLocked}:{
+  records:ArchivalRecord[];initialSearch:string;canEdit:boolean;canFilterArea:boolean;canFilterOwner:boolean;
   actions:(record:ArchivalRecord)=>ReactNode;onView?:(record:ArchivalRecord)=>void;isLocked:(record:ArchivalRecord)=>boolean;
 }){
   const t = useInterfaceText();
@@ -95,7 +95,8 @@ export default function ConcentrationDirectory({records,initialSearch,canFilterA
       <h2>{t("Archivo de concentración","Records Center")}</h2>
       <p>{t("Consulta los expedientes transferidos por sección y serie documental.","Browse transferred records by section and series.")}</p>
     </div></div>
-    <section className="surface records-table-card concentration-directory">
+    <section className="surface records-table-card concentration-directory"
+      data-concentration-edit={canEdit} data-concentration-detail={Boolean(onView)}>
       <header className="records-filter-head concentration-directory__heading">
         <Archive size={24} aria-hidden="true"/>
         <h3>{t("Secciones documentales","Records Sections")}</h3>

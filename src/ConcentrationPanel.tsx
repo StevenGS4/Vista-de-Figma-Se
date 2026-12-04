@@ -52,14 +52,16 @@ function Button({
   className = "",
   onClick,
   type = "button",
+  helpTarget,
 }: {
   children: ReactNode;
   className?: string;
   onClick?: () => void;
   type?: "button" | "submit";
+  helpTarget?: string;
 }) {
   return (
-    <button className={`button ${className}`} onClick={onClick} type={type}>
+    <button className={`button ${className}`} onClick={onClick} type={type} data-concentration-help={helpTarget}>
       {children}
     </button>
   );
@@ -95,7 +97,7 @@ function EditInventoryData({record, onCancel, onSave}: {
   const field = "grid gap-1 text-sm font-medium text-[#244f41]";
   const control = "w-full rounded-md border border-[#a9beb5] bg-[#fbfaf6] px-3 py-2";
   return (
-    <section className="surface overflow-hidden rounded-xl">
+    <section className="surface overflow-hidden rounded-xl" data-concentration-help="inventory-form">
       <div className="records-filter-head"><h3>{uiLabel("Datos del inventario ·")}{" "}{record.title}</h3></div>
       <form className="grid gap-4 p-5" onSubmit={async event => {
         event.preventDefault();
@@ -106,7 +108,7 @@ function EditInventoryData({record, onCancel, onSave}: {
         catch (cause) { setError(cause instanceof Error ? cause.message : "No se pudieron guardar los datos."); }
         finally { setSaving(false); }
       }}>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3 sm:grid-cols-2" data-concentration-help="inventory-choices">
           <label className={field}>{uiLabel("Condiciones de acceso")}<select className={control} value={data.access} onChange={event => update("access", event.target.value)}>
               <option value="">{uiLabel("Pendiente")}</option>
               {Object.entries(accessLabels).map(([key, label]) => <option key={key} value={key}>{key} · {uiLabel(label)}</option>)}
@@ -522,13 +524,15 @@ function DetailSection({
   children,
   icon,
   title,
+  helpTarget,
 }: {
   children: ReactNode;
   icon: ReactNode;
   title: string;
+  helpTarget: string;
 }) {
   return (
-    <section className="record-detail-group">
+    <section className="record-detail-group" data-concentration-help={helpTarget}>
       <h3>
         {icon}
         {title}
@@ -579,13 +583,13 @@ function ConcentrationDetail({
           <AvailabilityBadge value={disposed ? "Baja definitiva" : record.availability} />
         </div>
         {canEditLocation && (
-          <Button className="button--primary" onClick={onEditLocation}>
+          <Button className="button--primary" onClick={onEditLocation} helpTarget="edit-location">
             <MapPin size={16} />{uiLabel("Editar ubicación")}</Button>
         )}
       </div>
 
       <div className="record-detail-grid concentration-detail-grid">
-        <DetailSection icon={<Files size={17} />} title={uiLabel("Identificación documental")}>
+        <DetailSection icon={<Files size={17} />} title={uiLabel("Identificación documental")} helpTarget="identification">
           <DetailField label={uiLabel("Unidad administrativa")} value={record.administrativeUnit} />
           <DetailField label={uiLabel("Área generadora")} value={areaName(record.areaId)} />
           <DetailField label={uiLabel("Responsable del área")} value={record.responsible} />
@@ -595,14 +599,14 @@ function ConcentrationDetail({
           <DetailField label={uiLabel("Descripción")} value={record.description} />
           <DetailField label={uiLabel("Observaciones")} value={record.observations} />
         </DetailSection>
-        <DetailSection icon={<FolderTree size={17} />} title={uiLabel("Clasificación CADIDO")}>
+        <DetailSection icon={<FolderTree size={17} />} title={uiLabel("Clasificación CADIDO")} helpTarget="classification">
           <DetailField label={uiLabel("Sección documental")} value={sectionName(record.cadidoSectionId)} />
           <DetailField label={uiLabel("Serie documental")} value={seriesName(record.cadidoSeriesId)} />
           <DetailField label={uiLabel("Código de clasificación archivística")} value={record.archiveClassificationCode || record.cadidoCode} />
           <DetailField label={uiLabel("Soporte documental")} value={record.supportType} />
           <DetailField label={uiLabel("Valor documental")} value={record.documentaryValues.join(", ")} />
         </DetailSection>
-        <DetailSection icon={<CalendarDays size={17} />} title={uiLabel("Fechas y vigencias")}>
+        <DetailSection icon={<CalendarDays size={17} />} title={uiLabel("Fechas y vigencias")} helpTarget="dates">
           <DetailField label={uiLabel("Fecha de apertura")} value={formatDate(record.openDate)} />
           <DetailField label={uiLabel("Fecha de cierre")} value={formatDate(record.closeDate)} />
           <DetailField label={uiLabel("Vigencia en trámite")} value={`${record.currentValidity} años`} />
@@ -613,7 +617,7 @@ function ConcentrationDetail({
           <DetailField label={uiLabel("Vigencia total")} value={`${record.totalValidity} años`} />
           <DetailField label={uiLabel("Etapa archivística")} value={uiLabel(record.stage)} />
         </DetailSection>
-        <DetailSection icon={<MapPin size={17} />} title={uiLabel("Ubicación física completa")}>
+        <DetailSection icon={<MapPin size={17} />} title={uiLabel("Ubicación física completa")} helpTarget="storage">
           <DetailField label={uiLabel("Archivo o zona")} value={record.archiveZone} />
           <DetailField label={uiLabel("Sala")} value={record.room} />
           <DetailField label={uiLabel("Ubicación exacta")} value={locationSummary(record)} />
@@ -621,7 +625,7 @@ function ConcentrationDetail({
           <DetailField label={uiLabel("Caja")} value={record.locationBox} />
           <DetailField label={uiLabel("Observaciones")} value={record.locationNotes} />
         </DetailSection>
-        <DetailSection icon={<FileCheck2 size={17} />} title={uiLabel("Transferencia aceptada")}>
+        <DetailSection icon={<FileCheck2 size={17} />} title={uiLabel("Transferencia aceptada")} helpTarget="transfer">
           <DetailField label={uiLabel("Fecha de transferencia")} value={formatDate(record.transferDate)} />
           <DetailField
             label={uiLabel("Fecha de aceptación")}
@@ -629,15 +633,15 @@ function ConcentrationDetail({
           />
           <DetailField label={uiLabel("Resultado")} value="Aceptada administrativamente" />
         </DetailSection>
-        <DetailSection icon={<FileCheck2 size={17} />} title={uiLabel("Datos del inventario de Concentración")}>
+        <DetailSection icon={<FileCheck2 size={17} />} title={uiLabel("Datos del inventario de Concentración")} helpTarget="inventory">
           <DetailField label={uiLabel("Condiciones de acceso")} value={uiLabel(accessLabels[record.concentrationData?.access ?? ""] || "Pendiente")} />
           <DetailField label={uiLabel("Tradición documental")} value={uiLabel(traditionLabels[record.concentrationData?.tradition ?? ""] || "Pendiente")} />
           {topographicKeys.map(key => <DetailField key={key} label={`Ubicación · ${key.toUpperCase()}`} value={record.concentrationData?.[key] || "—"} />)}
           {canEditLocation && record.receptionConfirmed && (
-            <Button className="button--secondary" onClick={onEditInventoryData}><Pencil size={15} />{" "}{uiLabel("Editar datos")}</Button>
+            <Button className="button--secondary" onClick={onEditInventoryData} helpTarget="edit-inventory"><Pencil size={15} />{" "}{uiLabel("Editar datos")}</Button>
           )}
         </DetailSection>
-        <DetailSection icon={<Truck size={17} />} title={uiLabel("Seguimiento de recepción física")}>
+        <DetailSection icon={<Truck size={17} />} title={uiLabel("Seguimiento de recepción física")} helpTarget="receipt">
           <DetailField label={uiLabel("Fecha de recepción")} value={formatDate(record.receptionDate)} />
           <DetailField label={uiLabel("Recibió")} value={record.receptionResponsible} />
           <DetailField label={uiLabel("Seguimiento")} value={record.receptionNotes} />
@@ -649,7 +653,7 @@ function ConcentrationDetail({
           />
         </DetailSection>
         {canViewSketch && (
-          <DetailSection icon={<MapPin size={17} />} title={uiLabel("Croquis de ubicación")}>
+          <DetailSection icon={<MapPin size={17} />} title={uiLabel("Croquis de ubicación")} helpTarget="sketch">
             <div className="col-span-full grid min-w-0 gap-2">
               {record.shelf && record.level && record.physicalSection ? (
                 <>
@@ -921,7 +925,7 @@ export default function ConcentrationPanel({
       setSelectedId(record.id);setView(mode);
     };
     return <ConcentrationDirectory records={concentrationRecords} initialSearch={initialSearch}
-      canFilterArea={canSupervise} canFilterOwner={canSupervise||role==="Encargado de área"}
+      canEdit={canEditLocation} canFilterArea={canSupervise} canFilterOwner={canSupervise||role==="Encargado de área"}
       onView={canViewDetail?record=>openRecord(record,"detail"):undefined}
       isLocked={detailLocked}
       actions={record=><RowActionsMenu label={`Acciones para ${record.recordNumber}`} width={178} actions={[
