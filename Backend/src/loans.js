@@ -350,13 +350,62 @@ loansRouter.get('/resumen',async(req,res,next)=>{
   }))});
  }catch(e){next(e);}
 });
+// Hoy y los 364 días civiles previos, según la fecha local de devolución.
+function requesterHistoryWindow() {
+ const today=todayInTepic();
+ const start=new Date(today+'T00:00:00Z');
+ start.setUTCDate(start.getUTCDate()-364);
+ return {today, start:start.toISOString().slice(0,10)};
+}
+
+loansRouter.get('/historial-solicitantes',async(req,res,next)=>{
+ try {
+  guard(req.auth.user);
+  const [rows]=await pool.execute(`SELECT CAST(u.id AS CHAR) AS id,
+   CONCAT_WS(' ',u.nombres,u.apellido_paterno,u.apellido_materno) AS name
+   FROM usuarios u WHERE EXISTS (SELECT 1 FROM prestamos p WHERE p.solicitante_usuario_id=u.id)
+   ORDER BY u.nombres,u.apellido_paterno,u.apellido_materno,u.id`);
+  res.set('Cache-Control','private, no-store').json({requesters:rows});
+ }catch(error){next(error);}
+});
+
+loansRouter.get('/historial-solicitantes/:id',async(req,res,next)=>{
+ let session;
+ try {
+  guard(req.auth.user);
+  const id=userNumber(req.params.id);
+  if(!id)throw fail('Solicitante inválido');
+  const {today,start}=requesterHistoryWindow();
+  const recent=req.query.period==='recent';
+  session=await loanConnection();
+  const [rows]=await session.conn.execute(`SELECT p.folio,
+   CAST(pe.expediente_id AS CHAR) AS recordId,e.numero_expediente AS recordNumber,e.titulo_asunto AS title,
+   DATE_FORMAT(p.fecha_prestamo,'%Y-%m-%d') AS loanDate,
+   DATE_FORMAT(pe.devuelto_en,'%Y-%m-%d') AS returnedDate,pe.observaciones_devolucion AS notes
+   FROM prestamos p JOIN prestamo_expedientes pe ON pe.prestamo_id=p.id
+   JOIN expedientes e ON e.id=pe.expediente_id
+   WHERE p.solicitante_usuario_id=?
+   ${recent?'AND COALESCE(DATE(pe.devuelto_en),p.fecha_prestamo) BETWEEN ? AND ?':''}
+   ORDER BY COALESCE(DATE(pe.devuelto_en),p.fecha_prestamo) DESC,p.id DESC,pe.expediente_id`,
+   recent?[id,start,today]:[id]);
+  res.set('Cache-Control','private, no-store').json({start,today,entries:rows.map(({notes,...row})=>({
+   ...row,condition:row.returnedDate?conditionFromNotes(notes):'',
+   incident:row.returnedDate?readReturnIncident(notes):null,
+  }))});
+ }catch(error){next(error);}
+ finally{if(session)await releaseLoanConnection(session.conn,session.timeZone);}
+});
+
 loansRouter.get('/usuarios-elegibles',async(req,res,next)=>{
+ let session;
  try{
   guard(req.auth.user);
-  const [rows]=await pool.execute(`SELECT u.id, CONCAT_WS(' ',u.nombres,u.apellido_paterno,u.apellido_materno) AS name,
+  const {today,start}=requesterHistoryWindow();
+  session=await loanConnection();
+  const [rows]=await session.conn.execute(`SELECT u.id, CONCAT_WS(' ',u.nombres,u.apellido_paterno,u.apellido_materno) AS name,
   a.codigo AS areaId,
   (SELECT COUNT(*) FROM prestamos p JOIN prestamo_expedientes pe ON pe.prestamo_id=p.id
-    WHERE p.solicitante_usuario_id=u.id AND pe.devuelto_en IS NOT NULL
+    WHERE p.solicitante_usuario_id=u.id AND pe.devuelto_en>=? AND pe.devuelto_en<DATE_ADD(?,INTERVAL 1 DAY)
       AND pe.observaciones_devolucion LIKE 'Estado al recibir: Con incidencias.%') AS returnIncidentCount,
   (SELECT COUNT(*) FROM prestamos p
     WHERE p.solicitante_usuario_id=u.id AND p.estado='ACTIVO' AND p.fecha_prevista<?) AS overdueCount,
@@ -368,13 +417,14 @@ loansRouter.get('/usuarios-elegibles',async(req,res,next)=>{
    SELECT 1 FROM usuario_roles ur JOIN roles r ON r.id=ur.rol_id
    WHERE ur.usuario_id=u.id AND r.codigo IN ('PRESTAMOS','ADMIN'))) AS canDeliver
   FROM usuarios u JOIN areas a ON a.id=u.area_id
-  WHERE u.estado='ACTIVO' AND a.activo=1 ORDER BY a.nombre,u.nombres,u.apellido_paterno`,[loanOverdueBefore(),reportAction]);
+  WHERE u.estado='ACTIVO' AND a.activo=1 ORDER BY a.nombre,u.nombres,u.apellido_paterno`,[start,today,loanOverdueBefore(),reportAction]);
   res.set('Cache-Control','private, no-store');
   res.json({users:rows.map(row=>({
    id:String(row.id),name:row.name,areaId:row.areaId,canDeliver:Boolean(row.canDeliver),returnIncidentCount:Number(row.returnIncidentCount),
    overdueCount:Number(row.overdueCount),lateReturnCount:Number(row.lateReturnCount),overdueReportCount:Number(row.overdueReportCount)
   }))});
  }catch(e){next(e);}
+ finally{if(session)await releaseLoanConnection(session.conn,session.timeZone);}
 });
 loansRouter.post('/',async(req,res,next)=>{
  let conn;

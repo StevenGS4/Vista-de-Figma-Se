@@ -9542,3 +9542,32 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.loan-report-filters.requester-history-filters {
+  grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr));
+}
+
+.requester-history-filters .field-hint { grid-column: 1 / -1; margin: 0; }
+
+.requester-history-totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: 10px;
+  margin: 0;
+}
+
+.requester-history-totals > div {
+  padding: 12px;
+  border: 1px solid var(--gray-200);
+  border-radius: 10px;
+  background: var(--gray-50);
+}
+
+.requester-history-totals dd { margin: 4px 0 0; font-size: 1.3rem; font-weight: 700; }
+.requester-history-table { min-width: 740px; }
+.requester-history-table td:nth-child(5) { min-width: 9rem; }
+.loan-requester-notice .requester-history-shortcut { margin-block-start: 8px; }
+
+@media (max-width: 680px) {
+  .loan-report-filters.requester-history-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

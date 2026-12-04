@@ -32,6 +32,7 @@ import {
   X,
 } from "lucide-react";
 import { emptyLoanFilters, LoanFilterFields, loanStates, matchesLoanState, matchLoanFilters, matchLoanItem, type LoanView } from "./loanFilters";
+import { RequesterHistoryDialog, RequesterHistoryPage } from "./LoanRequesterHistory";
 import LoanPreviousLocations from "./LoanPreviousLocations";
 import LoanReturnLocations, { returnLocationText, type ReturnLocationMap } from "./LoanReturnLocations";
 import LocationShelf from "./LocationShelf";
@@ -41,7 +42,7 @@ import { loanApi, concentrationApi, type LoanEligibleUser, type OverdueLoanRepor
 import { ArchivalLoan, effectiveLoanStatus, todayIso, type LoanReturnCondition } from "./loans";
 import { ArchivalRecord, cadidoSections, locationSummary } from "./records";
 
-type PanelView = "summary" | "reports" | "list" | "select" | "form" | "detail" | "return" | "history";
+type PanelView = "requester-history" | "summary" | "reports" | "list" | "select" | "form" | "detail" | "return" | "history";
 type LoanFilter = "Activos" | "Próximos a vencer" | "Vencidos" | "Devueltos";
 
 const loanTraditionLabels: Record<string, string> = { ORIGINAL: "Original", COPIA: "Copia", AMBAS: "Original y copia" };
@@ -168,6 +169,7 @@ function LoanTray({
   onReport,
   onViewReports,
   onViewSummary,
+  onViewRequesterHistory,
   records,
 }: {
   initialSearch?: string;
@@ -178,6 +180,7 @@ function LoanTray({
   onReport: (loan: ArchivalLoan) => void;
   onViewReports: () => void;
   onViewSummary: () => void;
+  onViewRequesterHistory: () => void;
   onOpen: (loan: ArchivalLoan, action?: "return" | "history") => void;
   records: ArchivalRecord[];
 }) {
@@ -228,6 +231,7 @@ function LoanTray({
           <RowActionsMenu label={uiLabel("Más opciones de préstamos")} width={276} actions={[
             {label:"Reportes de préstamos vencidos",icon:<FileCheck2 size={16}/>,onSelect:onViewReports},
             {label:"Concentrado de préstamos",icon:<Download size={16}/>,onSelect:onViewSummary},
+            {label:"Historial del solicitante",icon:<History size={16}/>,onSelect:onViewRequesterHistory},
           ]}/>
           {canCreate && <Button className="button--primary" onClick={onCreate}><Plus size={17}/>{uiLabel("Registrar préstamo")}</Button>}
         </div>
@@ -954,29 +958,36 @@ function LoanForm({
   const [staff, setStaff] = useState<LoanEligibleUser[]>([]);
   const [staffError, setStaffError] = useState("");
   const [staffLoading, setStaffLoading] = useState(true);
+  const [requesterHistoryOpen, setRequesterHistoryOpen] = useState(false);
+  const staffDay = todayInTepic(useLoanClock());
+  const initializedDeliverer = useRef(false);
   useEffect(() => {
     let alive = true;
     loanApi.eligibleUsers().then(users => {
       if (!alive) return;
       setStaff(users);
-      setForm(current => ({
-        ...current,
-        delivererUserId: users.some(u => u.id === currentUser.id && u.canDeliver) ? currentUser.id : ""
-      }));
+      setStaffError("");
+      if (!initializedDeliverer.current) {
+        initializedDeliverer.current = true;
+        setForm(current => ({
+          ...current,
+          delivererUserId: users.some(u => u.id === currentUser.id && u.canDeliver) ? currentUser.id : ""
+        }));
+      }
     }).catch(error => {
       if (alive) setStaffError(error instanceof Error ? error.message : "No fue posible consultar el personal");
     }).finally(() => { if (alive) setStaffLoading(false); });
     return () => { alive = false; };
-  }, [currentUser.id]);
+  }, [currentUser.id, staffDay]);
   const requesterOptions = staff.filter(user => user.areaId === form.requestingAreaId);
   const delivererOptions = staff.filter(user => user.canDeliver);
   const requester = requesterOptions.find(user => user.id === form.requesterUserId);
-  const requesterWarnings = [
-    { label: "Expedientes devueltos con incidencias", count: requester?.returnIncidentCount },
-    { label: "Préstamos vencidos pendientes de devolución", count: requester?.overdueCount },
-    { label: "Préstamos con devoluciones fuera de plazo", count: requester?.lateReturnCount },
-    { label: "Reportes por tardanza de devolución", count: requester?.overdueReportCount },
-  ].filter(warning => (warning.count ?? 0) > 0);
+  const recentIncidents = requester?.returnIncidentCount ?? 0;
+  const historyShortcut = requester && (
+    <Button className="button--secondary requester-history-shortcut" onClick={() => setRequesterHistoryOpen(true)}>
+      <History size={16} />{uiLabel("Historial del solicitante")}
+    </Button>
+  );
   const [errors, setErrors] = useState<Partial<Record<keyof LoanFormData, string>>>({});
   const [confirmOpen, setConfirmOpen] = useState(false);
 
@@ -1150,20 +1161,17 @@ function LoanForm({
         </section>
         <div className="concentration-location-form__footer loan-requester-footer">
           <div className="loan-requester-notice-slot" role="status">
-            {requester && requesterWarnings.length > 0 && (
+            {requester && (recentIncidents > 0 ? (
               <aside className="loan-requester-notice">
                 <AlertCircle size={18} aria-hidden="true" />
                 <div>
                   <strong>{uiLabel("Antecedentes del solicitante")} · {requester.name}</strong>
-                  <ul>
-                    {requesterWarnings.map(warning => <li key={warning.label}>
-                      {uiLabel(warning.label)} <strong>{warning.count}</strong>
-                    </li>)}
-                  </ul>
-                  <p>{uiLabel("Revisa estos antecedentes antes de autorizar el préstamo.")}</p>
+                  <p>{uiLabel("Expedientes devueltos con incidencias")} · {recentIncidents}</p>
+                  <p>{uiLabel("Últimos 365 días")}</p>
+                  {historyShortcut}
                 </div>
               </aside>
-            )}
+            ) : historyShortcut)}
           </div>
           <div className="loan-requester-actions">
             <Button className="button--secondary" onClick={onBack}>{uiLabel("Cancelar")}</Button>
@@ -1172,6 +1180,8 @@ function LoanForm({
           </div>
         </div>
       </form>
+      {requesterHistoryOpen && requester &&
+        <RequesterHistoryDialog requester={requester} onClose={() => setRequesterHistoryOpen(false)} />}
       {confirmOpen && (
         <LoanConfirmModal
           onCancel={() => setConfirmOpen(false)}
@@ -1920,6 +1930,10 @@ export default function LoansPanel({
     return <LoanHistory loan={selectedLoan} onBack={() => setView("detail")} record={record} />;
   }
 
+  if (view === "requester-history") {
+    return <RequesterHistoryPage onBack={() => setView("list")} />;
+  }
+
   if (view === "summary") {
     return <LoanSummary loans={loans} onBack={() => setView("list")} />;
   }
@@ -1980,6 +1994,7 @@ export default function LoansPanel({
         onReport={openReport}
         onViewReports={() => setView("reports")}
         onViewSummary={() => setView("summary")}
+        onViewRequesterHistory={() => setView("requester-history")}
         initialSearch={initialSearch}
         canCreate={canCreate}
         canReturn={canReturn}

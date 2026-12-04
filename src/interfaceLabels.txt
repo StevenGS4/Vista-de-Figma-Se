@@ -1083,3 +1083,12 @@ El horario de devolución de hoy ya terminó. Selecciona una fecha posterior|Tod
 El registro de devoluciones está cerrado en este momento.|Returns are closed at the moment.
 El horario de devolución de hoy terminó|Today’s return hours have ended
 Vencido hoy|Overdue today
+Historial del solicitante|Requester history
+Últimos 365 días|Last 365 days
+Expedientes solicitados|Records requested
+Expedientes devueltos|Records returned
+Selecciona un solicitante|Select a requester
+Se filtra por fecha de devolución o, si sigue pendiente, por fecha del préstamo.|Dates use the return date, or the loan date for an outstanding record.
+Cargando historial…|Loading history…
+No se pudo cargar el historial del solicitante.|Could not load the requester history.
+No hay expedientes en este periodo.|There are no records in this period.

@@ -186,6 +186,15 @@ export type OverdueLoanReport = {
  areaId:string; loanStatus:"ACTIVO"|"DEVUELTO"; dueDate:string; date:string; reason:string;
  loanDate?:string; items?:import("./loans").LoanItem[];
 };
+export type LoanRequester = { id: string; name: string };
+export type LoanRequesterHistory = {
+ start: string; today: string;
+ entries: {
+  folio: string; recordId: string; recordNumber: string | null; title: string | null;
+  loanDate: string; returnedDate: string | null;
+  condition: import("./loans").LoanReturnCondition | ""; incident: string | null;
+ }[];
+};
 export type LoanSummary = Pick<ArchivalLoan, "id" | "folio" | "status" | "expectedReturnDate">;
 export const loanApi={
  summaries:async()=>((await request<{loans:LoanSummary[]}>("/api/prestamos/resumen")).loans),
@@ -208,6 +217,9 @@ export const loanApi={
   document.body.appendChild(link);link.click();link.remove();
   window.setTimeout(()=>URL.revokeObjectURL(url),30_000);
  },
+ historyRequesters: async () => (await request<{requesters: LoanRequester[]}>("/api/prestamos/historial-solicitantes")).requesters,
+ requesterHistory: (id: string, recent: boolean) => request<LoanRequesterHistory>(
+  "/api/prestamos/historial-solicitantes/" + encodeURIComponent(id) + (recent ? "?period=recent" : "")),
  eligibleUsers:async()=>((await request<{users:LoanEligibleUser[]}>('/api/prestamos/usuarios-elegibles')).users),
  list:async()=>((await request<{loans:ArchivalLoan[]}>('/api/prestamos')).loans),
  create:async(payload:NewLoanPayload)=>(await request<{loan:ArchivalLoan}>('/api/prestamos',{
