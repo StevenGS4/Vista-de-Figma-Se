@@ -30,6 +30,7 @@
     --work-panel: #e9ece9;
     --work-subpanel: #dfe5e1;
     --work-control: #e5eae6;
+    --work-muted: #394840;
   }
 
   body[data-work-palette="blue"] {
@@ -51,11 +52,11 @@
     --work-control: #252c30;
     --work-line: #59696c;
     --work-fg: #eaf0ed;
-    --work-muted: #b9c8c3;
+    --work-muted: #cad4d1;
     --work-link: #a3e2cd;
     --work-active: #334e46;
     --work-warm: #42392c;
-    --work-warm-fg: #f2d9a6;
+    --work-warm-fg: #f7e4ba;
     --work-error: #482b32;
     --work-error-fg: #ffc2cc;
     --work-primary: #276656;
@@ -100,9 +101,15 @@
     --white: var(--work-surface, var(--work-panel));
     --table-head: var(--work-secondary, var(--work-subpanel));
     --gold-50: var(--work-warm);
+    --gold-600: var(--work-warm-fg);
     --wine-50: var(--work-error);
     --wine-800: var(--work-error-fg);
     --wine-600: var(--work-error-fg);
+  }
+
+  body[data-work-palette]:not([data-work-palette="institutional"][data-work-soft-light="false"])
+    .archive-confirm-dialog :is(p, .archive-confirm-dialog__close) {
+    color: var(--work-muted);
   }
 
   body[data-work-palette]:not([data-work-palette="institutional"][data-work-soft-light="false"]) .app-main {
@@ -130,6 +137,12 @@
       .primary-builder__stats > div, .primary-builder__filters, .primary-builder__controls,
       .transfer-tabs, .transfer-request-identity, .profile-popover__head, .profile-popover__section,
       .admin-cadido-method, .shelf-diagram, .transfer-storage__header,
+      .admin-tabs, .permission-legend, .transfer-summary-grid > div, .transfer-request-facts dl > div,
+      .transfer-storage__groups, .transfer-storage__records > li, .transfer-history__facts > div,
+      .transfer-documents__list li, .reception-record-filters, .primary-builder__inventory-head, .primary-builder__toolbar,
+      .profile-loan-card > header, .location-summary, .inventory-header-sheet > div, .wizard-progress button,
+      .tramite-date-filters, .tramite-editor-filters, .tramite-trash__item, .tramite-restore-rows li, .loan-record-readonly,
+      .physical-shelf-map td:not(.is-selected),
       .workspace-preferences-dialog__body > header, .workspace-preferences-dialog__body > footer
     ) {
       background: var(--work-secondary, var(--work-subpanel));
@@ -169,25 +182,41 @@
 
     & :is(.concentration-directory__expedient-heading, .concentration-directory__series-end) { color: var(--work-warm-fg); }
 
-    & :is(.search-box, .filter-select, .filter-date, input:not([type="checkbox"],[type="radio"],[type="range"]), select, textarea) {
+    & :is(.search-box, .records-search, .filter-select, .filter-date, .admin-cadido-file, .transfer-signed-picker,
+      .read-only-code, input:not([type="checkbox"],[type="radio"],[type="range"]), select, textarea) {
       background-color: var(--work-field, var(--work-control));
       border-color: var(--work-line);
       color: var(--work-fg);
     }
 
-    & .search-box input { background: transparent; }
-    & :is(input, textarea)::placeholder { color: var(--work-muted); opacity: .85; }
+    & :is(.search-box, .records-search) input { background: transparent; }
+    & :is(input, textarea)::placeholder { color: var(--work-muted); opacity: 1; }
+    & input[type="file"] { color: var(--work-fg); }
+    & input[type="file"]::file-selector-button {
+      background: var(--work-active);
+      color: var(--work-fg);
+      border: 1px solid var(--work-line);
+      border-radius: 6px;
+      padding: .35em .65em;
+      margin-inline-end: .6em;
+    }
     & :is(.button--secondary, .button--outline, .pagination button, .workspace-preferences-swatch) {
       background: var(--work-field, var(--work-control));
       border-color: var(--work-line);
       color: var(--work-fg);
     }
-    & :is(.button--primary, .surface-heading, .records-filter-head, .table-titlebar, .concentration-directory__heading) {
+    & :is(.button--primary, .surface-heading, .records-filter-head, .table-titlebar, .concentration-directory__heading,
+      .area-control__section-head, .primary-builder__heading, .institutional-preview-title, .tramite-sheet__header,
+      .tramite-sheet__header > :first-child, .access-chip) {
       background: var(--work-primary);
       border-color: var(--work-line);
       color: var(--work-primary-fg);
     }
     & :is(.surface-heading, .records-filter-head, .table-titlebar, .concentration-directory__heading) :is(h2,h3,p) {
+      color: var(--work-primary-fg);
+      opacity: 1;
+    }
+    & :is(.access-chip, .access-chip svg, .primary-builder__heading > svg, .primary-builder__heading p) {
       color: var(--work-primary-fg);
     }
     & :is(.button[aria-pressed="true"], .button[aria-expanded="true"], .record-badge--green, .badge--active, .transfer-tabs button.is-active, .primary-builder__tabs button.is-active) {
@@ -220,16 +249,99 @@
       color: var(--work-fg);
     }
 
+    /* Detail cards and labels that used fixed colors in the institutional theme. */
+    & :is(.record-detail-hero, .loan-detail-page .loan-detail-hero, .transfer-detail-hero, .transfer-request-hero, .transfer-request-facts,
+      .transfer-document-card, .transfer-history__record, .transfer-storage__group, .primary-builder__inventory,
+      .select-record-card, .transfer-selected-series, .transfer-selected-series__item, .inventory-wide-table,
+      .institutional-inventory-preview, .reception-record-list label) {
+      background: var(--work-surface, var(--work-panel));
+      border-color: var(--work-line);
+      color: var(--work-fg);
+    }
+    & :is(.admin-cadido-method h3, .transfer-document-copy :is(h3, strong), .transfer-history__entry h4,
+      .transfer-history__facts dd, .transfer-storage__heading h4, .transfer-storage__records strong,
+      .primary-builder__inventory-title strong, .reception-panel h3, .transfer-history__section-head,
+      .transfer-selected-series__name, .primary-builder__controls strong) {
+      color: var(--work-fg);
+    }
+    & :is(.admin-cadido-method > p, .admin-cadido-draft small, .transfer-history__status,
+      .transfer-history__facts dt, .transfer-history__record small, .transfer-history__entry .transfer-history__byline,
+      .transfer-request-facts dt, .transfer-storage__records dt, .transfer-document-meta dt, .transfer-document-empty,
+      .primary-builder__empty, .primary-builder__inventory-title span, .primary-builder__pagination, .reception-panel--records > p,
+      .tramite-trash__info span, .tramite-trash__facts :is(dt, dd), .admin-cadido-file > span,
+      .form-section__title p, .loan-detail-page .record-detail-group > details, .transfer-selected-series__item small) {
+      color: var(--work-muted);
+    }
+    & :is(.tramite-trash__info strong, .tramite-series-table .tramite-series-link, .transfer-storage__details summary,
+      .reception-registered summary, .concentration-directory__series-row.is-open .concentration-inventory-toggle) {
+      color: var(--work-link);
+    }
+    & :is(.admin-tabs button, .transfer-tabs button, .primary-builder__tabs button, .primary-builder__modes button,
+      .primary-builder__pagination button, .document-values button, .record-actions > button) {
+      color: var(--work-fg);
+    }
+    & :is(.primary-builder__modes button, .primary-builder__pagination button, .document-values button) {
+      background: var(--work-field, var(--work-control));
+      border-color: var(--work-line);
+    }
+    & :is(.admin-tabs button.is-active, .admin-tabs button:hover, .transfer-tabs button.is-active, .primary-builder__tabs button.is-active,
+      .primary-builder__modes button.is-active, .document-values button.is-selected, .physical-shelf-map td.is-selected,
+      .reception-panel .reception-record-list label:has(input:checked:enabled),
+      .reception-panel .reception-record-list label:hover:has(input:enabled), .transfer-history__record summary:hover,
+      .transfer-history__record[open] summary, .transfer-history__marker, .transfer-history__number,
+      .transfer-storage__address, .transfer-storage__count, .transfer-document-icon, .admin-catalog-state, .profile-status,
+      .loan-status--activo, .loan-status--devuelto, .transfer-status--accepted, .success-banner, .record-count,
+      .inventory-type-card__icon--green, .transfer-history__count) {
+      background: var(--work-active);
+      border-color: var(--work-line);
+      color: var(--work-link);
+    }
+    & :is(.demo-label, .badge--pending, .record-badge--gold, .profile-status--pending, .transfer-status--pending,
+      .loan-status--vencido, .primary-builder__warning, .inline-notice, .inventory-type-card__icon--gold) {
+      background: var(--work-warm);
+      border-color: var(--work-line);
+      color: var(--work-warm-fg);
+    }
+    & :is(.admin-catalog-state.is-inactive, .transfer-status--observed, .transfer-tray-filter-error,
+      .transfer-observation-banner, .transfer-selected-series__remove, .inventory-type-card__icon--wine, .archive-confirm-dialog__icon) {
+      background: var(--work-error);
+      border-color: var(--work-line);
+      color: var(--work-error-fg);
+    }
+    & :is(.primary-builder__warning, .inline-notice, .transfer-observation-banner) :is(strong, h3, p, span, svg) {
+      color: inherit;
+    }
+    & :is(.wizard-progress .is-current > span, .wizard-progress .is-complete > span, .matrix-check input:checked + span, .is-selected .check-control, .is-checked .check-control, .detail-avatar) {
+      background: var(--work-primary);
+      border-color: var(--work-line);
+      color: var(--work-primary-fg);
+    }
+    & :is(.role-options label, .modal-role-list label, .matrix-check span, .check-control) {
+      border-color: var(--work-line);
+    }
+    & :is(.role-options label:hover, .role-options label.is-checked, .modal-role-list label.is-selected,
+      .effective-permissions .is-granted) {
+      background: var(--work-active);
+      color: var(--work-link);
+    }
+    & :is(button, input, select, textarea, summary, a):focus-visible {
+      outline-color: var(--work-link);
+    }
+
     /* Utility surfaces inside wizard steps and expanded record groups. */
-    & :is(.bg-white, .bg-gray-50, .bg-slate-50, [class*="bg-[#f"], [class*="bg-[#e"]) {
+    & :is(.bg-white, .bg-gray-50, .bg-slate-50, [class^="bg-[#f"], [class*=" bg-[#f"], [class^="bg-[#e"], [class*=" bg-[#e"]) {
       background-color: var(--work-surface, var(--work-panel));
       border-color: var(--work-line);
     }
-    & :is(.bg-emerald-50, [class*="bg-[#d"]) {
+    & :is(.bg-emerald-50, [class^="bg-[#d"], [class*=" bg-[#d"]) {
       background-color: var(--work-active);
       border-color: var(--work-line);
     }
-    & :is([class*="text-[#"], .text-gray-600, .text-gray-700, .text-slate-500, .text-slate-600, .text-slate-700) {
+    & :is([class^="text-[#"], [class*=" text-[#"], .text-gray-600, .text-gray-700, .text-slate-500, .text-slate-600, .text-slate-700) {
+      color: var(--work-fg);
+    }
+    & [class*="hover:bg-[#"]:hover {
+      background-color: var(--work-active);
       color: var(--work-fg);
     }
   }
