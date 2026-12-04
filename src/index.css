@@ -9485,3 +9485,27 @@
   .loan-report-filters { grid-template-columns: minmax(0, 1fr); }
   .loan-report-filters button { justify-self: start; }
 }
+
+.loan-summary-toolbar,
+.loan-summary-toolbar > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.loan-summary-toolbar { justify-content: space-between; }
+
+.loan-summary-scope {
+  padding: 5px 10px;
+  border: 1px solid var(--gray-200);
+  border-radius: 999px;
+  background: var(--gray-50);
+  color: var(--work-fg, #20362d);
+  font-size: .8125rem;
+}
+
+.loan-summary-filters > label { margin-bottom: 12px; }
+.loan-summary-filters[hidden] { display: none; }
+.loan-summary-workspace .loan-result-table { min-width: 0; }
+.loan-summary-workspace .data-table { min-width: 760px; }

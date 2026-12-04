@@ -1075,3 +1075,5 @@ Revisa estos antecedentes antes de autorizar el préstamo.|Review this history b
 Volver a reportes|Back to reports
 reporte|report
 Aún no hay reportes de préstamos vencidos.|There are no overdue loan reports yet.
+Generando Excel…|Generating Excel…
+No hay expedientes para los filtros seleccionados.|No records match the selected filters.
