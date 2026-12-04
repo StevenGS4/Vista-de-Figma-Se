@@ -410,6 +410,7 @@ function LoanSummary({loans,onBack}:{loans:ArchivalLoan[];onBack:()=>void}) {
   const [showFilters, setShowFilters] = useState(false);
   const [filters, setFilters] = useState(emptyLoanFilters);
   const [status, setStatus] = useState<LoanView>("Activos");
+  const [page, setPage] = useState(1);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const now = useLoanClock();
@@ -417,6 +418,12 @@ function LoanSummary({loans,onBack}:{loans:ArchivalLoan[];onBack:()=>void}) {
     (loan.items ?? []).filter(item => matchLoanItem(item, filters) && (item.returnedDate
       ? status === "Todos" || status === "Devueltos"
       : status !== "Devueltos" && matchesLoanState(loan, status, now))).map(item => ({ loan, item })));
+
+  const pageSize = 5;
+  const pageCount = Math.max(1, Math.ceil(rows.length / pageSize));
+  const currentPage = Math.min(page, pageCount);
+  const firstIndex = (currentPage - 1) * pageSize;
+  const visible = rows.slice(firstIndex, firstIndex + pageSize);
 
   const download = async () => {
     setBusy(true);
@@ -463,12 +470,12 @@ function LoanSummary({loans,onBack}:{loans:ArchivalLoan[];onBack:()=>void}) {
           <div id={filterId} className="loan-view-filters loan-summary-filters" hidden={!showFilters}>
             <label className="form-field max-w-xs">
               <span>{label("Estado")}</span>
-              <select value={status} onChange={event => setStatus(event.target.value as LoanView)}>
+              <select value={status} onChange={event => { setStatus(event.target.value as LoanView); setPage(1); }}>
                 {loanStates.map(state => <option key={state} value={state}>{label(state)}</option>)}
               </select>
             </label>
-            <LoanFilterFields filters={filters} loans={loans} onChange={setFilters} actions={
-              <Button className="button--secondary" onClick={() => { setFilters(emptyLoanFilters); setStatus("Activos"); }}>
+            <LoanFilterFields filters={filters} loans={loans} onChange={next => { setFilters(next); setPage(1); }} actions={
+              <Button className="button--secondary" onClick={() => { setFilters(emptyLoanFilters); setStatus("Activos"); setPage(1); }}>
                 {label("Limpiar filtros")}
               </Button>
             } />
@@ -481,7 +488,7 @@ function LoanSummary({loans,onBack}:{loans:ArchivalLoan[];onBack:()=>void}) {
                     <th key={heading} scope="col">{label(heading)}</th>
                   )}</tr>
                 </thead>
-                <tbody>{rows.slice(0, 20).map(({ loan, item }) => {
+                <tbody>{visible.map(({ loan, item }) => {
                   const itemStatus = item.returnedDate ? "Devuelto" : matchesLoanState(loan, "Próximos a vencer", now)
                     ? "Próximo a vencer" : effectiveLoanStatus(loan);
                   return (
@@ -504,7 +511,20 @@ function LoanSummary({loans,onBack}:{loans:ArchivalLoan[];onBack:()=>void}) {
               <strong>{label("No hay expedientes para los filtros seleccionados.")}</strong>
             </div>
           )}
-          {rows.length > 20 && <p className="field-hint">{label("Se muestran los primeros 20 expedientes. El Excel incluye todos los resultados.")}</p>}
+          {rows.length > pageSize && (
+            <div className="pagination">
+              <span>{label("Mostrando")} {firstIndex + 1}–{firstIndex + visible.length} {label("de")} {rows.length}</span>
+              <div>
+                <button type="button" aria-label={label("Anterior")} disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}>
+                  <ChevronLeft size={16} />
+                </button>
+                <span>{label("Página")} {currentPage} {label("de")} {pageCount}</span>
+                <button type="button" aria-label={label("Siguiente")} disabled={currentPage === pageCount} onClick={() => setPage(currentPage + 1)}>
+                  <ChevronRight size={16} />
+                </button>
+              </div>
+            </div>
+          )}
           {error && <p className="field-error" role="alert">{label(error)}</p>}
         </div>
       </section>
