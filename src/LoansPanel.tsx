@@ -24,12 +24,14 @@ import {
   Plus,
   RotateCcw,
   Search,
+  SlidersHorizontal,
   ShieldCheck,
   UserCheck,
   UserRound,
   X,
 } from "lucide-react";
 import { emptyLoanFilters, LoanFilterFields, loanStates, matchesLoanState, matchLoanFilters, matchLoanItem, type LoanView } from "./loanFilters";
+import LoanPreviousLocations from "./LoanPreviousLocations";
 import LoanReturnLocations, { returnLocationText, type ReturnLocationMap } from "./LoanReturnLocations";
 import LocationShelf from "./LocationShelf";
 import RowActionsMenu from "./RowActionsMenu";
@@ -58,7 +60,7 @@ async function downloadLoanReceipt(loan: ArchivalLoan, record?: ArchivalRecord) 
   // The supplied CIS template uses 8.5 × 5.5 in landscape and 73 pt side margins.
   const pdf = new jsPDF({ orientation:"landscape", unit:"pt", format:[612,396] });
   const records = loan.items?.length ? loan.items : [{
-    number:record?.recordNumber || "", classification:record?.archiveClassificationCode || "", title:record?.title || "",
+    foliosCount:record?.foliosCount, title:record?.title || "",
   }];
   const left=73, right=539;
   const field=(label:string,value:string,y:number,start=left,end=right)=>{
@@ -88,7 +90,7 @@ async function downloadLoanReceipt(loan: ArchivalLoan, record?: ArchivalRecord) 
     if(index)pdf.addPage();
     pdf.setFont("helvetica","bold").setFontSize(19.5).text("CONTROL DE PRESTAMO DE EXPEDIENTES",306,49,{align:"center"});
     pdf.setFontSize(18.5).text("CENTRO INTEGRAL DE SERVICIOS (CIS)",306,71,{align:"center"});
-    const folioShift=field("No. DE FOLIO DEL EXPEDIENTE",item.classification || item.number,105,left,411);
+    const folioShift=field("No. DE FOLIO DEL EXPEDIENTE",item.foliosCount ?? "",105,left,411);
     const titleShift=field("NOMBRE DEL EXPEDIENTE:",item.title,135+folioShift);
     if(!titleShift)pdf.line(left,165+folioShift,right,165+folioShift);
     const areaShift=field("UNIDAD ADMINISTRATIVA SOLICITANTE:",areaName(loan.requestingAreaId),193+folioShift);
@@ -214,11 +216,11 @@ function LoanTray({
           <p>{uiLabel("Controla la entrega física y devolución de expedientes en concentración.")}</p>
         </div>
         <div className="loan-heading-actions">
-          {canCreate && <Button className="button--primary" onClick={onCreate}><Plus size={17}/>{uiLabel("Registrar préstamo")}</Button>}
           <RowActionsMenu label={uiLabel("Más opciones de préstamos")} width={276} actions={[
             {label:"Reportes de préstamos vencidos",icon:<FileCheck2 size={16}/>,onSelect:()=>setReportsOpen(true)},
             {label:"Concentrado de préstamos",icon:<Download size={16}/>,onSelect:()=>setSummaryOpen(true)},
           ]}/>
+          {canCreate && <Button className="button--primary" onClick={onCreate}><Plus size={17}/>{uiLabel("Registrar préstamo")}</Button>}
         </div>
         {summaryOpen && <LoanSummaryDialog loans={loans} onClose={()=>setSummaryOpen(false)}/>}
       </div>
@@ -262,7 +264,7 @@ function LoanTray({
             ))}
 
           </div>
-          {!reportsOpen && <label className="search-box">
+          {!reportsOpen && <div className="loan-search-controls"><label className="search-box">
             <Search size={17} />
             <input
               onChange={(event) => {
@@ -272,20 +274,21 @@ function LoanTray({
               placeholder={uiLabel("Buscar folio, expediente o solicitante...")}
               value={search}
             />
-          </label>}
+          </label>
+          <button type="button" className="button button--secondary" aria-expanded={showFilters}
+            onClick={()=>setShowFilters(open=>!open)}>
+            <SlidersHorizontal size={16}/>{uiLabel(showFilters ? "Ocultar filtros" : "Filtros")}
+          </button></div>}
         </div>
-        {!reportsOpen && <div className="loan-filter-tools">
-          <Button className="button--secondary" onClick={()=>setShowFilters(open=>!open)}>
-            <Search size={16}/>{uiLabel(showFilters ? "Ocultar filtros" : "Filtros")}
-          </Button>
-          {showFilters && <form onSubmit={event=>{event.preventDefault();setApplied(draft);setPage(1);}}>
+        {!reportsOpen && showFilters && <div className="loan-filter-tools">
+          <form onSubmit={event=>{event.preventDefault();setApplied(draft);setPage(1);}}>
             <LoanFilterFields filters={draft} loans={loans} onChange={setDraft}/>
             <p className="field-hint">{uiLabel("El folio PRE identifica el préstamo. El sistema lo genera al registrar la entrega con el año y un identificador aleatorio.")}</p>
             <div className="loan-filter-actions">
               <Button className="button--secondary" onClick={()=>{setDraft(emptyLoanFilters);setApplied(emptyLoanFilters);setSearch("");setPage(1);}}>{uiLabel("Limpiar filtros")}</Button>
               <Button className="button--primary" type="submit">{uiLabel("Aplicar filtros")}</Button>
             </div>
-          </form>}
+          </form>
         </div>}
         {reportsOpen ? <OverdueReports loans={loans} onOpen={onOpen}/> : <div className="table-scroll">
           <table className="data-table loan-table">
@@ -399,15 +402,15 @@ function LoanSummaryDialog({loans,onClose}:{loans:ArchivalLoan[];onClose:()=>voi
   const rows=loans.filter(loan=>matchLoanFilters(loan,filters)).flatMap(loan=>
     (loan.items??[]).filter(item=>matchLoanItem(item,filters)&&(item.returnedDate ? status==="Todos"||status==="Devueltos" :
       status!=="Devueltos"&&matchesLoanState(loan,status,today))).map(item=>({loan,item})));
-  return <dialog ref={dialog} className="modal loan-summary-dialog" aria-labelledby="loan-summary-title" onClose={onClose}>
-    <div className="modal__header"><h2 id="loan-summary-title">{label("Concentrado de préstamos")}</h2>
+  return <dialog ref={dialog} className="modal loan-summary-dialog loan-summary-view" aria-labelledby="loan-summary-title" onClose={onClose}>
+    <div className="modal__header loan-view-heading"><h2 id="loan-summary-title"><Download size={20}/>{label("Concentrado de préstamos")}</h2>
       <button type="button" className="icon-action" aria-label={label("Cerrar")} onClick={onClose}><X size={18}/></button></div>
     <div className="modal__body">
-      <label className="form-field max-w-xs"><span>{label("Estado")}</span><select value={status} onChange={event=>setStatus(event.target.value as LoanView)}>
+      <div className="loan-view-filters"><label className="form-field max-w-xs"><span>{label("Estado")}</span><select value={status} onChange={event=>setStatus(event.target.value as LoanView)}>
         {loanStates.map(state=><option key={state} value={state}>{label(state)}</option>)}</select></label>
-      <LoanFilterFields filters={filters} loans={loans} onChange={setFilters}/>
-      <p className="field-hint">{rows.length} {label("expedientes")}</p>
-      {rows.length>0 && <div className="table-scroll"><table className="data-table">
+      <LoanFilterFields filters={filters} loans={loans} onChange={setFilters}/></div>
+      <p className="loan-result-count">{rows.length} {label("expedientes")}</p>
+      {rows.length>0 && <div className="table-scroll loan-result-table"><table className="data-table">
         <thead><tr>{["Folio de préstamo","Expediente","Ubicación al prestar","Fecha del préstamo","Solicitante","Estado al entregar","Estado"].map(h=><th key={h}>{label(h)}</th>)}</tr></thead>
         <tbody>{rows.slice(0,20).map(({loan,item})=><tr key={loan.id+"-"+item.id}>
           <td>{loan.folio}</td><td>{item.title}</td><td>{item.sourceLocation||item.location||"—"}</td><td>{formatDate(loan.loanDate)}</td><td>{loan.requesterName}</td>
@@ -458,8 +461,12 @@ function OverdueReports({loans,onOpen}:{loans:ArchivalLoan[];onOpen:(loan:Archiv
     .sort(([, left], [, right]) => left.localeCompare(right, "es"));
   const filtered = byArea.filter(report => !requester || report.requesterId === requester);
   return (
-    <section aria-label={uiLabel("Reportes levantados")}>
-      <div className="flex flex-wrap gap-3 p-4">
+    <section className="loan-report-view" aria-labelledby="loan-report-view-title">
+      <div className="loan-view-heading">
+        <h3 id="loan-report-view-title"><FileCheck2 size={19}/>{uiLabel("Reportes de préstamos vencidos")}</h3>
+        <span>{filtered.length} {uiLabel("reportes")}</span>
+      </div>
+      <div className="loan-view-filters loan-report-filters">
         <label className="grid gap-1 text-xs font-semibold">{uiLabel("Área")}<select className="filter-select" value={area} onChange={event => { setArea(event.target.value); setRequester(""); }}>
             <option value="">{uiLabel("Todas las áreas")}</option>
             {areaOptions.map(id => <option key={id} value={id}>{areaName(id)}</option>)}
@@ -473,7 +480,7 @@ function OverdueReports({loans,onOpen}:{loans:ArchivalLoan[];onOpen:(loan:Archiv
       </div>
       {loading ? <p className="p-4" role="status">{uiLabel("Cargando reportes…")}</p> :
         error ? <p className="p-4" role="alert">{uiLabel(error)}</p> :
-        filtered.length ? <div className="table-scroll"><table className="data-table">
+        filtered.length ? <div className="table-scroll loan-result-table"><table className="data-table">
           <thead><tr><th>{uiLabel("Reporte")}</th><th>{uiLabel("Préstamo")}</th><th>{uiLabel("Expedientes")}</th><th>{uiLabel("Área")}</th><th>{uiLabel("Solicitante")}</th><th>{uiLabel("Fecha del préstamo")}</th><th>{uiLabel("Vencimiento")}</th><th>{uiLabel("Emisión")}</th><th>{uiLabel("Estado")}</th><th>{uiLabel("Acciones")}</th></tr></thead>
           <tbody>{filtered.map(report => (
             <tr key={report.id}>
@@ -493,8 +500,8 @@ function OverdueReportDetail({report,loan,onClose,onOpen}:{report:OverdueLoanRep
   const label=useLocalizedLabels();
   const dialog=useRef<HTMLDialogElement>(null);
   useEffect(()=>{dialog.current?.showModal();},[]);
-  return <dialog ref={dialog} className="modal loan-summary-dialog" aria-labelledby="overdue-report-title" onClose={onClose}>
-    <div className="modal__header"><h2 id="overdue-report-title">{label("Reporte de no devolución")} · {report.number}</h2>
+  return <dialog ref={dialog} className="modal loan-summary-dialog loan-summary-view" aria-labelledby="overdue-report-title" onClose={onClose}>
+    <div className="modal__header loan-view-heading"><h2 id="overdue-report-title"><FileCheck2 size={20}/>{label("Reporte de no devolución")} · {report.number}</h2>
       <button type="button" className="icon-action" aria-label={label("Cerrar")} onClick={onClose}><X size={18}/></button></div>
     <div className="modal__body grid gap-4">
       <div className="loan-advanced-filters">
@@ -1263,6 +1270,7 @@ function ReturnForm({
   const [conditions, setConditions] = useState<Record<string, LoanReturnCondition>>({});
   const [locations,setLocations]=useState<ReturnLocationMap>({});
   const [locationOpen,setLocationOpen]=useState(false);
+  const [previousLocationOpen,setPreviousLocationOpen]=useState(false);
   const [saving, setSaving] = useState(false);
   const selectedIds = allowsPartialReturn ? returnedIds.filter(id => pendingIds.includes(id)) : pendingIds;
   const [errors, setErrors] = useState<{ date?: string; receivedBy?: string; items?: string }>({});
@@ -1361,6 +1369,9 @@ function ReturnForm({
               </table>
             </div>
             <div className="loan-filter-actions">
+              <Button className="button--secondary" disabled={saving} onClick={()=>setPreviousLocationOpen(true)}>
+                <Eye size={16}/>{uiLabel("Ver ubicación anterior")}
+              </Button>
               <Button className="button--secondary" disabled={!selectedIds.length||saving} onClick={()=>setLocationOpen(true)}>
                 <MapPin size={16}/>{uiLabel("Editar ubicación física")}
               </Button>
@@ -1374,6 +1385,7 @@ function ReturnForm({
             <Check size={17} />{uiLabel("Revisar devolución")}</Button>
         </div>
       </form>
+      {previousLocationOpen && <LoanPreviousLocations items={pendingItems} onClose={()=>setPreviousLocationOpen(false)}/>}
       {locationOpen && <LoanReturnLocations items={pendingItems.filter(item=>selectedIds.includes(item.id))}
         current={locations} onClose={()=>setLocationOpen(false)} onApply={next=>{setLocations(next);setLocationOpen(false);}}/>}
       {confirmOpen && (
