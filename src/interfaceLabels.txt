@@ -774,7 +774,7 @@ La fecha inicial debe ser anterior o igual a la final.|The start date must be on
 La fecha prevista de devolución era|The expected return date was
 La matriz de permisos se actualizó para esta sesión.|Permissions were updated for this session.
 La observación será visible para el área solicitante y deberá atenderse antes del reenvío.|The requesting department will see the comment and must address it before resubmitting.
-La plantilla pide las vigencias en Trámite y Concentración y los valores documentales de cada serie.|The template requires active and records center retention periods and records values for each series.
+La hoja Guía incluye ejemplos y explica cómo llenar la hoja CADIDO. Escribe los valores documentales completos, separados por comas.|The Guía sheet includes examples and explains how to fill in the CADIDO sheet. Enter the full documentary values, separated by commas.
 La recepción cotejada y acreditada incorpora los expedientes a Concentración.|Verifying and recording receipt moves the records to the records center.
 La recepción física incluirá la ubicación registrada.|Physical receipt will include the recorded location.
 La recepción física se registrará posteriormente.|Physical receipt will be recorded later.

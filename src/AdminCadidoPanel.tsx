@@ -128,7 +128,7 @@ export default function AdminCadidoPanel() {
         <span><FileSpreadsheet size={17} aria-hidden="true" />{" "}{uiLabel("Archivo de la edición (.xlsx)")}</span>
         <input type="file" accept=".xlsx" disabled={saving} onChange={event=>setFile(event.target.files?.[0])} />
       </label>
-      <p className="catalog-note">{uiLabel("La plantilla pide las vigencias en Trámite y Concentración y los valores documentales de cada serie.")}</p>
+      <p className="catalog-note">{uiLabel("La hoja Guía incluye ejemplos y explica cómo llenar la hoja CADIDO. Escribe los valores documentales completos, separados por comas.")}</p>
       <div className="form-actions">
         <button className="button button--secondary" type="button" onClick={()=>void adminCatalogApi.downloadTemplate().catch(cause=>setError(cause.message))}><Download size={16}/>{" "}{uiLabel("Descargar plantilla")}</button>
         <button className="button button--primary" type="submit" value="excel" disabled={!file||saving}><Upload size={16}/>{saving?"Importando…":"Crear edición e importar"}</button>

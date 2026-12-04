@@ -15,16 +15,50 @@ export async function cadidoTemplate() {
  sheet.getRow(1).font = {bold:true};
  sheet.views = [{state:'frozen',ySplit:1}];
  const guide = book.addWorksheet('Guía');
- guide.getColumn(1).width = 105;
- for(const instruction of [
-  'Abre Administración → Nuevo CADIDO para registrar e importar una edición.',
-  'En la hoja CADIDO escribe una serie por fila. Conserva los encabezados.',
-  'Código: por ejemplo, 1C.11. Serie y sección: nombres del catálogo validado.',
-  'Captura ambos plazos de guarda en años enteros, incluido cero cuando así conste.',
-  'Valores documentales: separa por comas Administrativo, Legal, Fiscal, Contable y Técnico, según proceda.',
-  'Para 2023 solo se admiten códigos ya registrados y se completan sus plazos faltantes.',
-  'La importación no asigna series a las áreas. Guarda las asignaciones por separado.'
- ]) guide.addRow([instruction]);
+ guide.columns = [26, 31, 28, 21, 25, 39].map(width => ({width}));
+ const band = (cells, title, dark = false) => {
+  guide.mergeCells(cells);
+  const cell = guide.getCell(cells.split(':')[0]);
+  cell.value = title;
+  cell.font = {bold:true,color:{argb:dark?'FFFFFFFF':'FF194F44'}};
+  cell.fill = {type:'pattern',pattern:'solid',fgColor:{argb:dark?'FF194F44':'FFE8F1EA'}};
+  cell.alignment = {vertical:'middle'};
+  guide.getRow(cell.row).height = 24;
+ };
+ const instruction = (row, label, description) => {
+  guide.mergeCells(row, 2, row, 6);
+  guide.getCell(row, 1).value = label;
+  guide.getCell(row, 1).font = {bold:true};
+  guide.getCell(row, 2).value = description;
+  guide.getRow(row).alignment = {vertical:'middle',wrapText:true};
+  guide.getRow(row).height = 32;
+ };
+
+ band('A1:F1', 'Instructivo para importar una edición CADIDO', true);
+ instruction(2, 'Dónde capturar', 'Llena únicamente la hoja CADIDO. Conserva su nombre y los encabezados de la fila 1. Captura una serie por fila desde la fila 2, en el orden indicado abajo.');
+ band('A4:F4', 'Ejemplo de llenado · Datos ilustrativos, usa los de tu catálogo validado');
+ guide.getRow(5).values = headers;
+ guide.getRow(5).font = {bold:true};
+ guide.getRow(6).values = ['1C.11','Ejemplo de serie con un valor','Legislación',2,5,'Legal'];
+ guide.getRow(7).values = ['1C.12','Ejemplo de serie con varios valores','Legislación',0,4,'Administrativo, Técnico, Contable'];
+ for (const row of [5,6,7]) {
+  guide.getRow(row).alignment = {vertical:'middle',wrapText:true};
+  guide.getRow(row).height = 30;
+ }
+
+ band('A9:F9', 'Qué escribir en cada columna');
+ instruction(10, 'A · codigo', 'Copia el código de la serie del catálogo validado, por ejemplo 1C.11. El punto separa la sección de la serie. Evita agregar otro punto al final y evita repetir códigos.');
+ instruction(11, 'B · serie', 'Escribe el nombre completo de la serie documental como aparece en el catálogo validado.');
+ instruction(12, 'C · seccion', 'Escribe el nombre completo de la sección a la que pertenece esa serie. Si varias series pertenecen a la misma sección, repite el nombre en cada fila.');
+ instruction(13, 'D · anios_tramite', 'Escribe el plazo en el Archivo de Trámite como número entero. Usa 0 únicamente si así consta en el catálogo. Ejemplo: 2.');
+ instruction(14, 'E · anios_concentracion', 'Escribe el plazo en el Archivo de Concentración como número entero. Captura ambos plazos en una edición nueva. Escribe solo el número, por ejemplo 5.');
+ instruction(15, 'F · valores_documentales', 'Escribe uno o más nombres completos: '+[...values.values()].join(', ')+'. Una edición nueva requiere al menos un valor por serie.');
+ instruction(16, 'Separación y puntuación', 'Con un valor escribe Legal. Con varios, sepáralos con coma dentro de la misma celda: Administrativo, Técnico. Puedes escribirlos en cualquier orden. Evita abreviaturas, letras sueltas y el punto final.');
+
+ band('A18:F18', 'Guardar e importar');
+ instruction(19, 'Revisa el archivo', 'Usa valores directos, sin fórmulas. Guarda el archivo como .xlsx de hasta 2 MB. Las filas de ejemplo de esta guía sirven como referencia y quedan fuera de la importación.');
+ instruction(20, 'Registra la edición', 'En Administración → Nuevo CADIDO indica el año, el nombre y, si corresponde, la referencia documental. Selecciona el archivo y confirma Crear edición e importar. El año debe ser nuevo y distinto de 2023.');
+ instruction(21, 'Asigna las series', 'Después de importar, abre Catálogo de áreas → Asignar CADIDO para autorizar las series de la edición en cada área.');
  return book.xlsx.writeBuffer();
 }
 
