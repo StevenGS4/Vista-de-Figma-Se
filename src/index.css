@@ -7942,9 +7942,9 @@
    ubicación física en el listado expandible de expedientes. */
 .concentration-archive-summary-scroll {
   margin-bottom: 14px;
-  border: 1px solid #ccd6cd;
+  border: 1px solid var(--work-line, #ccd6cd);
   border-radius: 9px;
-  background: #f8f8f4;
+  background: var(--work-surface, var(--work-panel, #f8f8f4));
 }
 .concentration-archive-summary {
   width: 100%;
@@ -7952,16 +7952,16 @@
   border-collapse: collapse;
 }
 .concentration-archive-summary th {
-  background: #dce4dc;
-  color: #465b51;
+  background: var(--work-secondary, var(--work-subpanel, #dce4dc));
+  color: var(--work-fg, #465b51);
   text-align: left;
   font-size: 10px;
   text-transform: uppercase;
   letter-spacing: .035em;
 }
 .concentration-archive-summary td {
-  background: #f8f8f4;
-  color: #243f36;
+  background: var(--work-surface, var(--work-panel, #f8f8f4));
+  color: var(--work-fg, #243f36);
   font-size: 11px;
   line-height: 1.55;
   vertical-align: top;
@@ -7970,36 +7970,36 @@
 .concentration-archive-summary th,
 .concentration-archive-summary td {
   padding: 12px 13px;
-  border-right: 1px solid #d6ded7;
+  border-right: 1px solid var(--work-line, #d6ded7);
 }
 .concentration-archive-summary th:last-child,
 .concentration-archive-summary td:last-child { border-right: 0; }
 
 /* Paneles de detalle de Concentración y Préstamos. */
 :is(.concentration-detail-grid, .loan-detail-page, .loan-record-location) .record-detail-group {
-  border: 1px solid #b4c4bb;
-  background: #f4f5f0;
+  border: 1px solid var(--work-line, #b4c4bb);
+  background: var(--work-surface, var(--work-panel, #f4f5f0));
   box-shadow: 0 4px 14px rgb(7 45 36 / 8%);
 }
 :is(.concentration-detail-grid, .loan-detail-page, .loan-record-location) .record-detail-group > h3 {
-  background: linear-gradient(105deg, #123f36 0%, #205b4d 100%);
-  color: #fffdf6;
-  border-bottom: 2px solid #b49a57;
+  background: var(--work-primary, linear-gradient(105deg, #123f36 0%, #205b4d 100%));
+  color: var(--work-primary-fg, #fffdf6);
+  border-bottom: 2px solid var(--work-line, #b49a57);
   font-weight: 700;
   letter-spacing: .01em;
 }
 :is(.concentration-detail-grid, .loan-detail-page, .loan-record-location) .record-detail-group > h3 svg {
-  color: #e2c881;
+  color: var(--work-primary-fg, #e2c881);
   flex-shrink: 0;
 }
 :is(.concentration-detail-grid, .loan-detail-page, .loan-record-location) .record-detail-group > div {
-  background: #f4f5f0;
+  background: var(--work-surface, var(--work-panel, #f4f5f0));
 }
 :is(.concentration-detail-grid, .loan-detail-page, .loan-record-location) .detail-field span {
-  color: #61726b;
+  color: var(--work-muted, #61726b);
 }
 :is(.concentration-detail-grid, .loan-detail-page, .loan-record-location) .detail-field strong {
-  color: #173c34;
+  color: var(--work-fg, #173c34);
 }
 
 /* Control de área y seguimiento institucional: vistas exclusivamente de lectura. */
