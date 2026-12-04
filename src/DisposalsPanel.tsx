@@ -9,7 +9,7 @@ import ConcentrationPanel from "./ConcentrationPanel";
 import { homeToday } from "./homePending";
 
 const statuses = {
-  PROPUESTA: "Propuesta de baja",
+  PROPUESTA: "Pendiente de dictamen",
   BAJA: "Baja definitiva",
   NO_PROCEDE: "No procede",
 } as const;
@@ -19,8 +19,8 @@ const message = (error: unknown) => error instanceof Error ? error.message : "No
 type DisposalTab = DisposalProposal["status"] | "available" | "mine";
 const proposalTabs: {id: DisposalTab; label: string}[] = [
   { id: "available", label: "Expedientes disponibles" },
-  { id: "PROPUESTA", label: "En propuesta" },
-  { id: "BAJA", label: "Bajas definitivas" },
+  { id: "PROPUESTA", label: "Pendientes de dictamen" },
+  { id: "BAJA", label: "Propuestas autorizadas" },
   { id: "NO_PROCEDE", label: "No procedieron" },
 ];
 
@@ -146,9 +146,16 @@ function NewProposal({ records, chooseArea, busy, onSubmit, onBack }: {
     </button>
     <section className="surface primary-builder__panel">
       <div className="primary-builder__heading"><div>
-        <h3>{review ? "Revisar propuesta" : "Nueva propuesta de baja"}</h3>
+        <h3>{uiLabel(review ? "Revisar selección" : "Seleccionar expedientes para baja")}</h3>
         <p>{review ? "Verifica los expedientes del listado para Oficina Central." : chooseArea ? "Elige el área y los expedientes que propondrás para baja." : "Selecciona los expedientes de tu área que propondrás para baja."}</p>
       </div></div>
+      <ol className="disposal-proposal-steps" aria-label={uiLabel("Pasos de la propuesta")}>
+        {["Seleccionar expedientes", "Revisar selección", "Enviar a revisión"].map((step, index) => (
+          <li key={step} aria-current={index === (review ? 1 : 0) ? "step" : undefined}>
+            <span aria-hidden="true">{index + 1}.</span> {uiLabel(step)}
+          </li>
+        ))}
+      </ol>
       <fieldset disabled={busy} className="grid gap-3 p-4">
         {review ? <RecordsTable records={chosen} showArea={chooseArea} /> : <>
           {chooseArea && <AreaFilter records={records} area={area} placeholder={uiLabel("Selecciona un área")} onChange={value => {
@@ -190,7 +197,7 @@ function NewProposal({ records, chooseArea, busy, onSubmit, onBack }: {
           <span aria-live="polite">{selected.size}{" "}{uiLabel("seleccionados")}</span>
           <button type="button" className="button button--primary" disabled={!selected.size}
             onClick={() => review ? onSubmit([...selected]) : setReview(true)}>
-            {review ? "Registrar propuesta" : "Revisar selección"}
+            {uiLabel(review ? "Enviar a revisión" : "Revisar selección")}
           </button>
         </div>
       </fieldset>
@@ -250,14 +257,18 @@ export default function DisposalsPanel({ currentUser, role, initialProposalId, o
   const [detail, setDetail] = useState<DisposalDetail>();
   const [archive, setArchive] = useState<ArchivalRecord[]>();
   const [candidates, setCandidates] = useState<DisposalRecord[]>();
-  const [tab, setTab] = useState<DisposalTab>("PROPUESTA");
+  const [selectedTab, setTab] = useState<DisposalTab>();
   const [available, setAvailable] = useState<DisposalRecord[]>();
+  const [loadingAvailable, setLoadingAvailable] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
   const canResolve = role === "Administrador / Coordinador";
-  const tabs = canResolve ? [...proposalTabs, { id: "mine" as const, label: "Mis bajas" }] : proposalTabs;
+  const tab = selectedTab === "mine" && !canResolve ? "available" : selectedTab ?? (canResolve ? "PROPUESTA" : "available");
+  const tabs = canResolve
+    ? [proposalTabs[1], proposalTabs[0], ...proposalTabs.slice(2), { id: "mine" as const, label: "Mis bajas" }]
+    : proposalTabs;
   const visibleProposals = proposals.filter(item => tab === "mine" ? item.requesterId === String(currentUser.id) : item.status === tab);
 
   const refresh = async () => setProposals((await disposalApi.list()).proposals);
@@ -271,20 +282,27 @@ export default function DisposalsPanel({ currentUser, role, initialProposalId, o
   const detailId = detail?.id;
   const archiveOpen = archive !== undefined;
   const candidatesOpen = candidates !== undefined;
-  const availableLoaded = available !== undefined;
+  const browsingAvailable = tab === "available" && !detailId && !candidatesOpen && !archiveOpen;
+  useEffect(() => {
+    if (!browsingAvailable) return;
+    let active = true;
+    setLoadingAvailable(true);
+    disposalApi.candidates().then(({records}) => { if (active) setAvailable(records); })
+      .catch(cause => { if (active) setError(message(cause)); })
+      .finally(() => { if (active) setLoadingAvailable(false); });
+    return () => { active = false; };
+  }, [browsingAvailable, disposalRevision, currentUser.id, role]);
   useEffect(() => {
     if (!disposalRevision) return;
     let active = true;
     const failed = (cause: unknown) => { if (active) setError(message(cause)); };
     if (detailId) disposalApi.detail(detailId).then(result => { if (active) setDetail(result.proposal); }).catch(failed);
     if (archiveOpen) disposalApi.archive().then(result => { if (active) setArchive(result.records); }).catch(failed);
-    if (candidatesOpen || availableLoaded) disposalApi.candidates().then(({records}) => {
-      if (!active) return;
-      if (candidatesOpen) setCandidates(records);
-      if (availableLoaded) setAvailable(records);
+    if (candidatesOpen) disposalApi.candidates().then(({records}) => {
+      if (active) setCandidates(records);
     }).catch(failed);
     return () => { active = false; };
-  }, [disposalRevision, detailId, archiveOpen, candidatesOpen, availableLoaded]);
+  }, [disposalRevision, detailId, archiveOpen, candidatesOpen]);
 
   useEffect(() => {
     if (!initialProposalId) return;
@@ -325,17 +343,17 @@ export default function DisposalsPanel({ currentUser, role, initialProposalId, o
           onClick={() => void run(async () => setArchive((await disposalApi.archive()).records))}>{uiLabel("Expedientes dados de baja")}</button>}
         <button type="button" className="button button--primary" disabled={busy}
           onClick={() => void run(async () => { setNotice(""); setCandidates((await disposalApi.candidates()).records); })}>
-          <Plus size={17} />{" "}{uiLabel("Nueva propuesta")}</button>
+          <Plus size={17} />{" "}{uiLabel("Seleccionar expedientes para baja")}</button>
       </div>}
     </div>
     <div className="primary-builder grid gap-4">
       {error && <p className="validation-summary" role="alert">{uiLabel(error)}</p>}
       {notice && <p className="success-banner" role="status">{notice}</p>}
-      {(busy || loading) && <p role="status">{uiLabel("Procesando…")}</p>}
+      {(busy || (tab === "available" ? browsingAvailable && loadingAvailable : loading)) && <p role="status">{uiLabel("Procesando…")}</p>}
       {candidates ? <NewProposal records={candidates} chooseArea={canResolve} busy={busy} onBack={() => setCandidates(undefined)}
         onSubmit={ids => void run(async () => {
           const created = await disposalApi.create(ids);
-          setNotice(`Propuesta ${created.folio} registrada.`);
+          setNotice(`${uiLabel("Propuesta enviada a revisión")} · ${created.folio}`);
           setCandidates(undefined);
           setAvailable(undefined);
           setTab("PROPUESTA");
@@ -348,11 +366,15 @@ export default function DisposalsPanel({ currentUser, role, initialProposalId, o
         <section className="surface primary-builder__panel">
           <div className="primary-builder__heading">
             <div className="grow">
-              <h3 data-tour-context="Detalle de propuesta de baja">{detail.folio} · {statuses[detail.status]}</h3>
+              <h3 data-tour-context="Detalle de propuesta de baja">{detail.folio} · {uiLabel(statuses[detail.status])}</h3>
               <p>{detail.area} · {detail.requester} · {dateLabel(detail.createdDate)}</p>
             </div>
             <button type="button" className="button button--secondary" disabled={busy} onClick={() => void run(() => disposalApi.download(detail))}><Download size={16} />{" "}{uiLabel("Descargar listado Excel")}</button>
           </div>
+          {detail.status === "PROPUESTA" && <p className="disposal-next-action">
+            <strong>{uiLabel("Siguiente acción")}</strong>{" · "}
+            {uiLabel(canResolve ? "Revisar la propuesta y registrar el dictamen recibido" : "Administración registra el dictamen recibido")}
+          </p>}
           <RecordsTable records={detail.records} />
           {detail.status !== "PROPUESTA" && <div className="grid gap-1 p-4 text-sm">
             <strong>{uiLabel("Dictamen")}{" "}{detail.decisionReference} · {dateLabel(detail.decisionDate)}</strong>
@@ -372,31 +394,35 @@ export default function DisposalsPanel({ currentUser, role, initialProposalId, o
           })} />}
       </> : <section className="surface primary-builder__panel">
         <div className="primary-builder__heading flex-wrap">
-          <div className="grow"><h3>{uiLabel("Propuestas y resoluciones")}</h3><p>{uiLabel("Consulta el estado y descarga la relación de expedientes de cada propuesta.")}</p></div>
+          <div className="grow">
+            <h3>{uiLabel(tabs.find(item => item.id === tab)?.label ?? "Propuestas y resoluciones")}</h3>
+            <p>{uiLabel(tab === "available"
+              ? "Consulta los expedientes disponibles y usa Seleccionar expedientes para baja para iniciar la propuesta."
+              : tab === "PROPUESTA"
+                ? canResolve ? "Abre una propuesta para cotejar sus expedientes y registrar el dictamen recibido."
+                  : "Consulta las propuestas que esperan el dictamen de Administración."
+                : "Consulta el estado y descarga la relación de expedientes de cada propuesta.")}</p>
+          </div>
         </div>
         <nav className="primary-builder__tabs m-4" aria-label={uiLabel("Vistas de Bajas")}>
           {tabs.map(item => <button key={item.id} type="button" className={tab === item.id ? "is-active" : ""}
             aria-pressed={tab === item.id} disabled={busy} onClick={() => {
               setTab(item.id);
               setError("");
-              if (item.id === "available") void run(async () => {
-                const { records } = await disposalApi.candidates();
-                setAvailable(records);
-              });
             }}>{uiLabel(item.label)}</button>)}
         </nav>
         {tab === "available" ? (
           available && <AvailableRecords records={available} canFilterArea={canResolve} />
         ) : <>
           <div className="table-scroll"><table className="data-table">
-            <thead><tr><th>{uiLabel("Folio")}</th><th>{uiLabel("Área")}</th><th>{uiLabel("Propuesta por")}</th><th>{uiLabel("Fecha")}</th><th>{uiLabel("Estado")}</th><th>{uiLabel("Acción")}</th></tr></thead>
+            <thead><tr><th>{uiLabel("Folio")}</th><th>{uiLabel("Área")}</th><th>{uiLabel("Propuesta por")}</th><th>{uiLabel("Fecha")}</th><th>{uiLabel("Expedientes")}</th><th>{uiLabel("Estado")}</th><th>{uiLabel("Acción")}</th></tr></thead>
             <tbody>{visibleProposals.map(item => <tr key={item.id}>
               <td><strong>{item.folio}</strong></td><td>{item.area}</td><td>{item.requester}</td><td>{dateLabel(item.createdDate)}</td>
-              <td>{statuses[item.status]}</td><td>{(canResolve || item.status !== "BAJA") && <button type="button" className="button button--secondary" disabled={busy}
-                onClick={() => void run(async () => { setNotice(""); await open(item.id); })}>{uiLabel("Ver detalle")}</button>}</td>
+              <td>{item.recordCount}</td><td>{uiLabel(statuses[item.status])}</td><td>{(canResolve || item.status !== "BAJA") && <button type="button" className="button button--secondary" disabled={busy}
+                onClick={() => void run(async () => { setNotice(""); await open(item.id); })}>{uiLabel(canResolve && item.status === "PROPUESTA" ? "Revisar propuesta" : "Ver detalle")}</button>}</td>
             </tr>)}</tbody>
           </table></div>
-          {!busy && !visibleProposals.length && <p className="p-4">{uiLabel("No hay propuestas en este estado.")}</p>}
+          {!busy && !loading && !visibleProposals.length && <p className="p-4">{uiLabel("No hay propuestas en este estado.")}</p>}
         </>}
       </section>}
     </div>
