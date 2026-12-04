@@ -9076,3 +9076,12 @@
   color: #665333;
   font-size: .75rem;
 }
+
+.profile-loan-record-details dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px 20px;
+  padding: 10px 8px;
+}
+.profile-loan-record-details dt { color: var(--gray-600); font-size: .75rem; }
+.profile-loan-record-details dd { margin: 4px 0 0; font-weight: 600; overflow-wrap: anywhere; }

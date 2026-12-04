@@ -1055,3 +1055,5 @@ No se pudo guardar el inventario.|Could not save the inventory.
 No se pudo registrar el préstamo.|Could not register the loan.
 No se pudo registrar la devolución.|Could not register the return.
 No se pudo descargar el archivo.|Could not download the file.
+Ocultar detalles|Hide details
+Folio del inventario|Inventory reference

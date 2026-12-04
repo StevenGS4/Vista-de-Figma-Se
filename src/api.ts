@@ -242,7 +242,13 @@ export type HomeActivity = { id:string; title:string; detail:string; module:stri
 export type PersonalLoan = {
  folio:string;status:string;inventory:string|null;record:string|null;
  loanDate:string;dueDate:string|null;returnedDate:string|null;
- records:{id:string;number:string|null;title:string|null;returnedDate:string|null}[];
+ records:{
+  id:string;number:string|null;title:string|null;returnedDate:string|null;
+  details?:{
+   year:string|null;classificationCode:string|null;sectionCode:string|null;sectionName:string|null;
+   seriesCode:string|null;seriesName:string|null;inventoryFolio:string|null;filesCount:string|null;tradition:string|null;
+  }|null;
+ }[];
 };
 export type StoredNotice = {
  id:string;title:string;detail:string;module:"inicio"|"transferencias"|"prestamos";

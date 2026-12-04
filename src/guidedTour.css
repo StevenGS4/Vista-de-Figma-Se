@@ -8,14 +8,14 @@
   height: 42px;
   place-items: center;
   border-radius: 50%;
-  border: 1px solid var(--green-800, #1e5b4f);
+  border: 1px solid var(--work-primary-fg, #1e5b4f);
   color: #fff;
-  background: var(--green-950, #073b34);
+  background: var(--work-primary, #073b34);
   box-shadow: 0 4px 14px #001f2940;
   cursor: pointer;
 }
 .guided-tour-help:hover {
-  background: var(--green-800, #1e5b4f);
+  background: color-mix(in srgb, var(--work-primary, #073b34) 85%, #fff);
 }
 .guided-tour-help--modal {
   position: static;

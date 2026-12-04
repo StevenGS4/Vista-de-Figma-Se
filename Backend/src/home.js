@@ -1,3 +1,4 @@
+import { concentrationVisibility } from './concentration-policy.js';
 import { utcTimestamp, sqlTimeInTepic, todayInTepic } from './tepic-time.js';
 import express from 'express';
 import { pool } from './config/database.js';
@@ -62,26 +63,41 @@ homeRouter.get('/actividad', async (req,res,next) => {
 homeRouter.get('/mis-prestamos',async(req,res,next)=>{
  try{
   if(req.auth.user.mustChangePassword)return res.status(403).json({error:'Primero cambia tu contraseña'});
+  const visibility=concentrationVisibility(req.auth.user);
   const [rows]=await pool.execute(`SELECT p.folio,p.estado AS status,i.folio AS inventory,
    DATE_FORMAT(p.fecha_prestamo,'%Y-%m-%d') AS loanDate,
    DATE_FORMAT(p.fecha_prevista,'%Y-%m-%d') AS dueDate,
    DATE_FORMAT(p.cerrado_en,'%Y-%m-%d') AS returnedDate,
    CAST(pe.expediente_id AS CHAR) AS recordId,e.numero_expediente AS recordNumber,e.titulo_asunto AS title,
+   e.id IS NOT NULL AS recordVisible,e.codigo_clasificacion AS classificationCode,
+   DATE_FORMAT(e.apertura,'%Y') AS openingYear,sc.codigo AS sectionCode,sc.nombre AS sectionName,
+   sr.codigo AS seriesCode,sr.nombre AS seriesName,origin.folio AS recordInventory,
+   CAST(e.legajos AS CHAR) AS filesCount,d.tradicion AS tradition,
    DATE_FORMAT(pe.devuelto_en,'%Y-%m-%d') AS recordReturnedDate
    FROM prestamos p LEFT JOIN inventarios i ON i.id=p.inventario_id
    LEFT JOIN prestamo_expedientes pe ON pe.prestamo_id=p.id
-   LEFT JOIN expedientes e ON e.id=pe.expediente_id
+   LEFT JOIN expedientes e ON e.id=pe.expediente_id AND ${visibility.sql}
+   LEFT JOIN inventarios origin ON origin.id=e.inventario_id
+   LEFT JOIN series_cadido sr ON sr.id=e.serie_id
+   LEFT JOIN secciones_cadido sc ON sc.id=sr.seccion_id
+   LEFT JOIN expedientes_datos_concentracion d ON d.expediente_id=e.id
    WHERE p.solicitante_usuario_id=?
    ORDER BY p.estado='DEVUELTO',p.fecha_prevista IS NULL,p.fecha_prevista,p.id DESC,
-    pe.devuelto_en IS NOT NULL,pe.expediente_id`,[req.auth.user.id]);
+    pe.devuelto_en IS NOT NULL,pe.expediente_id`,[...visibility.args,req.auth.user.id]);
   const loansByFolio=new Map();
-  for(const {recordId,recordNumber,title,recordReturnedDate,...summary} of rows){
+  for(const {recordId,recordNumber,title,recordReturnedDate,recordVisible,classificationCode,openingYear,
+   sectionCode,sectionName,seriesCode,seriesName,recordInventory,filesCount,tradition,...summary} of rows){
    if(!loansByFolio.has(summary.folio)){
     const record=[recordNumber,title].filter(Boolean).join(' · ')||null;
     loansByFolio.set(summary.folio,{...summary,record,records:[]});
    }
    if(recordId)loansByFolio.get(summary.folio).records.push({
-    id:recordId,number:recordNumber,title,returnedDate:recordReturnedDate
+    id:recordId,number:recordNumber,title,returnedDate:recordReturnedDate,
+    details:recordVisible?{
+     year:classificationCode?.match(/\.(\d{4})$/)?.[1]||openingYear,
+     classificationCode,sectionCode,sectionName,seriesCode,seriesName,
+     inventoryFolio:recordInventory,filesCount,tradition,
+    }:null
    });
   }
   const loans=[...loansByFolio.values()];

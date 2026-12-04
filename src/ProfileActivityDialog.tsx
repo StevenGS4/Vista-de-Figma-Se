@@ -1,7 +1,7 @@
 import { useLocalizedLabels } from "./interfaceLabels";
 import { useInterfaceText } from "./WorkspacePreferences";
 import { useLiveRevision } from "./liveEvents";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useId, useRef, useState } from "react";
 import { Archive, Bell, BriefcaseBusiness, Check, ChevronLeft, ChevronRight, Clock3, FileText, FolderArchive, Search, X } from "lucide-react";
 import { homeApi, type PersonalLoan } from "./api";
 import type { Role, UserRecord } from "./data";
@@ -113,6 +113,9 @@ function Notifications({ notices, markRead, onOpenNotice, loading, error }: {
 
 function MyLoans({ loans, today, loading, error, targetFolio }: { loans: PersonalLoan[]; today: string; loading: boolean; error: string; targetFolio?: string }) {
   const uiLabel = useLocalizedLabels();
+  const detailId = useId();
+  const [openRecord, setOpenRecord] = useState<string | null>(null);
+  const traditionLabels: Record<string,string> = {ORIGINAL:"Original", COPIA:"Copia", AMBAS:"Original y copia"};
   const [focused, setFocused] = useState(Boolean(targetFolio));
   const [view, setView] = useState<"pending" | "returned">("pending");
   const [page, setPage] = useState(1);
@@ -127,9 +130,9 @@ function MyLoans({ loans, today, loading, error, targetFolio }: { loans: Persona
   return <>
     <nav className="primary-builder__tabs" aria-label={uiLabel("Estado de mis préstamos")}>
       <button type="button" aria-pressed={displayedView === "pending"} className={displayedView === "pending" ? "is-active" : ""}
-        onClick={() => { setFocused(false); setView("pending"); setPage(1); }}>{uiLabel("Por devolver")}</button>
+        onClick={() => { setOpenRecord(null); setFocused(false); setView("pending"); setPage(1); }}>{uiLabel("Por devolver")}</button>
       <button type="button" aria-pressed={displayedView === "returned"} className={displayedView === "returned" ? "is-active" : ""}
-        onClick={() => { setFocused(false); setView("returned"); setPage(1); }}>{uiLabel("Devueltos")}</button>
+        onClick={() => { setOpenRecord(null); setFocused(false); setView("returned"); setPage(1); }}>{uiLabel("Devueltos")}</button>
     </nav>
     {filtered.slice((current - 1) * pageSize, current * pageSize).map(loan => {
       const timing = personalLoanTiming(loan,today);
@@ -143,14 +146,36 @@ function MyLoans({ loans, today, loading, error, targetFolio }: { loans: Persona
         {loan.records?.length ? <div className="table-scroll">
           <table className="data-table profile-loan-table">
             <caption className="sr-only">{uiLabel("Expedientes del préstamo")}{" "}{loan.folio}</caption>
-            <thead><tr><th>{uiLabel("Expediente")}</th><th>{uiLabel("Número")}</th><th>{uiLabel("Devolución")}</th></tr></thead>
+            <thead><tr><th>{uiLabel("Expediente")}</th><th>{uiLabel("Número")}</th><th>{uiLabel("Devolución")}</th><th>{uiLabel("Acciones")}</th></tr></thead>
             <tbody>{loan.records.map(record => {
               const returnedOn = record.returnedDate || (returned ? loan.returnedDate : null);
-              return <tr key={record.id}>
+              const key = loan.folio + ":" + record.id;
+              const id = detailId + "-" + key;
+              const details = record.details;
+              const expanded = openRecord === key;
+              const fields: [string, string | null][] = details ? [
+                ["Año del expediente", details.year],
+                ["Clave archivística", details.classificationCode],
+                ["Nombre", record.title],
+                ["Sección", [details.sectionCode, details.sectionName].filter(Boolean).join(" · ")],
+                ["Serie", [details.seriesCode, details.seriesName].filter(Boolean).join(" · ")],
+                ["Folio del inventario", details.inventoryFolio],
+                ["Legajos", details.filesCount],
+                ["Tradición documental", uiLabel(traditionLabels[details.tradition ?? ""] ?? "")],
+              ] : [];
+              return <Fragment key={key}><tr>
                 <td><span className="profile-record-title"><FileText size={16} aria-hidden="true" /> {record.title || "Expediente sin título"}</span></td>
                 <td>{record.number || "—"}</td>
-                <td>{returnedOn ? displayDate(returnedOn) : returned ? "Devuelto" : uiLabel("Pendiente")}</td>
-              </tr>;
+                <td>{returnedOn ? displayDate(returnedOn) : returned ? uiLabel("Devuelto") : uiLabel("Pendiente")}</td>
+                <td>{details ? <button type="button" className="button button--secondary" aria-expanded={expanded}
+                  aria-controls={expanded ? id : undefined} onClick={() => setOpenRecord(expanded ? null : key)}>
+                  {uiLabel(expanded ? "Ocultar detalles" : "Ver detalles")}
+                </button> : <span>—</span>}</td>
+              </tr>{details && expanded && <tr id={id}><td colSpan={4} className="profile-loan-record-details">
+                <dl>{fields.map(([label,value]) => <div key={label}>
+                  <dt>{uiLabel(label)}</dt><dd>{value || "—"}</dd>
+                </div>)}</dl>
+              </td></tr>}</Fragment>;
             })}</tbody>
           </table>
         </div> : <p className="profile-activity-empty">{loan.record || "Expediente sin identificar"}</p>}
