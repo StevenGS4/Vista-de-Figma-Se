@@ -1,3 +1,4 @@
+import { loanTiming } from './loan-timing.js';
 import { dateInTepic, todayInTepic } from './tepic-time.js';
 import { pool } from './config/database.js';
 import { roleNames } from './auth-policy.js';
@@ -101,13 +102,18 @@ export async function staffNotices(user, role) {
  if ([roleNames.ADMIN,roleNames.PRESTAMOS].includes(role)) {
   const today=todayInTepic();
   const [due]=await pool.execute(`SELECT id,folio,DATE_FORMAT(fecha_prevista,'%Y-%m-%d') AS date,
-   DATEDIFF(fecha_prevista,?) AS days
-   FROM prestamos WHERE estado='ACTIVO' AND fecha_prevista<=DATE_ADD(?, INTERVAL 3 DAY)`,[today,today]);
-  for(const row of due)notices.push({
-   id:'loan-due-LOAN-'+row.id+'-'+row.date,title:row.days<0?'Préstamo vencido':row.days===0?'Préstamo vence hoy':'Préstamo próximo a vencer',
-   detail:row.folio+' · '+(row.days<0?Math.abs(row.days)+' día(s) de retraso':row.days+' día(s) restantes'),
-   module:'prestamos',date:row.date,color:row.days<0?'wine':'gold',
-  });
+   DATE_FORMAT(fecha_prestamo,'%Y-%m-%d') AS loanDate
+   FROM prestamos WHERE estado='ACTIVO' AND fecha_prevista<=DATE_ADD(?, INTERVAL 5 DAY)`,[today]);
+  const now=new Date();
+  for(const row of due){
+   const {days,overdue,upcoming}=loanTiming(row.loanDate,row.date,now);
+   if(!overdue && !upcoming)continue;
+   notices.push({
+    id:'loan-due-LOAN-'+row.id+'-'+row.date,title:overdue?'Préstamo vencido':days===0?'Préstamo vence hoy':'Préstamo próximo a vencer',
+    detail:row.folio+' · '+(overdue?Math.abs(days)+' día(s) de retraso':days===0?'Devolución prevista hoy':days+' día(s) restantes'),
+    module:'prestamos',date:row.date,color:overdue?'wine':'gold',
+   });
+  }
  }
  return notices;
 }

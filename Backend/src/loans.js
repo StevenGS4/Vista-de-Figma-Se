@@ -1,3 +1,4 @@
+import { loanTiming } from './loan-timing.js';
 import { todayInTepic } from './tepic-time.js';
 import express from 'express';
 import ExcelJS from 'exceljs';
@@ -85,6 +86,8 @@ export async function readLoans(db, id) {
  const placeholders=ids.map(()=>'?').join(',');
  const [items]=await db.execute(`SELECT pe.prestamo_id,pe.expediente_id,e.numero_expediente,e.titulo_asunto,e.codigo_clasificacion,
   i.folio AS sourceFolio,YEAR(e.apertura) AS recordYear,CAST(e.legajos AS CHAR) AS filesCount,CAST(e.folios AS CHAR) AS foliosCount,
+  DATE_FORMAT(i.fecha_elaboracion,'%Y-%m-%d') AS preparedDate,d.tradicion AS tradition,
+  NULLIF(CONCAT_WS(' ',NULLIF(creator.tratamiento,''),creator.nombres,creator.apellido_paterno,creator.apellido_materno),'') AS preparedBy,
   CONCAT_WS(' · ',NULLIF(e.archivo_zona,''),NULLIF(e.lugar_resguardo,''),CONCAT('Estante ',e.estante),
     CONCAT('Nivel ',e.nivel),CONCAT('Sección ',e.seccion_fisica)) AS physicalLocation,
   DATE_FORMAT(pe.devuelto_en,'%Y-%m-%d') AS returnedDate,
@@ -93,6 +96,8 @@ export async function readLoans(db, id) {
   FROM prestamo_expedientes pe
   JOIN expedientes e ON e.id=pe.expediente_id
   JOIN inventarios i ON i.id=e.inventario_id
+  LEFT JOIN expedientes_datos_concentracion d ON d.expediente_id=e.id
+  LEFT JOIN usuarios creator ON creator.id=e.creado_por
   LEFT JOIN usuarios ud ON ud.id=pe.recibido_devolucion_por
   WHERE pe.prestamo_id IN (${placeholders}) ORDER BY pe.prestamo_id,pe.expediente_id`,ids);
  const [movements]=await db.execute(`SELECT ph.prestamo_id,ph.id,ph.expediente_id,ph.accion,ph.detalle,
@@ -140,6 +145,7 @@ function formatLoan(p,items,movements,sourceLocations){
    id:'REG-'+x.expediente_id,number:x.numero_expediente,title:x.titulo_asunto,
    classification:x.codigo_clasificacion||'',inventoryFolio:x.sourceFolio,
    recordYear:x.codigo_clasificacion?.match(/\.(\d{4})$/)?.[1]||(x.recordYear?String(x.recordYear):''),filesCount:x.filesCount,foliosCount:x.foliosCount,location:x.physicalLocation,sourceLocation:sourceLocations['REG-'+x.expediente_id]??null,
+   preparedDate:x.preparedDate,preparedBy:x.preparedBy,tradition:x.tradition,
    returnedDate:x.returnedDate||'',
    deliveryCondition:deliveryConditions.get(String(x.expediente_id))||'',
    returnIncident:x.returnedDate?readReturnIncident(x.observaciones_devolucion):null,
@@ -283,15 +289,16 @@ loansRouter.post('/concentrado.xlsx',async(req,res,next)=>{
    Devuelto:['FFE6EDF3','FF304D64'],
   };
   const asDate=value=>value ? new Date(value+'T00:00:00Z') : null;
+  const now=new Date();
   for(const loan of loans){
-   const days=Math.round((Date.parse(loan.expectedReturnDate)-Date.parse(today))/86400000);
+   const {overdue,upcoming}=loanTiming(loan.loanDate,loan.expectedReturnDate,now);
    for(const item of loan.items){
     if(!selected.get(loan.id).has(item.id))continue;
     const returned=Boolean(item.returnedDate);
     if(requestedState==='Devueltos'?!returned:requestedState!=='Todos'&&returned)continue;
-    if(requestedState==='Vencidos'&&days>=0||requestedState==='Activos'&&days<0||
-       requestedState==='Próximos a vencer'&&(days<0||days>10))continue;
-    const state=returned?'Devuelto':days<0?'Vencido':days<=10?'Próximo a vencer':'Activo';
+    if(requestedState==='Vencidos'&&!overdue||requestedState==='Activos'&&overdue||
+       requestedState==='Próximos a vencer'&&!upcoming)continue;
+    const state=returned?'Devuelto':overdue?'Vencido':upcoming?'Próximo a vencer':'Activo';
     const requester=loan.requesterName?.trim()||'Sin solicitante registrado';
     const row=sheet.addRow([loan.folio,requester,names.get(loan.requestingAreaId)??loan.requestingAreaId,
      item.inventoryFolio,item.number,item.title,item.sourceLocation||item.location,

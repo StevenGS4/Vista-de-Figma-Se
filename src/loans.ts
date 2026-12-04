@@ -20,6 +20,9 @@ export type LoanItem = {
   recordYear?: string;
   filesCount?: string;
   foliosCount?: string;
+  tradition?: string | null;
+  preparedDate?: string | null;
+  preparedBy?: string | null;
   location?: string;
   sourceLocation?: string | null;
   returnedDate: string;

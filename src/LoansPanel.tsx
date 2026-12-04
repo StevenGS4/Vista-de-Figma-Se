@@ -1,5 +1,5 @@
 import { useLocalizedLabels } from "./interfaceLabels";
-import { todayInTepic, civilDaysBetween } from "./tepicTime";
+import { todayInTepic } from "./tepicTime";
 import { FormEvent, ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
 import {
   AlertCircle,
@@ -42,6 +42,8 @@ import { ArchivalRecord, cadidoSections, locationSummary } from "./records";
 
 type PanelView = "list" | "select" | "form" | "detail" | "return" | "history";
 type LoanFilter = "Activos" | "Próximos a vencer" | "Vencidos" | "Devueltos";
+
+const loanTraditionLabels: Record<string, string> = { ORIGINAL: "Original", COPIA: "Copia", AMBAS: "Original y copia" };
 
 const formatDate = (value: string) =>
   value ? new Date(`${value}T12:00:00`).toLocaleDateString("es-MX") : "Sin registro";
@@ -186,13 +188,14 @@ function LoanTray({
   const [applied, setApplied] = useState(emptyLoanFilters);
   const [page, setPage] = useState(1);
   const pageSize = 5;
+  const now = useLoanClock();
   const filtered = useMemo(
     () =>
       loans.filter((loan) => {
         const record = recordFor(records, loan.recordId);
         const query = search.trim().toLowerCase();
         return (
-          matchesLoanState(loan, filter, todayInTepic()) && matchLoanFilters(loan, applied) &&
+          matchesLoanState(loan, filter, now) && matchLoanFilters(loan, applied) &&
           (!query ||
             loan.folio.toLowerCase().includes(query) ||
             loan.requesterName.toLowerCase().includes(query) ||
@@ -202,7 +205,7 @@ function LoanTray({
               .some(value => value?.toLowerCase().includes(query))))
         );
       }),
-    [filter, loans, records, search, applied],
+    [filter, loans, records, search, applied, now],
   );
   const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
   const currentPage = Math.min(page, pageCount);
@@ -247,17 +250,7 @@ function LoanTray({
                 {item}
                 <span>
                   {
-                    loans.filter((loan) => {
-                      const status = effectiveLoanStatus(loan);
-                      const days = civilDaysBetween(todayInTepic(), loan.expectedReturnDate);
-                      return item === "Activos"
-                        ? status === "Activo"
-                        : item === "Próximos a vencer"
-                          ? loan.status === "Activo" && days >= 0 && days <= 10
-                        : item === "Vencidos"
-                          ? status === "Vencido"
-                          : status === "Devuelto";
-                    }).length
+                    loans.filter(loan => matchesLoanState(loan, item, now)).length
                   }
                 </span>
               </button>
@@ -389,6 +382,20 @@ function LoanTray({
   );
 }
 
+function useLoanClock() {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const refresh = () => setNow(new Date());
+    const timer = window.setInterval(refresh, 30_000);
+    window.addEventListener("focus", refresh);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+    };
+  }, []);
+  return now;
+}
+
 function LoanSummaryDialog({loans,onClose}:{loans:ArchivalLoan[];onClose:()=>void}) {
   const label=useLocalizedLabels();
   const dialog=useRef<HTMLDialogElement>(null);
@@ -397,10 +404,10 @@ function LoanSummaryDialog({loans,onClose}:{loans:ArchivalLoan[];onClose:()=>voi
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
   useEffect(()=>{dialog.current?.showModal();},[]);
-  const today=todayInTepic();
+  const now=useLoanClock();
   const rows=loans.filter(loan=>matchLoanFilters(loan,filters)).flatMap(loan=>
     (loan.items??[]).filter(item=>matchLoanItem(item,filters)&&(item.returnedDate ? status==="Todos"||status==="Devueltos" :
-      status!=="Devueltos"&&matchesLoanState(loan,status,today))).map(item=>({loan,item})));
+      status!=="Devueltos"&&matchesLoanState(loan,status,now))).map(item=>({loan,item})));
   return <dialog ref={dialog} className="modal loan-summary-dialog loan-summary-view" aria-labelledby="loan-summary-title" onClose={onClose}>
     <div className="modal__header loan-view-heading"><h2 id="loan-summary-title"><Download size={20}/>{label("Concentrado de préstamos")}</h2>
       <button type="button" className="icon-action" aria-label={label("Cerrar")} onClick={onClose}><X size={18}/></button></div>
@@ -413,7 +420,7 @@ function LoanSummaryDialog({loans,onClose}:{loans:ArchivalLoan[];onClose:()=>voi
         <thead><tr>{["Folio de préstamo","Expediente","Ubicación al prestar","Fecha del préstamo","Solicitante","Estado al entregar","Estado"].map(h=><th key={h}>{label(h)}</th>)}</tr></thead>
         <tbody>{rows.slice(0,20).map(({loan,item})=><tr key={loan.id+"-"+item.id}>
           <td>{loan.folio}</td><td>{item.title}</td><td>{item.sourceLocation||item.location||"—"}</td><td>{formatDate(loan.loanDate)}</td><td>{loan.requesterName}</td>
-          <td>{label(physicalCondition(item.deliveryCondition))}</td><td>{label(item.returnedDate?"Devuelto":matchesLoanState(loan,"Próximos a vencer",today)?"Próximo a vencer":effectiveLoanStatus(loan))}</td></tr>)}</tbody>
+          <td>{label(physicalCondition(item.deliveryCondition))}</td><td>{label(item.returnedDate?"Devuelto":matchesLoanState(loan,"Próximos a vencer",now)?"Próximo a vencer":effectiveLoanStatus(loan))}</td></tr>)}</tbody>
       </table></div>}
       {rows.length>20 && <p className="field-hint">{label("Se muestran los primeros 20 expedientes. El Excel incluye todos los resultados.")}</p>}
       {error && <p className="field-error" role="alert">{error}</p>}
@@ -1178,16 +1185,31 @@ function LoanDetail({
       {Boolean(loan.items?.length) && (
         <section className="record-detail-group mt-4">
           <h3><Files size={17} />{" "}{uiLabel("Expedientes prestados (")}{loan.items?.length})</h3>
-          <ul className="divide-y divide-[#d9e3dc] px-4">
-            {loan.items?.map(item => (
-              <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 py-3">
-                <span className="min-w-0 break-words">
-                  <strong className="block text-[#173c34]">{item.title}</strong>
-                  <small className="text-[#687570]">{item.number || item.id}</small>
-                </span>
-              </li>
-            ))}
-          </ul>
+          <div className="table-scroll" tabIndex={0} role="region" aria-label={uiLabel("Expedientes prestados")}>
+            <table className="data-table loan-followup-items">
+              <thead>
+                <tr>
+                  {["Expediente", "Número de expediente", "Número de legajos", "Número de folios",
+                    "Tradición documental", "Fecha de elaboración", "Elaborado por"].map(label =>
+                    <th key={label} scope="col">{uiLabel(label)}</th>
+                  )}
+                </tr>
+              </thead>
+              <tbody>
+                {loan.items?.map(item => (
+                  <tr key={item.id}>
+                    <th scope="row">{item.title || uiLabel("Sin descripción")}</th>
+                    <td>{item.number || "—"}</td>
+                    <td>{item.filesCount ?? "—"}</td>
+                    <td>{item.foliosCount ?? "—"}</td>
+                    <td>{uiLabel(loanTraditionLabels[item.tradition ?? ""] ?? "—")}</td>
+                    <td>{item.preparedDate ? formatDate(item.preparedDate) : "—"}</td>
+                    <td>{item.preparedBy || "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
           <details className="border-t border-[#d9e3dc] px-4 py-3">
             <summary className="cursor-pointer font-semibold">{uiLabel("Estado físico de los expedientes")}</summary>
             <ul className="mt-2 grid gap-2 text-sm">

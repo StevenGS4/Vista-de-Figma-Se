@@ -9313,3 +9313,24 @@
 .loan-incidence-history { padding: 16px; margin-bottom: 14px; }
 .loan-incidence-history article { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--gray-200); }
 .loan-incidence-history h3 { font-weight: 700; }
+
+.loan-followup-items {
+  min-width: 46rem;
+  table-layout: fixed;
+}
+
+.loan-followup-items :is(th, td) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  vertical-align: middle;
+}
+
+.loan-followup-items th:first-child { width: 27%; }
+.loan-followup-items th:last-child { width: 18%; }
+
+.loan-followup-items tbody th {
+  color: var(--work-fg, #173c34);
+  background: transparent;
+  text-align: left;
+  text-transform: none;
+}

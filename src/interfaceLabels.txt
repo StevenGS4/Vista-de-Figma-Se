@@ -1062,3 +1062,7 @@ Primer registro de la sesión|First record of the session
 Actividad retomada|Activity resumed
 Tiempo observado|Observed time
 Una sola marca|Single timestamp
+Elaborado por|Prepared by
+Expedientes prestados|Loaned records
+Devuelve el expediente hoy|Return the record today
+Devolución prevista hoy|Return due today

@@ -92,7 +92,15 @@ export function useProfileNotices(userId: string, role: Role, roles: Role[], ena
       }
     };
     void refresh();
-    return () => { active = false; };
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === "visible") void refresh();
+    }, 60_000);
+    window.addEventListener("focus", refresh);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refresh);
+    };
   }, [enabled,userId,role,roles,scope,revision,liveRevision]);
 
   const markRead = async (id: string) => {

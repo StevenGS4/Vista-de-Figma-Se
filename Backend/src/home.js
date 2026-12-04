@@ -1,5 +1,6 @@
+import { loanTiming } from './loan-timing.js';
 import { concentrationVisibility } from './concentration-policy.js';
-import { utcTimestamp, sqlTimeInTepic, todayInTepic } from './tepic-time.js';
+import { utcTimestamp, sqlTimeInTepic } from './tepic-time.js';
 import express from 'express';
 import { pool } from './config/database.js';
 import { requireAuth, requireAdmin } from './auth.js';
@@ -111,18 +112,18 @@ async function personalNotices(userId){
   const [rows]=await pool.execute(`SELECT p.id,p.folio,p.estado,
     DATE_FORMAT(p.fecha_prestamo,'%Y-%m-%d') AS loanDate,
     DATE_FORMAT(p.fecha_prevista,'%Y-%m-%d') AS dueDate,
-    DATE_FORMAT(p.cerrado_en,'%Y-%m-%d') AS returnedDate,
-    DATEDIFF(p.fecha_prevista,?) AS remainingDays,
-    DATEDIFF(p.fecha_prevista,p.fecha_prestamo) AS durationDays
+    DATE_FORMAT(p.cerrado_en,'%Y-%m-%d') AS returnedDate
     FROM prestamos p WHERE p.solicitante_usuario_id=?
-    ORDER BY p.id DESC`,[todayInTepic(),userId]);
+    ORDER BY p.id DESC`,[userId]);
   const reports=await readOverdueLoanReports(userId);
   const notices=reports.map(report=>({
    id:'loan-report-'+report.id,title:'Reporte por tardanza de devolución',
    detail:report.number+' · '+report.loanFolio,module:'inicio',date:report.date,color:'wine',
    report
   }));
+  const now=new Date();
   for(const loan of rows){
+   const {days,overdue,upcoming}=loanTiming(loan.loanDate,loan.dueDate,now);
    notices.push({
     id:'requester-loan-'+loan.id,
     title:'Préstamo registrado a tu nombre',detail:loan.folio,
@@ -134,14 +135,14 @@ async function personalNotices(userId){
      title:'Préstamo devuelto',detail:loan.folio,
      module:'inicio',date:loan.returnedDate||loan.loanDate,color:'green'
     });
-   }else if(loan.remainingDays!=null && loan.remainingDays<=Math.ceil(Math.max(0,loan.durationDays)*0.1)){
+   }else if(loan.estado==='ACTIVO' && (overdue || upcoming)){
     notices.push({
      id:'requester-due-'+loan.id+'-'+loan.dueDate,
-     title:loan.remainingDays<0?'Tu préstamo está vencido':
-       loan.remainingDays===0?'Tu préstamo vence hoy':'Tu préstamo está próximo a vencer',
-     detail:loan.folio+' · '+(loan.remainingDays<0?
-       Math.abs(loan.remainingDays)+' día(s) vencido':loan.remainingDays+' día(s) restantes'),
-     module:'inicio',date:loan.dueDate,color:loan.remainingDays<0?'wine':'gold'
+     title:overdue?'Tu préstamo está vencido':
+       days===0?'Tu préstamo vence hoy':'Tu préstamo está próximo a vencer',
+     detail:loan.folio+' · '+(overdue?
+       Math.abs(days)+' día(s) vencido':days===0?'Devuelve el expediente hoy':days+' día(s) restantes'),
+     module:'inicio',date:loan.dueDate,color:overdue?'wine':'gold'
     });
    }
   }

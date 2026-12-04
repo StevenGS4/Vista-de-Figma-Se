@@ -1,6 +1,7 @@
 import { useLocalizedLabels } from "./interfaceLabels";
 import { areas, areaName } from "./data";
-import { civilDaysBetween, todayInTepic } from "./tepicTime";
+import { todayInTepic } from "./tepicTime";
+import { loanTiming } from "../Backend/src/loan-timing.js";
 import type { ArchivalLoan, LoanItem } from "./loans";
 
 export const emptyLoanFilters = { area:"", title:"", requester:"", folio:"", folios:"", recordYear:"", loanYear:"", month:"", from:"", to:"" };
@@ -8,13 +9,13 @@ export type LoanFilters = typeof emptyLoanFilters;
 export const loanStates = ["Todos", "Activos", "Próximos a vencer", "Vencidos", "Devueltos"] as const;
 export type LoanView = typeof loanStates[number];
 
-export function matchesLoanState(loan: ArchivalLoan, state: LoanView, today: string) {
-  const days = civilDaysBetween(today, loan.expectedReturnDate);
+export function matchesLoanState(loan: ArchivalLoan, state: LoanView, now: Date) {
   if (state === "Todos") return true;
   if (loan.status === "Devuelto") return state === "Devueltos";
-  if (state === "Vencidos") return days < 0;
-  if (state === "Próximos a vencer") return days >= 0 && days <= 10;
-  return state === "Activos" && days >= 0;
+  const { overdue, upcoming } = loanTiming(loan.loanDate, loan.expectedReturnDate, now);
+  if (state === "Vencidos") return overdue;
+  if (state === "Próximos a vencer") return upcoming;
+  return state === "Activos" && !overdue;
 }
 
 const includes = (value: string | null | undefined, query: string) => (value ?? "").toLocaleLowerCase("es-MX").includes(query.trim().toLocaleLowerCase("es-MX"));
