@@ -8,7 +8,7 @@ import type { Role, UserRecord } from "./data";
 import type { ArchivalRecord } from "./records";
 import type { DocumentaryTransfer } from "./transfers";
 import { type HomeModule } from "./HomeDashboard";
-import { assignedTransferTasks, homeToday, lastActiveInventory, personalLoanTiming } from "./homePending";
+import { assignedTransferTasks, lastActiveInventory, personalLoanTiming } from "./homePending";
 import { displayNoticeDetail, useProfileNotices, type ProfileNotice } from "./profileNotices";
 
 export type ProfileActivityView = "notifications" | "pending" | "loans";
@@ -111,7 +111,7 @@ function Notifications({ notices, markRead, onOpenNotice, loading, error }: {
   </>;
 }
 
-function MyLoans({ loans, today, loading, error, targetFolio, reports }: { loans: PersonalLoan[]; today: string; loading: boolean; error: string; targetFolio?: string; reports: OverdueLoanReport[] }) {
+function MyLoans({ loans, today, loading, error, targetFolio, reports }: { loans: PersonalLoan[]; today: Date; loading: boolean; error: string; targetFolio?: string; reports: OverdueLoanReport[] }) {
   const uiLabel = useLocalizedLabels();
   const detailId = useId();
   const [openRecord, setOpenRecord] = useState<string | null>(null);
@@ -204,7 +204,7 @@ export default function ProfileActivityDialog({view,user,role,permissions,allowe
   const [personalLoans,setLoans] = useState<PersonalLoan[]>([]);
   const [loading,setLoading] = useState(true);
   const [error,setError] = useState("");
-  const [today,setToday] = useState(homeToday);
+  const [today,setToday] = useState(() => new Date());
   const loanRevision = useLiveRevision("loans");
   const serverNotices = useProfileNotices(user.id,role,user.roles,view === "notifications" || view === "loans");
   useEffect(() => { dialog.current?.showModal(); },[]);
@@ -212,7 +212,7 @@ export default function ProfileActivityDialog({view,user,role,permissions,allowe
     if (view === "notifications") return;
     let active = true;
     const refresh = async () => {
-      setToday(homeToday());
+      setToday(new Date());
       try {
         const data = await homeApi.personalLoans();
         if (active) setLoans(data);

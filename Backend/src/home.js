@@ -141,7 +141,7 @@ async function personalNotices(userId){
      title:overdue?'Tu préstamo está vencido':
        days===0?'Tu préstamo vence hoy':'Tu préstamo está próximo a vencer',
      detail:loan.folio+' · '+(overdue?
-       Math.abs(days)+' día(s) vencido':days===0?'Devuelve el expediente hoy':days+' día(s) restantes'),
+       days===0?'El horario de devolución de hoy terminó':Math.abs(days)+' día(s) vencido':days===0?'Devuelve el expediente hoy':days+' día(s) restantes'),
      module:'inicio',date:loan.dueDate,color:overdue?'wine':'gold'
     });
    }

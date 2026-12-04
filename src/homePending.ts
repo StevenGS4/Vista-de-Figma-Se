@@ -1,18 +1,18 @@
-import { todayInTepic, civilDaysBetween } from "./tepicTime";
+import { loanTiming } from "../Backend/src/loan-timing.js";
+import { todayInTepic } from "./tepicTime";
 import type { PersonalLoan } from "./api";
 import type { Role, UserRecord } from "./data";
 import type { ArchivalRecord } from "./records";
 import type { DocumentaryTransfer } from "./transfers";
 import { transferTask } from "./transferTask";
 
-export function personalLoanTiming(loan: PersonalLoan, today: string) {
+export function personalLoanTiming(loan: PersonalLoan, now: Date) {
   if (loan.status === "DEVUELTO") return { label: "Devuelto", reminder: false };
   if (!loan.dueDate) return { label: "Sin fecha prevista", reminder: false };
-  const days = civilDaysBetween(today, loan.dueDate);
-  const duration = civilDaysBetween(loan.loanDate, loan.dueDate);
+  const { days, overdue, upcoming } = loanTiming(loan.loanDate, loan.dueDate, now);
   const label = days < 0 ? `Vencido hace ${-days} ${days === -1 ? "día" : "días"}`
-    : days === 0 ? "Vence hoy" : `Faltan ${days} ${days === 1 ? "día" : "días"}`;
-  return { label, reminder: days <= Math.ceil(Math.max(0, duration) * 0.1) };
+    : overdue ? "Vencido hoy" : days === 0 ? "Vence hoy" : `Faltan ${days} ${days === 1 ? "día" : "días"}`;
+  return { label, reminder: overdue || upcoming };
 }
 
 export const homeToday = todayInTepic;

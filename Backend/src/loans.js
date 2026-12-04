@@ -1,4 +1,4 @@
-import { loanTiming } from './loan-timing.js';
+import { isLoanOfficeOpen, isLoanOverdue, isLoanWorkday, loanOfficeHours, loanOverdueBefore, loanTiming } from './loan-timing.js';
 import { todayInTepic } from './tepic-time.js';
 import express from 'express';
 import ExcelJS from 'exceljs';
@@ -211,7 +211,7 @@ loansRouter.post('/:id/reportes',async(req,res,next)=>{
   await conn.beginTransaction();
   const today=todayInTepic();
   const [[loan]]=await conn.execute(`SELECT folio,estado,solicitante_usuario_id,
-   fecha_prevista < ? AS overdue FROM prestamos WHERE id=? FOR UPDATE`,[today,id]);
+   fecha_prevista < ? AS overdue FROM prestamos WHERE id=? FOR UPDATE`,[loanOverdueBefore(),id]);
   if(!loan)throw fail('Préstamo no encontrado',404);
   if(loan.estado!=='ACTIVO'||!loan.overdue)throw fail('Solo se pueden reportar préstamos vencidos que siguen activos',409);
   if(!loan.solicitante_usuario_id)throw fail('Este préstamo no tiene una cuenta solicitante vinculada para recibir la notificación',409);
@@ -368,7 +368,7 @@ loansRouter.get('/usuarios-elegibles',async(req,res,next)=>{
    SELECT 1 FROM usuario_roles ur JOIN roles r ON r.id=ur.rol_id
    WHERE ur.usuario_id=u.id AND r.codigo IN ('PRESTAMOS','ADMIN'))) AS canDeliver
   FROM usuarios u JOIN areas a ON a.id=u.area_id
-  WHERE u.estado='ACTIVO' AND a.activo=1 ORDER BY a.nombre,u.nombres,u.apellido_paterno`,[todayInTepic(),reportAction]);
+  WHERE u.estado='ACTIVO' AND a.activo=1 ORDER BY a.nombre,u.nombres,u.apellido_paterno`,[loanOverdueBefore(),reportAction]);
   res.set('Cache-Control','private, no-store');
   res.json({users:rows.map(row=>({
    id:String(row.id),name:row.name,areaId:row.areaId,canDeliver:Boolean(row.canDeliver),returnIncidentCount:Number(row.returnIncidentCount),
@@ -409,6 +409,10 @@ loansRouter.post('/',async(req,res,next)=>{
   const currentDate=await mysqlToday(conn);
   if(!validDate(data.expectedReturnDate)||data.expectedReturnDate<currentDate)
    throw fail('La devolución prevista debe ser el '+currentDate+' o posterior');
+  if(!isLoanWorkday(data.expectedReturnDate))
+   throw fail('Selecciona una fecha de devolución de lunes a viernes');
+  if(isLoanOverdue(data.expectedReturnDate))
+   throw fail('El horario de devolución de hoy ya terminó. Selecciona una fecha posterior');
   await conn.beginTransaction();
   const [found]=await conn.query(`SELECT e.id,e.inventario_id,e.etapa,e.disponibilidad,
    e.archivo_zona,e.lugar_resguardo,e.estante,e.nivel,e.seccion_fisica
@@ -509,6 +513,8 @@ loansRouter.post('/:id/returns',async(req,res,next)=>{
   }
 
   ({conn,timeZone}=await loanConnection());
+  if(!isLoanOfficeOpen())
+   throw fail('Las devoluciones se reciben de lunes a viernes, de '+loanOfficeHours.opens+' a '+loanOfficeHours.closes+' (hora de Nayarit)',409);
   const date=await mysqlToday(conn);
   const [[loan]]=await conn.execute(`SELECT estado,DATE_FORMAT(fecha_prestamo,'%Y-%m-%d') AS loanDate
    FROM prestamos WHERE id=?`,[id]);

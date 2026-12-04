@@ -3,3 +3,9 @@ export function loanTiming(loanDate: string, dueDate: string, now?: Date): {
   overdue: boolean;
   upcoming: boolean;
 };
+
+export const loanOfficeHours: { opens: string; closes: string };
+export function isLoanWorkday(day: string): boolean;
+export function isLoanOfficeOpen(now?: Date): boolean;
+export function isLoanOverdue(dueDate: string, now?: Date): boolean;
+export function loanOverdueBefore(now?: Date): string;

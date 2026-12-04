@@ -1,3 +1,4 @@
+import { isLoanOverdue } from "../Backend/src/loan-timing.js";
 import { useLocalizedLabels } from "./interfaceLabels";
 import { useInterfaceText } from "./WorkspacePreferences";
 import { tepicHour, formatTepicTimestamp } from "./tepicTime";
@@ -7,7 +8,7 @@ import { Archive, Check, ChevronRight, Clock3, Download, FileCheck2, FilePlus2, 
 import { disposalApi, homeApi, type DisposalProposal, type HomeActivity, type LoanSummary, type PersonalLoan } from "./api";
 import { areaName, type UserRecord, type Role } from "./data";
 import type { DocumentaryTransfer } from "./transfers";
-import { assignedTransferTasks, homeToday, lastActiveInventory, personalLoanTiming } from "./homePending";
+import { assignedTransferTasks, lastActiveInventory, personalLoanTiming } from "./homePending";
 import type { ArchivalRecord } from "./records";
 
 export type HomeModule = "inicio" | "tramite" | "concentracion" | "transferencias" | "prestamos" | "inventarios" | "bajas" | "control-area" | "administracion";
@@ -111,13 +112,13 @@ export default function HomeDashboard({user,role,allowedModules,onNavigate,onOpe
     proposal.status === "PROPUESTA" && (canResolve || proposal.areaId === user.areaId)) : [];
 
   const pending = allowedModules.includes("transferencias") ? assignedTransferTasks(user,role,transfers,permissions) : [];
-  const today = homeToday();
-  const reminders = personalLoans.filter(loan => personalLoanTiming(loan,today).reminder);
+  const now = new Date();
+  const reminders = personalLoans.filter(loan => personalLoanTiming(loan,now).reminder);
   const lastInventory = allowedModules.includes("tramite") ? lastActiveInventory(user,records) : undefined;
   const lastInventoryCount = lastInventory ? records.filter(record => record.inventoryId === lastInventory.inventoryId &&
     record.stage === "Archivo de trámite" && !record.recordDeletedAt && !record.inventoryDeletedAt).length : 0;
   const overdue = allowedModules.includes("prestamos")
-    ? staffLoans.filter(loan => loan.status === "Activo" && loan.expectedReturnDate && loan.expectedReturnDate < today)
+    ? staffLoans.filter(loan => loan.status === "Activo" && isLoanOverdue(loan.expectedReturnDate, now))
     : [];
   return <div className="dashboard">
     <div className="home-greeting" role="status">
@@ -136,7 +137,7 @@ export default function HomeDashboard({user,role,allowedModules,onNavigate,onOpe
           {reminders.map(loan => {
             const outstanding = loan.records.filter(record => !record.returnedDate);
             return <PendingCard key={loan.folio} icon={Clock3} color="home-pending--amber" title={t("Devolver préstamo", "Return borrowed records")}
-              summary={`${loan.folio} · ${personalLoanTiming(loan,today).label}`}
+              summary={`${loan.folio} · ${personalLoanTiming(loan,now).label}`}
               description={`Fecha prevista: ${dueDateLabel(loan.dueDate ?? "")}. Consulta ${outstanding.length ? countRecords(outstanding.length) + " por devolver" : "el préstamo"} y coordina la entrega al archivo.`}
               onClick={onOpenLoans}/>;
           })}

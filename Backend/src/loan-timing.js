@@ -1,24 +1,57 @@
 const dayMs = 86_400_000;
+export const loanOfficeHours = { opens: '08:00', closes: '13:30' };
+const clockMs = clock => Date.parse('1970-01-01T' + clock + ':00Z');
+const opensMs = clockMs(loanOfficeHours.opens);
+const closesMs = clockMs(loanOfficeHours.closes);
 const localTime = new Intl.DateTimeFormat('sv-SE', {
   timeZone: 'America/Mazatlan',
   year: 'numeric', month: '2-digit', day: '2-digit',
   hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
 });
 
-export function loanTiming(loanDate, dueDate, now = new Date()) {
-  const start = Date.parse(loanDate + 'T00:00:00Z');
-  const dueDay = Date.parse(dueDate + 'T00:00:00Z');
-  const durationDays = (dueDay - start) / dayMs;
-  const [localDay, localClock] = localTime.format(now).split(' ');
-  const localNow = Date.parse(localDay + 'T' + localClock + 'Z');
-  const days = (dueDay - Date.parse(localDay + 'T00:00:00Z')) / dayMs;
-  // Las devoluciones se registran con fecha civil y vencen al terminar ese día.
-  const remainingMs = dueDay + dayMs - localNow - now.getUTCMilliseconds();
-  const reminderMs = dayMs * (durationDays > 7 ? 5 : Math.max(1, durationDays) * 0.1);
+const dayStamp = day => Date.parse(day + 'T00:00:00Z');
+const weekday = stamp => new Date(stamp).getUTCDay();
+const isWorkday = stamp => weekday(stamp) >= 1 && weekday(stamp) <= 5;
+export const isLoanWorkday = day => isWorkday(dayStamp(day));
 
+function officeClock(now) {
+  const [day, clock] = localTime.format(now).split(' ');
+  const date = dayStamp(day);
+  return { date, time: Date.parse(day + 'T' + clock + 'Z') - date + now.getUTCMilliseconds() };
+}
+
+export function isLoanOfficeOpen(now = new Date()) {
+  const { date, time } = officeClock(now);
+  return isWorkday(date) && time >= opensMs && time < closesMs;
+}
+
+export function loanOverdueBefore(now = new Date()) {
+  const { date, time } = officeClock(now);
+  return new Date(date + (time >= closesMs ? dayMs : 0)).toISOString().slice(0, 10);
+}
+
+export function isLoanOverdue(dueDate, now = new Date()) {
+  return Boolean(dueDate && dueDate < loanOverdueBefore(now));
+}
+
+export function loanTiming(loanDate, dueDate, now = new Date()) {
+  const start = dayStamp(loanDate);
+  const dueDay = dayStamp(dueDate);
+  const durationDays = (dueDay - start) / dayMs;
+  const { date, time } = officeClock(now);
+  const days = (dueDay - date) / dayMs;
+  const remainingMs = dueDay + closesMs - date - time;
+  let reminderMs = 5 * dayMs;
+  if (durationDays >= 0 && durationDays <= 7) {
+    let workdays = 0;
+    for (let day = dueDay; day > start; day -= dayMs) {
+      if (isWorkday(day)) workdays++;
+    }
+    reminderMs = Math.max(1, workdays) * (closesMs - opensMs) * 0.1;
+  }
   return {
     days,
-    overdue: days < 0,
+    overdue: remainingMs <= 0,
     upcoming: durationDays >= 0 && remainingMs > 0 && remainingMs <= reminderMs,
   };
 }

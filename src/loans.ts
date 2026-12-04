@@ -1,3 +1,4 @@
+import { isLoanOverdue } from "../Backend/src/loan-timing.js";
 import { todayInTepic } from "./tepicTime";
 export type LoanStatus = "Activo" | "Devuelto";
 
@@ -127,7 +128,7 @@ export const initialLoans: ArchivalLoan[] = [
 
 export const todayIso = todayInTepic;
 
-export const effectiveLoanStatus = (loan: ArchivalLoan): "Activo" | "Vencido" | "Devuelto" => {
+export const effectiveLoanStatus = (loan: ArchivalLoan, now = new Date()): "Activo" | "Vencido" | "Devuelto" => {
   if (loan.status === "Devuelto") return "Devuelto";
-  return loan.expectedReturnDate < todayIso() ? "Vencido" : "Activo";
+  return isLoanOverdue(loan.expectedReturnDate, now) ? "Vencido" : "Activo";
 };

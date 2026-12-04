@@ -110,7 +110,7 @@ export async function staffNotices(user, role) {
    if(!overdue && !upcoming)continue;
    notices.push({
     id:'loan-due-LOAN-'+row.id+'-'+row.date,title:overdue?'Préstamo vencido':days===0?'Préstamo vence hoy':'Préstamo próximo a vencer',
-    detail:row.folio+' · '+(overdue?Math.abs(days)+' día(s) de retraso':days===0?'Devolución prevista hoy':days+' día(s) restantes'),
+    detail:row.folio+' · '+(overdue?(days===0?'El horario de devolución de hoy terminó':Math.abs(days)+' día(s) de retraso'):days===0?'Devolución prevista hoy':days+' día(s) restantes'),
     module:'prestamos',date:row.date,color:overdue?'wine':'gold',
    });
   }

@@ -1,3 +1,4 @@
+import { isLoanOfficeOpen, isLoanOverdue, isLoanWorkday, loanOfficeHours } from "../Backend/src/loan-timing.js";
 import { useLocalizedLabels } from "./interfaceLabels";
 import { todayInTepic } from "./tepicTime";
 import { FormEvent, ReactNode, useEffect, useId, useMemo, useRef, useState } from "react";
@@ -44,6 +45,9 @@ type PanelView = "summary" | "reports" | "list" | "select" | "form" | "detail" |
 type LoanFilter = "Activos" | "Próximos a vencer" | "Vencidos" | "Devueltos";
 
 const loanTraditionLabels: Record<string, string> = { ORIGINAL: "Original", COPIA: "Copia", AMBAS: "Original y copia" };
+
+const returnHoursLabel = "Horario de devolución en Nayarit, de lunes a viernes";
+const returnHours = loanOfficeHours.opens + "–" + loanOfficeHours.closes;
 
 const formatDate = (value: string) =>
   value ? new Date(`${value}T12:00:00`).toLocaleDateString("es-MX") : "Sin registro";
@@ -665,6 +669,7 @@ function RecordSelector({
     const days = (Date.parse(date ?? "") - Date.parse(today)) / 86_400_000;
     if (!Number.isFinite(days)) return "Sin fecha prevista";
     if (days < 0) return `Vencido hace ${-days} ${days === -1 ? "día" : "días"}`;
+    if (isLoanOverdue(date ?? "")) return "Vencido hoy";
     if (days === 0) return "Devuelve hoy";
     return days === 1 ? "Falta 1 día" : `Faltan ${days} días`;
   };
@@ -935,6 +940,10 @@ function LoanForm({
     if (!form.expectedReturnDate) next.expectedReturnDate = "Captura la fecha prevista.";
     else if (form.loanDate && form.expectedReturnDate < form.loanDate)
       next.expectedReturnDate = "La devolución prevista no puede ser anterior al préstamo.";
+    else if (!isLoanWorkday(form.expectedReturnDate))
+      next.expectedReturnDate = "Selecciona una fecha de devolución de lunes a viernes";
+    else if (isLoanOverdue(form.expectedReturnDate))
+      next.expectedReturnDate = "El horario de devolución de hoy ya terminó. Selecciona una fecha posterior";
     if (!delivererOptions.some(user => user.id === form.delivererUserId))
       next.delivererUserId = "Selecciona quién entrega, del personal autorizado.";
     if (!form.receivedBy.trim()) next.receivedBy = "Ingresa la persona que recibe.";
@@ -1055,6 +1064,7 @@ function LoanForm({
                 value={form.expectedReturnDate}
                 onChange={(event) => update("expectedReturnDate", event.target.value)}
               />
+              <small className="field-hint">{uiLabel(returnHoursLabel)} · {returnHours}</small>
             </LoanField>
             <LoanField label={uiLabel("Persona que autoriza (sesión actual)")}>
               <input value={fullName(currentUser)} readOnly disabled />
@@ -1410,6 +1420,7 @@ function ReturnForm({
           <button className="text-button" onClick={onBack}>
             <ArrowLeft size={17} />{uiLabel("Volver al préstamo")}</button>
           <h2>{uiLabel("Registrar devolución")}</h2>
+          <p>{uiLabel(returnHoursLabel)} · {returnHours}</p>
           <p>
             {loan.folio} · {inventoryLoan ? loan.inventoryFolio || "Inventario completo" : record?.recordNumber}
           </p>
@@ -1421,7 +1432,8 @@ function ReturnForm({
         onSubmit={(event: FormEvent) => {
           event.preventDefault();
           const next: { date?: string; receivedBy?: string; items?: string } = {};
-          if (!date) next.date = "Captura la fecha real de devolución.";
+          if (!isLoanOfficeOpen()) next.date = "El registro de devoluciones está cerrado en este momento.";
+          else if (!date) next.date = "Captura la fecha real de devolución.";
           else if (date < loan.loanDate)
             next.date = "La devolución no puede ser anterior a la fecha del préstamo.";
           if (!receivedBy.trim()) next.receivedBy = "Ingresa la persona que recibe.";

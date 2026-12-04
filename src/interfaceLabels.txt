@@ -1077,3 +1077,9 @@ reporte|report
 Aún no hay reportes de préstamos vencidos.|There are no overdue loan reports yet.
 Generando Excel…|Generating Excel…
 No hay expedientes para los filtros seleccionados.|No records match the selected filters.
+Horario de devolución en Nayarit, de lunes a viernes|Return hours in Nayarit, Monday to Friday
+Selecciona una fecha de devolución de lunes a viernes|Select a return date from Monday to Friday
+El horario de devolución de hoy ya terminó. Selecciona una fecha posterior|Today’s return hours have ended. Select a later date
+El registro de devoluciones está cerrado en este momento.|Returns are closed at the moment.
+El horario de devolución de hoy terminó|Today’s return hours have ended
+Vencido hoy|Overdue today
