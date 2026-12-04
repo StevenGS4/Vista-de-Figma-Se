@@ -7,6 +7,7 @@ export type LoanMovement = {
   date: string;
   responsible: string;
   detail: string;
+  recordId?: string | null;
 };
 
 export type LoanReturnCondition = "GOOD" | "ISSUE";

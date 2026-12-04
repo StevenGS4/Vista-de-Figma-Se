@@ -832,7 +832,13 @@ function LoanForm({
   }, [currentUser.id]);
   const requesterOptions = staff.filter(user => user.areaId === form.requestingAreaId);
   const delivererOptions = staff.filter(user => user.canDeliver);
-  const previousIncidents = requesterOptions.find(user=>user.id===form.requesterUserId)?.returnIncidentCount ?? 0;
+  const requester = requesterOptions.find(user => user.id === form.requesterUserId);
+  const requesterWarnings = [
+    { label: "Expedientes devueltos con incidencias", count: requester?.returnIncidentCount },
+    { label: "Préstamos vencidos pendientes de devolución", count: requester?.overdueCount },
+    { label: "Préstamos con devoluciones fuera de plazo", count: requester?.lateReturnCount },
+    { label: "Reportes por tardanza de devolución", count: requester?.overdueReportCount },
+  ].filter(warning => (warning.count ?? 0) > 0);
   const [errors, setErrors] = useState<Partial<Record<keyof LoanFormData, string>>>({});
   const [confirmOpen, setConfirmOpen] = useState(false);
 
@@ -951,7 +957,6 @@ function LoanForm({
                 <option value="">{!form.requestingAreaId ? "Selecciona primero el área" : "Selecciona un empleado del área"}</option>
                 {requesterOptions.map(employee => <option key={employee.id} value={employee.id}>{employee.name}</option>)}
               </select>
-              {previousIncidents>0 && <small className="loan-incidence-count" role="status">{uiLabel("Incidencias previas de devolución")} · {previousIncidents}</small>}
             </LoanField>
             <LoanField error={errors.loanDate} label={uiLabel("Fecha del préstamo")} required>
               <input
@@ -1000,10 +1005,28 @@ function LoanForm({
             </LoanField>
           </div>
         </section>
-        <div className="concentration-location-form__footer">
-          <Button className="button--secondary" onClick={onBack}>{uiLabel("Cancelar")}</Button>
-          <Button className="button--primary" type="submit">
-            <Check size={17} />{uiLabel("Revisar entrega")}</Button>
+        <div className="concentration-location-form__footer loan-requester-footer">
+          <div className="loan-requester-notice-slot" role="status">
+            {requester && requesterWarnings.length > 0 && (
+              <aside className="loan-requester-notice">
+                <AlertCircle size={18} aria-hidden="true" />
+                <div>
+                  <strong>{uiLabel("Antecedentes del solicitante")} · {requester.name}</strong>
+                  <ul>
+                    {requesterWarnings.map(warning => <li key={warning.label}>
+                      {uiLabel(warning.label)} <strong>{warning.count}</strong>
+                    </li>)}
+                  </ul>
+                  <p>{uiLabel("Revisa estos antecedentes antes de autorizar el préstamo.")}</p>
+                </div>
+              </aside>
+            )}
+          </div>
+          <div className="loan-requester-actions">
+            <Button className="button--secondary" onClick={onBack}>{uiLabel("Cancelar")}</Button>
+            <Button className="button--primary" type="submit">
+              <Check size={17} />{uiLabel("Revisar entrega")}</Button>
+          </div>
         </div>
       </form>
       {confirmOpen && (
@@ -1464,14 +1487,6 @@ function LoanHistory({
         </div>
         <LoanStatusBadge loan={loan} />
       </div>
-      {loan.items?.some(item=>item.returnIncident) && <section className="surface loan-incidence-history">
-        <h3>{uiLabel("Incidencias de devolución del solicitante")}</h3>
-        {loan.items.filter(item=>item.returnIncident).map(item=><article key={item.id}>
-          <strong>{item.title} · {item.number}</strong>
-          <p>{loan.requesterName} · {formatDate(item.returnedDate)}</p>
-          <p className="whitespace-pre-wrap">{item.returnIncident}</p>
-        </article>)}
-      </section>}
       <section className="surface loan-history-card">
         <div className="timeline-card__heading">
           <History size={20} />
@@ -1491,23 +1506,36 @@ function LoanHistory({
               </tr>
             </thead>
             <tbody>
-              {loan.history.map((movement) => (
-                <tr key={movement.id}>
-                  <td>
-                    <span className={`movement-type movement-type--${movement.type.toLowerCase()}`}>
-                      {movement.type === "Entrega" ? (
-                        <BriefcaseBusiness size={14} />
-                      ) : (
-                        <PackageCheck size={14} />
-                      )}
-                      {movement.type}
-                    </span>
-                  </td>
-                  <td>{formatDate(movement.date)}</td>
-                  <td>{movement.responsible}</td>
-                  <td>{movement.detail}</td>
-                </tr>
-              ))}
+              {loan.history.map((movement) => {
+                const returnedItem = movement.type === "Devolución" && movement.recordId
+                  ? loan.items?.find(item => item.id === movement.recordId && item.returnedDate)
+                  : undefined;
+                return (
+                  <tr key={movement.id}>
+                    <td>
+                      <span className={`movement-type movement-type--${movement.type.toLowerCase()}`}>
+                        {movement.type === "Entrega" ? (
+                          <BriefcaseBusiness size={14} />
+                        ) : (
+                          <PackageCheck size={14} />
+                        )}
+                        {movement.type}
+                      </span>
+                    </td>
+                    <td>{formatDate(movement.date)}</td>
+                    <td>{movement.responsible}</td>
+                    <td className="loan-movement-detail">
+                      {returnedItem ? (
+                        <>
+                          <strong>{uiLabel(physicalCondition(returnedItem.condition))}</strong>
+                          <span>{returnedItem.title || returnedItem.number}</span>
+                          <p>{returnedItem.returnIncident || uiLabel(movement.detail)}</p>
+                        </>
+                      ) : uiLabel(movement.detail)}
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

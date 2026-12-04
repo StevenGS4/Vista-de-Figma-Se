@@ -9309,10 +9309,6 @@
 }
 .loan-return-incident { margin-top: 8px; min-width: min(220px, 45vw); }
 .loan-return-incident textarea { width: 100%; white-space: pre-wrap; }
-.loan-incidence-count { color: var(--work-warm-fg, #684a17); }
-.loan-incidence-history { padding: 16px; margin-bottom: 14px; }
-.loan-incidence-history article { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--gray-200); }
-.loan-incidence-history h3 { font-weight: 700; }
 
 .loan-followup-items {
   min-width: 46rem;
@@ -9333,4 +9329,50 @@
   background: transparent;
   text-align: left;
   text-transform: none;
+}
+
+.loan-requester-footer {
+  align-items: flex-start;
+}
+
+.loan-requester-notice-slot {
+  flex: 1 1 17rem;
+  min-width: 0;
+}
+
+.loan-requester-notice {
+  display: flex;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--work-warm-fg, #8b6c3c);
+  border-radius: 8px;
+  background: var(--work-surface, #faf5e8);
+  color: var(--work-warm-fg, #684a17);
+  overflow-wrap: anywhere;
+}
+
+.loan-requester-notice svg { flex-shrink: 0; }
+.loan-requester-notice ul { display: grid; gap: 4px; margin-block: 6px; }
+.loan-requester-notice li strong { margin-inline-start: 6px; }
+
+.loan-requester-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.loan-history-table .loan-movement-detail {
+  width: 46%;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.loan-movement-detail :is(strong, span) { display: block; }
+.loan-movement-detail p { margin-top: 4px; }
+
+@media (max-width: 520px) {
+  .loan-form > .loan-requester-footer { flex-direction: column; align-items: stretch; }
+  .loan-requester-notice-slot { flex-basis: auto; }
+  .loan-requester-actions .button { width: auto; flex: 1; }
 }

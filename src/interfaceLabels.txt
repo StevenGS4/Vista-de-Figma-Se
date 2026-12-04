@@ -1066,3 +1066,9 @@ Elaborado por|Prepared by
 Expedientes prestados|Loaned records
 Devuelve el expediente hoy|Return the record today
 Devolución prevista hoy|Return due today
+Antecedentes del solicitante|Requester history
+Expedientes devueltos con incidencias|Records returned with issues
+Préstamos vencidos pendientes de devolución|Outstanding overdue loans
+Préstamos con devoluciones fuera de plazo|Loans with late returns
+Reportes por tardanza de devolución|Overdue return reports
+Revisa estos antecedentes antes de autorizar el préstamo.|Review this history before authorizing the loan.

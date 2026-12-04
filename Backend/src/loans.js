@@ -165,6 +165,7 @@ function formatLoan(p,items,movements,sourceLocations){
   history:movements.map(m=>({
    id:'MOV-'+m.id,type:m.accion==='DEVOLUCION'?'Devolución':'Entrega',
    date:m.moveDate,responsible:m.actor,
+   recordId:m.expediente_id==null?null:'REG-'+m.expediente_id,
    detail:m.detalle||(m.accion==='DEVOLUCION'?'Expediente devuelto':'Préstamo entregado')
   })),
  };
@@ -352,19 +353,26 @@ loansRouter.get('/resumen',async(req,res,next)=>{
 loansRouter.get('/usuarios-elegibles',async(req,res,next)=>{
  try{
   guard(req.auth.user);
-  const [rows]=await pool.query(`SELECT u.id, CONCAT_WS(' ',u.nombres,u.apellido_paterno,u.apellido_materno) AS name,
+  const [rows]=await pool.execute(`SELECT u.id, CONCAT_WS(' ',u.nombres,u.apellido_paterno,u.apellido_materno) AS name,
   a.codigo AS areaId,
   (SELECT COUNT(*) FROM prestamos p JOIN prestamo_expedientes pe ON pe.prestamo_id=p.id
     WHERE p.solicitante_usuario_id=u.id AND pe.devuelto_en IS NOT NULL
       AND pe.observaciones_devolucion LIKE 'Estado al recibir: Con incidencias.%') AS returnIncidentCount,
+  (SELECT COUNT(*) FROM prestamos p
+    WHERE p.solicitante_usuario_id=u.id AND p.estado='ACTIVO' AND p.fecha_prevista<?) AS overdueCount,
+  (SELECT COUNT(DISTINCT p.id) FROM prestamos p JOIN prestamo_expedientes pe ON pe.prestamo_id=p.id
+    WHERE p.solicitante_usuario_id=u.id AND DATE(pe.devuelto_en)>p.fecha_prevista) AS lateReturnCount,
+  (SELECT COUNT(*) FROM prestamos p JOIN auditoria au ON au.entidad_id=p.id
+    WHERE p.solicitante_usuario_id=u.id AND au.entidad='prestamos' AND au.accion=?) AS overdueReportCount,
   (LOWER(a.nombre) LIKE '%concentraci%' OR EXISTS(
    SELECT 1 FROM usuario_roles ur JOIN roles r ON r.id=ur.rol_id
    WHERE ur.usuario_id=u.id AND r.codigo IN ('PRESTAMOS','ADMIN'))) AS canDeliver
   FROM usuarios u JOIN areas a ON a.id=u.area_id
-  WHERE u.estado='ACTIVO' AND a.activo=1 ORDER BY a.nombre,u.nombres,u.apellido_paterno`);
+  WHERE u.estado='ACTIVO' AND a.activo=1 ORDER BY a.nombre,u.nombres,u.apellido_paterno`,[todayInTepic(),reportAction]);
   res.set('Cache-Control','private, no-store');
   res.json({users:rows.map(row=>({
-   id:String(row.id),name:row.name,areaId:row.areaId,canDeliver:Boolean(row.canDeliver),returnIncidentCount:Number(row.returnIncidentCount)
+   id:String(row.id),name:row.name,areaId:row.areaId,canDeliver:Boolean(row.canDeliver),returnIncidentCount:Number(row.returnIncidentCount),
+   overdueCount:Number(row.overdueCount),lateReturnCount:Number(row.lateReturnCount),overdueReportCount:Number(row.overdueReportCount)
   }))});
  }catch(e){next(e);}
 });

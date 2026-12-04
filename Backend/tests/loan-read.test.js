@@ -24,7 +24,7 @@ test('carga 1,000 préstamos en tres consultas y conserva expedientes, devolucio
   assert.deepEqual(args,ids);
   if(calls===2)return [[
    ...ids.map(id=>({prestamo_id:String(id),expediente_id:id,numero_expediente:'EXP-'+id})),
-   {prestamo_id:1000,expediente_id:1001,returnedDate:'2026-11-26',returnedBy:'Encargado'},
+   {prestamo_id:1000,expediente_id:1001,returnedDate:'2026-11-26',returnedBy:'Encargado',observaciones_devolucion:'Estado al recibir: Buen estado. Recibido físicamente por: Encargado'},
   ]];
   if(calls===3)return [[{prestamo_id:1000,id:42,expediente_id:1001,accion:'DEVOLUCION',moveDate:'2026-11-26'}]];
   assert.fail('Consulta inesperada');
@@ -38,6 +38,8 @@ test('carga 1,000 préstamos en tres consultas y conserva expedientes, devolucio
  assert.deepEqual(loans[0].deliveredRecordIds,['REG-1000','REG-1001']);
  assert.equal(loans[0].returnReceivedBy,'Encargado');
  assert.equal(loans[0].history[0].type,'Devolución');
+ assert.equal(loans[0].history[0].recordId,'REG-1001');
+ assert.equal(loans[0].items.find(item=>item.id==='REG-1001').condition,'GOOD');
  assert.deepEqual(loans[1].history,[]);
  assert.equal(loans[999].items[0].number,'EXP-1');
 });

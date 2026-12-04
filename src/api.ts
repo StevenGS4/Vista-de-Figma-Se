@@ -169,7 +169,7 @@ export const concentrationApi={
 };
 
 import type { ArchivalLoan, LoanReturnCondition } from './loans';
-export type LoanEligibleUser={id:string;name:string;areaId:string;canDeliver:boolean;returnIncidentCount?:number};
+export type LoanEligibleUser={id:string;name:string;areaId:string;canDeliver:boolean;returnIncidentCount?:number;overdueCount?:number;lateReturnCount?:number;overdueReportCount?:number};
 export type NewLoanPayload={
  mode:'INDIVIDUAL';
  recordIds:string[];
