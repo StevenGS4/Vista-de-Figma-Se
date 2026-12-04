@@ -17,7 +17,8 @@ export default function AdminAreasPanel(){
  const [managers,setManagers]=useState<AdminManager[]>([]);
  const [versions,setVersions]=useState<AdminVersion[]>([]);
  const [view,setView]=useState<View>("list");
- const [editing,setEditing]=useState(false);
+ const [originalCode,setOriginalCode]=useState<string|null>(null);
+ const editing=originalCode!==null;
  const [form,setForm]=useState<AdminArea>(blank);
  const [selected,setSelected]=useState<AdminArea|null>(null);
  const [year,setYear]=useState(2023);
@@ -48,7 +49,7 @@ export default function AdminAreasPanel(){
    .finally(()=>{if(!cancelled)setLoading(false);});
   return()=>{cancelled=true;};
  },[catalogRevision]);
- const edit=(area?:AdminArea)=>{clear();setEditing(Boolean(area));setForm(area?{...area}: {...blank});setView("edit");};
+ const edit=(area?:AdminArea)=>{clear();setOriginalCode(area?.id??null);setForm(area?{...area}: {...blank});setView("edit");};
  const assign=async(area:AdminArea)=>{
   clear();setSelected(area);setView("assign");setFilter("");setOnlyEnabled(false);setLoading(true);
   try{const rows=await adminCatalogApi.series(year,area.id);setSeries(rows);setChosen(rows.filter(x=>x.enabled).map(x=>x.id));}
@@ -68,7 +69,7 @@ export default function AdminAreasPanel(){
   if(saving || !await confirm({title:editing?"Guardar cambios del área":"Registrar área",
    message:"Confirma los datos del área administrativa.",details:<p>{form.id} · {form.name}</p>,confirmText:"Guardar área"})) return;
   clear();setSaving(true);
-  try{await adminCatalogApi.saveArea(form,editing);await refresh();setView("list");setSuccess(editing?"Área actualizada correctamente.":"Área registrada correctamente.");}
+  try{await adminCatalogApi.saveArea(form,originalCode);await refresh();setView("list");setSuccess(editing?"Área actualizada correctamente.":"Área registrada correctamente.");}
   catch(e){setError(e instanceof Error?e.message:"Error guardando área");}
   finally{setSaving(false);}
  };
@@ -142,8 +143,8 @@ export default function AdminAreasPanel(){
    </div></div>{status}
    <form onSubmit={submitArea}>
     <div className="form-grid">
-     <label className="form-field"><span>{uiLabel("Código de área *")}</span><input required maxLength={32} disabled={editing}
-      value={form.id} onChange={e=>setForm({...form,id:e.target.value.toUpperCase()})} placeholder={uiLabel("Ej. AR-006")}/></label>
+     <label className="form-field"><span>{uiLabel("Código de área *")}</span><input required maxLength={32}
+      value={form.id} onChange={e=>setForm({...form,id:e.target.value})}/></label>
      <label className="form-field"><span>{uiLabel("Nombre del área *")}</span><input required maxLength={200}
       value={form.name} onChange={e=>setForm({...form,name:e.target.value})}/></label>
      <label className="form-field"><span>{uiLabel("Área superior")}</span><select disabled defaultValue="">
@@ -151,7 +152,7 @@ export default function AdminAreasPanel(){
      </select></label>
      <label className="form-field"><span>{uiLabel("Encargado de área")}</span><select value={form.managerId??""}
       onChange={e=>setForm({...form,managerId:e.target.value?Number(e.target.value):null})}>
-      <option value="">{uiLabel("Sin asignar")}</option>{managers.filter(x=>x.isAdmin || x.areaId===form.id)
+      <option value="">{uiLabel("Sin asignar")}</option>{managers.filter(x=>x.isAdmin || x.areaId===originalCode)
        .map(u=><option key={u.id} value={u.id}>{u.name}{u.isAdmin ? " · Administrador" : ""} ({u.email})</option>)}
      </select></label>
     </div>

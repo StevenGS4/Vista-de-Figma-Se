@@ -8,6 +8,13 @@ export const adminCatalogRouter=express.Router();
 adminCatalogRouter.use(requireAuth,requireAdmin);
 const fail=(msg,status=400)=>Object.assign(new Error(msg),{status});
 const code=v=>String(v??'').trim().toUpperCase();
+const areaCodeText=value=>typeof value==='string'?value.trim():'';
+const areaCodeForSave=value=>{
+ const result=areaCodeText(value);
+ if(!result||[...result].length>32)throw fail('El código de área debe tener entre 1 y 32 caracteres');
+ return result;
+};
+const requestedAreaCode=req=>areaCodeText(req.query.areaCode??req.params.code);
 const str=(v,n=200)=>String(v??'').trim().slice(0,n);
 const year=v=>{const n=Number(v);if(!Number.isSafeInteger(n)||n<1900||n>2200)throw fail('Año de catálogo inválido');return n;};
 const positive=v=>{const n=Number(v);if(!Number.isSafeInteger(n)||n<1)throw fail('ID inválido');return n;};
@@ -84,7 +91,7 @@ adminCatalogRouter.patch('/areas/:code/estado',wrap(async(req,res)=>{
  const conn=await pool.getConnection();
  try{
   await conn.beginTransaction();
-  const [[area]]=await conn.execute('SELECT id,nombre,activo FROM areas WHERE codigo=? FOR UPDATE',[code(req.params.code)]);
+  const [[area]]=await conn.execute('SELECT id,nombre,activo FROM areas WHERE codigo=? FOR UPDATE',[requestedAreaCode(req)]);
   if(!area)throw fail('Área no encontrada',404);
   if(Boolean(area.activo)!==active){
    await conn.execute('UPDATE areas SET activo=? WHERE id=?',[Number(active),area.id]);
@@ -98,7 +105,7 @@ adminCatalogRouter.delete('/areas/:code',wrap(async(req,res)=>{
  const conn=await pool.getConnection();
  try{
   await conn.beginTransaction();
-  const [[area]]=await conn.execute('SELECT id,codigo,nombre FROM areas WHERE codigo=? FOR UPDATE',[code(req.params.code)]);
+  const [[area]]=await conn.execute('SELECT id,codigo,nombre FROM areas WHERE codigo=? FOR UPDATE',[requestedAreaCode(req)]);
   if(!area)throw fail('Área no encontrada',404);
   const canDelete=await areaCanBeDeleted(conn);
   const [[eligible]]=await conn.execute(`SELECT 1 FROM areas a WHERE a.id=? AND ${canDelete}`,[area.id]);
@@ -128,8 +135,8 @@ adminCatalogRouter.get('/encargados',wrap(async(req,res)=>{
  res.json({users:rows});
 }));
 adminCatalogRouter.post('/areas',wrap(async(req,res)=>{
- const areaCode=code(req.body?.id),name=str(req.body?.name);
- if(!/^[A-Z0-9][A-Z0-9_-]{1,31}$/.test(areaCode)||!name)throw fail('Código o nombre de área inválido');
+ const areaCode=areaCodeForSave(req.body?.id),name=str(req.body?.name);
+ if(!name)throw fail('Ingresa el nombre del área');
  let conn;try{
   conn=await pool.getConnection();await conn.beginTransaction();
   const [created]=await conn.execute('INSERT INTO areas(codigo,nombre,superior_id,activo) VALUES(?,?,NULL,1)',[areaCode,name]);
@@ -140,16 +147,25 @@ adminCatalogRouter.post('/areas',wrap(async(req,res)=>{
  }catch(e){if(conn)await conn.rollback();if(e.code==='ER_DUP_ENTRY')throw fail('Ya existe un área con ese código',409);throw e;}finally{conn?.release();}
 }));
 adminCatalogRouter.put('/areas/:code',wrap(async(req,res)=>{
- const old=code(req.params.code),name=str(req.body?.name);
+ const old=requestedAreaCode(req),nextCode=areaCodeForSave(req.body?.id??old),name=str(req.body?.name);
  if(!name)throw fail('Ingresa el nombre del área');
  let conn;try{
   conn=await pool.getConnection();await conn.beginTransaction();
-  const a=await validArea(conn,old);
-  const manager=await managerId(conn,req.body?.managerId,old);
-  await conn.execute('UPDATE areas SET nombre=?,superior_id=NULL,encargado_usuario_id=? WHERE id=?',[name,manager,a.id]);
-  await auditCatalog(conn,req.auth.user,'areas',a.id,'EDITAR_AREA',name);
+  const [[a]]=await conn.execute('SELECT id,codigo FROM areas WHERE codigo=? AND activo=1 FOR UPDATE',[old]);
+  if(!a)throw fail('El área no existe o está inactiva',404);
+  const manager=await managerId(conn,req.body?.managerId,a.codigo);
+  await conn.execute('UPDATE areas SET codigo=?,nombre=?,superior_id=NULL,encargado_usuario_id=? WHERE id=?',
+   [nextCode,name,manager,a.id]);
+  if(a.codigo!==nextCode){
+   await conn.execute('UPDATE propuestas_baja SET area_codigo=? WHERE area_codigo=?',[nextCode,a.codigo]);
+   await conn.execute(`UPDATE auditoria SET detalle=JSON_SET(detalle,'$.areaId',?)
+    WHERE entidad IN ('expedientes','inventarios','transferencias','prestamos')
+      AND JSON_UNQUOTE(JSON_EXTRACT(CASE WHEN JSON_VALID(detalle) THEN detalle END,'$.areaId'))=?`,[nextCode,a.codigo]);
+  }
+  const reference=a.codigo===nextCode?name:`${name} · ${a.codigo} → ${nextCode}`;
+  await auditCatalog(conn,req.auth.user,'areas',a.id,'EDITAR_AREA',reference);
   await conn.commit();res.json({areas:await readAreas(pool)});
- }catch(e){if(conn)await conn.rollback();throw e;}finally{conn?.release();}
+ }catch(e){if(conn)await conn.rollback();if(e.code==='ER_DUP_ENTRY')throw fail('Ya existe un área con ese código',409);throw e;}finally{conn?.release();}
 }));
 adminCatalogRouter.get('/versions',wrap(async(req,res)=>{
  const [rows]=await pool.query('SELECT id,anio AS year,nombre AS name,referencia AS reference,activo AS active FROM catalogos_cadido_versiones ORDER BY anio DESC');
@@ -164,7 +180,7 @@ adminCatalogRouter.post('/versions',wrap(async(req,res)=>{
 }));
 adminCatalogRouter.get('/series',wrap(async(req,res)=>{
  const y=year(req.query.year??2023);
- const areaCode=req.query.area?code(req.query.area):null;
+ const areaCode=areaCodeText(req.query.area)||null;
  const [versions]=await pool.execute('SELECT id FROM catalogos_cadido_versiones WHERE anio=?',[y]);
  if(!versions.length)throw fail('Versión no encontrada',404);
  let areaId=null;
@@ -259,7 +275,7 @@ adminCatalogRouter.post('/series',wrap(async(req,res)=>{
  }catch(e){if(conn)await conn.rollback();if(e.code==='ER_DUP_ENTRY')throw fail('Ese código ya existe en esta versión',409);throw e;}finally{conn?.release();}
 }));
 adminCatalogRouter.put('/areas/:code/series',wrap(async(req,res)=>{
- const areaCode=code(req.params.code),y=year(req.body?.year),ids=req.body?.seriesIds;
+ const areaCode=requestedAreaCode(req),y=year(req.body?.year),ids=req.body?.seriesIds;
  if(!Array.isArray(ids)||ids.length>10000||ids.some(v=>!Number.isSafeInteger(Number(v))||Number(v)<1))throw fail('Lista de series inválida');
  const selected=[...new Set(ids.map(Number))];
  let conn;try{

@@ -283,6 +283,7 @@ export type AdminSeries={tramiteYears:number|null;concentrationYears:number|null
 export type AdminManager={id:number;name:string;areaId:string;email:string;isAdmin:number};
 export type AdminArea=Area & {parentId?:string;managerId?:number|null;active?:number|boolean;canDelete?:number|boolean};
 export type CadidoManualRow={code:string;name:string;section:string;at:string;ac:string;documentaryValues:string[]};
+const adminAreaPath=(id:string,suffix="")=>"/api/admin-catalog/areas/by-code"+suffix+"?areaCode="+encodeURIComponent(id);
 export const adminCatalogApi={
  createManualCadido:(year:number,edition:{name:string;reference:string},rows:CadidoManualRow[])=>request<{created:number}>(
   '/api/admin-catalog/series/importar',{method:'POST',body:JSON.stringify({year,edition,rows})}),
@@ -291,11 +292,11 @@ export const adminCatalogApi={
   {method:'PUT',body:JSON.stringify(info)})).info,
  areas:async()=>((await request<{areas:AdminArea[]}>('/api/admin-catalog/areas')).areas),
  managers:async()=>((await request<{users:AdminManager[]}>('/api/admin-catalog/encargados')).users),
- saveArea:async(area:AdminArea,editing:boolean)=>request<{areas:AdminArea[]}>('/api/admin-catalog/areas'+(editing?'/'+encodeURIComponent(area.id):''),{
-  method:editing?'PUT':'POST',body:JSON.stringify(area),
+ saveArea:async(area:AdminArea,originalCode:string|null)=>request<{areas:AdminArea[]}>(originalCode===null?'/api/admin-catalog/areas':adminAreaPath(originalCode),{
+  method:originalCode===null?'POST':'PUT',body:JSON.stringify(area),
  }),
- deleteArea:(id:string)=>request<{areas:AdminArea[]}>('/api/admin-catalog/areas/'+encodeURIComponent(id),{method:'DELETE'}),
- setAreaActive:(id:string,active:boolean)=>request<{areas:AdminArea[]}>("/api/admin-catalog/areas/"+encodeURIComponent(id)+"/estado",{method:"PATCH",body:JSON.stringify({active})}),
+ deleteArea:(id:string)=>request<{areas:AdminArea[]}>(adminAreaPath(id),{method:'DELETE'}),
+ setAreaActive:(id:string,active:boolean)=>request<{areas:AdminArea[]}>(adminAreaPath(id,"/estado"),{method:"PATCH",body:JSON.stringify({active})}),
  versions:async()=>((await request<{versions:AdminVersion[]}>('/api/admin-catalog/versions')).versions),
  createVersion:(year:number,name:string,reference:string)=>request<{ok:boolean}>('/api/admin-catalog/versions',{
   method:'POST',body:JSON.stringify({year,name,reference}),
@@ -303,7 +304,7 @@ export const adminCatalogApi={
  series:async(year:number,areaId:string)=>((await request<{series:AdminSeries[]}>(
  '/api/admin-catalog/series?year='+year+'&area='+encodeURIComponent(areaId))).series),
  saveSeries:(areaId:string,year:number,seriesIds:number[])=>request<{ok:boolean;enabled:number}>(
- '/api/admin-catalog/areas/'+encodeURIComponent(areaId)+'/series',{
+ adminAreaPath(areaId,"/series"),{
  method:'PUT',body:JSON.stringify({year,seriesIds}),
  }),
  importSeries:(year:number,file:string,edition?:{name:string;reference:string})=>request<{created:number;completed:number;unchanged:number}>(

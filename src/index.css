@@ -8846,10 +8846,20 @@
 .admin-module .admin-catalog-surface > .surface-heading,
 .admin-module .admin-catalog-surface > .table-titlebar {
   padding: 16px var(--admin-panel-padding);
-  background: #eef3ee;
-  color: #174b3d;
+  background: linear-gradient(110deg, #194f44 0%, #285f52 65%, #386d60 100%);
+  border-bottom: 1px solid #15473d;
+  border-radius: inherit;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+  color: #faf9f4;
 }
-.admin-catalog-surface .table-titlebar p { color: #405c4f; }
+.admin-module .admin-catalog-surface > :is(.surface-heading, .table-titlebar) :is(h2, p) {
+  color: #faf9f4;
+}
+.admin-module .admin-catalog-surface > .surface-heading .heading-icon {
+  background: rgb(255 255 255 / 14%);
+  color: #faf9f4;
+}
 .admin-module .admin-catalog-surface > form,
 .admin-module .admin-catalog-surface > .form-grid,
 .admin-module .admin-catalog-surface > .admin-catalog-actions,

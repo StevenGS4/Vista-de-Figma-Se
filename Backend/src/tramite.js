@@ -225,15 +225,16 @@ async function catalog(conn,user,mode){
  const latest=await latestCadidoYear(conn,mode==="GLOBAL"?null:user.areaId);
  const [sections]=await conn.execute('SELECT codigo AS id,nombre AS name FROM secciones_cadido ORDER BY codigo');
  const [series]=await conn.execute(`SELECT sr.id,sr.nombre,sr.codigo,cv.anio AS editionYear,sc.codigo AS sectionCode,sr.anios_tramite,sr.anios_concentracion,sr.valor_documental_oficial,
- GROUP_CONCAT(DISTINCT a.codigo ORDER BY a.codigo SEPARATOR ',') AS enabled
+ JSON_ARRAYAGG(a.codigo) AS enabled
  FROM series_cadido sr JOIN secciones_cadido sc ON sc.id=sr.seccion_id
  JOIN catalogos_cadido_versiones cv ON cv.id=sr.catalogo_version_id
  JOIN series_areas sa ON sa.serie_id=sr.id JOIN areas a ON a.id=sa.area_id
  WHERE sr.activo=1 AND sr.es_demostracion=0 AND sr.catalogo_version_id IS NOT NULL AND sa.habilitado=1 AND cv.activo=1 AND a.activo=1 GROUP BY sr.id,sr.nombre,sr.codigo,cv.anio,sc.codigo,sr.anios_tramite,sr.anios_concentracion,sr.valor_documental_oficial ORDER BY cv.anio DESC,sr.codigo`);
  return {sections:sections.map(s=>({...s,description:'Sección de catálogo'})),currentYear:latest,
-  series:series.filter(s=>mode==='GLOBAL'||(Number(s.editionYear)===latest && s.enabled.split(',').includes(user.areaId)))
+  series:series.map(s=>({...s,enabledAreaIds:[...new Set(typeof s.enabled==='string'?JSON.parse(s.enabled):s.enabled)]}))
+    .filter(s=>mode==='GLOBAL'||(Number(s.editionYear)===latest && s.enabledAreaIds.includes(user.areaId)))
     .map(s=>({id:seriesId(s.id),sectionId:s.sectionCode,name:s.nombre,code:s.codigo,
-      detail:'Clasificación de catálogo '+s.editionYear,year:String(s.editionYear),enabledAreaIds:s.enabled.split(','),...seriesValuation(s.editionYear,s.codigo,s.anios_tramite,s.anios_concentracion,s.valor_documental_oficial)}))};
+      detail:'Clasificación de catálogo '+s.editionYear,year:String(s.editionYear),enabledAreaIds:s.enabledAreaIds,...seriesValuation(s.editionYear,s.codigo,s.anios_tramite,s.anios_concentracion,s.valor_documental_oficial)}))};
 }
 function normalize(rows){
  if(!Array.isArray(rows)||!rows.length)throw fail('Agrega al menos un expediente');
