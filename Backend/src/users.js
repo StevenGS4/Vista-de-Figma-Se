@@ -5,8 +5,13 @@ import { pool } from './config/database.js';
 import { requireAuth,requireAdmin,readUser,passwordValid,roleNames } from './auth.js';
 
 export const usersRouter=express.Router();
-usersRouter.use(requireAuth,requireAdmin);
+usersRouter.use(requireAuth);
 const allowedRoles=new Set(Object.values(roleNames));
+const interfacePermissions=new Set([
+ 'register-records','edit-records','view-records','prepare-transfers','approve-area-transfers',
+ 'review-transfers','accept-transfers','register-loans','register-returns','update-location',
+ 'download-inventories','manage-users',
+]);
 const isValidEmail=e=>typeof e==='string'&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)&&e.length<=254;
 const validate=data=>{
  if(typeof data.firstName!=='string'||!data.firstName.trim()||typeof data.paternalName!=='string'||!data.paternalName.trim()) return 'Nombre y apellido paterno son obligatorios';
@@ -17,6 +22,66 @@ const validate=data=>{
  if(!['Activo','Inactivo'].includes(data.status)) return 'Estado inválido';
  return null;
 };
+usersRouter.get('/interface-permissions',async(_req,res,next)=>{
+ try {
+   const [rows]=await pool.query('SELECT permisos FROM configuracion_permisos_interfaz WHERE id=1');
+   const value=rows[0]?.permisos??null;
+   res.json({permissions:typeof value==='string'?JSON.parse(value):value});
+ } catch(error) {
+   if(error.code==='ER_NO_SUCH_TABLE') return res.json({permissions:null});
+   next(error);
+ }
+});
+usersRouter.use(requireAdmin);
+usersRouter.put('/interface-permissions',async(req,res,next)=>{
+ const matrix=req.body?.permissions;
+ if(!matrix || Object.keys(matrix).length!==allowedRoles.size ||
+   [...allowedRoles].some(role=>!Array.isArray(matrix[role]) ||
+     matrix[role].some(permission=>!interfacePermissions.has(permission))) ||
+   !matrix[roleNames.ADMIN].includes('manage-users')){
+   return res.status(400).json({error:'La configuración de permisos es inválida. Conserva Administrar usuarios en el rol administrador.'});
+ }
+ const permissions=Object.fromEntries([...allowedRoles].map(role=>[role,[...new Set(matrix[role])]]));
+ try {
+   await pool.execute(
+     'INSERT INTO configuracion_permisos_interfaz(id,permisos) VALUES (1,?) ON DUPLICATE KEY UPDATE permisos=?',
+     [JSON.stringify(permissions),JSON.stringify(permissions)],
+   );
+   res.json({permissions});
+ } catch(error){
+   if(error.code==='ER_NO_SUCH_TABLE') return res.status(503).json({error:'Falta aplicar la migración 031 para guardar los permisos de interfaz.'});
+   next(error);
+ }
+});
+usersRouter.put('/:id/roles',async(req,res,next)=>{
+ const id=Number(req.params.id);
+ const roles=req.body?.roles;
+ if(!Number.isSafeInteger(id)||id<1||!Array.isArray(roles)||!roles.length||
+    roles.some(role=>!allowedRoles.has(role))){
+   return res.status(400).json({error:'Selecciona al menos un rol válido.'});
+ }
+ if(String(id)===String(req.auth.user.id)&&!roles.includes(roleNames.ADMIN)){
+   return res.status(400).json({error:'Conserva el rol de administrador en tu propia cuenta.'});
+ }
+ const conn=await pool.getConnection();
+ try {
+   await conn.beginTransaction();
+   const [users]=await conn.execute('SELECT id FROM usuarios WHERE id=? FOR UPDATE',[id]);
+   if(!users.length) throw Object.assign(new Error('Usuario no encontrado'),{status:404});
+   const [known]=await conn.query('SELECT id,nombre FROM roles');
+   const selected=[...new Set(roles)].map(role=>known.find(item=>item.nombre===role));
+   if(selected.some(role=>!role)) throw Object.assign(new Error('Rol inválido'),{status:400});
+   await conn.execute('DELETE FROM usuario_roles WHERE usuario_id=?',[id]);
+   for(const role of selected){
+     await conn.execute('INSERT INTO usuario_roles(usuario_id,rol_id) VALUES (?,?)',[id,role.id]);
+   }
+   await conn.execute('INSERT INTO auditoria(actor_id,entidad,entidad_id,accion,detalle) VALUES (?,?,?,?,?)',
+     [req.auth.user.id,'usuarios',id,'EDITAR_USUARIO',JSON.stringify({title:'Actualización de roles',roles})]);
+   await conn.commit();
+   res.json({user:await readUser(id)});
+ }catch(error){await conn.rollback();next(error);}
+ finally{conn.release();}
+});
 usersRouter.get('/areas',async(_req,res,next)=>{
  try {const [rows]=await pool.query('SELECT id,codigo,nombre,superior_id,activo FROM areas ORDER BY nombre');res.json({areas:rows});}catch(e){next(e);}
 });
@@ -53,6 +118,8 @@ usersRouter.post('/',async(req,res,next)=>{
 usersRouter.put('/:id',async(req,res,next)=>{
  const id=Number(req.params.id),data=req.body||{},issue=validate(data);
  if(!Number.isSafeInteger(id)||id<1||issue) return res.status(400).json({error:issue||'Usuario inválido'});
+ if(String(id)===String(req.auth.user.id)&&(!data.roles.includes(roleNames.ADMIN)||data.status!=='Activo'))
+   return res.status(400).json({error:'Conserva activa tu propia cuenta con el rol de administrador.'});
  if(data.password && !passwordValid(data.password))return res.status(400).json({error:'Contraseña inválida'});
  const conn=await pool.getConnection();
  try {

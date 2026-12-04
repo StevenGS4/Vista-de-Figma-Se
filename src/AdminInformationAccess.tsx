@@ -1,3 +1,4 @@
+import { useConfirmAction } from "./useConfirmAction";
 import { useLocalizedLabels } from "./interfaceLabels";
 import { useEffect, useState } from "react";
 import { LockKeyhole, UnlockKeyhole } from "lucide-react";
@@ -37,7 +38,7 @@ export default function AdminInformationAccess() {
     matches(recordQuery, record.title, record.archiveClassificationCode, record.inventoryId, record.areaName));
 
   return (
-    <section className="surface form-surface admin-catalog-surface">
+    <section className="surface form-surface admin-catalog-surface admin-information-access">
       <div className="surface-heading">
         <div className="heading-icon"><LockKeyhole size={22} aria-hidden="true" /></div>
         <div>
@@ -69,6 +70,7 @@ export default function AdminInformationAccess() {
 }
 
 function AccessList({ record, revision }: { record: ArchivalRecord; revision: number }) {
+  const {confirm,dialog} = useConfirmAction();
   const uiLabel = useLocalizedLabels();
   const [users, setUsers] = useState<ConcentrationAccessUser[]>([]);
   const [query, setQuery] = useState("");
@@ -93,6 +95,12 @@ function AccessList({ record, revision }: { record: ArchivalRecord; revision: nu
 
   async function changeAccess(user: ConcentrationAccessUser) {
     const blocked = !user.blocked;
+    if (pending || !await confirm({
+      title:blocked ? "Bloquear acceso al expediente" : "Restaurar acceso al expediente",
+      message:blocked ? "Esta persona perderá el acceso a este expediente de Concentración." : "La persona podrá consultarlo si sus permisos habituales se lo permiten.",
+      details:<p>{user.name} · {record.title}</p>,
+      confirmText:blocked ? "Bloquear acceso" : "Restaurar acceso",danger:blocked,
+    })) return;
     setPending(user.id);
     setError("");
     setNotice("");
@@ -109,7 +117,13 @@ function AccessList({ record, revision }: { record: ArchivalRecord; revision: nu
 
   const visible = users.filter(user => matches(query, user.name, user.email, user.area));
   return (
-    <div className="mt-6 grid gap-4">
+    <div className="admin-information-access__users">
+      {dialog}
+      <div className="admin-information-access__record">
+        <small>{uiLabel("Expediente seleccionado")}</small>
+        <h3>{record.title}</h3>
+        <p>{[record.archiveClassificationCode, record.inventoryId, record.areaName].filter(Boolean).join(" · ")}</p>
+      </div>
       <label className="form-field"><span>{uiLabel("Buscar empleado o encargado")}</span>
         <input type="search" value={query} placeholder={uiLabel("Nombre, correo o área")} onChange={event => setQuery(event.target.value)} />
       </label>
@@ -121,12 +135,12 @@ function AccessList({ record, revision }: { record: ArchivalRecord; revision: nu
           <thead><tr><th>{uiLabel("Usuario")}</th><th>{uiLabel("Área")}</th><th>{uiLabel("Restricción")}</th><th>{uiLabel("Acción")}</th></tr></thead>
           <tbody>
             {visible.map(user => <tr key={user.id}>
-              <td><strong>{user.name}</strong><div className="text-sm">{user.email}</div></td>
+              <td><strong>{user.name}</strong><small className="admin-information-access__email">{user.email}</small></td>
               <td>{user.area}</td>
-              <td>{user.blocked ? "Bloqueado" : "Sin bloqueo adicional"}</td>
+              <td><span className={user.blocked ? "profile-status profile-status--pending" : "profile-status"}>{uiLabel(user.blocked ? "Bloqueado" : "Sin bloqueo adicional")}</span></td>
               <td><button className="button button--secondary" type="button" disabled={Boolean(pending)} onClick={() => void changeAccess(user)}>
                 {user.blocked ? <UnlockKeyhole size={16} aria-hidden="true" /> : <LockKeyhole size={16} aria-hidden="true" />}
-                {pending === user.id ? "Guardando…" : user.blocked ? "Restaurar acceso" : "Bloquear acceso"}
+                {uiLabel(pending === user.id ? "Guardando…" : user.blocked ? "Restaurar acceso" : "Bloquear acceso")}
               </button></td>
             </tr>)}
             {!visible.length && <tr><td colSpan={4}>{uiLabel("No se encontraron usuarios.")}</td></tr>}

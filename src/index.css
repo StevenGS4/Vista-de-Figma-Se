@@ -9102,3 +9102,57 @@
 .profile-loan-record-details dl > div { min-width: 0; }
 .profile-loan-record-details dt { overflow-wrap: anywhere; color: var(--gray-600); font-size: .75rem; }
 .profile-loan-record-details dd { margin: 4px 0 0; font-weight: 600; overflow-wrap: anywhere; }
+
+.admin-information-access__users {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  margin-top: 24px;
+}
+
+.admin-information-access__record {
+  display: grid;
+  gap: 4px;
+  padding: 16px;
+  border: 1px solid var(--gray-200);
+  border-inline-start: 3px solid var(--green-800);
+  border-radius: 10px;
+  background: var(--gray-50);
+  overflow-wrap: anywhere;
+}
+
+.admin-information-access__record h3 { font-weight: 700; }
+.admin-information-access__record :is(small, p),
+.admin-information-access__email { color: var(--gray-600); }
+
+.admin-information-access__users > .table-scroll {
+  border: 1px solid var(--gray-200);
+  border-radius: 10px;
+}
+
+.admin-information-access .data-table :is(th, td) {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.admin-information-access__email { display: block; margin-top: 4px; }
+.admin-information-access .data-table button { white-space: normal; }
+
+@media (max-width: 650px) {
+  .admin-information-access .data-table :is(th, td) { padding-inline: 8px; }
+  .admin-information-access .data-table button { padding-inline: 8px; }
+}
+
+.admin-role-assignment {
+  margin-bottom: 18px;
+}
+
+.admin-role-assignment .form-field {
+  max-width: 38rem;
+}
+
+.archive-confirm-dialog {
+  max-height: calc(100dvh - 40px);
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}

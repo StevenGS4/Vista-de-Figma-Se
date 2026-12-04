@@ -1,3 +1,4 @@
+import { useConfirmAction } from "./useConfirmAction";
 import { useLocalizedLabels } from "./interfaceLabels";
 import { useRef, useState, type FormEvent } from "react";
 import { Download, FileSpreadsheet, Pencil, Plus, Trash2, Upload } from "lucide-react";
@@ -8,6 +9,7 @@ const blankRow: CadidoManualRow = {code:"",name:"",section:"",at:"",ac:"",docume
 const documentaryValues = ["Administrativo","Legal","Fiscal","Contable","Técnico"];
 
 export default function AdminCadidoPanel() {
+  const {confirm,dialog:confirmationDialog} = useConfirmAction();
   const uiLabel = useLocalizedLabels();
   const [file, setFile] = useState<File>();
   const [saving, setSaving] = useState(false);
@@ -50,6 +52,12 @@ export default function AdminCadidoPanel() {
     if (saving || (manual ? !rows.length : !file)) return;
     const form = event.currentTarget;
     const fields = new FormData(form);
+    if (!await confirm({
+      title:"Activar edición del CADIDO",
+      message:manual ? "Se creará y activará la edición con las series capturadas." : "Se importarán las series del archivo y se activará la edición.",
+      details:<p>{String(fields.get("year"))} · {String(fields.get("name"))}</p>,
+      confirmText:"Activar edición",
+    })) return;
     setSaving(true);
     setError("");
     setMessage("");
@@ -82,6 +90,7 @@ export default function AdminCadidoPanel() {
   }
 
   return <section className="surface form-surface admin-catalog-surface admin-cadido-import">
+    {confirmationDialog}
     <header className="surface-heading">
       <div className="heading-icon"><FileSpreadsheet size={22} aria-hidden="true" /></div>
       <div><h2>{uiLabel("Nuevo CADIDO")}</h2><p>{uiLabel("Define la edición y elige cómo cargar sus series, vigencias y valores documentales.")}</p></div>
@@ -106,7 +115,10 @@ export default function AdminCadidoPanel() {
         {rows.map((row,index)=><li key={row.code}>
           <div><strong>{row.code} · {row.name}</strong><small>{row.section} · AT {row.at} / AC {row.ac}{" "}{uiLabel("años ·")}{" "}{row.documentaryValues.join(", ")}</small></div>
           <button className="icon-button" type="button" aria-label={`Editar ${row.code}`} disabled={saving} onClick={()=>openRow(index)}><Pencil size={16}/></button>
-          <button className="icon-button" type="button" aria-label={`Quitar ${row.code}`} disabled={saving} onClick={()=>setRows(current=>current.filter(item=>item.code!==row.code))}><Trash2 size={16}/></button>
+          <button className="icon-button" type="button" aria-label={`Quitar ${row.code}`} disabled={saving} onClick={async ()=>{
+            if (await confirm({title:"Quitar serie del borrador",message:"La serie se retirará de esta captura.",details:<p>{row.code} · {row.name}</p>,confirmText:"Quitar serie",danger:true}))
+              setRows(current=>current.filter(item=>item.code!==row.code));
+          }}><Trash2 size={16}/></button>
         </li>)}
       </ul>}
       </section>

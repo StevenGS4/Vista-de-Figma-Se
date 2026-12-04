@@ -1,3 +1,4 @@
+import { useConfirmAction } from "./useConfirmAction";
 import { useLocalizedLabels } from "./interfaceLabels";
 import { useEffect, useState, type FormEvent } from "react";
 import { MapPin, Plus, Trash2, Warehouse } from "lucide-react";
@@ -10,6 +11,7 @@ const labels = {shelf:"Estante",level:"Nivel",section:"Sección"};
 const message = (error:unknown) => error instanceof Error ? error.message : "No se pudo guardar el cambio.";
 
 export default function AdminPhysicalLayout(){
+  const {confirm,dialog} = useConfirmAction();
   const uiLabel = useLocalizedLabels();
   const {rooms,loading,error,setRooms}=usePhysicalRooms();
   const [selectedRoom,setSelectedRoom]=useState("");
@@ -57,6 +59,8 @@ export default function AdminPhysicalLayout(){
     const source={archiveZone:address.archiveZone,room:address.room,shelf:kind==="shelf"?next:Number(shelf),
       ...(kind!=="shelf"?{level:kind==="level"?next:Number(level)}:{}),
       ...(kind==="section"?{section:next}:{})};
+    if (!await confirm({title:"Agregar ubicación",message:"La ubicación se incorporará al catálogo de Concentración.",
+      details:<p>{source.archiveZone} · {source.room} · {labels[kind]} {next}</p>,confirmText:"Agregar ubicación"})) return;
     setBusy(true);setFailure("");setFeedback("");
     try{
       setRooms(await physicalLayoutApi.change(source,"add"));
@@ -79,7 +83,9 @@ export default function AdminPhysicalLayout(){
   }
 
   async function remove(){
-    if(!inspection)return;
+    if(!inspection || busy || occupants.length) return;
+    if (!await confirm({title:"Retirar ubicación",message:"La ubicación vacía se retirará del catálogo de Concentración.",
+      details:<p>{targetLabel}</p>,confirmText:"Retirar ubicación",danger:true})) return;
     setBusy(true);setFailure("");setFeedback("");
     try{
       setRooms(await physicalLayoutApi.change(inspection,"remove"));
@@ -96,7 +102,9 @@ export default function AdminPhysicalLayout(){
 
   async function move(event:FormEvent){
     event.preventDefault();
-    if(!inspection||!checked.length)return;
+    if(!inspection||!checked.length||busy)return;
+    if (!await confirm({title:"Reubicar expedientes",message:"Se registrará el destino seleccionado como la nueva ubicación física.",
+      details:<p>{checked.length} {uiLabel("expedientes")} · {destination.archiveZone} · {destination.room} · {uiLabel("Estante")} {destination.shelf} · {uiLabel("Nivel")} {destination.level} · {uiLabel("Sección")} {destination.physicalSection}</p>,confirmText:"Reubicar expedientes"})) return;
     setBusy(true);setFailure("");setFeedback("");
     try{
       setOccupants(await physicalLayoutApi.move(inspection,destination,checked));
@@ -109,6 +117,7 @@ export default function AdminPhysicalLayout(){
   const canAdd=(newRoom||Boolean(room))&&(kind==="shelf"||Boolean(currentLevels))&&(kind!=="section"||Boolean(currentSections));
   return (
     <section className="surface form-surface admin-catalog-surface">
+      {dialog}
       <div className="surface-heading">
         <div className="heading-icon"><Warehouse size={22} aria-hidden="true"/></div>
         <div><h2>{uiLabel("Ubicación física")}</h2><p>{uiLabel("Configura las ubicaciones disponibles para recibir y reubicar expedientes de Concentración.")}</p></div>
@@ -179,7 +188,7 @@ export default function AdminPhysicalLayout(){
           <h3>{uiLabel("Retirar ubicación")}</h3><p>{targetLabel}</p>
           {occupants.length===0?<div className="grid gap-3">
             <p>{uiLabel("La ubicación está vacía. Puedes retirarla del catálogo.")}</p>
-            <div><button type="button" className="button button--secondary" disabled={busy} onClick={()=>void remove()}>{uiLabel("Confirmar retiro")}</button></div>
+            <div><button type="button" className="button button--secondary" disabled={busy} onClick={()=>void remove()}>{uiLabel("Retirar ubicación")}</button></div>
           </div>:<>
             <p>{uiLabel("Reubica primero los")}{" "}{occupants.length}{" "}{uiLabel("expedientes. Los expedientes en préstamo deben devolverse antes de moverlos.")}</p>
             <form className="grid gap-4" onSubmit={move}>

@@ -64,13 +64,18 @@ export default function AdminAreasPanel(){
   finally{setLoading(false);}
  };
  const submitArea=async(event:FormEvent)=>{
-  event.preventDefault();clear();setSaving(true);
+  event.preventDefault();
+  if(saving || !await confirm({title:editing?"Guardar cambios del área":"Registrar área",
+   message:"Confirma los datos del área administrativa.",details:<p>{form.id} · {form.name}</p>,confirmText:"Guardar área"})) return;
+  clear();setSaving(true);
   try{await adminCatalogApi.saveArea(form,editing);await refresh();setView("list");setSuccess(editing?"Área actualizada correctamente.":"Área registrada correctamente.");}
   catch(e){setError(e instanceof Error?e.message:"Error guardando área");}
   finally{setSaving(false);}
  };
  const saveAssignments=async()=>{
-  if(!selected)return;
+  if(!selected || saving || !await confirm({title:"Guardar asignación CADIDO",
+   message:"Se actualizarán los códigos autorizados para esta área en la edición elegida.",
+   details:<p>{selected.name} · {year} · {chosen.length} {uiLabel("series")}</p>,confirmText:"Guardar asignación"})) return;
   clear();setSaving(true);
   try{
    await adminCatalogApi.saveSeries(selected.id,year,chosen);
@@ -128,6 +133,7 @@ export default function AdminAreasPanel(){
   {success&&<div role="status" className="success-banner" style={{margin:"12px 0"}}><Check size={17}/>{success}</div>}</>;
  if(loading&&view==="list")return <div className="surface" style={{padding:24}}>{uiLabel("Cargando áreas...")}</div>;
  if(view==="edit")return <div className="admin-form-page">
+  {dialog}
   <button className="text-button" onClick={back}><ArrowLeft size={17}/>{uiLabel("Volver al catálogo")}</button>
   <div className="surface form-surface admin-catalog-surface">
    <div className="surface-heading"><div className="heading-icon"><Pencil size={22}/></div><div>
@@ -155,6 +161,7 @@ export default function AdminAreasPanel(){
    </form>
   </div></div>;
  if(view==="assign"&&selected)return <div className="admin-form-page">
+  {dialog}
   <button className="text-button" onClick={back}><ArrowLeft size={17}/>{uiLabel("Volver al catálogo")}</button>
   <div className="surface form-surface admin-catalog-surface">
    <div className="surface-heading"><div className="heading-icon"><FolderTree size={22}/></div><div>

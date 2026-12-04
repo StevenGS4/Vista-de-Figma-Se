@@ -1,3 +1,4 @@
+import { useConfirmAction } from "./useConfirmAction";
 import { useLocalizedLabels } from "./interfaceLabels";
 import { useLiveRevision } from "./liveEvents";
 import { FormEvent, useEffect, useMemo, useState } from "react";
@@ -14,7 +15,9 @@ import {
   ChevronLeft,
   ChevronRight,
   Eye,
+  FileSpreadsheet,
   Filter,
+  FlaskConical,
   KeyRound,
   LockKeyhole,
   MapPin,
@@ -490,11 +493,15 @@ function UserDetail({
 }
 
 function PermissionsDialog({
+  busy,
+  error,
   onClose,
   onSave,
   rolePermissions,
   user,
 }: {
+  busy: boolean;
+  error: string;
   onClose: () => void;
   onSave: (roles: Role[]) => void;
   rolePermissions: Record<Role, string[]>;
@@ -518,20 +525,21 @@ function PermissionsDialog({
       <div aria-labelledby="permissions-title" aria-modal="true" className="modal" role="dialog">
         <div className="modal__header">
           <div>
-            <span>{uiLabel("Permisos de usuario")}</span>
+            <span>{uiLabel("Roles del usuario")}</span>
             <h2 id="permissions-title" data-tour-context="Permisos del usuario">{fullName(user)}</h2>
           </div>
-          <button aria-label={uiLabel("Cerrar")} className="icon-action" onClick={onClose}>
+          <button aria-label={uiLabel("Cerrar")} className="icon-action" disabled={busy} onClick={onClose}>
             <X size={19} />
           </button>
         </div>
         <div className="modal__body">
-          <p className="modal__intro">{uiLabel("Asigna uno o varios roles. Los permisos efectivos se calculan a partir de esta selección.")}</p>
+          <p className="modal__intro">{uiLabel("Asigna uno o varios roles. Debe quedar al menos uno.")}</p>
           <div className="modal-role-list">
             {roles.map((role) => (
               <label className={selected.includes(role) ? "is-selected" : ""} key={role}>
                 <input
                   checked={selected.includes(role)}
+                  disabled={busy}
                   onChange={() => toggle(role)}
                   type="checkbox"
                 />
@@ -542,8 +550,9 @@ function PermissionsDialog({
               </label>
             ))}
           </div>
+          {error && <p className="field-error" role="alert">{uiLabel(error)}</p>}
           <div className="effective-permissions">
-            <strong>{uiLabel("Permisos efectivos (")}{effective.size})</strong>
+            <strong>{uiLabel("Permisos de interfaz (")}{effective.size})</strong>
             <div>
               {permissions.map((permission) => (
                 <span
@@ -558,14 +567,11 @@ function PermissionsDialog({
           </div>
         </div>
         <div className="modal__footer">
-          <Button className="button--secondary" onClick={onClose}>{uiLabel("Cancelar")}</Button>
-          <Button
-            className="button--primary"
-            onClick={() => {
-              if (selected.length) onSave(selected);
-            }}
-          >
-            <Check size={17} />{uiLabel("Guardar permisos")}</Button>
+          <button type="button" className="button button--secondary" disabled={busy} onClick={onClose}>{uiLabel("Cancelar")}</button>
+          <button type="button" className="button button--primary" disabled={busy || !selected.length}
+            onClick={() => onSave(selected)}>
+            <Check size={17} />{uiLabel(busy ? "Guardando…" : "Guardar roles")}
+          </button>
         </div>
       </div>
     </div>
@@ -788,6 +794,25 @@ function PermissionMatrix({
   const uiLabel = useLocalizedLabels();
   const [matrix, setMatrix] = useState(rolePermissions);
   const [saved, setSaved] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const {confirm,dialog} = useConfirmAction();
+  useEffect(() => setMatrix(rolePermissions), [rolePermissions]);
+
+  async function save() {
+    if (saving || !await confirm({title:"Guardar permisos de interfaz",message:"Cambiarán los módulos y acciones visibles para los roles seleccionados.",confirmText:"Guardar permisos"})) return;
+    setSaving(true);
+    setError("");
+    setSaved(false);
+    try {
+      onChange(await usersApi.saveInterfacePermissions(matrix));
+      setSaved(true);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "No se pudo guardar la configuración.");
+    } finally {
+      setSaving(false);
+    }
+  }
 
   const toggle = (role: Role, permission: string) => {
     setSaved(false);
@@ -801,24 +826,20 @@ function PermissionMatrix({
 
   return (
     <div className="surface permission-surface">
+      {dialog}
       <div className="table-titlebar">
         <div>
           <h2>{uiLabel("Roles y permisos")}</h2>
-          <p>{uiLabel("Configura las operaciones autorizadas para cada perfil del sistema.")}</p>
+          <p>{uiLabel("Configura los módulos y acciones que aparecen en la interfaz para cada rol.")}</p>
         </div>
-        <Button
-          className="button--primary"
-          onClick={() => {
-            onChange(matrix);
-            setSaved(true);
-            window.setTimeout(() => setSaved(false), 2200);
-          }}
-        >
-          <Check size={17} />{uiLabel("Guardar configuración")}</Button>
+        <button type="button" className="button button--primary" disabled={saving} onClick={() => void save()}>
+          <Check size={17} />{uiLabel("Guardar configuración")}
+        </button>
       </div>
+      {error && <p className="field-error" role="alert">{uiLabel(error)}</p>}
       {saved && (
         <div className="success-banner" role="status">
-          <Check size={17} />{uiLabel("La matriz de permisos se actualizó para esta sesión.")}</div>
+          <Check size={17} />{uiLabel("Los permisos de interfaz se guardaron correctamente.")}</div>
       )}
       <div className="permission-scroll">
         <table className="permission-table">
@@ -842,7 +863,8 @@ function PermissionMatrix({
                       <input
                         aria-label={`${permission.label}: ${role}`}
                         checked={matrix[role].includes(permission.id)}
-                        disabled
+                        disabled={saving || (role === "Administrador / Coordinador" && permission.id === "manage-users")}
+                        onChange={() => toggle(role, permission.id)}
                         type="checkbox"
                       />
                       <span>{matrix[role].includes(permission.id) && <Check size={14} />}</span>
@@ -857,13 +879,14 @@ function PermissionMatrix({
       <div className="permission-legend">
         <ShieldCheck size={18} />
         <span>
-          <strong>{uiLabel("Control de acceso por rol.")}</strong>{" "}{uiLabel("Los permisos disponibles dependen del rol asignado.")}</span>
+          <strong>{uiLabel("Control de acceso por rol.")}</strong>{" "}{uiLabel("El servidor conserva las reglas de acceso y el alcance de cada rol.")}</span>
       </div>
     </div>
   );
 }
 
 function TransferTestSettings() {
+  const {confirm,dialog} = useConfirmAction();
   const uiLabel = useLocalizedLabels();
   const settingsRevision = useLiveRevision("settings");
   const [mode, setMode] = useState<boolean | null>(null);
@@ -877,12 +900,21 @@ function TransferTestSettings() {
     return () => { active = false; };
   }, [settingsRevision]);
   return <section className="surface transfer-documents transfer-test-settings">
-    <h3>{uiLabel("Modo de pruebas de transferencias")}</h3>
+    {dialog}
+    <header className="surface-heading">
+      <div className="heading-icon"><FlaskConical size={22} aria-hidden="true" /></div>
+      <div><h3>{uiLabel("Modo de pruebas de transferencias")}</h3></div>
+    </header>
     <p>{uiLabel("Permite enviar inventarios recién registrados, incluso con expedientes abiertos o con el plazo AT pendiente. Las transferencias se guardan en esta misma base de datos.")}</p>
     <label className="transfer-test-settings__switch">
       <input type="checkbox" role="switch" checked={mode === true} disabled={busy || mode === null}
         onChange={async event => {
           const enabled = event.target.checked;
+          if (!await confirm({
+            title:enabled ? "Activar modo de pruebas" : "Desactivar modo de pruebas",
+            message:enabled ? "Se permitirán transferencias sin cumplir los plazos habituales." : "Las transferencias volverán a validar sus plazos habituales.",
+            confirmText:enabled ? "Activar pruebas" : "Desactivar pruebas",
+          })) return;
           setBusy(true);
           setError("");
           try { setMode((await transferApi.setTestMode(enabled)).testMode); }
@@ -907,6 +939,7 @@ export default function AdminPanel({
   users: UserRecord[];
 }) {
   const uiLabel = useLocalizedLabels();
+  const {confirm,dialog} = useConfirmAction();
   const [tab, setTab] = useState<AdminTab>("users");
   const [view, setView] = useState<AdminView>("list");
   const [selected, setSelected] = useState<UserRecord | null>(null);
@@ -917,15 +950,22 @@ export default function AdminPanel({
     const timer = window.setTimeout(() => setToast(""), 4000);
     return () => window.clearTimeout(timer);
   }, [toast]);
+  const [roleError, setRoleError] = useState("");
   const [saveError, setSaveError] = useState("");
   const [isSaving, setIsSaving] = useState(false);
 
   const saveUser = async (user: UserRecord) => {
     if (isSaving) return;
+    const exists = users.some((item) => item.id === user.id);
+    if (!await confirm({
+      title:exists ? "Guardar cambios del usuario" : "Registrar usuario",
+      message:"Confirma los datos, el estado y los roles de esta cuenta.",
+      details:<p>{fullName(user)} · {user.status}</p>,
+      confirmText:exists ? "Guardar cambios" : "Registrar usuario",
+    })) return;
     setIsSaving(true);
     setSaveError("");
     setToast("");
-    const exists = users.some((item) => item.id === user.id);
     try {
       const saved = await usersApi.save(user);
       onUsersChange(exists ? users.map((item) => (item.id === saved.id ? saved : item)) : [saved,...users]);
@@ -939,22 +979,37 @@ export default function AdminPanel({
     }
   };
 
+  const openRoles = (user: UserRecord | null) => {
+    setRoleError("");
+    setPermissionsUser(user);
+  };
+
   const updateRoles = async (nextRoles: Role[]) => {
-    if (!permissionsUser) return;
+    if (!permissionsUser || isSaving) return;
+    if (!await confirm({
+      title:"Actualizar roles del usuario",message:"La cuenta quedará con los roles seleccionados.",
+      details:<p>{fullName(permissionsUser)} · {nextRoles.map(uiLabel).join(", ")}</p>,
+      confirmText:"Guardar roles",
+    })) return;
+    setIsSaving(true);
+    setToast("");
+    setRoleError("");
     try {
-      const saved = await usersApi.save({...permissionsUser,roles:nextRoles});
+      const saved = await usersApi.saveRoles(permissionsUser.id,nextRoles);
       onUsersChange(users.map((user)=>(user.id===saved.id?saved:user)));
       if (selected?.id === saved.id) setSelected(saved);
       setPermissionsUser(null);
       setToast("Roles actualizados correctamente.");
     } catch(error) {
-      setToast(error instanceof Error ? error.message : "No se pudieron actualizar los roles.");
+      setRoleError(error instanceof Error ? error.message : "No se pudieron actualizar los roles.");
+    } finally {
+      setIsSaving(false);
     }
   };
 
   if (view === "form")
     return (
-      <UserForm
+      <>{dialog}<UserForm
         editing={selected}
         onCancel={() => {
           setView("list");
@@ -965,23 +1020,24 @@ export default function AdminPanel({
         isSaving={isSaving}
         onErrorClear={() => setSaveError("")}
         users={users}
-      />
+      /></>
     );
 
   if (view === "detail" && selected)
     return (
       <>
+        {dialog}
         <UserDetail
           onBack={() => {
             setView("list");
             setSelected(null);
           }}
           onEdit={() => setView("form")}
-          onPermissions={() => setPermissionsUser(selected)}
+          onPermissions={() => openRoles(selected)}
           user={selected}
         />
         {permissionsUser && (
-          <PermissionsDialog
+          <PermissionsDialog key={permissionsUser.id} busy={isSaving} error={roleError}
             onClose={() => setPermissionsUser(null)}
             onSave={updateRoles}
             rolePermissions={rolePermissions}
@@ -993,6 +1049,7 @@ export default function AdminPanel({
 
   return (
     <div className="admin-module">
+      {dialog}
       <div className="admin-tabs" role="tablist">
         <button
           aria-selected={tab === "users"}
@@ -1009,9 +1066,9 @@ export default function AdminPanel({
         >
           <MapPin size={17} />{uiLabel("Catálogo de áreas")}</button>
         <button aria-selected={tab === "tramite-info"} className={tab === "tramite-info" ? "is-active" : ""}
-          onClick={() => setTab("tramite-info")} role="tab" type="button">{uiLabel("Editar información")}</button>
+          onClick={() => setTab("tramite-info")} role="tab" type="button"><Pencil size={17} aria-hidden="true" />{uiLabel("Editar información")}</button>
         <button aria-selected={tab === "new-cadido"} className={tab === "new-cadido" ? "is-active" : ""}
-          onClick={() => setTab("new-cadido")} role="tab" type="button">{uiLabel("Nuevo CADIDO")}</button>
+          onClick={() => setTab("new-cadido")} role="tab" type="button"><FileSpreadsheet size={17} aria-hidden="true" />{uiLabel("Nuevo CADIDO")}</button>
         <button
           aria-selected={tab === "permissions"}
           className={tab === "permissions" ? "is-active" : ""}
@@ -1033,7 +1090,7 @@ export default function AdminPanel({
           onClick={() => setTab("physical-layout")} role="tab" type="button">
           <MapPin size={17} aria-hidden="true" />{" "}{uiLabel("Ubicación física")}</button>
         <button aria-selected={tab === "transfer-tests"} className={tab === "transfer-tests" ? "is-active" : ""}
-          onClick={() => setTab("transfer-tests")} role="tab" type="button">{uiLabel("Pruebas")}</button>
+          onClick={() => setTab("transfer-tests")} role="tab" type="button"><FlaskConical size={17} aria-hidden="true" />{uiLabel("Pruebas")}</button>
       </div>
 
       {toast && (
@@ -1057,7 +1114,7 @@ export default function AdminPanel({
             setSelected(user);
             setView("form");
           }}
-          onPermissions={setPermissionsUser}
+          onPermissions={openRoles}
           onView={(user) => {
             setSelected(user);
             setView("detail");
@@ -1073,10 +1130,24 @@ export default function AdminPanel({
       {tab === "physical-layout" && <AdminPhysicalLayout />}
       {tab === "information-access" && <AdminInformationAccess />}
       {tab === "permissions" && (
-        <PermissionMatrix onChange={onRolePermissionsChange} rolePermissions={rolePermissions} />
+        <>
+          <section className="surface form-surface admin-role-assignment">
+            <div className="surface-heading">
+              <div className="heading-icon"><UserCog size={22} aria-hidden="true" /></div>
+              <div><h2>{uiLabel("Asignar roles a un usuario")}</h2><p>{uiLabel("Selecciona una cuenta para agregar o quitar sus roles.")}</p></div>
+            </div>
+            <label className="form-field"><span>{uiLabel("Usuario")}</span>
+              <select value="" onChange={event => openRoles(users.find(user => user.id === event.target.value) ?? null)}>
+                <option value="">{uiLabel("Selecciona un usuario")}</option>
+                {users.map(user => <option key={user.id} value={user.id}>{fullName(user)} · {user.email}</option>)}
+              </select>
+            </label>
+          </section>
+          <PermissionMatrix onChange={onRolePermissionsChange} rolePermissions={rolePermissions} />
+        </>
       )}
       {permissionsUser && (
-        <PermissionsDialog
+        <PermissionsDialog key={permissionsUser.id} busy={isSaving} error={roleError}
           onClose={() => setPermissionsUser(null)}
           onSave={updateRoles}
           rolePermissions={rolePermissions}

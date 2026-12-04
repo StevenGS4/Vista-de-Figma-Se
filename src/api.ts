@@ -1,4 +1,4 @@
-import type { UserRecord, Area } from './data';
+import type { UserRecord, Area, Role } from './data';
 const API_BASE=(import.meta.env.VITE_API_URL || (import.meta.env.DEV ? 'http://localhost:3001' : '')).replace(/\/$/,'');
 export const liveEventsUrl = API_BASE + "/api/live";
 type JsonObject=Record<string,unknown>;
@@ -38,6 +38,14 @@ export const authApi={
  changePassword:async(currentPassword:string,newPassword:string)=>toUiUser((await request<{user:UserRecord}>('/api/auth/change-password',{method:'POST',body:JSON.stringify({currentPassword,newPassword})})).user),
 };
 export const usersApi={
+ interfacePermissions:async()=> (await request<{permissions:Record<Role,string[]>|null}>('/api/users/interface-permissions')).permissions,
+ saveInterfacePermissions:async(permissions:Record<Role,string[]>)=>
+  (await request<{permissions:Record<Role,string[]>}>('/api/users/interface-permissions',{
+   method:'PUT',body:JSON.stringify({permissions}),
+  })).permissions,
+ saveRoles:async(id:string,roles:Role[])=>toUiUser((await request<{user:UserRecord}>(
+  '/api/users/'+encodeURIComponent(id)+'/roles',{method:'PUT',body:JSON.stringify({roles})},
+ )).user),
  list:async()=>((await request<{users:UserRecord[]}>('/api/users')).users.map(toUiUser)),
  save:async(user:UserRecord)=>toUiUser((await request<{user:UserRecord}>(user.id?.startsWith('USR-')?'/api/users':'/api/users/'+user.id,{
  method:user.id?.startsWith('USR-')?'POST':'PUT',

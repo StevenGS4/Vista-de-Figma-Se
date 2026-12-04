@@ -1,9 +1,11 @@
+import { useConfirmAction } from "./useConfirmAction";
 import { useLocalizedLabels } from "./interfaceLabels";
 import { useEffect, useState, type FormEvent } from "react";
 import { Save, Settings } from "lucide-react";
 import { adminCatalogApi, tramiteApi, type TramiteInfo } from "./api";
 
 export default function AdminTramiteInfoPanel() {
+  const {confirm,dialog} = useConfirmAction();
   const uiLabel = useLocalizedLabels();
   const [info, setInfo] = useState<TramiteInfo>();
   const [saving, setSaving] = useState(false);
@@ -20,6 +22,7 @@ export default function AdminTramiteInfoPanel() {
   async function save(event: FormEvent) {
     event.preventDefault();
     if (!info || saving) return;
+    if (!await confirm({title:"Guardar información",message:"Los nuevos inventarios de Trámite usarán estos datos.",confirmText:"Guardar información"})) return;
     setSaving(true);
     setMessage("");
     setError("");
@@ -34,6 +37,7 @@ export default function AdminTramiteInfoPanel() {
   }
 
   return <section className="surface form-surface admin-catalog-surface admin-tramite-info">
+    {dialog}
     <header className="surface-heading">
       <div className="heading-icon"><Settings size={22} aria-hidden="true" /></div>
       <div><h2>{uiLabel("Editar información")}</h2><p>{uiLabel("Datos que se completan al crear un inventario en Archivo de Trámite.")}</p></div>

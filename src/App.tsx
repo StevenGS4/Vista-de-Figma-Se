@@ -193,6 +193,11 @@ const englishRoles: Record<Role,string> = {
 
 const moduleOrder = Object.keys(modules) as ModuleId[];
 
+function rolesMatch(left: Record<Role, string[]>, right: Record<Role, string[]>) {
+  return (Object.keys(left) as Role[]).every(role =>
+    left[role].length === right[role].length && left[role].every(permission => right[role].includes(permission)));
+}
+
 function hasModulePermission(id: ModuleId, role: Role, permissions: string[]) {
   if (id === "inicio") return true;
   if (id === "bajas") return role === "Administrador / Coordinador" || role === "Encargado de área";
@@ -1239,6 +1244,22 @@ export default function App() {
   const canTramite = !!currentUser?.roles.some(role =>
     role === "Personal de área" || role === "Encargado de área" || role === "Administrador / Coordinador");
   const canManageUsers = currentUser?.roles.includes("Administrador / Coordinador");
+
+  useEffect(() => {
+    if (!liveUserId) {
+      setRolePermissions(initialRolePermissions);
+      return;
+    }
+    let alive = true;
+    usersApi.interfacePermissions()
+      .then(matrix => {
+        if (!alive) return;
+        const next = matrix ?? initialRolePermissions;
+        setRolePermissions(current => rolesMatch(current, next) ? current : next);
+      })
+      .catch(error => console.error("No se pudieron consultar los permisos de interfaz:", error));
+    return () => { alive = false; };
+  }, [liveUserId, usersRevision]);
 
   useEffect(() => {
     if (!liveUserId || !canManageUsers) return;

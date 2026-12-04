@@ -17,14 +17,19 @@ export function useConfirmAction() {
   const uiLabel = useLocalizedLabels();
   const [pending, setPending] = useState<PendingConfirmation | null>(null);
   const current = useRef<PendingConfirmation | null>(null);
+  const restoreFocus = useRef<HTMLElement | null>(null);
+  const panel = useRef<HTMLElement>(null);
   const close = (confirmed: boolean) => {
     const action = current.current;
     current.current = null;
     setPending(null);
+    restoreFocus.current?.focus();
+    restoreFocus.current = null;
     action?.resolve(confirmed);
   };
   const confirm = (options: Confirmation): Promise<boolean> => new Promise(resolve => {
     if (current.current) current.current.resolve(false);
+    else restoreFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const next = { ...options, resolve };
     current.current = next;
     setPending(next);
@@ -37,19 +42,30 @@ export function useConfirmAction() {
 
   useEffect(() => {
     if (!pending) return;
-    const escape = (event: KeyboardEvent) => {
+    const handleKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
+        event.stopImmediatePropagation();
         close(false);
       }
+      if (event.key !== "Tab") return;
+      const buttons = panel.current?.querySelectorAll<HTMLButtonElement>("button:not(:disabled)");
+      const first = buttons?.[0];
+      const last = buttons?.[buttons.length - 1];
+      if (!first || !last) return;
+      if (!panel.current?.contains(document.activeElement) ||
+          (event.shiftKey ? document.activeElement === first : document.activeElement === last)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      }
     };
-    document.addEventListener("keydown", escape);
-    return () => document.removeEventListener("keydown", escape);
+    document.addEventListener("keydown", handleKey, true);
+    return () => document.removeEventListener("keydown", handleKey, true);
   }, [pending]);
 
   const dialog = pending && createPortal(
     <div className="archive-confirm-overlay" role="presentation">
-      <section className="archive-confirm-dialog" role="alertdialog" aria-modal="true"
+      <section ref={panel} className="archive-confirm-dialog" role="alertdialog" aria-modal="true"
         aria-labelledby="archive-confirm-heading" aria-describedby="archive-confirm-desc">
         <div className="archive-confirm-dialog__top">
           <span className="archive-confirm-dialog__icon"><AlertTriangle size={23}/></span>

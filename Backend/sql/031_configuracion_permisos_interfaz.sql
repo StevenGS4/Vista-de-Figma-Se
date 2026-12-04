@@ -1,0 +1,4 @@
+CREATE TABLE IF NOT EXISTS configuracion_permisos_interfaz (
+  id TINYINT UNSIGNED NOT NULL PRIMARY KEY,
+  permisos JSON NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
