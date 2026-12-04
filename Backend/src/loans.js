@@ -180,7 +180,7 @@ const guard=user=>{if(!canManageLoans(user))throw fail(
 const reportAction='REPORTE_TARDANZA';
 const reportReason='El préstamo no se devolvió en tiempo y forma.';
 export async function readOverdueLoanReports(requesterId=null,db=pool){
- const [rows]=await db.execute(`SELECT CAST(r.id AS CHAR) AS id,p.folio AS loanFolio,
+ const [rows]=await db.execute(`SELECT CAST(r.id AS CHAR) AS id,CAST(p.id AS CHAR) AS loanId,p.folio AS loanFolio,
   CAST(p.solicitante_usuario_id AS CHAR) AS requesterId,p.solicitante_nombre AS requesterName,
   a.codigo AS areaId,p.estado AS loanStatus,DATE_FORMAT(p.fecha_prevista,'%Y-%m-%d') AS dueDate,
   DATE_FORMAT(p.fecha_prestamo,'%Y-%m-%d') AS loanDate,
@@ -189,10 +189,24 @@ export async function readOverdueLoanReports(requesterId=null,db=pool){
   JOIN areas a ON a.id=p.area_solicitante_id
   WHERE r.entidad='prestamos' AND r.accion=?${requesterId===null?'':' AND p.solicitante_usuario_id=?'}
   ORDER BY r.id DESC`,requesterId===null?[reportAction]:[reportAction,requesterId]);
- return rows.map(({reportData,...row})=>{
+ const pendingByLoan=new Map();
+ if(requesterId!==null && rows.some(row=>row.loanStatus==='ACTIVO')){
+  const [pending]=await db.execute(`SELECT CAST(p.id AS CHAR) AS loanId,e.titulo_asunto AS title,
+   CAST(e.numero_expediente AS CHAR) AS number
+   FROM prestamos p JOIN prestamo_expedientes pe ON pe.prestamo_id=p.id
+   JOIN expedientes e ON e.id=pe.expediente_id
+   WHERE p.solicitante_usuario_id=? AND p.estado='ACTIVO' AND pe.devuelto_en IS NULL
+    AND EXISTS (SELECT 1 FROM auditoria r WHERE r.entidad='prestamos' AND r.accion=? AND r.entidad_id=p.id)
+   ORDER BY p.id,pe.expediente_id`,[requesterId,reportAction]);
+  for(const {loanId,title,number} of pending){
+   if(!pendingByLoan.has(loanId))pendingByLoan.set(loanId,[]);
+   pendingByLoan.get(loanId).push({title,number});
+  }
+ }
+ return rows.map(({reportData,loanId,...row})=>{
   const data=typeof reportData==='string'?JSON.parse(reportData):reportData;
   return {...row,number:'RPT-'+row.id,date:data.date,reason:data.reason||reportReason,
-   ...(requesterId===null?{items:data.items??[]}:{}),
+   ...(requesterId===null?{items:data.items??[]}:{pendingItems:pendingByLoan.get(loanId)??[]}),
   };
  });
 }

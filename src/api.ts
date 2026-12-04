@@ -184,7 +184,7 @@ export type NewLoanPayload={
 export type OverdueLoanReport = {
  id:string; number:string; loanFolio:string; requesterId:string; requesterName:string;
  areaId:string; loanStatus:"ACTIVO"|"DEVUELTO"; dueDate:string; date:string; reason:string;
- loanDate?:string; items?:import("./loans").LoanItem[];
+ loanDate?:string; items?:import("./loans").LoanItem[]; pendingItems?:{title:string|null;number:string|null}[];
 };
 export type LoanRequester = { id: string; name: string };
 export type LoanRequesterHistory = {

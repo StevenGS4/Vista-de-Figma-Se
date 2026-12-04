@@ -1099,3 +1099,8 @@ Fin de vigencia en Concentración|End of Records Center retention
 Solicitante de la propuesta|Proposal requester
 Transferir expediente|Transfer case file
 Expedientes pendientes|Outstanding records
+Lleva los expedientes que aún faltan al Archivo de Concentración para registrar su devolución.|Bring the outstanding records to the Records Center to register their return.
+Expedientes por devolver|Records to return
+Expediente sin título|Untitled record
+El detalle de los expedientes no está disponible en este aviso.|Record details are unavailable in this notice.
+Motivo del reporte|Report reason

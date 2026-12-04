@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { TriangleAlert } from "lucide-react";
+import { FileText, TriangleAlert } from "lucide-react";
 import { useLocalizedLabels } from "./interfaceLabels";
 import { formatCivilDate } from "./tepicTime";
 import type { OverdueLoanReport } from "./api";
@@ -29,17 +29,25 @@ export default function OverdueLoanReminder({reports,onClose}:{reports:OverdueLo
         aria-label={`${label("Espera para cerrar")} · ${seconds} s`}>{seconds}<small aria-hidden="true">s</small></div>}
     </header>
     <div className="modal__body loan-overdue-body">
-      <p>{label("Se emitió un reporte de no devolución. Entrégalo al Archivo de Concentración para que se registre la devolución.")}</p>
+      <p>{label("Lleva los expedientes que aún faltan al Archivo de Concentración para registrar su devolución.")}</p>
       {reports.map(report => <section className="loan-overdue-report" key={report.id}>
-        <h3>{label("Reporte")} {report.number}</h3>
-        <dl>
-          <div><dt>{label("Folio de préstamo")}</dt><dd>{report.loanFolio}</dd></div>
+        <div className="loan-overdue-report-header">
+          <h3>{label("Expedientes por devolver")}</h3>
+          {report.pendingItems && <span>{report.pendingItems.length}</span>}
+        </div>
+        {report.pendingItems?.length ? <ul className="loan-overdue-files">
+          {report.pendingItems.map((item, index) => <li key={index}>
+            <FileText size={17} aria-hidden="true" />
+            <div>
+              <strong>{item.title || label("Expediente sin título")}</strong>
+              {item.number && <small>{label("Número de expediente")} · {item.number}</small>}
+            </div>
+          </li>)}
+        </ul> : <p className="loan-overdue-empty">{label("El detalle de los expedientes no está disponible en este aviso.")}</p>}
+        <dl className="loan-overdue-report-details">
           <div><dt>{label("Fecha prevista de devolución")}</dt><dd>{formatCivilDate(report.dueDate, "—")}</dd></div>
+          <div><dt>{label("Motivo del reporte")}</dt><dd>{report.reason}</dd></div>
         </dl>
-        {report.reason && <div className="loan-overdue-reason">
-          <h4>{label("Motivo de la incidencia")}</h4>
-          <p>{report.reason}</p>
-        </div>}
       </section>)}
     </div>
     <div className="modal__footer loan-overdue-footer">
