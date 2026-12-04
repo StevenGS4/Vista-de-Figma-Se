@@ -1092,15 +1092,3 @@ Se filtra por fecha de devolución o, si sigue pendiente, por fecha del préstam
 Cargando historial…|Loading history…
 No se pudo cargar el historial del solicitante.|Could not load the requester history.
 No hay expedientes en este periodo.|There are no records in this period.
-Pendientes de dictamen|Awaiting decisions
-Propuestas autorizadas|Approved proposals
-Seleccionar expedientes para baja|Select records for disposal
-Pasos de la propuesta|Proposal steps
-Enviar a revisión|Submit for review
-Propuesta enviada a revisión|Proposal submitted for review
-Revisar la propuesta y registrar el dictamen recibido|Review the proposal and record the decision received
-Administración registra el dictamen recibido|Administration records the decision received
-Consulta los expedientes disponibles y usa Seleccionar expedientes para baja para iniciar la propuesta.|Review available records and choose Select records for disposal to start a proposal.
-Abre una propuesta para cotejar sus expedientes y registrar el dictamen recibido.|Open a proposal to check its records and record the decision received.
-Consulta las propuestas que esperan el dictamen de Administración.|Review proposals awaiting Administration's decision.
-Revisar propuesta|Review proposal
