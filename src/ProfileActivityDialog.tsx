@@ -128,7 +128,7 @@ function MyLoans({ loans, today, loading, error, targetFolio }: { loans: Persona
   const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const current = Math.min(page, pages);
   return <>
-    <nav className="primary-builder__tabs" aria-label={uiLabel("Estado de mis préstamos")}>
+    <nav className="primary-builder__tabs profile-loan-tabs" aria-label={uiLabel("Estado de mis préstamos")}>
       <button type="button" aria-pressed={displayedView === "pending"} className={displayedView === "pending" ? "is-active" : ""}
         onClick={() => { setOpenRecord(null); setFocused(false); setView("pending"); setPage(1); }}>{uiLabel("Por devolver")}</button>
       <button type="button" aria-pressed={displayedView === "returned"} className={displayedView === "returned" ? "is-active" : ""}

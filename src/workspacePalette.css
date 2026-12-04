@@ -263,7 +263,7 @@
     /* Detail cards and labels that used fixed colors in the institutional theme. */
     & :is(.record-detail-hero, .loan-detail-page .loan-detail-hero, .transfer-detail-hero, .transfer-request-hero, .transfer-request-facts,
       .transfer-document-card, .transfer-history__record, .transfer-storage__group, .primary-builder__inventory,
-      .select-record-card, .transfer-selected-series, .transfer-selected-series__item, .inventory-wide-table,
+      .select-record-card, .transfer-selected-series, .inventory-wide-table,
       .area-control__table, .area-control__hero, .area-control__stats > div, .dashboard-grid--focused > *, .record-detail-group,
       .profile-activity-item, .profile-loan-card,
       .institutional-inventory-preview, .reception-record-list label) {
@@ -302,7 +302,7 @@
       background: var(--work-field, var(--work-control));
       border-color: var(--work-line);
     }
-    & :is(.admin-tabs button.is-active, .admin-tabs button:hover, .transfer-tabs button.is-active, .primary-builder__tabs button.is-active,
+    & :is(.admin-tabs button.is-active, .admin-tabs button:hover, .transfer-tabs button.is-active, .primary-builder__tabs:not(.profile-loan-tabs) button.is-active,
       .primary-builder__modes button.is-active, .document-values button.is-selected, .physical-shelf-map td.is-selected,
       .reception-panel .reception-record-list label:has(input:checked:enabled),
       .reception-panel .reception-record-list label:hover:has(input:enabled), .transfer-history__record summary:hover,
@@ -376,6 +376,21 @@
     & .guided-tour__dots span { background: var(--work-control); border-color: var(--work-control-line); }
     & .guided-tour__dots span[data-status="previous"] { background: var(--work-control-line); }
     & .guided-tour__dots span[data-status="current"] { background: var(--work-link); border-color: var(--work-link); }
+    & .profile-loan-tabs {
+      background: var(--work-secondary, var(--work-subpanel));
+      border-color: var(--work-line);
+    }
+    & .profile-loan-tabs button.is-active,
+    & .profile-loan-card .button[aria-expanded="true"] {
+      background: var(--work-primary);
+      color: var(--work-primary-fg);
+      border-color: var(--work-primary);
+    }
+    & .transfer-selected-series li {
+      background: var(--work-secondary, var(--work-subpanel));
+      border-color: var(--work-line);
+    }
+    & .transfer-selected-series__item { color: var(--work-link); }
     & .profile-loan-table .profile-loan-record-details {
       background: var(--work-secondary, var(--work-subpanel));
       color: var(--work-fg);
