@@ -9693,3 +9693,11 @@
 .loan-issue-record-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .loan-issue-record-meta span { padding: 2px 7px; border: 1px solid var(--gray-200); border-radius: 999px; background: var(--gray-50); font-size: .75rem; }
 .loan-issue-dialog textarea { min-height: 96px; resize: vertical; }
+
+.loan-table td.loan-classification-cell,
+.loan-classification-cell .record-number-link {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.loan-table td.loan-classification-cell { min-width: 145px; }

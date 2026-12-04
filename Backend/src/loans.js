@@ -85,6 +85,7 @@ export async function readLoans(db, id) {
  const ids=rows.map(row=>row.id);
  const placeholders=ids.map(()=>'?').join(',');
  const [items]=await db.execute(`SELECT pe.prestamo_id,pe.expediente_id,e.numero_expediente,e.titulo_asunto,e.codigo_clasificacion,
+  sc.nombre AS sectionName,sr.nombre AS seriesName,
   i.folio AS sourceFolio,YEAR(e.apertura) AS recordYear,CAST(e.legajos AS CHAR) AS filesCount,CAST(e.folios AS CHAR) AS foliosCount,
   DATE_FORMAT(i.fecha_elaboracion,'%Y-%m-%d') AS preparedDate,d.tradicion AS tradition,
   NULLIF(CONCAT_WS(' ',NULLIF(creator.tratamiento,''),creator.nombres,creator.apellido_paterno,creator.apellido_materno),'') AS preparedBy,
@@ -96,6 +97,8 @@ export async function readLoans(db, id) {
   FROM prestamo_expedientes pe
   JOIN expedientes e ON e.id=pe.expediente_id
   JOIN inventarios i ON i.id=e.inventario_id
+  LEFT JOIN series_cadido sr ON sr.id=e.serie_id
+  LEFT JOIN secciones_cadido sc ON sc.id=sr.seccion_id
   LEFT JOIN expedientes_datos_concentracion d ON d.expediente_id=e.id
   LEFT JOIN usuarios creator ON creator.id=e.creado_por
   LEFT JOIN usuarios ud ON ud.id=pe.recibido_devolucion_por
@@ -144,6 +147,7 @@ function formatLoan(p,items,movements,sourceLocations){
   items:items.map(x=>({
    id:'REG-'+x.expediente_id,number:x.numero_expediente,title:x.titulo_asunto,
    classification:x.codigo_clasificacion||'',inventoryFolio:x.sourceFolio,
+   sectionName:x.sectionName,seriesName:x.seriesName,
    recordYear:x.codigo_clasificacion?.match(/\.(\d{4})$/)?.[1]||(x.recordYear?String(x.recordYear):''),filesCount:x.filesCount,foliosCount:x.foliosCount,location:x.physicalLocation,sourceLocation:sourceLocations['REG-'+x.expediente_id]??null,
    preparedDate:x.preparedDate,preparedBy:x.preparedBy,tradition:x.tradition,
    returnedDate:x.returnedDate||'',

@@ -294,8 +294,8 @@ function LoanTray({
           <table className="data-table loan-table">
             <thead>
               <tr>
-                <th>{uiLabel("Folio de préstamo")}</th>
-                <th>{uiLabel("Inventario de origen")}</th>
+                <th>{uiLabel("Sección")}</th>
+                <th>{uiLabel("Serie")}</th>
                 <th>{uiLabel("Número de expediente")}</th>
                 <th>{uiLabel("Título")}</th>
                 <th>{uiLabel("Área solicitante")}</th>
@@ -311,16 +311,18 @@ function LoanTray({
                 const record = recordFor(records, loan.recordId);
                 const count = loan.items?.length ?? loan.deliveredRecordIds?.length ?? 1;
                 const active = loan.status === "Activo";
+                const sections = [...new Set(loan.items?.map(item => item.sectionName).filter(Boolean))];
+                const series = [...new Set(loan.items?.map(item => item.seriesName).filter(Boolean))];
                 return (
                   <tr key={loan.id}>
-                    <td>
-                      <button className="record-number-link" onClick={() => onOpen(loan)}>
-                        {loan.folio}
+                    <td className="loan-classification-cell">
+                      <button type="button" className="record-number-link" onClick={() => onOpen(loan)}
+                        aria-label={`${uiLabel("Ver detalle")} · ${sections.join(" · ") || record?.cadidoSectionName || "—"}`}>
+                        {sections.join(" · ") || record?.cadidoSectionName || "—"}
                       </button>
                     </td>
-                    <td>
-                      {count > 1 && loan.mode !== "Inventario completo" ? "Selección de expedientes" : loan.inventoryFolio || record?.inventoryId || "Sin referencia"}
-                      {count > 1 && <small className="record-count"> · {count}{" "}{uiLabel("expedientes")}</small>}
+                    <td className="loan-classification-cell">
+                      {series.join(" · ") || record?.cadidoSeriesName || "—"}
                     </td>
                     <td>
                       <span className="record-id">{count > 1 ? `${count} expedientes` : loan.items?.[0]?.number || record?.recordNumber}</span>
