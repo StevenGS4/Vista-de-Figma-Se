@@ -444,8 +444,8 @@ function LoanSummary({loans,onBack}:{loans:ArchivalLoan[];onBack:()=>void}) {
   };
 
   return (
-    <div className="loan-detail-page">
-      <button type="button" className="button button--secondary loan-report-back" onClick={onBack}>
+    <div className="loan-detail-page loan-workspace-page">
+      <button type="button" className="text-button loan-workspace-back" onClick={onBack}>
         <ArrowLeft size={17} />{label("Volver a la bandeja")}
       </button>
       <section className="surface loan-report-view loan-summary-workspace" aria-labelledby="loan-summary-title">
@@ -589,8 +589,8 @@ function OverdueReports({loans,onOpen,onBack}:{loans:ArchivalLoan[];onOpen:(loan
     setPage(1);
   };
   return (
-    <div className="loan-detail-page overdue-reports-page">
-      <button type="button" className="button button--secondary loan-report-back" onClick={onBack}>
+    <div className="loan-detail-page loan-workspace-page">
+      <button type="button" className="text-button loan-workspace-back" onClick={onBack}>
         <ArrowLeft size={17} />{uiLabel("Volver a la bandeja")}
       </button>
       <section className="surface loan-report-view" aria-labelledby="loan-report-view-title">

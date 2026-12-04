@@ -155,8 +155,8 @@ export function RequesterHistory({ requester }: { requester?: LoanRequester }) {
 export function RequesterHistoryPage({ onBack }: { onBack: () => void }) {
   const label = useLocalizedLabels();
   return (
-    <div className="loan-detail-page overdue-reports-page">
-      <button type="button" className="button button--secondary loan-report-back" onClick={onBack}>
+    <div className="loan-detail-page loan-workspace-page">
+      <button type="button" className="text-button loan-workspace-back" onClick={onBack}>
         <ArrowLeft size={17} />{label("Volver a la bandeja")}
       </button>
       <section className="surface loan-report-view" aria-labelledby="requester-history-heading">
