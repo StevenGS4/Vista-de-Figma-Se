@@ -9244,18 +9244,77 @@
 .loan-summary-dialog::backdrop { background: rgb(0 31 27 / 52%); }
 .loan-summary-dialog .modal__body > .field-hint { margin-block: 12px 8px; }
 .loan-summary-dialog .data-table :is(th,td) { white-space: normal; }
-.loan-overdue-reminder { margin: auto; width: min(620px, calc(100% - 32px)); }
-.loan-overdue-reminder::backdrop { background: rgb(0 22 20 / 76%); }
-.loan-overdue-reminder .modal__header { color: var(--wine-800); }
-.loan-overdue-clock {
-  flex: 0 0 48px;
-  height: 48px;
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  background: radial-gradient(closest-side, var(--white) 81%, transparent 83%),
-    conic-gradient(var(--wine-800) var(--clock-progress), var(--gray-200) 0);
+.loan-overdue-reminder {
+  margin: auto;
+  width: min(620px, calc(100% - 24px));
+  border: 1px solid var(--gray-200);
+  border-radius: 16px;
+  color: var(--work-fg, #20362d);
 }
+
+.loan-overdue-reminder::backdrop { background: rgb(0 22 20 / 66%); }
+
+.loan-overdue-reminder .loan-overdue-header {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: clamp(14px, 4vw, 22px);
+  background: var(--work-warm, #f3e9d8);
+  color: var(--work-warm-fg, #654522);
+}
+
+.loan-overdue-header h2 {
+  margin: 0;
+  color: inherit;
+  font-size: clamp(1rem, 3vw, 1.25rem);
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.loan-overdue-icon {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border: 1px solid currentColor;
+  border-radius: 10px;
+}
+
+.loan-overdue-clock {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: radial-gradient(closest-side, var(--work-warm, #f3e9d8) 80%, transparent 83%),
+    conic-gradient(currentColor var(--clock-progress), var(--gray-200) 0);
+}
+
+.loan-overdue-clock small { font-size: .65rem; }
+.loan-overdue-body { display: grid; gap: 12px; padding: clamp(14px, 4vw, 22px); overflow-wrap: anywhere; }
+.loan-overdue-body > p { margin: 0; line-height: 1.5; font-size: .9rem; }
+
+.loan-overdue-report {
+  padding: 12px 14px;
+  border: 1px solid var(--gray-200);
+  border-radius: 10px;
+  background: var(--gray-50);
+}
+
+.loan-overdue-report h3 { margin: 0 0 8px; font-size: .95rem; font-weight: 700; }
+.loan-overdue-report dl { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 0; }
+.loan-overdue-report dt, .loan-overdue-reason h4 { color: var(--work-muted, #526760); font-size: .75rem; font-weight: 650; }
+.loan-overdue-report dd { margin: 2px 0 0; font-size: .83rem; font-weight: 600; }
+.loan-overdue-reason { margin-top: 9px; padding-top: 8px; border-top: 1px solid var(--gray-200); }
+.loan-overdue-reason p { margin: 3px 0 0; white-space: pre-wrap; font-size: .85rem; }
+.loan-overdue-reminder .loan-overdue-footer { padding-block: 12px; }
+.loan-overdue-footer button { min-width: 130px; }
+.loan-overdue-footer button:disabled { opacity: 1; background: var(--gray-50); border-color: var(--gray-200); color: var(--work-muted, #526760); }
 .profile-loan-report {
   padding: 12px 16px;
   border-top: 1px solid var(--gray-200);
