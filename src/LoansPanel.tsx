@@ -514,6 +514,12 @@ function OverdueReports({loans,onOpen,onBack}:{loans:ArchivalLoan[];onOpen:(loan
   const [reports, setReports] = useState<OverdueLoanReport[]>([]);
   const [area, setArea] = useState("");
   const [requester, setRequester] = useState("");
+  const filterId = useId();
+  const [showFilters, setShowFilters] = useState(false);
+  const [draft, setDraft] = useState(emptyLoanFilters);
+  const [applied, setApplied] = useState(emptyLoanFilters);
+  const [draftStatus, setDraftStatus] = useState("");
+  const [status, setStatus] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   useEffect(() => {
@@ -528,9 +534,31 @@ function OverdueReports({loans,onOpen,onBack}:{loans:ArchivalLoan[];onOpen:(loan
   const byArea = reports.filter(report => !area || report.areaId === area);
   const requesters = [...new Map(byArea.map(report => [report.requesterId, report.requesterName]))]
     .sort(([, left], [, right]) => left.localeCompare(right, "es"));
-  const filtered = byArea.filter(report => !requester || report.requesterId === requester);
+  const reportLoans = byArea.filter(report => !requester || report.requesterId === requester).map(report => {
+    const loan = loans.find(item => item.folio === report.loanFolio);
+    return {
+      report,
+      requestingAreaId: report.areaId,
+      requesterName: report.requesterName,
+      folio: report.loanFolio,
+      loanDate: report.loanDate || loan?.loanDate || "",
+      items: report.items?.length ? report.items : loan?.items,
+    };
+  });
+  const filtered = reportLoans
+    .filter(loan => (!status || loan.report.loanStatus === status) && matchLoanFilters(loan, applied))
+    .map(loan => loan.report);
+  const hasFilters = Boolean(area || requester || status || Object.values(applied).some(Boolean));
+  const clearFilters = () => {
+    setArea("");
+    setRequester("");
+    setDraft(emptyLoanFilters);
+    setApplied(emptyLoanFilters);
+    setDraftStatus("");
+    setStatus("");
+  };
   return (
-    <div className="loan-detail-page">
+    <div className="loan-detail-page overdue-reports-page">
       <button type="button" className="button button--secondary loan-report-back" onClick={onBack}>
         <ArrowLeft size={17} />{uiLabel("Volver a la bandeja")}
       </button>
@@ -542,7 +570,7 @@ function OverdueReports({loans,onOpen,onBack}:{loans:ArchivalLoan[];onOpen:(loan
         </header>
         <div className="loan-report-body">
           <div className="loan-report-filters">
-            <label>{uiLabel("Área")}
+            <label>{uiLabel("Área solicitante")}
               <select className="filter-select" value={area} disabled={!areaOptions.length}
                 onChange={event => { setArea(event.target.value); setRequester(""); }}>
                 <option value="">{uiLabel("Todas las áreas")}</option>
@@ -556,10 +584,36 @@ function OverdueReports({loans,onOpen,onBack}:{loans:ArchivalLoan[];onOpen:(loan
                 {requesters.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
               </select>
             </label>
-            {(area || requester) && <Button className="button--secondary" onClick={() => { setArea(""); setRequester(""); }}>
-              <X size={16} />{uiLabel("Limpiar filtros")}
-            </Button>}
+            <div className="loan-report-filter-actions">
+              <button type="button" className="button button--secondary" aria-expanded={showFilters}
+                aria-controls={filterId} onClick={() => setShowFilters(open => !open)}>
+                <SlidersHorizontal size={16} />{uiLabel(showFilters ? "Ocultar filtros" : "Filtros")}
+              </button>
+              {hasFilters && !showFilters && <Button className="button--secondary" onClick={clearFilters}>
+                <X size={16} />{uiLabel("Limpiar filtros")}
+              </Button>}
+            </div>
           </div>
+          <form id={filterId} className="loan-view-filters loan-summary-filters" hidden={!showFilters}
+            onSubmit={event => {
+              event.preventDefault();
+              setApplied(draft);
+              setStatus(draftStatus);
+            }}>
+            <label className="form-field max-w-xs">
+              <span>{uiLabel("Estado")}</span>
+              <select value={draftStatus} onChange={event => setDraftStatus(event.target.value)}>
+                <option value="">{uiLabel("Todos")}</option>
+                <option value="ACTIVO">{uiLabel("Vencidos")}</option>
+                <option value="DEVUELTO">{uiLabel("Devueltos")}</option>
+              </select>
+            </label>
+            <LoanFilterFields filters={draft} loans={reportLoans} onChange={setDraft} hidePeople
+              actions={<div className="loan-filter-inline-actions">
+                <Button className="button--secondary" onClick={clearFilters}>{uiLabel("Limpiar filtros")}</Button>
+                <Button className="button--primary" type="submit">{uiLabel("Aplicar filtros")}</Button>
+              </div>} />
+          </form>
         {loading ? <p className="loan-report-message" role="status">{uiLabel("Cargando reportes…")}</p> :
           error ? <p className="loan-report-message" role="alert">{uiLabel(error)}</p> :
           filtered.length ? <div className="table-scroll loan-result-table"><table className="data-table">

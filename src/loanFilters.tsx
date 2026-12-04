@@ -23,7 +23,9 @@ export function matchLoanItem(item:LoanItem,f:LoanFilters){
   return includes(item.title, f.title) && (!f.recordYear || item.recordYear === f.recordYear) &&
     (!f.folios || (item.foliosCount !== undefined && item.foliosCount !== null && item.foliosCount !== "" && Number(item.foliosCount) === Number(f.folios)));
 }
-export function matchLoanFilters(loan: ArchivalLoan, f: LoanFilters) {
+type LoanFilterSource = Pick<ArchivalLoan, "requestingAreaId" | "requesterName" | "folio" | "loanDate" | "items">;
+
+export function matchLoanFilters(loan: LoanFilterSource, f: LoanFilters) {
   const items = loan.items ?? [];
   return (!f.area || f.area === loan.requestingAreaId) &&
     includes(loan.requesterName, f.requester) && includes(loan.folio, f.folio) &&
@@ -33,7 +35,7 @@ export function matchLoanFilters(loan: ArchivalLoan, f: LoanFilters) {
     (!(f.title.trim() || f.recordYear || f.folios) || items.some(item=>matchLoanItem(item,f)));
 }
 
-export function LoanFilterFields({filters, loans, onChange, actions}: {filters:LoanFilters;loans:ArchivalLoan[];onChange:(value:LoanFilters)=>void;actions?:React.ReactNode}) {
+export function LoanFilterFields({filters, loans, onChange, actions, hidePeople = false}: {filters:LoanFilters;loans:LoanFilterSource[];onChange:(value:LoanFilters)=>void;actions?:React.ReactNode;hidePeople?:boolean}) {
   const label = useLocalizedLabels();
   const bind = (key: keyof LoanFilters) => ({
     value:filters[key],onChange:(event:React.ChangeEvent<HTMLInputElement|HTMLSelectElement>)=>onChange({...filters,[key]:event.target.value}),
@@ -41,9 +43,9 @@ export function LoanFilterFields({filters, loans, onChange, actions}: {filters:L
   const years=(values:(string|undefined)[])=>[...new Set(values.filter(Boolean))].sort().reverse();
   const areaOptions=[...new Set([...areas.map(area=>area.id), ...loans.map(loan=>loan.requestingAreaId)])];
   return <div className="loan-advanced-filters">
-    <label className="form-field"><span>{label("Área solicitante")}</span><select {...bind("area")}><option value="">{label("Todas")}</option>{areaOptions.map(area=><option key={area} value={area}>{areaName(area)}</option>)}</select></label>
+    {!hidePeople && <label className="form-field"><span>{label("Área solicitante")}</span><select {...bind("area")}><option value="">{label("Todas")}</option>{areaOptions.map(area=><option key={area} value={area}>{areaName(area)}</option>)}</select></label>}
     <label className="form-field"><span>{label("Nombre del expediente")}</span><input type="search" {...bind("title")}/></label>
-    <label className="form-field"><span>{label("Solicitante")}</span><input type="search" {...bind("requester")}/></label>
+    {!hidePeople && <label className="form-field"><span>{label("Solicitante")}</span><input type="search" {...bind("requester")}/></label>}
     <label className="form-field"><span>{label("Folio de préstamo")}</span><input type="search" {...bind("folio")}/></label>
     <label className="form-field"><span>{label("Cantidad de folios")}</span><input type="number" min="0" step="1" {...bind("folios")}/></label>
     <label className="form-field"><span>{label("Año del expediente")}</span><select {...bind("recordYear")}><option value="">{label("Todos")}</option>{years(loans.flatMap(loan=>loan.items?.map(item=>item.recordYear)??[])).map(year=><option key={year}>{year}</option>)}</select></label>
