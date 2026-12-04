@@ -468,39 +468,54 @@ function OverdueReports({loans,onOpen,onBack}:{loans:ArchivalLoan[];onOpen:(loan
   const filtered = byArea.filter(report => !requester || report.requesterId === requester);
   return (
     <div className="loan-detail-page">
-      <button type="button" className="text-button" onClick={onBack}>
+      <button type="button" className="button button--secondary loan-report-back" onClick={onBack}>
         <ArrowLeft size={17} />{uiLabel("Volver a la bandeja")}
       </button>
       <section className="surface loan-report-view" aria-labelledby="loan-report-view-title">
-        <div className="loan-view-heading">
-          <h2 id="loan-report-view-title"><FileCheck2 size={19}/>{uiLabel("Reportes de préstamos vencidos")}</h2>
-          <span>{filtered.length} {uiLabel("reportes")}</span>
-        </div>
-        <div className="loan-view-filters loan-report-filters">
-          <label className="grid gap-1 text-xs font-semibold">{uiLabel("Área")}<select className="filter-select" value={area} onChange={event => { setArea(event.target.value); setRequester(""); }}>
-              <option value="">{uiLabel("Todas las áreas")}</option>
-              {areaOptions.map(id => <option key={id} value={id}>{areaName(id)}</option>)}
-            </select>
-          </label>
-          <label className="grid gap-1 text-xs font-semibold">{uiLabel("Solicitante")}<select className="filter-select" value={requester} onChange={event => setRequester(event.target.value)}>
-              <option value="">{uiLabel("Todos los solicitantes")}</option>
-              {requesters.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-            </select>
-          </label>
-        </div>
-        {loading ? <p className="p-4" role="status">{uiLabel("Cargando reportes…")}</p> :
-          error ? <p className="p-4" role="alert">{uiLabel(error)}</p> :
+        <header className="loan-report-header">
+          <span className="loan-report-header-icon"><FileCheck2 size={26} aria-hidden="true" /></span>
+          <h2 id="loan-report-view-title">{uiLabel("Reportes de préstamos vencidos")}</h2>
+          {!loading && !error && <span className="loan-report-count"><strong>{filtered.length}</strong> {uiLabel(filtered.length === 1 ? "reporte" : "reportes")}</span>}
+        </header>
+        <div className="loan-report-body">
+          <div className="loan-report-filters">
+            <label>{uiLabel("Área")}
+              <select className="filter-select" value={area} disabled={!areaOptions.length}
+                onChange={event => { setArea(event.target.value); setRequester(""); }}>
+                <option value="">{uiLabel("Todas las áreas")}</option>
+                {areaOptions.map(id => <option key={id} value={id}>{areaName(id)}</option>)}
+              </select>
+            </label>
+            <label>{uiLabel("Solicitante")}
+              <select className="filter-select" value={requester} disabled={!requesters.length}
+                onChange={event => setRequester(event.target.value)}>
+                <option value="">{uiLabel("Todos los solicitantes")}</option>
+                {requesters.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+              </select>
+            </label>
+            {(area || requester) && <Button className="button--secondary" onClick={() => { setArea(""); setRequester(""); }}>
+              <X size={16} />{uiLabel("Limpiar filtros")}
+            </Button>}
+          </div>
+        {loading ? <p className="loan-report-message" role="status">{uiLabel("Cargando reportes…")}</p> :
+          error ? <p className="loan-report-message" role="alert">{uiLabel(error)}</p> :
           filtered.length ? <div className="table-scroll loan-result-table"><table className="data-table">
             <thead><tr><th>{uiLabel("Reporte")}</th><th>{uiLabel("Préstamo")}</th><th>{uiLabel("Expedientes")}</th><th>{uiLabel("Área")}</th><th>{uiLabel("Solicitante")}</th><th>{uiLabel("Fecha del préstamo")}</th><th>{uiLabel("Vencimiento")}</th><th>{uiLabel("Emisión")}</th><th>{uiLabel("Estado")}</th><th>{uiLabel("Acciones")}</th></tr></thead>
             <tbody>{filtered.map(report => (
               <tr key={report.id}>
                 <td><strong>{report.number}</strong></td><td>{report.loanFolio}</td><td>{(report.items??[]).map(item=>item.title).join(" · ")||"—"}</td><td>{areaName(report.areaId)}</td>
                 <td>{report.requesterName}</td><td>{formatDate(report.loanDate??"")}</td><td>{formatDate(report.dueDate)}</td><td>{formatDate(report.date)}</td>
-                <td>{report.loanStatus === "ACTIVO" ? "Vencido" : "Devuelto"}</td>
+                <td><span className="loan-report-status" data-overdue={report.loanStatus === "ACTIVO"}>
+                  {uiLabel(report.loanStatus === "ACTIVO" ? "Vencido" : "Devuelto")}
+                </span></td>
                 <td><RowActionsMenu label={`Acciones de ${report.number}`} actions={[{label:"Ver reporte",icon:<Eye size={16}/>,onSelect:()=>setOpened(report)}]}/></td>
               </tr>
             ))}</tbody>
-          </table></div> : <p className="p-4">{uiLabel("No hay reportes para los filtros seleccionados.")}</p>}
+          </table></div> : <div className="loan-report-empty" role="status">
+            <span><Inbox size={30} aria-hidden="true" /></span>
+            <strong>{uiLabel(reports.length ? "No hay reportes para los filtros seleccionados." : "Aún no hay reportes de préstamos vencidos.")}</strong>
+          </div>}
+        </div>
         {opened && <OverdueReportDetail report={opened} loan={loans.find(loan=>loan.folio===opened.loanFolio)} onClose={()=>setOpened(null)} onOpen={onOpen}/>}
       </section>
     </div>
