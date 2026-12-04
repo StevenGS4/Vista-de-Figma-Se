@@ -274,8 +274,9 @@ export default function DisposalsPanel({ currentUser, role, initialProposalId, o
   const [detail, setDetail] = useState<DisposalDetail>();
   const [archive, setArchive] = useState<ArchivalRecord[]>();
   const [candidates, setCandidates] = useState<DisposalRecord[]>();
-  const [tab, setTab] = useState<DisposalTab>("PROPUESTA");
+  const [tab, setTab] = useState<DisposalTab | null>(null);
   const [available, setAvailable] = useState<DisposalRecord[]>();
+  const [loadingAvailable, setLoadingAvailable] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -287,7 +288,11 @@ export default function DisposalsPanel({ currentUser, role, initialProposalId, o
   const refresh = async () => setProposals((await disposalApi.list()).proposals);
   useEffect(() => {
     let active = true;
-    disposalApi.list().then(result => { if (active) setProposals(result.proposals); })
+    disposalApi.list().then(({ proposals: result }) => {
+      if (!active) return;
+      setProposals(result);
+      setTab(current => current ?? (result.some(proposal => proposal.status === "PROPUESTA") ? "PROPUESTA" : "available"));
+    })
       .catch(cause => { if (active) setError(message(cause)); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
@@ -295,20 +300,26 @@ export default function DisposalsPanel({ currentUser, role, initialProposalId, o
   const detailId = detail?.id;
   const archiveOpen = archive !== undefined;
   const candidatesOpen = candidates !== undefined;
-  const availableLoaded = available !== undefined;
+  useEffect(() => {
+    if (tab !== "available" || detailId || archiveOpen || candidatesOpen) return;
+    let active = true;
+    setLoadingAvailable(true);
+    disposalApi.candidates().then(({ records }) => { if (active) setAvailable(records); })
+      .catch(cause => { if (active) setError(message(cause)); })
+      .finally(() => { if (active) setLoadingAvailable(false); });
+    return () => { active = false; };
+  }, [tab, disposalRevision, detailId, archiveOpen, candidatesOpen]);
   useEffect(() => {
     if (!disposalRevision) return;
     let active = true;
     const failed = (cause: unknown) => { if (active) setError(message(cause)); };
     if (detailId) disposalApi.detail(detailId).then(result => { if (active) setDetail(result.proposal); }).catch(failed);
     if (archiveOpen) disposalApi.archive().then(result => { if (active) setArchive(result.records); }).catch(failed);
-    if (candidatesOpen || availableLoaded) disposalApi.candidates().then(({records}) => {
-      if (!active) return;
-      if (candidatesOpen) setCandidates(records);
-      if (availableLoaded) setAvailable(records);
+    if (candidatesOpen) disposalApi.candidates().then(({records}) => {
+      if (active) setCandidates(records);
     }).catch(failed);
     return () => { active = false; };
-  }, [disposalRevision, detailId, archiveOpen, candidatesOpen, availableLoaded]);
+  }, [disposalRevision, detailId, archiveOpen, candidatesOpen]);
 
   useEffect(() => {
     if (!initialProposalId) return;
@@ -405,15 +416,12 @@ export default function DisposalsPanel({ currentUser, role, initialProposalId, o
             aria-pressed={tab === item.id} disabled={busy} onClick={() => {
               setTab(item.id);
               setError("");
-              if (item.id === "available") void run(async () => {
-                const { records } = await disposalApi.candidates();
-                setAvailable(records);
-              });
             }}>{uiLabel(item.label)}</button>)}
         </nav>
         {tab === "available" ? (
-          available && <AvailableRecords records={available} canFilterArea={canResolve} />
-        ) : <>
+          loadingAvailable && !available ? <p className="p-4" role="status">{uiLabel("Procesando…")}</p>
+            : available && <AvailableRecords records={available} canFilterArea={canResolve} />
+        ) : tab !== null && <>
           <div className="table-scroll"><table className="data-table">
             <thead><tr><th>{uiLabel("Folio")}</th><th>{uiLabel("Área")}</th><th>{uiLabel("Propuesta por")}</th><th>{uiLabel("Fecha")}</th><th>{uiLabel("Estado")}</th><th>{uiLabel("Acción")}</th></tr></thead>
             <tbody>{visibleProposals.map(item => <tr key={item.id}>
