@@ -40,7 +40,7 @@ import { loanApi, concentrationApi, type LoanEligibleUser, type OverdueLoanRepor
 import { ArchivalLoan, effectiveLoanStatus, todayIso, type LoanReturnCondition } from "./loans";
 import { ArchivalRecord, cadidoSections, locationSummary } from "./records";
 
-type PanelView = "list" | "select" | "form" | "detail" | "return" | "history";
+type PanelView = "reports" | "list" | "select" | "form" | "detail" | "return" | "history";
 type LoanFilter = "Activos" | "Próximos a vencer" | "Vencidos" | "Devueltos";
 
 const loanTraditionLabels: Record<string, string> = { ORIGINAL: "Original", COPIA: "Copia", AMBAS: "Original y copia" };
@@ -162,6 +162,7 @@ function LoanTray({
   onCreate,
   onOpen,
   onReport,
+  onViewReports,
   records,
 }: {
   initialSearch?: string;
@@ -170,6 +171,7 @@ function LoanTray({
   loans: ArchivalLoan[];
   onCreate: () => void;
   onReport: (loan: ArchivalLoan) => void;
+  onViewReports: () => void;
   onOpen: (loan: ArchivalLoan, action?: "return" | "history") => void;
   records: ArchivalRecord[];
 }) {
@@ -180,7 +182,6 @@ function LoanTray({
     const state=effectiveLoanStatus(selected);
     return state==="Devuelto"?"Devueltos":state==="Vencido"?"Vencidos":"Activos";
   });
-  const [reportsOpen, setReportsOpen] = useState(false);
   const [summaryOpen, setSummaryOpen] = useState(false);
   const [search, setSearch] = useState(initialSearch);
   const [showFilters, setShowFilters] = useState(false);
@@ -220,7 +221,7 @@ function LoanTray({
         </div>
         <div className="loan-heading-actions">
           <RowActionsMenu label={uiLabel("Más opciones de préstamos")} width={276} actions={[
-            {label:"Reportes de préstamos vencidos",icon:<FileCheck2 size={16}/>,onSelect:()=>setReportsOpen(true)},
+            {label:"Reportes de préstamos vencidos",icon:<FileCheck2 size={16}/>,onSelect:onViewReports},
             {label:"Concentrado de préstamos",icon:<Download size={16}/>,onSelect:()=>setSummaryOpen(true)},
           ]}/>
           {canCreate && <Button className="button--primary" onClick={onCreate}><Plus size={17}/>{uiLabel("Registrar préstamo")}</Button>}
@@ -239,10 +240,9 @@ function LoanTray({
           <div className="transfer-tabs">
             {(["Activos", "Próximos a vencer", "Vencidos", "Devueltos"] as LoanFilter[]).map((item) => (
               <button
-                className={!reportsOpen && filter === item ? "is-active" : ""}
+                className={filter === item ? "is-active" : ""}
                 key={item}
                 onClick={() => {
-                  setReportsOpen(false);
                   setFilter(item);
                   setPage(1);
                 }}
@@ -257,7 +257,7 @@ function LoanTray({
             ))}
 
           </div>
-          {!reportsOpen && <div className="loan-search-controls"><label className="search-box">
+          <div className="loan-search-controls"><label className="search-box">
             <Search size={17} />
             <input
               onChange={(event) => {
@@ -271,9 +271,9 @@ function LoanTray({
           <button type="button" className="button button--secondary" aria-expanded={showFilters}
             onClick={()=>setShowFilters(open=>!open)}>
             <SlidersHorizontal size={16}/>{uiLabel(showFilters ? "Ocultar filtros" : "Filtros")}
-          </button></div>}
+          </button></div>
         </div>
-        {!reportsOpen && showFilters && <div className="loan-filter-tools">
+        {showFilters && <div className="loan-filter-tools">
           <form onSubmit={event=>{event.preventDefault();setApplied(draft);setPage(1);}}>
             <LoanFilterFields filters={draft} loans={loans} onChange={setDraft} actions={<div className="loan-filter-inline-actions">
               <Button className="button--secondary" onClick={()=>{setDraft(emptyLoanFilters);setApplied(emptyLoanFilters);setSearch("");setPage(1);}}>{uiLabel("Limpiar filtros")}</Button>
@@ -282,7 +282,7 @@ function LoanTray({
             <p className="field-hint">{uiLabel("El folio PRE identifica el préstamo. El sistema lo genera al registrar la entrega con el año y un identificador aleatorio.")}</p>
           </form>
         </div>}
-        {reportsOpen ? <OverdueReports loans={loans} onOpen={onOpen}/> : <div className="table-scroll">
+        <div className="table-scroll">
           <table className="data-table loan-table">
             <thead>
               <tr>
@@ -361,8 +361,8 @@ function LoanTray({
               <p>{uiLabel("Selecciona otro estado o realiza una búsqueda diferente.")}</p>
             </div>
           )}
-        </div>}
-        {!reportsOpen && <div className="pagination">
+        </div>
+        <div className="pagination">
           <span>{uiLabel("Mostrando")}{" "}{visible.length ? (currentPage - 1) * pageSize + 1 : 0}–
             {Math.min(currentPage * pageSize, filtered.length)}{" "}{uiLabel("de")}{" "}{filtered.length}
           </span>
@@ -376,7 +376,7 @@ function LoanTray({
               <ChevronRight size={16} />
             </button>
           </div>
-        </div>}
+        </div>
       </section>
     </>
   );
@@ -445,7 +445,7 @@ function LoanSummaryDialog({loans,onClose}:{loans:ArchivalLoan[];onClose:()=>voi
   </dialog>;
 }
 
-function OverdueReports({loans,onOpen}:{loans:ArchivalLoan[];onOpen:(loan:ArchivalLoan)=>void}) {
+function OverdueReports({loans,onOpen,onBack}:{loans:ArchivalLoan[];onOpen:(loan:ArchivalLoan)=>void;onBack:()=>void}) {
   const uiLabel = useLocalizedLabels();
   const [opened,setOpened]=useState<OverdueLoanReport|null>(null);
   const [reports, setReports] = useState<OverdueLoanReport[]>([]);
@@ -467,38 +467,43 @@ function OverdueReports({loans,onOpen}:{loans:ArchivalLoan[];onOpen:(loan:Archiv
     .sort(([, left], [, right]) => left.localeCompare(right, "es"));
   const filtered = byArea.filter(report => !requester || report.requesterId === requester);
   return (
-    <section className="loan-report-view" aria-labelledby="loan-report-view-title">
-      <div className="loan-view-heading">
-        <h3 id="loan-report-view-title"><FileCheck2 size={19}/>{uiLabel("Reportes de préstamos vencidos")}</h3>
-        <span>{filtered.length} {uiLabel("reportes")}</span>
-      </div>
-      <div className="loan-view-filters loan-report-filters">
-        <label className="grid gap-1 text-xs font-semibold">{uiLabel("Área")}<select className="filter-select" value={area} onChange={event => { setArea(event.target.value); setRequester(""); }}>
-            <option value="">{uiLabel("Todas las áreas")}</option>
-            {areaOptions.map(id => <option key={id} value={id}>{areaName(id)}</option>)}
-          </select>
-        </label>
-        <label className="grid gap-1 text-xs font-semibold">{uiLabel("Solicitante")}<select className="filter-select" value={requester} onChange={event => setRequester(event.target.value)}>
-            <option value="">{uiLabel("Todos los solicitantes")}</option>
-            {requesters.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-          </select>
-        </label>
-      </div>
-      {loading ? <p className="p-4" role="status">{uiLabel("Cargando reportes…")}</p> :
-        error ? <p className="p-4" role="alert">{uiLabel(error)}</p> :
-        filtered.length ? <div className="table-scroll loan-result-table"><table className="data-table">
-          <thead><tr><th>{uiLabel("Reporte")}</th><th>{uiLabel("Préstamo")}</th><th>{uiLabel("Expedientes")}</th><th>{uiLabel("Área")}</th><th>{uiLabel("Solicitante")}</th><th>{uiLabel("Fecha del préstamo")}</th><th>{uiLabel("Vencimiento")}</th><th>{uiLabel("Emisión")}</th><th>{uiLabel("Estado")}</th><th>{uiLabel("Acciones")}</th></tr></thead>
-          <tbody>{filtered.map(report => (
-            <tr key={report.id}>
-              <td><strong>{report.number}</strong></td><td>{report.loanFolio}</td><td>{(report.items??[]).map(item=>item.title).join(" · ")||"—"}</td><td>{areaName(report.areaId)}</td>
-              <td>{report.requesterName}</td><td>{formatDate(report.loanDate??"")}</td><td>{formatDate(report.dueDate)}</td><td>{formatDate(report.date)}</td>
-              <td>{report.loanStatus === "ACTIVO" ? "Vencido" : "Devuelto"}</td>
-              <td><RowActionsMenu label={`Acciones de ${report.number}`} actions={[{label:"Ver reporte",icon:<Eye size={16}/>,onSelect:()=>setOpened(report)}]}/></td>
-            </tr>
-          ))}</tbody>
-        </table></div> : <p className="p-4">{uiLabel("No hay reportes para los filtros seleccionados.")}</p>}
-      {opened && <OverdueReportDetail report={opened} loan={loans.find(loan=>loan.folio===opened.loanFolio)} onClose={()=>setOpened(null)} onOpen={onOpen}/>}
-    </section>
+    <div className="loan-detail-page">
+      <button type="button" className="text-button" onClick={onBack}>
+        <ArrowLeft size={17} />{uiLabel("Volver a la bandeja")}
+      </button>
+      <section className="surface loan-report-view" aria-labelledby="loan-report-view-title">
+        <div className="loan-view-heading">
+          <h2 id="loan-report-view-title"><FileCheck2 size={19}/>{uiLabel("Reportes de préstamos vencidos")}</h2>
+          <span>{filtered.length} {uiLabel("reportes")}</span>
+        </div>
+        <div className="loan-view-filters loan-report-filters">
+          <label className="grid gap-1 text-xs font-semibold">{uiLabel("Área")}<select className="filter-select" value={area} onChange={event => { setArea(event.target.value); setRequester(""); }}>
+              <option value="">{uiLabel("Todas las áreas")}</option>
+              {areaOptions.map(id => <option key={id} value={id}>{areaName(id)}</option>)}
+            </select>
+          </label>
+          <label className="grid gap-1 text-xs font-semibold">{uiLabel("Solicitante")}<select className="filter-select" value={requester} onChange={event => setRequester(event.target.value)}>
+              <option value="">{uiLabel("Todos los solicitantes")}</option>
+              {requesters.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+            </select>
+          </label>
+        </div>
+        {loading ? <p className="p-4" role="status">{uiLabel("Cargando reportes…")}</p> :
+          error ? <p className="p-4" role="alert">{uiLabel(error)}</p> :
+          filtered.length ? <div className="table-scroll loan-result-table"><table className="data-table">
+            <thead><tr><th>{uiLabel("Reporte")}</th><th>{uiLabel("Préstamo")}</th><th>{uiLabel("Expedientes")}</th><th>{uiLabel("Área")}</th><th>{uiLabel("Solicitante")}</th><th>{uiLabel("Fecha del préstamo")}</th><th>{uiLabel("Vencimiento")}</th><th>{uiLabel("Emisión")}</th><th>{uiLabel("Estado")}</th><th>{uiLabel("Acciones")}</th></tr></thead>
+            <tbody>{filtered.map(report => (
+              <tr key={report.id}>
+                <td><strong>{report.number}</strong></td><td>{report.loanFolio}</td><td>{(report.items??[]).map(item=>item.title).join(" · ")||"—"}</td><td>{areaName(report.areaId)}</td>
+                <td>{report.requesterName}</td><td>{formatDate(report.loanDate??"")}</td><td>{formatDate(report.dueDate)}</td><td>{formatDate(report.date)}</td>
+                <td>{report.loanStatus === "ACTIVO" ? "Vencido" : "Devuelto"}</td>
+                <td><RowActionsMenu label={`Acciones de ${report.number}`} actions={[{label:"Ver reporte",icon:<Eye size={16}/>,onSelect:()=>setOpened(report)}]}/></td>
+              </tr>
+            ))}</tbody>
+          </table></div> : <p className="p-4">{uiLabel("No hay reportes para los filtros seleccionados.")}</p>}
+        {opened && <OverdueReportDetail report={opened} loan={loans.find(loan=>loan.folio===opened.loanFolio)} onClose={()=>setOpened(null)} onOpen={onOpen}/>}
+      </section>
+    </div>
   );
 }
 
@@ -1104,6 +1109,7 @@ function LoanDetail({
   canReturn,
   loan,
   onBack,
+  backLabel,
   onHistory,
   onReturn,
   onReport,
@@ -1112,6 +1118,7 @@ function LoanDetail({
   canReturn: boolean;
   loan: ArchivalLoan;
   onBack: () => void;
+  backLabel: string;
   onHistory: () => void;
   onReturn: () => void;
   onReport: () => void;
@@ -1125,7 +1132,7 @@ function LoanDetail({
   return (
     <div className="loan-detail-page">
       <button className="text-button" onClick={onBack}>
-        <ArrowLeft size={17} />{uiLabel("Volver a la bandeja")}</button>
+        <ArrowLeft size={17} />{uiLabel(backLabel)}</button>
       <div className="surface loan-detail-hero">
         <div className="transfer-detail-hero__icon">
           <BriefcaseBusiness size={23} />
@@ -1565,6 +1572,7 @@ export default function LoansPanel({
   const uiLabel = useLocalizedLabels();
   const initialLoanId = loans.find(loan => loan.folio === initialSearch)?.id;
   const [view, setView] = useState<PanelView>(() => initialLoanId ? "detail" : "list");
+  const [detailOrigin, setDetailOrigin] = useState<"list" | "reports">("list");
   const [selectedRecords, setSelectedRecords] = useState<ArchivalRecord[]>([]);
   const [selectedLoanId, setSelectedLoanId] = useState<string | undefined>(initialLoanId);
   const selectedLoan = loans.find(loan => loan.id === selectedLoanId);
@@ -1772,6 +1780,20 @@ export default function LoansPanel({
     return <LoanHistory loan={selectedLoan} onBack={() => setView("detail")} record={record} />;
   }
 
+  if (view === "reports") {
+    return (
+      <OverdueReports
+        loans={loans}
+        onBack={() => setView("list")}
+        onOpen={loan => {
+          setSelectedLoan(loan);
+          setDetailOrigin("reports");
+          setView("detail");
+        }}
+      />
+    );
+  }
+
   if (view === "detail" && selectedLoan) {
     const record = recordFor(records, selectedLoan.recordId);
     if (record || selectedLoan.items?.length || selectedLoan.mode === "Inventario completo")
@@ -1786,9 +1808,10 @@ export default function LoansPanel({
           <LoanDetail
             canReturn={canReturn}
             loan={selectedLoan}
+            backLabel={detailOrigin === "reports" ? "Volver a reportes" : "Volver a la bandeja"}
             onBack={() => {
               setSelectedLoan(null);
-              setView("list");
+              setView(detailOrigin);
             }}
             onHistory={() => setView("history")}
             onReturn={() => setView("return")}
@@ -1811,6 +1834,7 @@ export default function LoansPanel({
       {reportDialog}
       <LoanTray
         onReport={openReport}
+        onViewReports={() => setView("reports")}
         initialSearch={initialSearch}
         canCreate={canCreate}
         canReturn={canReturn}
@@ -1820,6 +1844,7 @@ export default function LoansPanel({
           setView("select");
         }}
         onOpen={(loan, action) => {
+          setDetailOrigin("list");
           setSelectedLoan(loan);
           setView(action === "return" ? "return" : action === "history" ? "history" : "detail");
         }}

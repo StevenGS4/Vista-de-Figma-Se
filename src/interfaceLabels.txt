@@ -1072,3 +1072,4 @@ Préstamos vencidos pendientes de devolución|Outstanding overdue loans
 Préstamos con devoluciones fuera de plazo|Loans with late returns
 Reportes por tardanza de devolución|Overdue return reports
 Revisa estos antecedentes antes de autorizar el préstamo.|Review this history before authorizing the loan.
+Volver a reportes|Back to reports
