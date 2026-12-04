@@ -9375,7 +9375,10 @@
   .loan-requester-actions .button { width: auto; flex: 1; }
 }
 
-.loan-report-back { width: fit-content; }
+.loan-report-back {
+  width: fit-content;
+  margin-block-end: 16px;
+}
 
 .loan-report-view {
   min-width: 0;
@@ -9475,6 +9478,7 @@
   background: #e2eee7;
   color: #1c4c38;
   font-weight: 700;
+  white-space: nowrap;
 }
 
 .loan-report-status[data-overdue="true"] { background: #f5e7d0; color: #684411; }
@@ -9509,3 +9513,7 @@
 .loan-summary-filters[hidden] { display: none; }
 .loan-summary-workspace .loan-result-table { min-width: 0; }
 .loan-summary-workspace .data-table { min-width: 760px; }
+.loan-summary-workspace .data-table :is(th, td):last-child {
+  min-width: 8.5rem;
+  white-space: nowrap;
+}
