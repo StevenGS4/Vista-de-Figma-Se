@@ -9,3 +9,10 @@ export function isLoanWorkday(day: string): boolean;
 export function isLoanOfficeOpen(now?: Date): boolean;
 export function isLoanOverdue(dueDate: string, now?: Date): boolean;
 export function loanOverdueBefore(now?: Date): string;
+
+export const loanGraceDays: number;
+export function loanGracePeriod(dueDate: string, now?: Date): {
+  deadline: string;
+  daysLeft: number;
+  expired: boolean;
+};

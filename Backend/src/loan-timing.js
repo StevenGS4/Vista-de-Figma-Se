@@ -1,4 +1,5 @@
 const dayMs = 86_400_000;
+export const loanGraceDays = 15;
 export const loanOfficeHours = { opens: '08:00', closes: '13:30' };
 const clockMs = clock => Date.parse('1970-01-01T' + clock + ':00Z');
 const opensMs = clockMs(loanOfficeHours.opens);
@@ -32,6 +33,18 @@ export function loanOverdueBefore(now = new Date()) {
 
 export function isLoanOverdue(dueDate, now = new Date()) {
   return Boolean(dueDate && dueDate < loanOverdueBefore(now));
+}
+
+export function loanGracePeriod(dueDate, now = new Date()) {
+  if (!dueDate) return { deadline: '', daysLeft: 0, expired: false };
+  const deadlineDay = dayStamp(dueDate) + loanGraceDays * dayMs;
+  const { date, time } = officeClock(now);
+  const remaining = deadlineDay + closesMs - date - time;
+  return {
+    deadline: new Date(deadlineDay).toISOString().slice(0, 10),
+    daysLeft: Math.max(0, Math.ceil(remaining / dayMs)),
+    expired: remaining <= 0,
+  };
 }
 
 export function loanTiming(loanDate, dueDate, now = new Date()) {

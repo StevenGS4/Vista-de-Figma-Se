@@ -1,4 +1,4 @@
-import { loanTiming } from './loan-timing.js';
+import { loanOverdueBefore, loanTiming } from './loan-timing.js';
 import { concentrationVisibility } from './concentration-policy.js';
 import { utcTimestamp, sqlTimeInTepic } from './tepic-time.js';
 import express from 'express';
@@ -115,13 +115,26 @@ async function personalNotices(userId){
     DATE_FORMAT(p.cerrado_en,'%Y-%m-%d') AS returnedDate
     FROM prestamos p WHERE p.solicitante_usuario_id=?
     ORDER BY p.id DESC`,[userId]);
+  const now=new Date();
+  const pendingByLoan=new Map();
+  if(rows.some(loan=>loan.estado==='ACTIVO' && loan.dueDate<loanOverdueBefore(now))){
+   const [items]=await pool.execute(`SELECT p.id AS loanId,e.titulo_asunto AS title,
+    CAST(e.numero_expediente AS CHAR) AS number
+    FROM prestamos p JOIN prestamo_expedientes pe ON pe.prestamo_id=p.id
+    JOIN expedientes e ON e.id=pe.expediente_id
+    WHERE p.solicitante_usuario_id=? AND p.estado='ACTIVO' AND p.fecha_prevista<? AND pe.devuelto_en IS NULL
+    ORDER BY p.id,pe.expediente_id`,[userId,loanOverdueBefore(now)]);
+   for(const {loanId,title,number} of items){
+    if(!pendingByLoan.has(loanId))pendingByLoan.set(loanId,[]);
+    pendingByLoan.get(loanId).push({title,number});
+   }
+  }
   const reports=await readOverdueLoanReports(userId);
   const notices=reports.map(report=>({
    id:'loan-report-'+report.id,title:'Reporte por tardanza de devolución',
    detail:report.number+' · '+report.loanFolio,module:'inicio',date:report.date,color:'wine',
    report
   }));
-  const now=new Date();
   for(const loan of rows){
    const {days,overdue,upcoming}=loanTiming(loan.loanDate,loan.dueDate,now);
    notices.push({
@@ -142,7 +155,8 @@ async function personalNotices(userId){
        days===0?'Tu préstamo vence hoy':'Tu préstamo está próximo a vencer',
      detail:loan.folio+' · '+(overdue?
        days===0?'El horario de devolución de hoy terminó':Math.abs(days)+' día(s) vencido':days===0?'Devuelve el expediente hoy':days+' día(s) restantes'),
-     module:'inicio',date:loan.dueDate,color:overdue?'wine':'gold'
+     module:'inicio',date:loan.dueDate,color:overdue?'wine':'gold',
+     ...(pendingByLoan.has(loan.id)?{returnReminder:{dueDate:loan.dueDate,pendingItems:pendingByLoan.get(loan.id)}}:{})
     });
    }
   }
@@ -162,14 +176,16 @@ homeRouter.get('/notificaciones',async(req,res,next)=>{
   const role=req.query.role;
   const scope=noticeScope(user,role);
   const [personal,staff]=await Promise.all([personalNotices(user.id),staffNotices(user,role)]);
-  await saveNotices(user.id,[['',personal],[scope,staff]]);
+  const reminders=new Map(personal.filter(notice=>notice.returnReminder).map(notice=>[notice.id,notice.returnReminder]));
+  await saveNotices(user.id,[['',personal.map(({returnReminder,...notice})=>notice)],[scope,staff]]);
   const [rows]=await pool.execute(`SELECT n.contenido,EXISTS (
      SELECT 1 FROM usuario_notificaciones read_notice
      WHERE read_notice.usuario_id=n.usuario_id AND read_notice.clave=n.clave AND read_notice.revisada_en IS NOT NULL
    ) AS seen FROM usuario_notificaciones n WHERE n.usuario_id=? AND n.contexto IN ('',?)`,[user.id,scope]);
-  res.set('Cache-Control','private, no-store').json({notices:rows.map(row=>({
-   ...(typeof row.contenido==='string'?JSON.parse(row.contenido):row.contenido),read:Number(row.seen)===1
-  }))});
+  res.set('Cache-Control','private, no-store').json({notices:rows.map(row=>{
+   const notice=typeof row.contenido==='string'?JSON.parse(row.contenido):row.contenido;
+   return {...notice,returnReminder:reminders.get(notice.id),read:Number(row.seen)===1};
+  })});
  }catch(error){next(error);}
 });
 

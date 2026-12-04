@@ -2,16 +2,18 @@ import { useLocalizedLabels } from "./interfaceLabels";
 import { areas, areaName } from "./data";
 import { todayInTepic } from "./tepicTime";
 import { loanTiming } from "../Backend/src/loan-timing.js";
-import type { ArchivalLoan, LoanItem } from "./loans";
+import { effectiveLoanStatus, type ArchivalLoan, type LoanItem } from "./loans";
 
 export const emptyLoanFilters = { area:"", title:"", requester:"", folio:"", folios:"", recordYear:"", loanYear:"", month:"", from:"", to:"" };
 export type LoanFilters = typeof emptyLoanFilters;
-export const loanStates = ["Todos", "Activos", "Próximos a vencer", "Vencidos", "Devueltos"] as const;
+export const loanStates = ["Todos", "Activos", "Próximos a vencer", "Vencidos", "Ocultos no entregados", "Devueltos"] as const;
 export type LoanView = typeof loanStates[number];
 
 export function matchesLoanState(loan: ArchivalLoan, state: LoanView, now: Date) {
   if (state === "Todos") return true;
-  if (loan.status === "Devuelto") return state === "Devueltos";
+  const status = effectiveLoanStatus(loan, now);
+  if (status === "Devuelto") return state === "Devueltos";
+  if (status === "No entregado") return state === "Ocultos no entregados";
   const { overdue, upcoming } = loanTiming(loan.loanDate, loan.expectedReturnDate, now);
   if (state === "Vencidos") return overdue;
   if (state === "Próximos a vencer") return upcoming;

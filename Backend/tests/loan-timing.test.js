@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isLoanOfficeOpen, isLoanOverdue, isLoanWorkday, loanTiming } from '../src/loan-timing.js';
+import { isLoanOfficeOpen, isLoanOverdue, isLoanWorkday, loanGracePeriod, loanTiming } from '../src/loan-timing.js';
 
 test('un día tiene 33 minutos de aviso y vence al cierre en Nayarit', () => {
   const timing = utc => loanTiming('2026-12-03', '2026-12-04', new Date(utc));
@@ -30,4 +30,11 @@ test('las devoluciones se registran desde la apertura hasta antes del cierre, de
   assert.equal(isLoanOfficeOpen(new Date('2026-12-04T20:30:00Z')), false);
   assert.equal(isLoanOfficeOpen(new Date('2026-12-05T15:00:00Z')), false);
   assert.equal(isLoanWorkday('2026-12-05'), false);
+});
+
+test('los 15 días naturales terminan a las 13:30 de Tepic incluso al cambiar de año', () => {
+  const grace = utc => loanGracePeriod('2026-12-23', new Date(utc));
+  assert.deepEqual(grace('2026-12-23T20:30:00Z'), { deadline: '2027-01-07', daysLeft: 15, expired: false });
+  assert.deepEqual(grace('2027-01-07T20:29:59Z'), { deadline: '2027-01-07', daysLeft: 1, expired: false });
+  assert.deepEqual(grace('2027-01-07T20:30:00Z'), { deadline: '2027-01-07', daysLeft: 0, expired: true });
 });

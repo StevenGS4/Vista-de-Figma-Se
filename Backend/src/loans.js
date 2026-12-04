@@ -1,4 +1,4 @@
-import { isLoanOfficeOpen, isLoanOverdue, isLoanWorkday, loanOfficeHours, loanOverdueBefore, loanTiming } from './loan-timing.js';
+import { isLoanOfficeOpen, isLoanOverdue, isLoanWorkday, loanOfficeHours, loanOverdueBefore, loanTiming, loanGraceDays, loanGracePeriod } from './loan-timing.js';
 import { todayInTepic } from './tepic-time.js';
 import express from 'express';
 import ExcelJS from 'exceljs';
@@ -80,7 +80,9 @@ export async function readLoans(db, id) {
   LEFT JOIN inventarios i ON i.id=p.inventario_id
   LEFT JOIN usuarios us ON us.id=p.solicitante_usuario_id
   JOIN usuarios ua ON ua.id=p.autorizado_por JOIN usuarios ue ON ue.id=p.entregado_por
-  ${id===undefined?'ORDER BY p.id DESC LIMIT 2000':'WHERE p.id=?'}`,id===undefined?[]:[id]);
+  ${id===undefined?`WHERE p.estado='ACTIVO' OR p.id >= COALESCE(
+   (SELECT recent.id FROM (SELECT id FROM prestamos ORDER BY id DESC LIMIT 2000) recent ORDER BY recent.id LIMIT 1),0)
+  ORDER BY p.id DESC`:'WHERE p.id=?'}`,id===undefined?[]:[id]);
  if(!rows.length)return [];
  const ids=rows.map(row=>row.id);
  const placeholders=ids.map(()=>'?').join(',');
@@ -265,7 +267,7 @@ loansRouter.post('/concentrado.xlsx',async(req,res,next)=>{
    throw fail('Selecciona préstamos para el concentrado');
   const selected=new Map(rows.map(row=>[row.loanId,new Set(row.recordIds)]));
   const requestedState=req.body?.status??'Todos';
-  if(!['Todos','Activos','Próximos a vencer','Vencidos','Devueltos'].includes(requestedState))
+  if(!['Todos','Activos','Próximos a vencer','Vencidos','Ocultos no entregados','Devueltos'].includes(requestedState))
    throw fail('Estado inválido');
   const today=todayInTepic();
   const loans=(await readLoans(pool)).filter(loan=>selected.has(loan.id));
@@ -303,6 +305,7 @@ loansRouter.post('/concentrado.xlsx',async(req,res,next)=>{
   });
   const statusPalette={
    Vencido:['FFF8E4E9','FF812240'],
+   'No entregado':['FFF8E4E9','FF812240'],
    'Próximo a vencer':['FFFFF0CD','FF6A4C12'],
    Activo:['FFE0EEE6','FF184E3B'],
    Devuelto:['FFE6EDF3','FF304D64'],
@@ -311,13 +314,15 @@ loansRouter.post('/concentrado.xlsx',async(req,res,next)=>{
   const now=new Date();
   for(const loan of loans){
    const {overdue,upcoming}=loanTiming(loan.loanDate,loan.expectedReturnDate,now);
+   const {expired}=loanGracePeriod(loan.expectedReturnDate,now);
    for(const item of loan.items){
     if(!selected.get(loan.id).has(item.id))continue;
     const returned=Boolean(item.returnedDate);
     if(requestedState==='Devueltos'?!returned:requestedState!=='Todos'&&returned)continue;
-    if(requestedState==='Vencidos'&&!overdue||requestedState==='Activos'&&overdue||
+    if(requestedState==='Vencidos'&&(!overdue||expired)||requestedState==='Ocultos no entregados'&&!expired||
+       requestedState==='Activos'&&overdue||
        requestedState==='Próximos a vencer'&&!upcoming)continue;
-    const state=returned?'Devuelto':overdue?'Vencido':upcoming?'Próximo a vencer':'Activo';
+    const state=returned?'Devuelto':expired?'No entregado':overdue?'Vencido':upcoming?'Próximo a vencer':'Activo';
     const requester=loan.requesterName?.trim()||'Sin solicitante registrado';
     const row=sheet.addRow([loan.folio,requester,names.get(loan.requestingAreaId)??loan.requestingAreaId,
      item.inventoryFolio,item.number,item.title,item.sourceLocation||item.location,
@@ -368,6 +373,11 @@ loansRouter.get('/resumen',async(req,res,next)=>{
   }))});
  }catch(e){next(e);}
 });
+// Se evalúa en la sesión de Tepic, igual que el registro de las devoluciones.
+// Una devolución posterior queda registrada por separado y conserva el antecedente.
+const nonReturnDeadline = `TIMESTAMP(DATE_ADD(p.fecha_prevista,INTERVAL ${loanGraceDays} DAY),'${loanOfficeHours.closes}:00')`;
+const nonReturnIncident = `COALESCE(pe.devuelto_en,NOW())>=${nonReturnDeadline}`;
+
 // Hoy y los 364 días civiles previos, según la fecha local de devolución.
 function requesterHistoryWindow() {
  const today=todayInTepic();
@@ -401,13 +411,15 @@ loansRouter.get('/historial-solicitantes/:id',async(req,res,next)=>{
   const [rows]=await session.conn.execute(`SELECT p.folio,
    CAST(pe.expediente_id AS CHAR) AS recordId,e.numero_expediente AS recordNumber,e.titulo_asunto AS title,
    DATE_FORMAT(p.fecha_prestamo,'%Y-%m-%d') AS loanDate,
-   DATE_FORMAT(pe.devuelto_en,'%Y-%m-%d') AS returnedDate,pe.observaciones_devolucion AS notes
+   DATE_FORMAT(pe.devuelto_en,'%Y-%m-%d') AS returnedDate,pe.observaciones_devolucion AS notes,
+   IF(${nonReturnIncident},DATE_FORMAT(${nonReturnDeadline},'%Y-%m-%d'),NULL) AS nonReturnDate
    FROM prestamos p JOIN prestamo_expedientes pe ON pe.prestamo_id=p.id
    JOIN expedientes e ON e.id=pe.expediente_id
    WHERE p.solicitante_usuario_id=?
-   ${recent?'AND COALESCE(DATE(pe.devuelto_en),p.fecha_prestamo) BETWEEN ? AND ?':''}
-   ORDER BY COALESCE(DATE(pe.devuelto_en),p.fecha_prestamo) DESC,p.id DESC,pe.expediente_id`,
-   recent?[id,start,today]:[id]);
+   ${recent?`AND ((${nonReturnIncident} AND (pe.devuelto_en IS NULL OR DATE(${nonReturnDeadline}) BETWEEN ? AND ?))
+          OR COALESCE(DATE(pe.devuelto_en),p.fecha_prestamo) BETWEEN ? AND ?)`:''}
+   ORDER BY COALESCE(DATE(pe.devuelto_en),nonReturnDate,p.fecha_prestamo) DESC,p.id DESC,pe.expediente_id`,
+   recent?[id,start,today,start,today]:[id]);
   res.set('Cache-Control','private, no-store').json({start,today,entries:rows.map(({notes,...row})=>({
    ...row,condition:row.returnedDate?conditionFromNotes(notes):'',
    incident:row.returnedDate?readReturnIncident(notes):null,
@@ -427,6 +439,9 @@ loansRouter.get('/usuarios-elegibles',async(req,res,next)=>{
   (SELECT COUNT(*) FROM prestamos p JOIN prestamo_expedientes pe ON pe.prestamo_id=p.id
     WHERE p.solicitante_usuario_id=u.id AND pe.devuelto_en>=? AND pe.devuelto_en<DATE_ADD(?,INTERVAL 1 DAY)
       AND pe.observaciones_devolucion LIKE 'Estado al recibir: Con incidencias.%') AS returnIncidentCount,
+  (SELECT COUNT(*) FROM prestamos p JOIN prestamo_expedientes pe ON pe.prestamo_id=p.id
+    WHERE p.solicitante_usuario_id=u.id AND ${nonReturnIncident}
+      AND (pe.devuelto_en IS NULL OR DATE(${nonReturnDeadline}) BETWEEN ? AND ?)) AS nonReturnCount,
   (SELECT COUNT(*) FROM prestamos p
     WHERE p.solicitante_usuario_id=u.id AND p.estado='ACTIVO' AND p.fecha_prevista<?) AS overdueCount,
   (SELECT COUNT(DISTINCT p.id) FROM prestamos p JOIN prestamo_expedientes pe ON pe.prestamo_id=p.id
@@ -437,11 +452,11 @@ loansRouter.get('/usuarios-elegibles',async(req,res,next)=>{
    SELECT 1 FROM usuario_roles ur JOIN roles r ON r.id=ur.rol_id
    WHERE ur.usuario_id=u.id AND r.codigo IN ('PRESTAMOS','ADMIN'))) AS canDeliver
   FROM usuarios u JOIN areas a ON a.id=u.area_id
-  WHERE u.estado='ACTIVO' AND a.activo=1 ORDER BY a.nombre,u.nombres,u.apellido_paterno`,[start,today,loanOverdueBefore(),reportAction]);
+  WHERE u.estado='ACTIVO' AND a.activo=1 ORDER BY a.nombre,u.nombres,u.apellido_paterno`,[start,today,start,today,loanOverdueBefore(),reportAction]);
   res.set('Cache-Control','private, no-store');
   res.json({users:rows.map(row=>({
    id:String(row.id),name:row.name,areaId:row.areaId,canDeliver:Boolean(row.canDeliver),returnIncidentCount:Number(row.returnIncidentCount),
-   overdueCount:Number(row.overdueCount),lateReturnCount:Number(row.lateReturnCount),overdueReportCount:Number(row.overdueReportCount)
+   nonReturnCount:Number(row.nonReturnCount),overdueCount:Number(row.overdueCount),lateReturnCount:Number(row.lateReturnCount),overdueReportCount:Number(row.overdueReportCount)
   }))});
  }catch(e){next(e);}
  finally{if(session)await releaseLoanConnection(session.conn,session.timeZone);}

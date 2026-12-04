@@ -18,7 +18,8 @@ test('carga 1,000 préstamos en tres consultas y conserva expedientes, devolucio
  const db={execute:async(sql,args)=>{
   calls++;
   if(calls===1){
-   assert.match(sql,/ORDER BY p.id DESC LIMIT 2000/);
+   assert.match(sql,/WHERE p.estado='ACTIVO' OR p.id >=/);
+   assert.match(sql,/SELECT id FROM prestamos ORDER BY id DESC LIMIT 2000/);
    return [headers];
   }
   assert.deepEqual(args,ids);

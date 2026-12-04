@@ -43,7 +43,7 @@ import { ArchivalLoan, effectiveLoanStatus, todayIso, type LoanReturnCondition }
 import { ArchivalRecord, cadidoSections, locationSummary } from "./records";
 
 type PanelView = "requester-history" | "summary" | "reports" | "list" | "select" | "form" | "detail" | "return" | "history";
-type LoanFilter = "Activos" | "Próximos a vencer" | "Vencidos" | "Devueltos";
+type LoanFilter = Exclude<LoanView, "Todos">;
 
 const loanTraditionLabels: Record<string, string> = { ORIGINAL: "Original", COPIA: "Copia", AMBAS: "Original y copia" };
 
@@ -134,19 +134,19 @@ function Button({
   );
 }
 
-function LoanStatusBadge({ loan }: { loan: ArchivalLoan }) {
+function LoanStatusBadge({ loan, now }: { loan: ArchivalLoan; now?: Date }) {
   const uiLabel = useLocalizedLabels();
-  const status = effectiveLoanStatus(loan);
+  const status = effectiveLoanStatus(loan, now);
   const icon =
     status === "Devuelto" ? (
       <CheckCircle2 size={12} />
-    ) : status === "Vencido" ? (
+    ) : status === "Vencido" || status === "No entregado" ? (
       <AlertCircle size={12} />
     ) : (
       <Clock3 size={12} />
     );
   return (
-    <span className={`loan-status loan-status--${status.toLowerCase()}`}>
+    <span className={`loan-status loan-status--${status === "No entregado" ? "vencido" : status.toLowerCase()}`}>
       {icon}
       {uiLabel(status)}
     </span>
@@ -189,7 +189,7 @@ function LoanTray({
     const selected=loans.find(item=>item.folio===initialSearch);
     if(!selected)return "Activos";
     const state=effectiveLoanStatus(selected);
-    return state==="Devuelto"?"Devueltos":state==="Vencido"?"Vencidos":"Activos";
+    return state==="Devuelto"?"Devueltos":state==="Vencido"?"Vencidos":state==="No entregado"?"Ocultos no entregados":"Activos";
   });
   const [search, setSearch] = useState(initialSearch);
   const [showFilters, setShowFilters] = useState(false);
@@ -246,7 +246,7 @@ function LoanTray({
         </div>
         <div className="loan-filterbar">
           <div className="transfer-tabs">
-            {(["Activos", "Próximos a vencer", "Vencidos", "Devueltos"] as LoanFilter[]).map((item) => (
+            {loanStates.filter(item => item !== "Todos").map((item) => (
               <button
                 className={filter === item ? "is-active" : ""}
                 key={item}
@@ -255,7 +255,7 @@ function LoanTray({
                   setPage(1);
                 }}
               >
-                {item}
+                {uiLabel(item)}
                 <span>
                   {
                     loans.filter(loan => matchesLoanState(loan, item, now)).length
@@ -337,21 +337,21 @@ function LoanTray({
                     <td>{formatDate(loan.loanDate)}</td>
                     <td>{formatDate(loan.expectedReturnDate)}</td>
                     <td>
-                      <LoanStatusBadge loan={loan} />
+                      <LoanStatusBadge loan={loan} now={now} />
                     </td>
                     <td>
                       <RowActionsMenu
                         label={`Acciones para ${loan.folio}`}
                         width={200}
                         actions={[
-                          { label: effectiveLoanStatus(loan) === "Vencido" ? "Ver detalle" : "Ver seguimiento", icon: <Eye size={16}/>,
+                          { label: effectiveLoanStatus(loan, now) === "Vencido" ? "Ver detalle" : "Ver seguimiento", icon: <Eye size={16}/>,
                             onSelect: () => onOpen(loan) },
                           ...(active && canReturn ? [{
                             label: "Registrar devolución",
                             icon: <RotateCcw size={15}/>,
                             onSelect: () => onOpen(loan, "return"),
                           }] : []),
-                          ...(effectiveLoanStatus(loan) === "Vencido" ? [{
+                          ...(effectiveLoanStatus(loan, now) === "Vencido" ? [{
                             label: "Emitir reporte", icon: <FileCheck2 size={15}/>, onSelect: () => onReport(loan),
                           }] : []),
                           { label: "Ver historial", icon: <History size={15}/>,
@@ -492,7 +492,7 @@ function LoanSummary({loans,onBack}:{loans:ArchivalLoan[];onBack:()=>void}) {
                 </thead>
                 <tbody>{visible.map(({ loan, item }) => {
                   const itemStatus = item.returnedDate ? "Devuelto" : matchesLoanState(loan, "Próximos a vencer", now)
-                    ? "Próximo a vencer" : effectiveLoanStatus(loan);
+                    ? "Próximo a vencer" : effectiveLoanStatus(loan, now);
                   return (
                     <tr key={loan.id + "-" + item.id}>
                       <td>{loan.folio}</td>
@@ -501,7 +501,7 @@ function LoanSummary({loans,onBack}:{loans:ArchivalLoan[];onBack:()=>void}) {
                       <td>{formatDate(loan.loanDate)}</td>
                       <td>{loan.requesterName}</td>
                       <td>{label(physicalCondition(item.deliveryCondition))}</td>
-                      <td><span className="loan-report-status" data-overdue={itemStatus === "Vencido"}>{label(itemStatus)}</span></td>
+                      <td><span className="loan-report-status" data-overdue={itemStatus === "Vencido" || itemStatus === "No entregado"}>{label(itemStatus)}</span></td>
                     </tr>
                   );
                 })}</tbody>
@@ -1027,6 +1027,7 @@ function LoanForm({
   const delivererOptions = staff.filter(user => user.canDeliver);
   const requester = requesterOptions.find(user => user.id === form.requesterUserId);
   const recentIncidents = requester?.returnIncidentCount ?? 0;
+  const nonReturns = requester?.nonReturnCount ?? 0;
   const historyShortcut = requester && (
     <Button className="button--secondary requester-history-shortcut" onClick={() => setRequesterHistoryOpen(true)}>
       <History size={16} />{uiLabel("Historial del solicitante")}
@@ -1205,13 +1206,13 @@ function LoanForm({
         </section>
         <div className="concentration-location-form__footer loan-requester-footer">
           <div className="loan-requester-notice-slot" role="status">
-            {requester && (recentIncidents > 0 ? (
+            {requester && (recentIncidents > 0 || nonReturns > 0 ? (
               <aside className="loan-requester-notice">
                 <AlertCircle size={18} aria-hidden="true" />
                 <div>
                   <strong>{uiLabel("Antecedentes del solicitante")} · {requester.name}</strong>
-                  <p>{uiLabel("Expedientes devueltos con incidencias")} · {recentIncidents}</p>
-                  <p>{uiLabel("Últimos 365 días")}</p>
+                  {nonReturns > 0 && <p><strong>{uiLabel("Expedientes con antecedente de no entrega")} · {nonReturns}</strong></p>}
+                  {recentIncidents > 0 && <p>{uiLabel("Expedientes devueltos con incidencias")} · {recentIncidents} · {uiLabel("Últimos 365 días")}</p>}
                   {historyShortcut}
                 </div>
               </aside>
@@ -1317,7 +1318,8 @@ function LoanDetail({
   record?: ArchivalRecord;
 }) {
   const uiLabel = useLocalizedLabels();
-  const status = effectiveLoanStatus(loan);
+  const now = useLoanClock();
+  const status = effectiveLoanStatus(loan, now);
   const inventoryLoan = loan.mode === "Inventario completo";
   const multiple = (loan.items?.length ?? 0) > 1;
   const [receiptError, setReceiptError] = useState("");
@@ -1336,7 +1338,7 @@ function LoanDetail({
             {inventoryLoan ? loan.inventoryFolio || "Inventario completo" : multiple ? `${loan.items?.length} expedientes` : loan.items?.[0]?.title || record?.title || uiLabel("Expediente")}
           </p>
         </div>
-        <LoanStatusBadge loan={loan} />
+        <LoanStatusBadge loan={loan} now={now} />
         <Button className="button--secondary" onClick={() => {
           setReceiptError("");
           void downloadLoanReceipt(loan, record).catch(() => setReceiptError("No fue posible generar el recibo. Inténtalo nuevamente."));
@@ -1352,11 +1354,13 @@ function LoanDetail({
         )}
       </div>
       {receiptError && <p role="alert" className="field-error">{receiptError}</p>}
-      {status === "Vencido" && (
+      {(status === "Vencido" || status === "No entregado") && (
         <div className="overdue-banner">
           <AlertCircle size={18} />
           <span>
-            <strong>{uiLabel("Préstamo vencido y activo")}</strong>{uiLabel("La fecha prevista ya fue superada. El expediente permanece como Prestado hasta registrar su devolución física.")}</span>
+            <strong>{uiLabel(status === "No entregado" ? "Préstamo no entregado" : "Préstamo vencido y activo")}</strong>
+            {uiLabel(status === "No entregado" ? "El plazo de 15 días terminó. Se conserva el antecedente y todavía puedes registrar la devolución física."
+              : "La fecha prevista ya fue superada. El expediente permanece como Prestado hasta registrar su devolución física.")}</span>
         </div>
       )}
       <div className="loan-detail-grid">

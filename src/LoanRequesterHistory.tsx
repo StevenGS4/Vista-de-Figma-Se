@@ -61,7 +61,7 @@ export function RequesterHistory({ requester }: { requester?: LoanRequester }) {
   const current = result?.id === id ? result : undefined;
   const data = current?.data;
   const entries = data?.entries ?? [];
-  const entryDate = (entry: HistoryData["entries"][number]) => entry.returnedDate || entry.loanDate;
+  const entryDate = (entry: HistoryData["entries"][number]) => entry.returnedDate || entry.nonReturnDate || entry.loanDate;
   const years = [...new Set(entries.map(entry => entryDate(entry).slice(0, 4)))].sort().reverse();
   const visible = entries.filter(entry => {
     if (requester) return true;
@@ -105,9 +105,9 @@ export function RequesterHistory({ requester }: { requester?: LoanRequester }) {
           <input type="date" min={period.from || undefined} value={period.to}
             onChange={event => updatePeriod("to", event.target.value)} />
         </label>
-        <p className="field-hint">{label("Se filtra por fecha de devolución o, si sigue pendiente, por fecha del préstamo.")}</p>
+        <p className="field-hint">{label("Se filtra por fecha de devolución, de no entrega o del préstamo, según el estado.")}</p>
       </div>}
-      {requester && data && <p className="field-hint">{label("Últimos 365 días")} · {formatCivilDate(data.start)} – {formatCivilDate(data.today)}</p>}
+      {requester && data && <p className="field-hint">{label("Últimos 365 días y no entregas pendientes")} · {formatCivilDate(data.start)} – {formatCivilDate(data.today)}</p>}
       {(loadingPeople || (id && !current)) && <p role="status">{label("Cargando historial…")}</p>}
       {(peopleError || current?.error) && <p role="alert" className="field-error">{label("No se pudo cargar el historial del solicitante.")}</p>}
       {data && <>
@@ -115,6 +115,7 @@ export function RequesterHistory({ requester }: { requester?: LoanRequester }) {
           {[
             ["Expedientes solicitados", visible.length],
             ["Expedientes devueltos", visible.filter(entry => entry.returnedDate).length],
+            ["Expedientes con antecedente de no entrega", visible.filter(entry => entry.nonReturnDate).length],
             ["Expedientes devueltos con incidencias", visible.filter(entry => entry.condition === "ISSUE").length],
           ].map(([name, total]) => <div key={name}><dt>{label(String(name))}</dt><dd>{total}</dd></div>)}
         </dl>
@@ -127,11 +128,14 @@ export function RequesterHistory({ requester }: { requester?: LoanRequester }) {
               <td><strong>{entry.title || "—"}</strong><br />{entry.recordNumber}</td>
               <td>{formatCivilDate(entry.loanDate, "—")}</td>
               <td>{formatCivilDate(entry.returnedDate, "—")}</td>
-              <td><span className="loan-report-status" data-overdue={entry.condition === "ISSUE"}>
-                {label(!entry.returnedDate ? "Pendiente de devolución" : entry.condition === "ISSUE" ? "Con incidencias" :
+              <td><span className="loan-report-status" data-overdue={Boolean(entry.nonReturnDate) || entry.condition === "ISSUE"}>
+                {label(entry.nonReturnDate ? entry.returnedDate ? "Devuelto después del plazo" : "No entregado"
+                  : !entry.returnedDate ? "Pendiente de devolución" : entry.condition === "ISSUE" ? "Con incidencias" :
                   entry.condition === "GOOD" ? "Buen estado" : "Sin registro")}
               </span></td>
-              <td className="whitespace-pre-wrap">{entry.incident || "—"}</td>
+              <td className="whitespace-pre-wrap">{entry.nonReturnDate && entry.condition === "ISSUE" && <div>{label("Devolución con incidencias")}</div>}
+                {entry.nonReturnDate && <div>{label("No se devolvió dentro del plazo de 15 días")} · {formatCivilDate(entry.nonReturnDate)}</div>}
+                {entry.incident || (!entry.nonReturnDate && "—")}</td>
             </tr>)}</tbody>
           </table>
         </div> : <div className="loan-report-empty"><Inbox size={28} aria-hidden="true" />{label("No hay expedientes en este periodo.")}</div>}

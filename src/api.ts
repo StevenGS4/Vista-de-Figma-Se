@@ -169,7 +169,7 @@ export const concentrationApi={
 };
 
 import type { ArchivalLoan, LoanReturnCondition } from './loans';
-export type LoanEligibleUser={id:string;name:string;areaId:string;canDeliver:boolean;returnIncidentCount?:number;overdueCount?:number;lateReturnCount?:number;overdueReportCount?:number};
+export type LoanEligibleUser={id:string;name:string;areaId:string;canDeliver:boolean;returnIncidentCount?:number;nonReturnCount?:number;overdueCount?:number;lateReturnCount?:number;overdueReportCount?:number};
 export type NewLoanPayload={
  mode:'INDIVIDUAL';
  recordIds:string[];
@@ -191,7 +191,7 @@ export type LoanRequesterHistory = {
  start: string; today: string;
  entries: {
   folio: string; recordId: string; recordNumber: string | null; title: string | null;
-  loanDate: string; returnedDate: string | null;
+  loanDate: string; returnedDate: string | null; nonReturnDate: string | null;
   condition: import("./loans").LoanReturnCondition | ""; incident: string | null;
  }[];
 };
@@ -288,9 +288,13 @@ export type PersonalLoan = {
   }|null;
  }[];
 };
+export type LoanReturnReminder = {
+ dueDate: string;
+ pendingItems: {title: string | null; number: string | null}[];
+};
 export type StoredNotice = {
  id:string;title:string;detail:string;module:"inicio"|"transferencias"|"prestamos";
- targetFolio?:string;date:string;color:"green"|"wine"|"gold";report?:OverdueLoanReport;read:boolean;
+ targetFolio?:string;date:string;color:"green"|"wine"|"gold";report?:OverdueLoanReport;returnReminder?:LoanReturnReminder;read:boolean;
 };
 export type SessionActivityPeriod = { id:string; startedAt:string; lastActiveAt:string; observedSeconds:number; firstInSession:boolean };
 export const homeApi={
