@@ -53,6 +53,7 @@ const snapshot = record => ({
  section:record.cadidoSectionName||record.cadidoSectionId, sectionCode:record.cadidoSectionId,
  series:record.cadidoSeriesName, code:record.cadidoCode, classification:record.archiveClassificationCode,
  opened:record.openDate, closed:record.closeDate, retention:record.totalValidity,
+ createdByName:record.createdByName, inventoryDate:record.inventoryDate, concentrationDueDate:record.concentrationDueDate,
  areaId:record.areaId,areaName:record.areaName||record.areaId,
  physicalLocation:physicalLocation(record),
 });
@@ -63,14 +64,19 @@ async function proposalFor(user,id){
  const [[row]]=await pool.execute(proposalSelect+' WHERE b.id=?'+sql,[id,...args]);
  if(!row)throw fail('Propuesta no encontrada',404);
  if(row.status==='BAJA'&&!admin(user))throw fail('Solo Administración puede consultar los expedientes dados de baja',403);
- const [items]=await pool.execute(`SELECT be.ficha,e.archivo_zona AS archiveZone,e.lugar_resguardo AS room,
+ const [items]=await pool.execute(`SELECT be.ficha,DATE_FORMAT(i.fecha_elaboracion,'%Y-%m-%d') AS inventoryDate,
+  NULLIF(CONCAT_WS(' ',author.nombres,author.apellido_paterno,author.apellido_materno),'') AS createdByName,
+  DATE_FORMAT(DATE_ADD(e.cierre, INTERVAL e.anios_total YEAR),'%Y-%m-%d') AS concentrationDueDate,
+  e.archivo_zona AS archiveZone,e.lugar_resguardo AS room,
   e.estante AS shelf,e.nivel AS level,e.seccion_fisica AS physicalSection,e.posicion AS position,
   e.caja_ubicacion AS locationBox,e.notas_ubicacion AS locationNotes
   FROM propuesta_baja_expedientes be JOIN expedientes e ON e.id=be.expediente_id
+  JOIN inventarios i ON i.id=e.inventario_id LEFT JOIN usuarios author ON author.id=e.creado_por
   WHERE be.propuesta_id=? ORDER BY be.expediente_id`,[id]);
  return {...withFolio(row),records:items.map(({ficha,...location})=>{
   const record=typeof ficha==='string'?JSON.parse(ficha):ficha;
-  return {...record,physicalLocation:record.physicalLocation??physicalLocation(location)};
+  return {createdByName:location.createdByName,inventoryDate:location.inventoryDate,concentrationDueDate:location.concentrationDueDate,
+   ...record,physicalLocation:record.physicalLocation??physicalLocation(location)};
  })};
 }
 

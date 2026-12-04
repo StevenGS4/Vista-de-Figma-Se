@@ -1092,3 +1092,8 @@ Se filtra por fecha de devolución o, si sigue pendiente, por fecha del préstam
 Cargando historial…|Loading history…
 No se pudo cargar el historial del solicitante.|Could not load the requester history.
 No hay expedientes en este periodo.|There are no records in this period.
+Generado por|Created by
+Fin de vigencia en Concentración|End of Records Center retention
+Área de los expedientes|Records department
+Solicitante de la propuesta|Proposal requester
+Transferir expediente|Transfer case file

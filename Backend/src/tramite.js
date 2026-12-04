@@ -87,6 +87,7 @@ export async function readRecords(conn,where='',params=[],includeDeleted=false){
  sc.codigo AS cadidoSectionId,sc.nombre AS cadidoSectionName,sr.id AS dbSeriesId,sr.codigo AS cadidoCode,sr.nombre AS cadidoSeriesName,
  cv.anio AS cadidoYear,sr.anios_tramite AS seriesAT,sr.anios_concentracion AS seriesAC,sr.valor_documental_oficial AS seriesValues,
  DATE_FORMAT(DATE_ADD(e.cierre, INTERVAL e.anios_tramite YEAR),'%Y-%m-%d') AS tramiteDueDate,
+ DATE_FORMAT(DATE_ADD(e.cierre, INTERVAL e.anios_total YEAR),'%Y-%m-%d') AS concentrationDueDate,
  DATE_FORMAT(e.apertura,'%Y-%m-%d') AS openDate,DATE_FORMAT(e.cierre,'%Y-%m-%d') AS closeDate,
  CAST(e.legajos AS CHAR) AS filesCount,CAST(e.folios AS CHAR) AS foliosCount,
  e.soporte AS supportType,CAST(e.anios_tramite AS CHAR) AS currentValidity,
@@ -97,6 +98,7 @@ export async function readRecords(conn,where='',params=[],includeDeleted=false){
  e.posicion AS position,e.caja_ubicacion AS locationBox,e.notas_ubicacion AS locationNotes,
  e.etapa AS stage,e.disponibilidad AS availability,CAST(e.creado_por AS CHAR) AS createdBy,CAST(i.creado_por AS CHAR) AS inventoryCreatedBy,
  CONCAT_WS(' ',creator.nombres,creator.apellido_paterno,creator.apellido_materno) AS inventoryCreatorName,
+ NULLIF(CONCAT_WS(' ',record_creator.nombres,record_creator.apellido_paterno,record_creator.apellido_materno),'') AS createdByName,
  t.folio AS transferReference,t.enviada_en AS transferDate,
  t.aceptada_en AS transferAcceptedDate,
  DATE_FORMAT(i.deleted_at,'%Y-%m-%d %H:%i:%s') AS inventoryDeletedAt,
@@ -106,6 +108,7 @@ export async function readRecords(conn,where='',params=[],includeDeleted=false){
  JOIN areas a ON a.id=i.area_id
  LEFT JOIN usuarios creator ON creator.id=i.creado_por
  JOIN expedientes e ON e.inventario_id=i.id
+ LEFT JOIN usuarios record_creator ON record_creator.id=e.creado_por
  LEFT JOIN expedientes_datos_concentracion d ON d.expediente_id=e.id
  JOIN secciones_cadido sc ON sc.id=i.seccion_id
  JOIN series_cadido sr ON sr.id=e.serie_id
@@ -167,7 +170,7 @@ export async function readRecords(conn,where='',params=[],includeDeleted=false){
  archiveClassificationCode:r.archiveClassificationCode||'',boxNumber:r.boxNumber||'',title:r.title,
  description:r.description||'',archiveAddress:r.archiveAddress||'',observations:r.observations||'',
  cadidoSectionId:r.cadidoSectionId,cadidoSectionName:r.cadidoSectionName,cadidoSeriesId:seriesId(r.dbSeriesId),cadidoCode:r.cadidoCode,cadidoSeriesName:r.cadidoSeriesName,
- openDate:r.openDate,closeDate:r.closeDate||'',tramiteDueDate:r.tramiteDueDate,filesCount:r.filesCount,foliosCount:r.foliosCount,
+ openDate:r.openDate,closeDate:r.closeDate||'',tramiteDueDate:r.tramiteDueDate,concentrationDueDate:r.concentrationDueDate,filesCount:r.filesCount,foliosCount:r.foliosCount,
  supportType:{FISICO:'Físico',ELECTRONICO:'Electrónico',MIXTO:'Mixto'}[r.supportType],
  documentaryValues:(valMap.get(r.dbId)||[]).map(v=>vNames[v]),currentValidity:r.currentValidity,
  concentrationValidity:r.concentrationValidity,totalValidity:r.totalValidity,
@@ -176,7 +179,7 @@ export async function readRecords(conn,where='',params=[],includeDeleted=false){
  concentrationData:{access:r.acceso||'',tradition:r.tradicion||'',m:r.topografia_m||'',n:r.topografia_n||'',p:r.topografia_p||''},
  position:r.position||'',locationBox:r.locationBox||'',locationNotes:r.locationNotes||'',
  stage:r.stage==='CONCENTRACION'?'Archivo de concentración':'Archivo de trámite',
- availability:r.availability==='PRESTADO'?'Prestado':'En archivo',createdBy:r.createdBy,inventoryCreatedBy:r.inventoryCreatedBy,inventoryCreatorName:r.inventoryCreatorName,
+ availability:r.availability==='PRESTADO'?'Prestado':'En archivo',createdBy:r.createdBy,createdByName:r.createdByName,inventoryCreatedBy:r.inventoryCreatedBy,inventoryCreatorName:r.inventoryCreatorName,
  transferReference:r.transferReference||'',transferDate:dateInTepic(r.transferDate)||'',
  transferAcceptedDate:dateInTepic(r.transferAcceptedDate)||'',receptionDate:'',receptionResponsible:'',receptionNotes:'',
  inventoryDeletedAt:r.inventoryDeletedAt||'',recordDeletedAt:r.recordDeletedAt||'',

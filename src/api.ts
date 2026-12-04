@@ -425,6 +425,7 @@ export type DisposalRecord = {
  id:string;number:string;title:string;inventory:string;
  section:string;sectionCode:string;series:string;code:string;classification:string;
  opened:string;closed:string;retention:string;areaId:string;areaName:string;
+ createdByName?:string|null;inventoryDate?:string|null;concentrationDueDate?:string|null;
 };
 export type DisposalProposal = {
  id:string;folio:string;area:string;areaId:string;requester:string;requesterId:string;createdDate:string;recordCount:number;

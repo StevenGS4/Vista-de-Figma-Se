@@ -1,9 +1,9 @@
 import { useLocalizedLabels } from "./interfaceLabels";
 import { useLiveRevision } from "./liveEvents";
 import { useEffect, useState } from "react";
-import { ArrowLeft, ChevronLeft, ChevronRight, Download, Plus, Search, X } from "lucide-react";
+import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, Download, FolderTree, Plus, Search, X } from "lucide-react";
 import { disposalApi, type DisposalDetail, type DisposalProposal, type DisposalRecord } from "./api";
-import type { Role, UserRecord } from "./data";
+import { fullName, type Role, type UserRecord } from "./data";
 import type { ArchivalRecord } from "./records";
 import ConcentrationPanel from "./ConcentrationPanel";
 import { homeToday } from "./homePending";
@@ -13,7 +13,7 @@ const statuses = {
   BAJA: "Baja definitiva",
   NO_PROCEDE: "No procede",
 } as const;
-const dateLabel = (value: string | null) => value ? value.split("-").reverse().join("/") : "—";
+const dateLabel = (value?: string | null) => value ? value.split("-").reverse().join("/") : "—";
 const message = (error: unknown) => error instanceof Error ? error.message : "No se pudo completar la operación.";
 
 type DisposalTab = DisposalProposal["status"] | "available" | "mine";
@@ -38,23 +38,37 @@ function AreaFilter({ records, area, onChange, placeholder }: {
   </label>;
 }
 
-function RecordsTable({ records, selection, toggle, showArea }: {
+function RecordsTable({ records, selection, toggle }: {
   records: DisposalRecord[];
   selection?: Set<string>;
   toggle?: (id: string) => void;
-  showArea?: boolean;
 }) {
   const uiLabel = useLocalizedLabels();
   return <div className="table-scroll">
-    <table className="data-table">
-      <thead><tr>{toggle && <th>{uiLabel("Elegir")}</th>}<th>{uiLabel("Expediente")}</th>{showArea && <th>{uiLabel("Área")}</th>}<th>{uiLabel("Clasificación")}</th><th>{uiLabel("Cierre")}</th><th>{uiLabel("Vigencia total")}</th></tr></thead>
-      <tbody>{records.map(record => <tr key={record.id}>
-        {toggle && <td><input type="checkbox" className="accent-[#205b4d]" checked={selection?.has(record.id) ?? false}
-          aria-label={`Seleccionar ${record.number} ${record.title}`} onChange={() => toggle(record.id)} /></td>}
-        <td><strong>{record.title}</strong><small className="block text-[#526760]">{record.number}</small></td>
-        {showArea && <td>{record.areaName}</td>}
-        <td>{record.classification || record.code}</td><td>{dateLabel(record.closed)}</td><td>{record.retention || "—"}</td>
-      </tr>)}</tbody>
+    <table className="data-table proposal-records">
+      <thead><tr>
+        {toggle && <th>{uiLabel("Elegir")}</th>}
+        {["Expediente", "Clasificación", "Área generadora", "Generado por", "Elaboración del inventario", "Cierre", "Vigencia total", "Fin de vigencia en Concentración"]
+          .map(label => <th key={label} scope="col">{uiLabel(label)}</th>)}
+      </tr></thead>
+      <tbody>{records.map(record => {
+        const checked = selection?.has(record.id) ?? false;
+        return <tr key={record.id} className={toggle ? "expedient-pick-row" : undefined}
+          data-selected={toggle && checked ? true : undefined}
+          onClick={toggle ? event => {
+            if (!(event.target instanceof Element) || event.target.closest("input")) return;
+            toggle(record.id);
+          } : undefined}>
+          {toggle && <td><input type="checkbox" className="accent-[#205b4d]" checked={checked}
+            aria-label={uiLabel("Seleccionar") + ` ${record.number} ${record.title}`}
+            onChange={() => toggle(record.id)} /></td>}
+          <td><strong>{record.title || record.number}</strong><small className="block">{record.number}</small></td>
+          <td>{record.classification || record.code}</td>
+          <td>{record.areaName || "—"}</td><td>{record.createdByName || "—"}</td>
+          <td>{dateLabel(record.inventoryDate)}</td><td>{dateLabel(record.closed)}</td>
+          <td>{record.retention || "—"}</td><td>{dateLabel(record.concentrationDueDate)}</td>
+        </tr>;
+      })}</tbody>
     </table>
   </div>;
 }
@@ -100,7 +114,7 @@ function AvailableRecords({ records, canFilterArea }: { records: DisposalRecord[
         onClick={() => { setSearch(""); setArea(""); setFrom(""); setTo(""); setPage(1); }}>{uiLabel("Limpiar filtros")}</button>
     </div>
     {filtered.length ? <>
-      <RecordsTable records={filtered.slice(offset, offset + pageSize)} showArea={canFilterArea} />
+      <RecordsTable records={filtered.slice(offset, offset + pageSize)} />
       <nav className="primary-builder__pagination" aria-label={uiLabel("Páginas de expedientes disponibles")}>
         <button type="button" aria-label={uiLabel("Página anterior")} disabled={currentPage <= 1}
           onClick={() => setPage(currentPage - 1)}><ChevronLeft size={16} /></button>
@@ -112,8 +126,8 @@ function AvailableRecords({ records, canFilterArea }: { records: DisposalRecord[
   </>;
 }
 
-function NewProposal({ records, chooseArea, busy, onSubmit, onBack }: {
-  records: DisposalRecord[]; chooseArea: boolean; busy: boolean; onSubmit: (ids: string[]) => void; onBack: () => void;
+function NewProposal({ records, requester, chooseArea, busy, onSubmit, onBack }: {
+  records: DisposalRecord[]; requester: string; chooseArea: boolean; busy: boolean; onSubmit: (ids: string[]) => void; onBack: () => void;
 }) {
   const uiLabel = useLocalizedLabels();
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
@@ -150,7 +164,14 @@ function NewProposal({ records, chooseArea, busy, onSubmit, onBack }: {
         <p>{review ? "Verifica los expedientes del listado para Oficina Central." : chooseArea ? "Elige el área y los expedientes que propondrás para baja." : "Selecciona los expedientes de tu área que propondrás para baja."}</p>
       </div></div>
       <fieldset disabled={busy} className="grid gap-3 p-4">
-        {review ? <RecordsTable records={chosen} showArea={chooseArea} /> : <>
+        {review ? <>
+          <dl className="proposal-review">
+            <div><dt>{uiLabel("Área de los expedientes")}</dt><dd>{chosen[0]?.areaName || "—"}</dd></div>
+            <div><dt>{uiLabel("Solicitante de la propuesta")}</dt><dd>{requester}</dd></div>
+            <div><dt>{uiLabel("Expedientes seleccionados")}</dt><dd>{chosen.length}</dd></div>
+          </dl>
+          <RecordsTable records={chosen} />
+        </> : <>
           {chooseArea && <AreaFilter records={records} area={area} placeholder={uiLabel("Selecciona un área")} onChange={value => {
             setArea(value);
             setSelected(new Set());
@@ -161,21 +182,24 @@ function NewProposal({ records, chooseArea, busy, onSubmit, onBack }: {
               value={search} onChange={event => setSearch(event.target.value)} />
           </label>
           {!groups.size && <p>{chooseArea && !area ? "Selecciona un área para ver sus expedientes." : "No hay expedientes disponibles que coincidan con la búsqueda."}</p>}
-          {[...groups].map(([key, group]) => <details key={key} className="primary-builder__inventory" open={query ? true : undefined}>
-            <summary className="cursor-pointer px-4 py-3 text-sm">
-              <strong>{group[0].code} · {group[0].series}</strong> <span>· {group[0].section} · {group.length}{" "}{uiLabel("expedientes")}</span>
+          {[...groups].map(([key, group]) => <details key={key} className="primary-builder__inventory proposal-series" open={query ? true : undefined}>
+            <summary>
+              <FolderTree size={17} aria-hidden="true" />
+              <span><strong>{group[0].code} · {group[0].series}</strong><small>{group[0].section}</small></span>
+              <span className="proposal-series-count">{group.length} {uiLabel("expedientes")}</span>
+              <ChevronDown className="proposal-series-chevron" size={16} aria-hidden="true" />
             </summary>
             <RecordsTable records={group} selection={selected} toggle={toggle} />
           </details>)}
           {chosen.length > 0 && (
-            <section className="overflow-hidden rounded-lg border border-[#b4c4bb]" aria-labelledby="disposal-selection-heading">
-              <h4 id="disposal-selection-heading" className="bg-[#edf0ec] px-4 py-3 text-sm font-semibold text-[#243931]">{uiLabel("Expedientes seleccionados")}</h4>
+            <section className="proposal-selection" aria-labelledby="disposal-selection-heading">
+              <h4 id="disposal-selection-heading" className="px-4 py-3 text-sm font-semibold">{uiLabel("Expedientes seleccionados")}</h4>
               <ul className="divide-y divide-[#d6dfd9]">
                 {chosen.map(record => (
                   <li key={record.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
                     <div className="min-w-0 break-words">
-                      <strong className="block text-sm">{record.title || record.number}</strong>
-                      <small className="text-[#526760]">{[record.number, record.code, record.series].filter(Boolean).join(" · ")}</small>
+                      <strong className="block text-sm proposal-selected-title">{record.title || record.number}</strong>
+                      <small className="proposal-selected-meta">{[record.number, record.code, record.series].filter(Boolean).join(" · ")}</small>
                     </div>
                     <button type="button" className="text-button" aria-label={`Quitar ${record.number} de la selección`}
                       onClick={() => toggle(record.id)}>
@@ -187,9 +211,9 @@ function NewProposal({ records, chooseArea, busy, onSubmit, onBack }: {
           )}
         </>}
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <span aria-live="polite">{selected.size}{" "}{uiLabel("seleccionados")}</span>
-          <button type="button" className="button button--primary" disabled={!selected.size}
-            onClick={() => review ? onSubmit([...selected]) : setReview(true)}>
+          <span aria-live="polite">{chosen.length}{" "}{uiLabel("seleccionados")}</span>
+          <button type="button" className="button button--primary" disabled={!chosen.length}
+            onClick={() => review ? onSubmit(chosen.map(record => record.id)) : setReview(true)}>
             {review ? "Registrar propuesta" : "Revisar selección"}
           </button>
         </div>
@@ -332,7 +356,7 @@ export default function DisposalsPanel({ currentUser, role, initialProposalId, o
       {error && <p className="validation-summary" role="alert">{uiLabel(error)}</p>}
       {notice && <p className="success-banner" role="status">{notice}</p>}
       {(busy || loading) && <p role="status">{uiLabel("Procesando…")}</p>}
-      {candidates ? <NewProposal records={candidates} chooseArea={canResolve} busy={busy} onBack={() => setCandidates(undefined)}
+      {candidates ? <NewProposal records={candidates} requester={fullName(currentUser)} chooseArea={canResolve} busy={busy} onBack={() => setCandidates(undefined)}
         onSubmit={ids => void run(async () => {
           const created = await disposalApi.create(ids);
           setNotice(`Propuesta ${created.folio} registrada.`);

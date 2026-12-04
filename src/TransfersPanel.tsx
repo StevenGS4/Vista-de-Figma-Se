@@ -1,5 +1,5 @@
 import { useLocalizedLabels } from "./interfaceLabels";
-import { todayInTepic } from "./tepicTime";
+import { formatCivilDate, todayInTepic } from "./tepicTime";
 import { useLiveRevision } from "./liveEvents";
 import { transferTask } from "./transferTask";
 import { FormEvent, ReactNode, useEffect, useMemo, useRef, useState } from "react";
@@ -732,25 +732,38 @@ function TransferWizard({
             <div className="eligible-list inventory-eligible-list">
               {visibleExpedientes.length > 0 ? (
                 <div className="table-scroll">
-                  <table className="data-table">
+                  <table className="data-table proposal-records">
                     <thead><tr>
                       <th>{uiLabel("Seleccionar")}</th><th>{uiLabel("Número de expediente")}</th><th>{uiLabel("Título o asunto")}</th>
                       <th>{uiLabel("Clave archivística")}</th><th>{uiLabel("Archivo de origen")}</th>
+                      <th>{uiLabel("Área generadora")}</th><th>{uiLabel("Generado por")}</th>
+                      <th>{uiLabel("Elaboración del inventario")}</th><th>{uiLabel("Cierre")}</th>
+                      <th>{uiLabel("Vigencia total")}</th><th>{uiLabel("Fin de vigencia en Concentración")}</th>
                     </tr></thead>
                     <tbody>{visibleExpedientes.map(record => {
                       const checked = selectedIds.includes(record.id);
-                      return <tr key={record.id}>
-                        <td><input type="checkbox" aria-label={`Transferir expediente ${record.recordNumber}`}
+                      const atLimit = !checked && selectedIds.length >= 1000;
+                      const toggle = () => setSelectedIds(current => current.includes(record.id)
+                        ? current.filter(id => id !== record.id)
+                        : current.length < 1000 ? [...current, record.id] : current);
+                      return <tr key={record.id} className={atLimit ? undefined : "expedient-pick-row"}
+                        data-selected={checked}
+                        onClick={event => {
+                          if (!atLimit && event.target instanceof Element && !event.target.closest("input")) toggle();
+                        }}>
+                        <td><input type="checkbox" aria-label={`${uiLabel("Transferir expediente")} ${record.recordNumber}`}
                           style={{ appearance: "auto", width: 18, height: 18, accentColor: "#245348" }}
-                          checked={checked} disabled={(!checked && selectedIds.length >= 1000)}
-                          onChange={event => {
-                            const mark = event.target.checked;
-                            setSelectedIds(current => mark ? [...current, record.id] : current.filter(id => id !== record.id));
-                          }} /></td>
+                          checked={checked} disabled={atLimit} onChange={toggle} /></td>
                         <td><strong>{record.recordNumber}</strong></td>
                         <td>{record.title}</td>
                         <td><span className="cadido-code">{record.archiveClassificationCode || record.cadidoCode}</span></td>
                         <td>{record.cadidoSeriesName || record.cadidoCode}</td>
+                        <td>{record.areaName || areaName(record.areaId)}</td>
+                        <td>{record.createdByName || "—"}</td>
+                        <td>{formatCivilDate(record.inventoryDate, "—")}</td>
+                        <td>{formatCivilDate(record.closeDate, "—")}</td>
+                        <td>{record.totalValidity || "—"}</td>
+                        <td>{formatCivilDate(record.concentrationDueDate, "—")}</td>
                       </tr>;
                     })}</tbody>
                   </table>
