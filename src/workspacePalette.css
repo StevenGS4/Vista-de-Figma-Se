@@ -5,12 +5,15 @@
     --work-subpanel: #e9efea;
     --work-control: #f2f5f0;
     --work-line: #b5c3b9;
+    --work-control-line: #66786e;
     --work-fg: #20362d;
     --work-muted: #475b50;
     --work-link: #1a5948;
     --work-active: #dceae0;
     --work-warm: #eee6d5;
     --work-warm-fg: #574622;
+    --work-info: #ddeaf7;
+    --work-info-fg: #233f56;
     --work-error: #f4e2e5;
     --work-error-fg: #872940;
     --work-primary: #246453;
@@ -51,12 +54,15 @@
     --work-subpanel: #343e41;
     --work-control: #252c30;
     --work-line: #59696c;
+    --work-control-line: #899a97;
     --work-fg: #eaf0ed;
     --work-muted: #cad4d1;
     --work-link: #a3e2cd;
     --work-active: #334e46;
     --work-warm: #42392c;
     --work-warm-fg: #f7e4ba;
+    --work-info: #263e50;
+    --work-info-fg: #cfe8fb;
     --work-error: #482b32;
     --work-error-fg: #ffc2cc;
     --work-primary: #276656;
@@ -146,6 +152,7 @@
       .tramite-preview-selection, .tramite-trash__day-title, .concentration-location-form__footer,
       .primary-builder__note, .loan-location-readonly, .transfer-wizard .record-wizard__footer,
       .inventory-preview-toolbar, .reception-location-layout .shelf-diagram,
+      .profile-activity-filters, .profile-activity-dialog > .profile-activity-header, .profile-notice-report,
       .workspace-preferences-dialog__body > header, .workspace-preferences-dialog__body > footer
     ) {
       background: var(--work-secondary, var(--work-subpanel));
@@ -258,6 +265,7 @@
       .transfer-document-card, .transfer-history__record, .transfer-storage__group, .primary-builder__inventory,
       .select-record-card, .transfer-selected-series, .transfer-selected-series__item, .inventory-wide-table,
       .area-control__table, .area-control__hero, .area-control__stats > div, .dashboard-grid--focused > *, .record-detail-group,
+      .profile-activity-item, .profile-loan-card,
       .institutional-inventory-preview, .reception-record-list label) {
       background: var(--work-surface, var(--work-panel));
       border-color: var(--work-line);
@@ -299,7 +307,7 @@
       .reception-panel .reception-record-list label:has(input:checked:enabled),
       .reception-panel .reception-record-list label:hover:has(input:enabled), .transfer-history__record summary:hover,
       .transfer-history__record[open] summary, .transfer-history__marker, .transfer-history__number,
-      .transfer-storage__address, .transfer-storage__count, .transfer-document-icon, .admin-catalog-state, .profile-status,
+      .transfer-storage__address, .transfer-storage__count, .transfer-document-icon,
       .loan-status--activo, .loan-status--devuelto, .transfer-status--accepted, .success-banner, .record-count,
       .inventory-type-card__icon--green, .transfer-history__count, .availability-panel--available,
       .area-control__identity > span, .tramite-trash__icon, .transfer-selected-series h4 span,
@@ -308,14 +316,18 @@
       border-color: var(--work-line);
       color: var(--work-link);
     }
-    & :is(.demo-label, .badge--pending, .record-badge--gold, .profile-status--pending, .transfer-status--pending,
-      .loan-status--vencido, .primary-builder__warning, .inline-notice, .inventory-type-card__icon--gold) {
+    & :is(.profile-status, .admin-catalog-state, .activity-item__icon--green) {
+      background: var(--work-active);
+      color: var(--work-link);
+    }
+    & :is(.demo-label, .badge--pending, .record-badge--gold, .profile-status.profile-status--pending, .transfer-status--pending,
+      .loan-status--vencido, .primary-builder__warning, .inline-notice, .inventory-type-card__icon--gold, .activity-item__icon--gold) {
       background: var(--work-warm);
       border-color: var(--work-line);
       color: var(--work-warm-fg);
     }
     & :is(.admin-catalog-state.is-inactive, .transfer-status--observed, .transfer-tray-filter-error,
-      .transfer-observation-banner, .transfer-selected-series__remove, .transfer-selected-series__remove:hover, .availability-panel--loaned, .inventory-type-card__icon--wine, .archive-confirm-dialog__icon) {
+      .transfer-observation-banner, .transfer-selected-series__remove, .transfer-selected-series__remove:hover, .availability-panel--loaned, .inventory-type-card__icon--wine, .archive-confirm-dialog__icon, .inline-notice[role="alert"], .activity-item__icon--wine) {
       background: var(--work-error);
       border-color: var(--work-line);
       color: var(--work-error-fg);
@@ -340,7 +352,12 @@
       color: var(--work-primary-fg);
     }
     & :is(.pending-list > button.home-pending--blue, .profile-activity-item.home-pending--blue,
-      .pending-list > button.home-pending--blue > span, .loan-select-page .select-record-card details > summary) {
+      .pending-list > button.home-pending--blue > span) {
+      background: var(--work-info);
+      border-color: var(--work-line);
+      color: var(--work-info-fg);
+    }
+    & .loan-select-page .select-record-card details > summary {
       background: var(--work-secondary, var(--work-subpanel));
       border-color: var(--work-line);
       color: var(--work-fg);
@@ -356,8 +373,52 @@
       border-color: var(--work-line);
       color: var(--work-warm-fg);
     }
+    & .guided-tour__dots span { background: var(--work-control); border-color: var(--work-control-line); }
+    & .guided-tour__dots span[data-status="previous"] { background: var(--work-control-line); }
+    & .guided-tour__dots span[data-status="current"] { background: var(--work-link); border-color: var(--work-link); }
+    & .profile-loan-table .profile-loan-record-details {
+      background: var(--work-secondary, var(--work-subpanel));
+      color: var(--work-fg);
+    }
+    & :is(.profile-activity-item.home-pending--amber, .pending-list > button.home-pending--amber) small {
+      color: var(--work-warm-fg);
+    }
+    & :is(.profile-activity-item.home-pending--blue, .pending-list > button.home-pending--blue) small {
+      color: var(--work-info-fg);
+    }
+
+    & :is(.modal__header, .workspace-preferences-dialog__body > header) :is(.icon-action, .icon-button) {
+      color: var(--work-link);
+    }
+    & :is(.modal__header, .workspace-preferences-dialog__body > header) :is(.icon-action, .icon-button):hover {
+      background: var(--work-active);
+    }
+    & :is(.workspace-preferences-dialog__fields, .workspace-preferences-dialog__body) [role="alert"] {
+      color: var(--work-error-fg);
+    }
+    & :is(.form-field, .record-field) :is(input, select, textarea),
+    & :is(.workspace-preferences-swatch, .workspace-preferences-dialog__modes .button) {
+      border-color: var(--work-control-line);
+    }
+    & :is(.workspace-preferences-swatch, .workspace-preferences-dialog__modes .button)[aria-pressed="true"] {
+      background: var(--work-active);
+      border-color: var(--work-link);
+      box-shadow: inset 0 0 0 1px var(--work-link);
+      color: var(--work-link);
+    }
+    & .profile-logout:hover {
+      background: var(--work-active);
+      color: var(--work-link);
+    }
+    & .workspace-preferences-swatch [data-swatch] { border-color: var(--work-control-line); }
+    & :is(input[type="checkbox"], input[type="radio"]) { accent-color: var(--work-primary); }
     & :is(button, input, select, textarea, summary, a):focus-visible {
       outline-color: var(--work-link);
+    }
+
+    & :is(.search-box, .records-search, .filter-select, .filter-date, .form-field, .record-field):focus-within :is(input, select, textarea):focus-visible {
+      outline: 2px solid var(--work-link);
+      outline-offset: 1px;
     }
 
     /* Utility surfaces inside wizard steps and expanded record groups. */

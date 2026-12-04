@@ -130,7 +130,7 @@ export default function AdminAreasPanel(){
    (!filter||[x.code,x.name,x.section,x.sectionName].join(" ").toLowerCase().includes(filter.toLowerCase()))),
  [series,chosen,filter,onlyEnabled]);
  const back=()=>{clear();setView("list");setSelected(null);};
- const status=<>{error&&<div role="alert" className="inline-notice" style={{margin:"12px 0",color:"#9d253c"}}>{error}</div>}
+ const status=<>{error&&<div role="alert" className="inline-notice" style={{margin:"12px 0",color:"var(--work-error-fg, #9d253c)"}}>{error}</div>}
   {success&&<div role="status" className="success-banner" style={{margin:"12px 0"}}><Check size={17}/>{success}</div>}</>;
  if(loading&&view==="list")return <div className="surface" style={{padding:24}}>{uiLabel("Cargando áreas...")}</div>;
  if(view==="edit")return <div className="admin-form-page" data-admin-tour-screen="area-form">
