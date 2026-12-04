@@ -544,6 +544,7 @@ function OverdueReports({loans,onOpen,onBack}:{loans:ArchivalLoan[];onOpen:(loan
   const [applied, setApplied] = useState(emptyLoanFilters);
   const [draftStatus, setDraftStatus] = useState("");
   const [status, setStatus] = useState("");
+  const [page, setPage] = useState(1);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   useEffect(() => {
@@ -572,6 +573,11 @@ function OverdueReports({loans,onOpen,onBack}:{loans:ArchivalLoan[];onOpen:(loan
   const filtered = reportLoans
     .filter(loan => (!status || loan.report.loanStatus === status) && matchLoanFilters(loan, applied))
     .map(loan => loan.report);
+  const pageSize = 5;
+  const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const currentPage = Math.min(page, pageCount);
+  const firstIndex = (currentPage - 1) * pageSize;
+  const visible = filtered.slice(firstIndex, firstIndex + pageSize);
   const hasFilters = Boolean(area || requester || status || Object.values(applied).some(Boolean));
   const clearFilters = () => {
     setArea("");
@@ -580,6 +586,7 @@ function OverdueReports({loans,onOpen,onBack}:{loans:ArchivalLoan[];onOpen:(loan
     setApplied(emptyLoanFilters);
     setDraftStatus("");
     setStatus("");
+    setPage(1);
   };
   return (
     <div className="loan-detail-page overdue-reports-page">
@@ -596,14 +603,14 @@ function OverdueReports({loans,onOpen,onBack}:{loans:ArchivalLoan[];onOpen:(loan
           <div className="loan-report-filters">
             <label>{uiLabel("Área solicitante")}
               <select className="filter-select" value={area} disabled={!areaOptions.length}
-                onChange={event => { setArea(event.target.value); setRequester(""); }}>
+                onChange={event => { setArea(event.target.value); setRequester(""); setPage(1); }}>
                 <option value="">{uiLabel("Todas las áreas")}</option>
                 {areaOptions.map(id => <option key={id} value={id}>{areaName(id)}</option>)}
               </select>
             </label>
             <label>{uiLabel("Solicitante")}
               <select className="filter-select" value={requester} disabled={!requesters.length}
-                onChange={event => setRequester(event.target.value)}>
+                onChange={event => { setRequester(event.target.value); setPage(1); }}>
                 <option value="">{uiLabel("Todos los solicitantes")}</option>
                 {requesters.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
               </select>
@@ -623,6 +630,7 @@ function OverdueReports({loans,onOpen,onBack}:{loans:ArchivalLoan[];onOpen:(loan
               event.preventDefault();
               setApplied(draft);
               setStatus(draftStatus);
+              setPage(1);
             }}>
             <label className="form-field max-w-xs">
               <span>{uiLabel("Estado")}</span>
@@ -642,7 +650,7 @@ function OverdueReports({loans,onOpen,onBack}:{loans:ArchivalLoan[];onOpen:(loan
           error ? <p className="loan-report-message" role="alert">{uiLabel(error)}</p> :
           filtered.length ? <div className="table-scroll loan-result-table"><table className="data-table">
             <thead><tr><th>{uiLabel("Reporte")}</th><th>{uiLabel("Préstamo")}</th><th>{uiLabel("Expedientes")}</th><th>{uiLabel("Área")}</th><th>{uiLabel("Solicitante")}</th><th>{uiLabel("Fecha del préstamo")}</th><th>{uiLabel("Vencimiento")}</th><th>{uiLabel("Emisión")}</th><th>{uiLabel("Estado")}</th><th>{uiLabel("Acciones")}</th></tr></thead>
-            <tbody>{filtered.map(report => (
+            <tbody>{visible.map(report => (
               <tr key={report.id}>
                 <td><strong>{report.number}</strong></td><td>{report.loanFolio}</td><td>{(report.items??[]).map(item=>item.title).join(" · ")||"—"}</td><td>{areaName(report.areaId)}</td>
                 <td>{report.requesterName}</td><td>{formatDate(report.loanDate??"")}</td><td>{formatDate(report.dueDate)}</td><td>{formatDate(report.date)}</td>
@@ -656,6 +664,20 @@ function OverdueReports({loans,onOpen,onBack}:{loans:ArchivalLoan[];onOpen:(loan
             <span><Inbox size={30} aria-hidden="true" /></span>
             <strong>{uiLabel(reports.length ? "No hay reportes para los filtros seleccionados." : "Aún no hay reportes de préstamos vencidos.")}</strong>
           </div>}
+          {filtered.length > pageSize && (
+            <div className="pagination">
+              <span>{uiLabel("Mostrando")} {firstIndex + 1}–{firstIndex + visible.length} {uiLabel("de")} {filtered.length}</span>
+              <div>
+                <button type="button" aria-label={uiLabel("Anterior")} disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}>
+                  <ChevronLeft size={16} />
+                </button>
+                <span>{uiLabel("Página")} {currentPage} {uiLabel("de")} {pageCount}</span>
+                <button type="button" aria-label={uiLabel("Siguiente")} disabled={currentPage === pageCount} onClick={() => setPage(currentPage + 1)}>
+                  <ChevronRight size={16} />
+                </button>
+              </div>
+            </div>
+          )}
         </div>
         {opened && <OverdueReportDetail report={opened} loan={loans.find(loan=>loan.folio===opened.loanFolio)} onClose={()=>setOpened(null)} onOpen={onOpen}/>}
       </section>
