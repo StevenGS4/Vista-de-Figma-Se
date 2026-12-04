@@ -1,101 +1,263 @@
 import { areaControlTour } from "./areaControlTour";
 
 type Language = "es" | "en";
-type Rule = readonly [selector: string, title: string, description: string, englishTitle: string, englishDescription: string];
+type Copy = readonly [title: string, es: string, englishTitle: string, en: string];
+type Rule = readonly [selector: string, ...copy: Copy];
 
-const userForm: Rule[] = [
-  [".surface-heading", "Datos de la cuenta", "Los cambios se aplican al guardar y confirmar. Si falta un dato obligatorio, revisa el mensaje junto al campo correspondiente.", "Account details", "Changes apply after saving and confirming. If a required value is missing, check the message by that field."],
-  ['[data-admin-tour-section="identity"] .form-section__title', "Información personal", "El título o cargo y el apellido materno son opcionales. Captura el nombre, el apellido paterno y el correo institucional. El correo identifica la cuenta al iniciar sesión y debe ser único.", "Personal information", "The title and second surname are optional. Enter the name, first surname and institutional email. The email identifies the login and must be unique."],
-  ['[data-admin-tour-section="access"] .form-section__title', "Adscripción y estado", "Elige un área activa o Sin área. Sin área activa, la persona puede consultar sus expedientes, pero necesita un área activa para crear o editar en Trámite. El estado Inactivo impide iniciar sesión.", "Department and status", "Choose an active department or No department. An active department is required to create or edit Filing records. An inactive account cannot sign in."],
-  ['input[autocomplete="new-password"], input[type="password"]', "Contraseña inicial", "Usa de 8 a 128 caracteres e incluye una mayúscula, una minúscula y un número. Repite la contraseña en el segundo campo. La persona deberá cambiarla al iniciar sesión.", "Initial password", "Use 8–128 characters including uppercase, lowercase and a number. Repeat the password in the second field. The user must change it when signing in."],
-  [".form-section .inline-notice", "Credenciales existentes", "Este formulario de edición conserva la contraseña actual. Al guardar cambios de la cuenta se cierran sus sesiones activas.", "Existing credentials", "This edit form keeps the current password. Saving account changes closes the account's active sessions."],
-  [".role-options", "Roles de la cuenta", "Marca al menos un rol. Puedes combinar varios según las funciones de la persona. Conserva el rol de Administrador y el estado Activo en tu propia cuenta.", "Account roles", "Select at least one role. You can combine roles according to the person's duties. Keep the Administrator role and Active status on your own account."],
-  ['.form-actions button[type="submit"]', "Guardar o volver", "Pulsa el botón principal y revisa los datos en la confirmación. Usa Cancelar si quieres volver al listado sin guardar.", "Save or go back", "Press the primary button and review the confirmation. Use Cancel to return to the list without saving."],
+const ordered = (prefix: string, copies: readonly Copy[]): Rule[] =>
+  copies.map((copy, index) => [`${prefix}:nth-child(${index + 1})`, ...copy]);
+
+const tabs: Rule[] = [
+  ['[data-admin-tour-tab="users"]', "Usuarios", "Registra cuentas, edita su adscripción y consulta la actividad de sesión de cada persona.", "Users", "Create accounts, edit departments and review individual session activity."],
+  ['[data-admin-tour-tab="areas"]', "Catálogo de áreas", "Administra las áreas y sus encargados. Desde cada área puedes asignar series CADIDO por edición.", "Department directory", "Manage departments and their leads, and assign CADIDO series by edition."],
+  ['[data-admin-tour-tab="tramite-info"]', "Editar información", "Define los datos de encabezado y resguardo que se copiarán a los nuevos inventarios de Trámite.", "Edit information", "Set the header and storage details copied into new Filing inventories."],
+  ['[data-admin-tour-tab="new-cadido"]', "Nuevo CADIDO", "Crea y activa una edición con sus series, plazos y valores. La asignación a cada área se hace en Catálogo de áreas.", "New CADIDO", "Create and activate an edition with series, terms and values. Assign it to departments in the directory."],
+  ['[data-admin-tour-tab="permissions"]', "Roles y permisos", "Ajusta los módulos y acciones que muestra la interfaz para cada rol.", "Roles and permissions", "Adjust the modules and actions the interface shows for each role."],
+  ['[data-admin-tour-tab="activity"]', "Seguimiento por área", "Consulta inventarios, expedientes, transferencias y bitácora de una persona. La consulta es de solo lectura.", "Department oversight", "Review someone's inventories, case files, transfers and activity log in read-only mode."],
+  ['[data-admin-tour-tab="information-access"]', "Acceso de información", "Configura un bloqueo individual para un expediente de Concentración.", "Information access", "Set an individual viewing restriction for a Records Center file."],
+  ['[data-admin-tour-tab="physical-layout"]', "Ubicación física", "Administra salas, estantes, niveles y secciones. Consulta qué expedientes ocupan una posición antes de retirarla.", "Physical locations", "Manage rooms, shelves, levels and sections. Check which files occupy a location before removing it."],
+  ['[data-admin-tour-tab="transfer-tests"]', "Pruebas", "Controla el modo que permite probar transferencias con expedientes abiertos o plazos pendientes.", "Tests", "Control the mode for testing transfers with open files or pending retention periods."],
+];
+
+const roleOptions: Copy[] = [
+  ["Personal de área", "Asigna este rol a quienes registran y consultan expedientes de su área.", "Department staff", "Assign this role to people who register and view their department's files."],
+  ["Encargado de área", "Asigna este rol a quien supervisa inventarios y transferencias de su área.", "Department lead", "Assign this role to the person overseeing department inventories and transfers."],
+  ["Encargado de préstamos", "Asigna este rol a quien registra préstamos, devoluciones y resguardo documental.", "Loan officer", "Assign this role to the person managing loans, returns and record storage."],
+  ["Administrador / Coordinador", "Asigna este rol para tareas de coordinación y administración. Tu propia cuenta debe conservarlo.", "Administrator / Coordinator", "Assign this role for coordination and administration. Your own account must retain it."],
+];
+
+const pagination = (prefix: string): Rule[] => [
+  [`${prefix} button:first-child`, "Página anterior", "Regresa a los resultados anteriores con los mismos filtros.", "Previous page", "Go back to the previous results with the same filters."],
+  [`${prefix} button:last-child`, "Página siguiente", "Continúa con el siguiente grupo de resultados sin cambiar la búsqueda.", "Next page", "Continue to the next group without changing the search."],
+];
+
+const back: Rule = [".text-button", "Volver al listado", "Regresa a la lista desde la que abriste esta ficha o formulario.", "Back to the list", "Return to the list that opened this profile or form."];
+const cancel: Rule = [".form-actions .button--secondary, .modal__footer .button--secondary", "Cancelar", "Cierra este formulario y descarta los cambios pendientes de esta pantalla.", "Cancel", "Close this form and discard changes pending on this screen."];
+const save = (selector: string, title: string, es: string, englishTitle: string, en: string): Rule =>
+  [selector, title, es, englishTitle, en];
+
+const permissions: Copy[] = [
+  ["Registrar expedientes", "Muestra el acceso a crear expedientes nuevos.", "Register files", "Shows the action to create case files."],
+  ["Editar expedientes", "Muestra la edición de expedientes que el rol puede modificar.", "Edit files", "Shows editing for files the role can modify."],
+  ["Consultar expedientes", "Muestra las consultas de expedientes dentro del alcance del rol.", "View files", "Shows file browsing within the role's scope."],
+  ["Preparar transferencias", "Muestra el acceso a preparar una solicitud de transferencia.", "Prepare transfers", "Shows the action to prepare a transfer request."],
+  ["Dar visto bueno de área", "Muestra la acción de visto bueno de las solicitudes que corresponden al área.", "Approve department transfers", "Shows approval for requests within the department's scope."],
+  ["Revisar transferencias", "Muestra el acceso a revisar solicitudes de transferencia.", "Review transfers", "Shows the action to review transfer requests."],
+  ["Aceptar transferencias", "Muestra la acción de aceptar las transferencias que corresponden al rol.", "Accept transfers", "Shows acceptance actions for transfers within the role's scope."],
+  ["Registrar préstamos", "Muestra el acceso al registro de salidas en préstamo.", "Register loans", "Shows access to loan registration."],
+  ["Registrar devoluciones", "Muestra el registro de la recepción de expedientes prestados.", "Register returns", "Shows the action to receive loaned files."],
+  ["Actualizar ubicación", "Muestra el acceso a modificar la ubicación de expedientes.", "Update location", "Shows the action to change file locations."],
+  ["Descargar inventarios", "Muestra las opciones de descarga de inventarios.", "Download inventories", "Shows inventory download options."],
+  ["Administrar usuarios", "Controla las opciones de administración de cuentas. La casilla del Administrador es obligatoria.", "Manage users", "Controls account administration options. The Administrator checkbox is mandatory."],
 ];
 
 const screens: Record<string, Rule[]> = {
   users: [
-    [".table-titlebar", "Cuentas registradas", "Desde aquí puedes registrar un usuario o consultar, editar y cambiar los roles de una cuenta existente. Abre Ayuda de nuevo en el formulario o la ficha para ver el recorrido de esa pantalla.", "Registered accounts", "Create a user or view, edit and change roles for an existing account. Reopen Help in the form or profile for its own tour."],
-    [".table-filters", "Buscar y filtrar", "Busca a la persona y usa los filtros de área y rol para acotar los resultados. Si no encuentras la cuenta, revisa los filtros activos y prueba con el correo.", "Search and filter", "Find a person using the department and role filters. If the account is missing, check the filters and try searching by email."],
-    [".data-table tbody tr:first-child td:last-child", "Acciones del usuario", "Ver detalle abre la ficha y la actividad de sesión. Editar abre los datos de la cuenta. Modificar permisos permite asignar o quitar roles a esa persona.", "Account actions", "View details opens the profile and session activity. Edit opens account details. Modify permissions assigns or removes roles for that person."],
+    [".table-titlebar .button--primary", "Registrar usuario", "Abre el formulario para dar de alta una cuenta. Al entrar al formulario, abre la ayuda de nuevo para recorrer sus campos.", "Register user", "Open the account creation form. Reopen Help there to walk through its fields."],
+    [".table-filters input", "Buscar por nombre o correo", "Escribe parte del nombre o del correo institucional. La búsqueda se combina con los filtros de área y rol.", "Search by name or email", "Enter part of a name or institutional email. Search combines with the department and role filters."],
+    [".table-filters label:nth-child(2) select", "Filtrar por área", "Limita el listado al área seleccionada.", "Filter by department", "Narrow the list to the selected department."],
+    [".table-filters label:nth-child(3) select", "Filtrar por rol", "Muestra las cuentas que tienen asignado el rol elegido, incluso si tienen otros roles.", "Filter by role", "Show accounts assigned to this role, including accounts with other roles."],
+    ['tbody button[aria-label^="Ver "]', "Ver detalles", "Abre la ficha y muestra la actividad de sesión de esa cuenta.", "View details", "Open the profile and session activity for this account."],
+    ['tbody button[aria-label^="Editar "]', "Editar", "Abre los datos de la cuenta seleccionada para corregirlos.", "Edit", "Open the selected account for editing."],
+    ['tbody button[aria-label^="Modificar permisos"]', "Modificar permisos", "Abre el diálogo donde se asignan y se quitan roles de esta cuenta.", "Modify permissions", "Open the dialog to assign or remove roles for this account."],
+    [".empty-state button", "Limpiar filtros", "Borra la búsqueda, el área y el rol para recuperar la lista completa.", "Clear filters", "Reset the search, department and role to show the full list."],
+    ...pagination(".pagination"),
   ],
-  "user-form": userForm,
+  "user-form": [
+    back,
+    ...ordered('[data-admin-tour-section="identity"] .form-grid > .form-field', [
+      ["Título o cargo", "Escribe un tratamiento o cargo opcional que aparecerá junto al nombre.", "Title or position", "Enter an optional title shown with the name."],
+      ["Nombre", "Registra el nombre o los nombres de pila de la persona.", "First name", "Enter the person's given name or names."],
+      ["Apellido paterno", "Escribe el primer apellido de la persona.", "First surname", "Enter the person's first surname."],
+      ["Apellido materno", "Escribe el segundo apellido si corresponde. El campo es opcional.", "Second surname", "Enter the second surname if applicable. This field is optional."],
+      ["Correo electrónico", "Captura un correo institucional único. Se usa para identificar la cuenta al iniciar sesión.", "Email", "Enter a unique institutional email. It identifies the account at sign-in."],
+    ]),
+    ...ordered('[data-admin-tour-section="access"] .form-grid > .form-field', [
+      ["Área administrativa", "Elige un área activa o Sin área. Para crear o editar expedientes de Trámite se requiere un área activa.", "Department", "Choose an active department or No department. Creating or editing Filing records requires an active department."],
+      ["Estado de la cuenta", "Selecciona Inactivo para impedir el inicio de sesión. Tu propia cuenta debe mantenerse activa.", "Account status", "Choose Inactive to prevent sign-in. Your own account must remain active."],
+      ["Contraseña inicial", "Usa entre 8 y 128 caracteres, con mayúscula, minúscula y número. La cuenta deberá cambiarla al iniciar sesión.", "Initial password", "Use 8–128 characters with uppercase, lowercase and a number. The account must change it at sign-in."],
+      ["Confirmar contraseña", "Repite exactamente la contraseña inicial para evitar errores de escritura.", "Confirm password", "Repeat the initial password exactly to catch typing errors."],
+    ]),
+    [".form-section .inline-notice", "Contraseña actual", "Editar esta ficha conserva la contraseña existente. Guardar cambios de la cuenta cierra sus sesiones activas.", "Current password", "Editing keeps the current password. Saving account changes closes active sessions."],
+    ...ordered(".role-options > label", roleOptions),
+    cancel,
+    save('.form-actions button[type="submit"]', "Guardar cuenta", "Comprueba que quede al menos un rol. Revisa la confirmación para aplicar los cambios.", "Save account", "Keep at least one role. Review the confirmation to apply the changes."),
+  ],
   "user-detail": [
-    [".detail-header", "Ficha del usuario", "Comprueba el nombre y el estado de la cuenta. Usa Editar para actualizar sus datos o Permisos para cambiar sus roles. Volver al listado te lleva a Usuarios.", "User profile", "Check the account name and status. Use Edit to update details or Permissions to change roles. Back to list returns to Users."],
-    [".detail-grid", "Adscripción y roles", "Consulta el área, el correo institucional y los roles que tiene asignados la cuenta.", "Department and roles", "Review the department, institutional email and roles assigned to the account."],
-    [".admin-session-activity .records-filter-head", "Actividad de sesión", "Se muestran hasta 100 periodos en hora de Nayarit. El primer registro de una sesión inicia el primer periodo. Actividad retomada comienza tras más de cinco minutos sin registros.", "Session activity", "Up to 100 periods appear in Nayarit time. A session's first record starts the first period. Resumed activity begins after more than five minutes without records."],
-    [".admin-session-activity .data-table thead", "Tiempo observado", "Es la diferencia entre el inicio y la última actividad registrada. Una sola marca significa que ambos horarios coinciden, por lo que no hay un intervalo que medir. Para acciones específicas consulta Seguimiento por área → Bitácora.", "Observed time", "This is the difference between the start and last recorded activity. A single timestamp provides no interval to measure. For specific actions, see Department Oversight → Activity Log."],
+    back,
+    [".detail-header__actions .button--secondary", "Permisos", "Consulta y cambia los roles de esta persona.", "Permissions", "Review and change this person's roles."],
+    [".detail-header__actions .button--primary", "Editar", "Abre el formulario de datos de la cuenta.", "Edit", "Open the account details form."],
+    ...ordered(".detail-grid > div", [
+      ["Área administrativa", "Identifica el área a la que está adscrita la persona.", "Department", "Identify the person's assigned department."],
+      ["Estado de cuenta", "Comprueba si la cuenta puede iniciar sesión.", "Account status", "Check whether the account can sign in."],
+      ["Correo institucional", "Confirma el correo que identifica a esta cuenta.", "Institutional email", "Verify the email identifying this account."],
+      ["Roles asignados", "Consulta los roles que la persona puede usar.", "Assigned roles", "Review the roles available to this person."],
+    ]),
+    [".admin-session-activity .records-filter-head", "Actividad de sesión", "Consulta hasta 100 periodos registrados en hora de Nayarit.", "Session activity", "Review up to 100 recorded periods in Nayarit time."],
+    ...ordered(".admin-session-activity thead th", [
+      ["Tipo de registro", "Distingue el primer periodo de una sesión de la actividad retomada tras más de cinco minutos sin registros.", "Record type", "Distinguish the first session period from activity resumed after more than five minutes without entries."],
+      ["Inicio del periodo", "Fecha y hora de la primera actividad registrada de ese periodo.", "Period start", "Date and time of the first recorded activity in the period."],
+      ["Última actividad", "Fecha y hora del último registro del periodo.", "Last activity", "Date and time of the last entry in the period."],
+      ["Tiempo observado", "Diferencia entre inicio y última actividad. Una sola marca indica que ambas horas coinciden.", "Observed time", "Difference between start and last activity. A single timestamp means both times match."],
+    ]),
   ],
   areas: [
-    [".table-titlebar", "Catálogo de áreas", "Revisa las áreas, sus encargados y su estado. Usa Registrar área para agregar una y vuelve a abrir Ayuda en el formulario.", "Department directory", "Review departments, managers and status. Use Register department to add one, then reopen Help in the form."],
-    [".data-table tbody .admin-catalog-actions", "Operaciones por área", "Editar / Encargado cambia sus datos. Asignar CADIDO define las series autorizadas. Deshabilitar conserva los vínculos y retira el área de las asignaciones nuevas. Reactivar vuelve a habilitarla.", "Department operations", "Edit / Manager changes details. Assign CADIDO sets authorized series. Disabling preserves links and removes the department from new assignments. Reactivating makes it available again."],
-    [".data-table tbody button[title]", "Eliminar definitivamente", "El botón aparece en las áreas elegibles. La confirmación identifica el área y el servidor comprueba que sus vínculos e historial permitan eliminarla. Si tiene registros relacionados, deshabilítala.", "Delete permanently", "This button appears for eligible departments. The confirmation identifies the department, and the server checks its links and history. Disable the department if it has related records."],
+    [".table-titlebar .button--primary", "Registrar área", "Abre un formulario para incorporar un área al catálogo.", "Register department", "Open the form to add a department to the directory."],
+    ["tbody .admin-catalog-actions button:has(.lucide-pencil)", "Editar / Encargado", "Cambia el código, nombre o encargado del área seleccionada.", "Edit / Lead", "Change the selected department's code, name or lead."],
+    ["tbody .admin-catalog-actions .button--primary", "Asignar CADIDO", "Abre la edición y series autorizadas de esta área.", "Assign CADIDO", "Open the editions and authorized series for this department."],
+    ['tbody .admin-catalog-actions .button--danger-outline:not([aria-label])', "Deshabilitar", "Retira el área de las asignaciones nuevas y conserva sus vínculos históricos.", "Disable", "Remove the department from new assignments while preserving historical links."],
+    ["tbody .admin-catalog-actions button:has(.lucide-rotate-ccw)", "Reactivar", "Vuelve a habilitar el área para nuevas asignaciones.", "Reactivate", "Make the department available for new assignments again."],
+    ['tbody .admin-catalog-actions button[aria-label^="Eliminar "]', "Eliminar definitivamente", "La acción está disponible para áreas elegibles. El servidor comprueba sus vínculos antes de eliminar.", "Delete permanently", "Available for eligible departments. The server checks linked records before deletion."],
   ],
   "area-form": [
-    [".surface-heading", "Registrar o editar un área", "El área superior es Oficina de Representación. En edición puedes cambiar el código, nombre y encargado sin perder los vínculos del área.", "Register or edit a department", "The parent department is the Representation Office. When editing, you can change the code, name and manager while preserving links."],
-    [".form-grid", "Código, nombre y encargado", "Captura un código único de hasta 32 caracteres y el nombre del área. Puedes dejar el encargado sin asignar o elegir a un administrador activo o un encargado activo de esa área.", "Code, name and manager", "Enter a unique code of up to 32 characters and the department name. Leave the manager unassigned or choose an active administrator or lead from that department."],
-    [".form-actions", "Guardar el área", "Revisa los datos y confirma el guardado. Si el código está ocupado, el sistema te indicará que elijas otro.", "Save the department", "Review the details and confirm. If the code is already in use, the system asks you to choose another."],
+    back,
+    ...ordered(".form-grid > .form-field", [
+      ["Código de área", "Usa un código único de hasta 32 caracteres.", "Department code", "Enter a unique code of up to 32 characters."],
+      ["Nombre del área", "Captura el nombre con el que aparecerá el área en listados y asignaciones.", "Department name", "Enter the name shown in lists and assignments."],
+      ["Área superior", "La Oficina de Representación es el área superior fija.", "Parent department", "The Representation Office is the fixed parent department."],
+      ["Encargado de área", "Elige un administrador activo o un encargado activo de esa área. También puedes dejarlo sin asignar.", "Department lead", "Choose an active administrator or lead from this department, or leave it unassigned."],
+    ]),
+    cancel,
+    save(".form-actions .button--primary", "Guardar área", "Revisa el código, nombre y encargado antes de confirmar.", "Save department", "Check the code, name and lead before confirming."),
   ],
   "area-cadido": [
-    [".surface-heading", "Asignar CADIDO por edición", "Comprueba el área elegida. Cada edición tiene su propia selección de series autorizadas.", "Assign CADIDO by edition", "Check the selected department. Each edition has its own authorized series."],
-    [".form-grid", "Edición y búsqueda", "Selecciona el año y localiza series por sección, código o nombre. Guarda antes de cambiar de edición si modificaste la selección.", "Edition and search", "Select the year and find series by section, code or name. Save your selection before switching editions."],
-    [".admin-catalog-actions", "Solo seleccionados", "Alterna entre mostrar todos los códigos y revisar solo los marcados. Cambiar el filtro o la búsqueda conserva las marcas de la edición abierta.", "Selected only", "Switch between all codes and selected codes. Changing the filter or search preserves selections in the current edition."],
-    [".admin-cadido-assignment-table", "Autorizar series", "Marca las series que podrán usarse en nuevas altas. Desmarcar impide usarlas en nuevas altas y conserva los expedientes históricos. Consulta los plazos en Trámite y Concentración y el total histórico en cada fila.", "Authorize series", "Mark series available for new records. Clearing a series prevents new use and preserves historical files. Each row shows retention periods and the historical count."],
-    [".form-actions", "Guardar la asignación", "Revisa el total de series marcadas y confirma para aplicar la selección al área y edición abiertas.", "Save assignments", "Review the selected count and confirm to apply the selection to the current department and edition."],
+    back,
+    ...ordered(".form-grid > .form-field", [
+      ["Edición del catálogo", "Selecciona el año cuyas series quieres autorizar. Guarda los cambios antes de cambiar de edición.", "Catalog edition", "Choose the year whose series you want to authorize. Save changes before switching editions."],
+      ["Buscar sección, código o serie", "Reduce el listado de series de la edición abierta. Tus marcas se conservan al buscar.", "Search section, code or series", "Narrow the current edition's series. Searching preserves your selections."],
+    ]),
+    [".admin-catalog-actions button", "Solo seleccionados", "Muestra solo las series marcadas. Pulsa de nuevo para ver toda la edición.", "Selected only", "Show selected series. Press again to see the entire edition."],
+    ['.admin-cadido-assignment-table input[type="checkbox"]', "Autorizar serie", "Marca la serie para permitir altas nuevas. Desmarcarla conserva los expedientes históricos.", "Authorize series", "Select this series for new records. Clearing it preserves historical files."],
+    [".admin-cadido-assignment-table th:nth-child(5)", "Plazos AT y AC", "Consulta los años de vigencia de la serie en Trámite y Concentración.", "Filing and Records Center retention", "Check the series retention periods in years for both archives."],
+    [".admin-cadido-assignment-table th:nth-child(6)", "Expedientes históricos", "Consulta el total histórico relacionado con cada serie.", "Historical records", "Check the historical record count for each series."],
+    cancel,
+    save(".form-actions .button--primary", "Guardar asignación", "Confirma las series seleccionadas para el área y la edición abiertas.", "Save assignments", "Confirm the selected series for the current department and edition."),
   ],
   "tramite-info": [
-    [".surface-heading", "Datos predeterminados de Trámite", "Esta configuración se copia a los inventarios nuevos. Los inventarios existentes conservan los datos que tenían al registrarse.", "Filing defaults", "These settings are copied into new inventories. Existing inventories keep the information recorded when they were created."],
-    ["fieldset", "Encabezado y resguardo", "Escribe la unidad administrativa, el fondo documental y el domicilio completo donde se resguardan los expedientes. Indica también el número de la hoja inicial.", "Header and storage address", "Enter the administrative unit, record group and full storage address. Also specify the starting sheet number."],
-    [".form-actions", "Guardar información", "Pulsa Guardar información y confirma para aplicar los nuevos valores predeterminados.", "Save information", "Press Save information and confirm to apply the new defaults."],
+    ...ordered("fieldset > .form-field", [
+      ["Unidad administrativa", "Escribe la denominación que llevará el encabezado de los inventarios nuevos.", "Administrative unit", "Enter the unit name for new inventory headers."],
+      ["Fondo documental", "Captura el fondo que quedará registrado en los inventarios nuevos.", "Record group", "Enter the record group for new inventories."],
+      ["Domicilio de resguardo", "Escribe el domicilio completo donde se conservan los expedientes.", "Storage address", "Enter the full address where records are stored."],
+      ["Número de hoja inicial", "Indica el número con el que empezará la numeración de hojas.", "Starting sheet number", "Enter the number that starts sheet numbering."],
+    ]),
+    save(".form-actions .button--primary", "Guardar información", "Confirma para usar estos valores en los inventarios que se creen a partir del cambio. Los existentes conservan sus datos.", "Save information", "Confirm to use the new defaults for future inventories. Existing inventories retain their data."),
   ],
   "new-cadido": [
-    [".surface-heading", "Registrar una edición CADIDO", "Puedes capturar las series a mano o importar el Excel. Después de activar la edición, autoriza las series desde Catálogo de áreas → Asignar CADIDO.", "Register a CADIDO edition", "Enter series by hand or import an Excel file. After activating the edition, authorize its series in Department Directory → Assign CADIDO."],
-    ["form > .form-grid", "Identificar la edición", "Selecciona un año que aún no esté registrado y captura el nombre. La referencia documental es opcional.", "Identify the edition", "Choose a year that has not been registered and enter the name. The documentary reference is optional."],
-    [".admin-cadido-manual-actions", "Captura manual", "Pulsa Agregar manualmente para preparar cada serie. Cuando la lista esté completa, pulsa Crear y activar edición y confirma el guardado.", "Manual entry", "Press Add manually for each series. When the list is complete, press Create and activate edition and confirm."],
-    [".admin-cadido-draft", "Revisar el borrador", "Verifica código, sección, serie, vigencias y valores. Usa el lápiz para corregir una fila o la papelera para quitarla del borrador.", "Review the draft", "Check the code, section, series, retention periods and values. Use the pencil to edit a row or the trash icon to remove it from the draft."],
-    [".admin-cadido-file", "Importar desde Excel", "Descarga la plantilla, conserva la hoja CADIDO y sus encabezados y llena cada fila. Indica los dos plazos en años y separa los valores documentales con comas. Selecciona un archivo .xlsx de hasta 2 MB.", "Import from Excel", "Download the template and keep the CADIDO sheet and its headers. Enter both retention periods in years and separate documentary values with commas. Select an .xlsx file up to 2 MB."],
-    ['button[value="excel"]', "Validar y activar", "Pulsa Crear edición e importar y confirma. Si se señala un error en un código, plazo o valor, corrige la fila en Excel y vuelve a cargarlo.", "Validate and activate", "Press Create edition and import and confirm. If the system reports a code, retention or value error, correct the Excel row and upload again."],
-  ],
-  permissions: [
-    [".table-titlebar", "Configurar la interfaz por rol", "Esta matriz controla los módulos y acciones que muestra la interfaz. El servidor aplica las reglas de acceso de cada rol. Para cambiar los roles de una persona, abre su ficha desde Usuarios.", "Configure the interface by role", "This matrix controls which modules and actions the interface shows. The server applies each role's access rules. To change a person's roles, open their profile from Users."],
-    [".permission-table thead", "Leer la matriz", "Cada fila es un permiso de interfaz y cada columna un rol. Marca o desmarca la intersección correspondiente. Administrar usuarios permanece activo para el rol Administrador.", "Read the matrix", "Each row is an interface permission and each column a role. Toggle the matching cell. Manage users remains enabled for the Administrator role."],
-    [".table-titlebar button", "Guardar la configuración", "Confirma los cambios para conservarlos. Revisa el mensaje de éxito o corrige el error que aparezca antes de salir.", "Save configuration", "Confirm the changes to keep them. Check for the success message or resolve any error before leaving."],
-  ],
-  "information-access": [
-    [".surface-heading", "Restricciones de consulta", "Administra bloqueos individuales para expedientes de Concentración. Cada cambio se aplica a una persona y a un expediente determinados.", "Viewing restrictions", "Manage individual restrictions for Records Center case files. Each change applies to one person and one case file."],
-    [".admin-information-access__body > .form-grid", "Buscar y seleccionar expediente", "Busca por título, clave archivística, folio o área. Después elige el expediente en la lista para cargar sus usuarios.", "Find and select a case file", "Search by title, archival code, reference or department. Then select a case file to load its users."],
-    [".admin-information-access__record", "Comprobar el expediente", "Verifica el título, la clave, el folio y el área antes de cambiar el acceso de una persona.", "Check the case file", "Verify the title, code, reference and department before changing someone's access."],
-    [".admin-information-access__users input", "Buscar a la persona", "Filtra empleados y encargados por nombre, correo o área.", "Find the person", "Filter staff and leads by name, email or department."],
-    [".admin-information-access__users table", "Bloquear o restaurar", "Revisa la columna Restricción. Pulsa Bloquear acceso o Restaurar acceso y confirma la persona y el expediente. Restaurar retira el bloqueo individual. La consulta vuelve a depender de los permisos habituales.", "Block or restore access", "Check the Restriction column. Press Block access or Restore access and confirm the person and case file. Restoring removes the individual block, so normal permissions apply again."],
-  ],
-  "physical-layout": [
-    [".surface-heading", "Ubicación física de Concentración", "Administra las salas, estantes, niveles y secciones disponibles para recibir y reubicar expedientes.", "Physical locations", "Manage rooms, shelves, levels and sections available for receiving and moving case files."],
-    [".physical-layout-grid > div > label", "Archivo y sala", "Selecciona la zona y sala. Pulsa un estante en el croquis para ver sus niveles y secciones.", "Archive and room", "Choose the location and room. Select a shelf in the diagram to see its levels and sections."],
-    [".physical-shelf-buttons", "Seleccionar el alcance", "Elige estante, nivel y sección según lo que necesites revisar. Todo el estante y Todo el nivel amplían la revisión a sus posiciones interiores.", "Choose the scope", "Select a shelf, level and section as needed. Entire shelf and Entire level include their inner locations."],
-    [".physical-layout-grid > form h3", "Agregar ubicación", "Para una sala nueva, marca la opción y escribe la zona y la sala. En una sala existente, selecciona el estante o nivel padre si corresponde, elige el tipo e indica un número del 1 al 255. Confirma para guardarlo.", "Add a location", "For a new room, enter the zone and room. In an existing room, select the parent shelf or level as needed, choose the type and enter a number from 1 to 255. Confirm to save."],
-    [".physical-layout-grid > div > button", "Revisar para retirar", "El sistema consulta los expedientes de la ubicación marcada. Si está vacía, puedes retirarla con confirmación. Si está ocupada, primero reubica sus expedientes.", "Review before removal", "The system checks the selected location for case files. Confirm to remove an empty location. If occupied, move its case files first."],
-    [".physical-layout-grid ~ div form .table-scroll", "Elegir expedientes para mover", "Marca los expedientes disponibles o usa Seleccionar disponibles. Los expedientes en préstamo deben devolverse antes de poder moverlos.", "Choose files to move", "Select available case files individually or use Select available. Files on loan must be returned before you can move them."],
-    [".physical-layout-grid ~ div form .form-grid", "Elegir destino y confirmar", "Selecciona un destino completo, pulsa Reubicar seleccionados y confirma. Cuando la ubicación original quede vacía, podrás retirarla.", "Choose the destination and confirm", "Select a complete destination, press Move selected and confirm. Once the original location is empty, you can remove it."],
-    [".physical-layout-grid ~ div > div > div > button", "Retirar ubicación vacía", "Comprueba el nombre y alcance de la ubicación antes de confirmar el retiro del catálogo.", "Remove an empty location", "Check the name and scope of the location before confirming its removal from the directory."],
-  ],
-  "transfer-tests": [
-    [".surface-heading", "Modo de pruebas de transferencias", "Usa esta opción para probar el flujo con inventarios recién registrados, expedientes abiertos o plazos pendientes. Las solicitudes de prueba se guardan en la misma base de datos.", "Transfer test mode", "Use this option to test the workflow with new inventories, open case files or pending retention periods. Test requests are stored in the same database."],
-    [".transfer-test-settings__switch", "Activar o desactivar", "Revisa el estado actual y confirma el cambio. Apaga el modo al terminar para que las transferencias vuelvan a validar el cierre y los plazos habituales.", "Turn test mode on or off", "Check the current state and confirm the change. Turn it off when finished to restore normal closure and retention checks."],
+    ...ordered("form > .form-grid > .form-field", [
+      ["Año de la edición", "Indica un año de edición que aún no esté registrado.", "Edition year", "Enter an edition year that has not been registered."],
+      ["Nombre de la edición", "Escribe el nombre que permitirá reconocer la edición al asignar CADIDO a un área.", "Edition name", "Enter the name used to identify the edition during department assignments."],
+      ["Referencia documental", "Si aplica, captura la referencia del documento del que procede el catálogo.", "Documentary reference", "Enter the source document reference when applicable."],
+    ]),
+    [".admin-cadido-manual-actions .button--secondary", "Agregar manualmente", "Abre la ficha de una serie para agregarla al borrador. La ficha tiene su propio recorrido.", "Add manually", "Open a series form to add it to the draft. The form has its own walkthrough."],
+    ['.admin-cadido-draft button[aria-label^="Editar"]', "Editar serie del borrador", "Reabre esta ficha y conserva el resto de las series capturadas.", "Edit draft series", "Reopen this series while preserving other draft entries."],
+    ['.admin-cadido-draft button[aria-label^="Quitar"]', "Quitar serie del borrador", "Confirma el retiro de la fila del borrador.", "Remove draft series", "Confirm removal of this row from the draft."],
+    ['button[value="manual"]', "Crear y activar edición", "Guarda la edición con todas las series del borrador. Después puedes autorizar sus series por área.", "Create and activate edition", "Save the edition with all draft series. You can then authorize the series by department."],
+    [".admin-cadido-method:has(.admin-cadido-file) .button--secondary", "Descargar plantilla", "Descarga el formato Excel. Completa la hoja CADIDO y conserva sus encabezados.", "Download template", "Download the Excel form. Fill out the CADIDO sheet and keep its headers."],
+    [".admin-cadido-file", "Archivo de edición", "Selecciona un archivo .xlsx de hasta 2 MB con las series, los plazos en años y los valores separados por comas.", "Edition file", "Choose an .xlsx file up to 2 MB with series, retention terms in years and comma-separated values."],
+    ['button[value="excel"]', "Crear edición e importar", "Valida el archivo y activa la edición. Si hay un error, corrige la fila indicada y vuelve a cargar el Excel.", "Create edition and import", "Validate the file and activate the edition. If an error is reported, correct the indicated row and upload again."],
   ],
   "cadido-modal": [
-    ["#cadido-manual-heading", "Capturar una serie", "Agrega una serie al borrador o corrige la que abriste. La serie queda en la lista de captura hasta crear y activar la edición.", "Enter a series", "Add a series to the draft or correct the selected one. It stays in the draft until you create and activate the edition."],
-    [".form-grid", "Código, nombres y vigencias", "Usa el código oficial, por ejemplo 1C.11. Captura los nombres completos de sección y serie. Completa ambos plazos en años enteros de acuerdo con el catálogo.", "Code, names and retention", "Use the official code, for example 1C.11. Enter the full names of the section and series, and both retention periods in whole years."],
-    [".admin-cadido-values", "Valores documentales", "Marca al menos un valor aplicable. Pulsa Agregar serie o Guardar serie para volver al borrador con la ficha actualizada.", "Documentary values", "Select at least one applicable value. Press Add series or Save series to return to the updated draft."],
+    ["#cadido-manual-heading", "Capturar serie", "Completa la ficha para agregar o actualizar una serie en el borrador.", "Enter a series", "Complete the form to add or update a draft series."],
+    ...ordered(".form-grid > .form-field", [
+      ["Código CADIDO", "Usa el código oficial que identifica la serie, como 1C.11.", "CADIDO code", "Use the official series code, such as 1C.11."],
+      ["Nombre de la sección", "Captura el nombre completo de la sección que agrupa esta serie.", "Section name", "Enter the full name of the section containing this series."],
+      ["Nombre de la serie documental", "Captura el nombre oficial de la serie.", "Record series name", "Enter the official name of the series."],
+      ["Vigencia en Trámite", "Indica los años enteros que marca el catálogo para Archivo de Trámite.", "Filing retention", "Enter the whole years specified for the Filing Archive."],
+      ["Vigencia en Concentración", "Indica los años enteros para Archivo de Concentración.", "Records Center retention", "Enter whole years for the Records Center."],
+    ]),
+    ...ordered(".admin-cadido-values > label", [
+      ["Administrativo", "Marca este valor si el catálogo lo reconoce para la serie.", "Administrative", "Select this value if the catalog identifies it for the series."],
+      ["Legal", "Marca este valor si la serie tiene valor legal según el catálogo.", "Legal", "Select this value if the catalog identifies legal value."],
+      ["Fiscal", "Marca este valor cuando el catálogo indique valor fiscal.", "Fiscal", "Select this value when the catalog identifies fiscal value."],
+      ["Contable", "Marca este valor cuando el catálogo indique valor contable.", "Accounting", "Select this value when the catalog identifies accounting value."],
+      ["Técnico", "Marca este valor cuando el catálogo indique valor técnico. Debe quedar seleccionado al menos un valor aplicable.", "Technical", "Select this value when the catalog identifies technical value. At least one applicable value must be selected."],
+    ]),
+    cancel,
+    save('.form-actions button[type="submit"]', "Guardar serie en el borrador", "Incorpora la ficha al borrador. La edición se crea desde la pantalla anterior.", "Save series to draft", "Add the entry to the draft. Create the edition from the previous screen."),
+  ],
+  permissions: [
+    [".permission-table thead th:first-child", "Permiso de interfaz", "Cada fila corresponde a una acción. Marca la casilla del rol correspondiente para mostrarle esa acción. El servidor sigue aplicando las reglas de acceso.", "Interface permission", "Each row is an action. Select the checkbox for the role that should see it. Server access rules still apply."],
+    ...roleOptions.map((copy, index): Rule => [`.permission-table thead th:nth-child(${index + 2})`, copy[0], "Las casillas de esta columna configuran la interfaz de este rol.", copy[2], "Checkboxes in this column configure the interface for this role."]),
+    ...permissions.flatMap(([title, es, englishTitle, en], rowIndex) =>
+      roleOptions.map(([role, , englishRole], roleIndex): Rule => [
+        `.permission-table tbody tr:nth-child(${rowIndex + 1}) td:nth-child(${roleIndex + 2}) .matrix-check`,
+        `${title} · ${role}`, es, `${englishTitle} · ${englishRole}`, en,
+      ])),
+
+    save(".table-titlebar .button--primary", "Guardar configuración", "Confirma los cambios de la matriz para aplicar la configuración de la interfaz.", "Save configuration", "Confirm matrix changes to apply the interface configuration."),
   ],
   "roles-modal": [
-    ["#permissions-title", "Cambiar roles del usuario", "Verifica la cuenta seleccionada antes de hacer cambios. Debe conservar al menos un rol.", "Change user roles", "Confirm the selected account before making changes. It must retain at least one role."],
-    [".modal-role-list", "Roles asignados", "Marca los roles que necesita la persona y desmarca los demás. Tu propia cuenta debe conservar el rol Administrador.", "Assigned roles", "Select the roles the person needs and clear the others. Your own account must retain the Administrator role."],
-    [".effective-permissions", "Vista previa de permisos", "El resumen reúne los permisos de interfaz de los roles seleccionados. Revisa la combinación antes de guardar.", "Permissions preview", "This summary combines interface permissions from the selected roles. Review the combination before saving."],
-    [".modal__footer", "Guardar roles", "Pulsa Guardar roles y confirma. Usa Cancelar para cerrar el diálogo sin aplicar la selección.", "Save roles", "Press Save roles and confirm. Use Cancel to close the dialog without applying the selection."],
+    ["#permissions-title", "Cuenta seleccionada", "Comprueba de quién es la cuenta antes de asignar o quitar roles.", "Selected account", "Confirm which account you are editing before assigning or removing roles."],
+    ...ordered(".modal-role-list > label", roleOptions),
+    [".effective-permissions strong", "Permisos resultantes", "Este total combina los permisos de interfaz de los roles marcados.", "Resulting permissions", "This count combines interface permissions for selected roles."],
+    ['.modal__header button', "Cerrar", "Cierra la ventana sin guardar la selección de roles.", "Close", "Close the dialog without saving role selections."],
+    cancel,
+    save(".modal__footer .button--primary", "Guardar roles", "Deja al menos un rol y confirma para aplicar la nueva asignación.", "Save roles", "Keep at least one role and confirm to apply the new assignment."),
+  ],
+  "information-access": [
+    ['.admin-information-access__body > .form-grid input', "Buscar expediente", "Busca por título, clave archivística, folio o área para acotar el selector.", "Find a file", "Search by title, archival code, reference or department to narrow the selector."],
+    ['.admin-information-access__body > .form-grid select', "Expediente de Concentración", "Elige el expediente cuyo acceso vas a revisar. Carga la lista de personas vinculadas a la consulta.", "Records Center file", "Choose the file whose access you want to review. This loads the people available for the restriction."],
+    [".admin-information-access__record", "Expediente seleccionado", "Comprueba su título, clave, folio y área antes de cambiar el acceso.", "Selected file", "Verify title, code, reference and department before changing access."],
+    [".admin-information-access__users input", "Buscar empleado o encargado", "Acota la lista por nombre, correo o área.", "Find staff or a department lead", "Narrow the list by name, email or department."],
+    [".admin-information-access__users th:nth-child(3)", "Restricción", "Bloqueado indica una restricción individual. Sin bloqueo adicional indica que se aplican los permisos habituales.", "Restriction", "Blocked means an individual restriction applies. No additional block means normal permissions determine access."],
+    [".admin-information-access__users button:has(.lucide-lock-keyhole)", "Bloquear acceso", "Confirma para impedir que esa persona consulte el expediente seleccionado.", "Block access", "Confirm to prevent this person from viewing the selected file."],
+    [".admin-information-access__users button:has(.lucide-unlock-keyhole)", "Restaurar acceso", "Quita el bloqueo individual. Los permisos habituales determinan si la persona puede consultar el expediente.", "Restore access", "Remove the individual block. Normal permissions determine whether the person can view the file."],
+  ],
+  "physical-layout": [
+    [".physical-layout-grid > div > label select", "Archivo y sala", "Cambia la zona y sala que se muestran en el croquis. Al cambiar de sala se limpia la selección de estante, nivel y sección.", "Archive and room", "Change the zone and room shown in the diagram. Changing rooms clears the shelf, level and section selection."],
+    [".physical-shelf-buttons button", "Estante del croquis", "Pulsa el número del estante para cargar sus niveles y elegir qué posición revisar.", "Shelf in the diagram", "Choose the shelf number to load its levels and select a position to inspect."],
+    ...ordered(".physical-layout-grid > div > .form-grid > label", [
+      ["Nivel", "Selecciona un nivel para acotar la revisión o Todo el estante para incluir todos sus niveles.", "Level", "Select a level to narrow the review, or Entire shelf to include every level."],
+      ["Sección", "Elige una sección del nivel o Todo el nivel para incluir todas sus secciones.", "Section", "Choose a section in the level, or Entire level to include all its sections."],
+    ]),
+    [".physical-layout-grid > div > button", "Revisar para retirar", "Consulta qué expedientes ocupan la posición seleccionada. Si está ocupada, primero reubica sus expedientes.", "Review before removal", "Check which files occupy the selected location. Move its files before removing an occupied location."],
+    ['.physical-layout-grid > form label:has(input[type="checkbox"])', "Agregar a una sala nueva", "Activa esta casilla para capturar la zona y la sala junto con su primer estante.", "Add to a new room", "Select this to enter a zone and room with its first shelf."],
+    ...ordered(".physical-layout-grid > form > div > label", [
+      ["Archivo o zona", "Identifica la zona del archivo donde se ubicará la sala nueva.", "Archive or zone", "Identify the archive zone containing the new room."],
+      ["Sala", "Escribe el nombre de la sala para que pueda elegirse en el croquis.", "Room", "Enter the room name so it can be selected in the diagram."],
+    ]),
+    [".physical-layout-grid > form select", "Tipo de ubicación", "Elige Estante, Nivel o Sección. Para agregar un nivel o una sección, selecciona antes su ubicación padre en el croquis.", "Location type", "Choose Shelf, Level or Section. Select the parent location in the diagram before adding a level or section."],
+    ['.physical-layout-grid > form input[type="number"]', "Número", "Escribe un número entero del 1 al 255 para la posición que vas a agregar.", "Number", "Enter a whole number from 1 to 255 for the location you are adding."],
+    save('.physical-layout-grid > form button[type="submit"]', "Agregar ubicación", "Comprueba la posición, el tipo y el número. Confirma para incorporarla al catálogo.", "Add location", "Check the position, type and number. Confirm to add it to the directory."),
+    ['.physical-layout-grid ~ div form tbody input[type="checkbox"]', "Marcar expediente para mover", "Marca solo los expedientes que compartirán el destino. Los expedientes prestados se deben devolver antes de moverlos.", "Select a file to move", "Select only files that share a destination. Files on loan must be returned before they can be moved."],
+    ['.physical-layout-grid ~ div form button[type="button"]', "Seleccionar disponibles", "Marca hasta 1,000 expedientes disponibles de la ubicación revisada.", "Select available", "Select up to 1,000 available files in the inspected location."],
+    ...ordered(".physical-layout-grid ~ div form .form-grid > label", [
+      ["Archivo y sala de destino", "Elige la zona y sala a las que moverás los expedientes marcados.", "Destination archive and room", "Choose the zone and room for the selected files."],
+      ["Estante de destino", "Selecciona el estante donde se guardará el grupo.", "Destination shelf", "Select the shelf where the group will be stored."],
+      ["Nivel de destino", "Selecciona el nivel dentro del estante elegido.", "Destination level", "Select a level in the chosen shelf."],
+      ["Sección física de destino", "Selecciona la sección exacta donde quedarán los expedientes.", "Destination section", "Select the exact section where the files will be stored."],
+    ]),
+    save('.physical-layout-grid ~ div form button[type="submit"]', "Reubicar seleccionados", "Confirma el destino completo para actualizar la ubicación de los expedientes marcados.", "Move selected", "Confirm the complete destination to update the selected files' location."),
+    [".physical-layout-grid ~ div > div > div > button", "Retirar ubicación", "Retira del catálogo la posición revisada cuando esté vacía. Verifica su alcance y confirma.", "Remove location", "Remove the inspected location once it is empty. Verify the scope and confirm."],
+  ],
+  "transfer-tests": [
+    [".transfer-test-settings__switch", "Modo de pruebas", "Cambia el interruptor y confirma. Al activarlo se pueden enviar expedientes abiertos o con plazo pendiente; se guardan en la misma base de datos. Al desactivarlo se restauran las validaciones habituales.", "Test mode", "Toggle the switch and confirm. Test mode permits open files or pending terms and uses the same database. Turning it off restores normal checks."],
+  ],
+  activity: [
+    ['[data-area-tour="admin"]:not(:has(.area-control__hero)) .area-control__filters input', "Buscar usuario", "Escribe parte del nombre, correo o área para localizar a la persona.", "Find a user", "Enter part of a name, email or department to find the person."],
+    [".area-control__area-filter select", "Filtrar personal por área", "Selecciona el área cuyo personal quieres consultar.", "Filter staff by department", "Choose the department whose staff you want to review."],
+    [".area-control__table .record-actions button", "Acciones de la persona", "Abre el menú de tres puntos y selecciona Ver detalle y bitácora para consultar la ficha.", "Staff actions", "Open the three-dot menu and choose View details and activity log."],
+    [".area-control > .text-button", "Volver al personal", "Regresa al listado para consultar a otra persona.", "Back to staff", "Return to the list to review another person."],
+    ...pagination(".area-control__pagination"),
+    ...ordered(".area-control__stats > div", [
+      ["Archivos de trámite activos", "Cuenta los inventarios de la persona que todavía están activos en Trámite.", "Active Filing inventories", "Counts the person's inventories still active in Filing."],
+      ["Inventarios enviados a Concentración", "Cuenta los inventarios enviados a Concentración que aparecen en esta ficha.", "Inventories sent to the Records Center", "Counts inventories sent to the Records Center in this profile."],
+      ["Expedientes relacionados", "Indica la cantidad de expedientes que puedes consultar en esta ficha.", "Related case files", "Shows the number of case files available in this profile."],
+      ["Movimientos de bitácora consultados", "Indica cuántos registros de actividad se cargaron para esta persona.", "Activity entries loaded", "Shows how many activity entries were loaded for this person."],
+    ]),
+    ...ordered(".area-control__activity thead th", [
+      ["Fecha y hora", "Identifica cuándo ocurrió el movimiento registrado.", "Date and time", "Identify when the recorded event occurred."],
+      ["Movimiento", "Distingue el tipo de evento, como un acceso, un alta o una recepción.", "Action", "Identify the event type, such as sign-in, creation or receipt."],
+      ["Detalle", "Lee los datos que permiten identificar qué expediente, inventario o solicitud intervino.", "Details", "Read information identifying the associated case file, inventory or request."],
+      ["Quién lo realizó", "Identifica a la cuenta que ejecutó la operación cuando está registrada.", "Performed by", "Identify the account that performed the action when recorded."],
+      ["Origen", "Consulta el origen registrado para el movimiento.", "Source", "Check the recorded source of the event."],
+    ]),
   ],
   confirmation: [
-    ["h3", "Revisar la operación", "Lee la acción y los datos que indica la ventana. Verifica que sean los que seleccionaste antes de continuar.", "Review the operation", "Read the action and details shown in this dialog. Verify they match your selection before proceeding."],
-    [".archive-confirm-dialog__buttons", "Confirmar o cancelar", "El botón de la derecha aplica la operación mostrada. Si necesitas corregir algo, pulsa Cancelar y vuelve a la pantalla anterior.", "Confirm or cancel", "The right-hand button applies the operation shown. If something needs correcting, press Cancel to return."],
+    ["#archive-confirm-heading", "Operación pendiente", "Comprueba el título de la acción y, debajo, los datos de lo que se aplicará.", "Pending operation", "Check the action title and the details of what will be applied."],
+    [".archive-confirm-dialog__close", "Cerrar confirmación", "Vuelve a la pantalla anterior sin aplicar la operación.", "Close confirmation", "Return to the previous screen without applying the operation."],
+    [".archive-confirm-dialog__buttons .button--secondary", "Cancelar", "Descarta esta confirmación y permite corregir la selección.", "Cancel", "Dismiss this confirmation so you can correct the selection."],
+    [".archive-confirm-dialog__buttons button:last-child", "Confirmar", "Aplica la operación indicada en el encabezado. Comprueba los detalles antes de pulsarlo.", "Confirm", "Apply the action named in the heading. Verify the details before pressing it."],
   ],
 };
 
@@ -106,12 +268,29 @@ export function administrationTour(root: HTMLElement, modal: HTMLElement | null,
     : modal ? null
     : root.querySelector<HTMLElement>("[data-admin-tour-screen]")?.dataset.adminTourScreen
       ?? root.querySelector<HTMLElement>('[data-admin-tour-tab][aria-selected="true"]')?.dataset.adminTourTab;
-  if (key === "activity") return areaControlTour(root, language, visible, "admin");
   if (!key) return [];
+
   const scope = modal ?? root;
-  return (screens[key] ?? []).flatMap(([selector, title, description, englishTitle, englishDescription]) => {
-    const target = [...scope.querySelectorAll<HTMLElement>(selector)].find(visible);
-    return target ? [{ target, title: language === "en" ? englishTitle : title,
-      description: language === "en" ? englishDescription : description }] : [];
-  });
+  const steps: { target: HTMLElement; title: string; description: string }[] = [];
+  const used = new Set<HTMLElement>();
+  const add = (step: typeof steps[number]) => {
+    if (used.has(step.target)) return;
+    used.add(step.target);
+    steps.push(step);
+  };
+  const addRules = (rules: readonly Rule[]) => {
+    for (const [selector, title, description, englishTitle, englishDescription] of rules) {
+      const target = [...scope.querySelectorAll<HTMLElement>(selector)].find(node => visible(node) && !used.has(node));
+      if (target) add({ target, title: language === "en" ? englishTitle : title,
+        description: language === "en" ? englishDescription : description });
+    }
+  };
+  if (key === "activity") {
+    for (const step of areaControlTour(root, language, visible, "admin")) {
+      if (step.target.matches("[data-area-tour-tab], .area-control__hero")) add(step);
+    }
+  }
+  addRules(screens[key] ?? []);
+  if (!modal) addRules(tabs);
+  return steps;
 }
