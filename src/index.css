@@ -8955,7 +8955,7 @@
   background: #f1f1ec;
 }
 .concentration-directory .concentration-directory__series { padding: 0; background: transparent; }
-.concentration-directory .tramite-series-table { min-width: 610px; border-collapse: separate; border-spacing: 0 9px; background: transparent; }
+.concentration-directory .tramite-series-table { min-width: 610px; border-collapse: separate; border-spacing: 0; background: transparent; }
 .concentration-directory .tramite-series-table > thead > tr > th { background: #e6e7df; color: #35433b; }
 .concentration-directory .tramite-series-table > thead > tr > th:first-child { width: 54%; }
 .concentration-directory .concentration-directory__series-row > td {
@@ -8966,6 +8966,14 @@
 .concentration-directory .concentration-directory__series-row > td:first-child { border-left: 4px solid var(--gold-600); border-radius: 8px 0 0 8px; }
 .concentration-directory .concentration-directory__series-row > td:last-child { border-right: 1px solid #d6d9cf; border-radius: 0 8px 8px 0; }
 .concentration-directory .concentration-directory__series-row.is-open > td { background: #e9ebe2; color: #25443a; border-color: #b5bdac; }
+.concentration-directory .concentration-directory__series-row.is-open > td:first-child { border-left-color: var(--gold-600); border-bottom-left-radius: 0; }
+.concentration-directory .concentration-directory__series-row.is-open > td:last-child { border-bottom-right-radius: 0; }
+.concentration-directory .concentration-directory__series-gap > td {
+  height: 16px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
 .concentration-directory .concentration-directory__series-row.is-open .concentration-inventory-toggle { color: #25443a; }
 .concentration-directory .concentration-inventory-toggle {
   display: grid;
@@ -8984,8 +8992,10 @@
 .concentration-directory .concentration-directory__expedients {
   padding: 16px;
   background: #fff9ed;
-  border-left: 4px solid #a98748;
-  border-radius: 8px;
+  border: 1px solid #b5bdac;
+  border-top: 0;
+  border-left: 4px solid var(--gold-600);
+  border-radius: 0 0 8px 8px;
 }
 .concentration-directory__expedient-heading { display: flex; align-items: center; gap: 10px; color: #57421f; line-height: 1.45; }
 .concentration-directory .concentration-expedient-table > thead > tr > th { background: #f3e5cb; color: #504020; }
@@ -9076,3 +9086,11 @@
 
 .workspace-preferences-dialog fieldset.workspace-preferences-dialog__fields { padding: 20px; }
 .workspace-preferences-dialog fieldset:disabled { opacity: .68; }
+
+.concentration-directory__series-end {
+  margin: 12px 0 0;
+  padding-top: 8px;
+  border-top: 1px solid #e6d9bd;
+  color: #665333;
+  font-size: .75rem;
+}

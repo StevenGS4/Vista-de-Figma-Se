@@ -1,5 +1,5 @@
 import { useInterfaceText } from "./WorkspacePreferences";
-import { Fragment, useMemo, useState, type ReactNode } from "react";
+import { Fragment, useId, useMemo, useState, type ReactNode } from "react";
 import { Archive, ChevronDown, ChevronLeft, ChevronRight, Files, FolderTree, LockKeyhole, Search, SlidersHorizontal } from "lucide-react";
 import { areaName } from "./data";
 import type { ArchivalRecord } from "./records";
@@ -172,6 +172,7 @@ function SeriesDirectory({series,actions,onView,isLocked}:{
   series:Map<string,ArchivalRecord[]>;actions:(record:ArchivalRecord)=>ReactNode;onView?:(record:ArchivalRecord)=>void;isLocked:(record:ArchivalRecord)=>boolean;
 }){
   const t = useInterfaceText();
+  const groupId = useId();
   const [filter,setFilter]=useState("");
   const [showFilter,setShowFilter]=useState(false);
   const [expanded,setExpanded]=useState<string[]>([]);
@@ -185,21 +186,25 @@ function SeriesDirectory({series,actions,onView,isLocked}:{
     </div>
     <table className="data-table tramite-series-table">
       <thead><tr><th>{t("Serie","Series")}</th><th>{t("Expediente más antiguo","Oldest record")}</th><th>{t("Ingreso más reciente","Most recent receipt")}</th><th>{t("Último expediente agregado","Most recently added record")}</th><th>{t("Expedientes","Records")}</th></tr></thead>
-      <tbody>{[...series].filter(([key])=>!filter||!series.has(filter)||key===filter).map(([key,items])=>{
+      {[...series].filter(([key])=>!filter||!series.has(filter)||key===filter).map(([key,items],index)=>{
         const open=expanded.includes(key);
-        return <Fragment key={key}>
+        const detailsId = `${groupId}-${index}`;
+        return <tbody key={key}>
           <tr className={open?"concentration-directory__series-row is-open":"concentration-directory__series-row"}><td><button type="button" className="record-number-link concentration-inventory-toggle" aria-expanded={open}
+            aria-controls={open ? detailsId : undefined}
             onClick={()=>setExpanded(previous=>toggleExpanded(previous,key))}>
             <FolderTree size={22} aria-hidden="true"/><strong>{seriesName(items[0])}</strong><ChevronDown size={20} className={open?"is-expanded":""} aria-hidden="true"/>
           </button></td>
           <td>{date(items.map(created).filter(Boolean).sort()[0])}</td><td>{date(added(items[0]))}</td>
           <td>{items[0].title}</td><td>{items.length}</td></tr>
-          {open&&<tr><td colSpan={5} className="concentration-directory__expedients">
-            <h4 className="concentration-directory__expedient-heading"><Files size={21} aria-hidden="true"/>{seriesName(items[0])}</h4>
+          {open&&<tr id={detailsId}><td colSpan={5} className="concentration-directory__expedients">
+            <h4 className="concentration-directory__expedient-heading"><Files size={21} aria-hidden="true"/>{t("Expedientes de","Records in")} {seriesName(items[0])}</h4>
             <Expedients records={items} actions={actions} onView={onView} isLocked={isLocked}/>
+            <p className="concentration-directory__series-end">{t("Fin de la serie","End of series")} · {seriesName(items[0])}</p>
           </td></tr>}
-        </Fragment>;
-      })}</tbody>
+          <tr className="concentration-directory__series-gap" aria-hidden="true"><td colSpan={5} /></tr>
+        </tbody>;
+      })}
     </table>
   </div>;
 }
