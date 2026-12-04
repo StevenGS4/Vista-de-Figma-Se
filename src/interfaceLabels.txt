@@ -1098,3 +1098,4 @@ Fin de vigencia en Concentración|End of Records Center retention
 Área de los expedientes|Records department
 Solicitante de la propuesta|Proposal requester
 Transferir expediente|Transfer case file
+Expedientes pendientes|Outstanding records

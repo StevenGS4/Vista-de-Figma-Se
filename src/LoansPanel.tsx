@@ -1898,19 +1898,40 @@ export default function LoansPanel({
 
   const reportDialog = reportLoan && (
     <div className="modal-backdrop">
-      <section className="modal decision-modal" role="dialog" aria-modal="true" aria-labelledby="issue-loan-report">
-        <div className="modal__header">
-          <div><span>{reportLoan.folio}</span><h2 id="issue-loan-report">{uiLabel("Emitir reporte por tardanza")}</h2></div>
-        </div>
-        <div className="modal__body grid gap-3 text-sm">
-          <p><strong>{uiLabel("Solicitante:")}</strong> {reportLoan.requesterName}</p>
-          <p><strong>{uiLabel("Vencimiento:")}</strong> {formatDate(reportLoan.expectedReturnDate)}</p>
-          <p>{uiLabel("El préstamo no se devolvió en tiempo y forma. Se notificará al solicitante que debe devolverlo a la brevedad.")}</p>
-          <p>{uiLabel("Fecha del préstamo")} {formatDate(reportLoan.loanDate)} · {uiLabel("Fecha del reporte")} {formatDate(todayInTepic())}</p>
-          <p>{uiLabel("Área solicitante")} {areaName(reportLoan.requestingAreaId)}</p>
-          <ul>{reportLoan.items?.filter(item=>!item.returnedDate).map(item=><li key={item.id}>
-            <strong>{item.title}</strong> · {item.number} · {item.inventoryFolio} · {item.filesCount??"—"} {uiLabel("legajos")} · {item.foliosCount??"—"} {uiLabel("folios")} · {uiLabel(physicalCondition(item.deliveryCondition))}
-          </li>)}</ul>
+      <section className="modal decision-modal loan-issue-dialog" role="dialog" aria-modal="true" aria-labelledby="issue-loan-report">
+        <header className="modal__header loan-issue-header">
+          <span className="loan-issue-icon"><FileCheck2 size={23} aria-hidden="true" /></span>
+          <div>
+            <h2 id="issue-loan-report">{uiLabel("Emitir reporte por tardanza")}</h2>
+            <p className="loan-issue-folio">{uiLabel("Folio de préstamo")} · {reportLoan.folio}</p>
+          </div>
+        </header>
+        <div className="modal__body loan-issue-body">
+          <dl className="loan-issue-facts">
+            <div><dt>{uiLabel("Solicitante")}</dt><dd>{reportLoan.requesterName}</dd></div>
+            <div><dt>{uiLabel("Área solicitante")}</dt><dd>{areaName(reportLoan.requestingAreaId)}</dd></div>
+            <div><dt>{uiLabel("Fecha del préstamo")}</dt><dd>{formatDate(reportLoan.loanDate)}</dd></div>
+            <div><dt>{uiLabel("Vencimiento")}</dt><dd>{formatDate(reportLoan.expectedReturnDate)}</dd></div>
+            <div><dt>{uiLabel("Fecha del reporte")}</dt><dd>{formatDate(todayInTepic())}</dd></div>
+          </dl>
+          <p className="loan-issue-notice">
+            <AlertCircle size={18} aria-hidden="true" />
+            {uiLabel("El préstamo no se devolvió en tiempo y forma. Se notificará al solicitante que debe devolverlo a la brevedad.")}
+          </p>
+          {!!reportLoan.items?.some(item => !item.returnedDate) && <section className="loan-issue-records">
+            <h3>{uiLabel("Expedientes pendientes")}</h3>
+            <ul>{reportLoan.items.filter(item => !item.returnedDate).map(item => <li key={item.id}>
+              <div>
+                <strong>{item.title}</strong>
+                <small>{uiLabel("Número de expediente")} · {item.number}</small>
+              </div>
+              <div className="loan-issue-record-meta">
+                <span>{item.filesCount ?? "—"} {uiLabel("legajos")}</span>
+                <span>{item.foliosCount ?? "—"} {uiLabel("folios")}</span>
+                <span>{uiLabel(physicalCondition(item.deliveryCondition))}</span>
+              </div>
+            </li>)}</ul>
+          </section>}
           <label className="form-field"><span>{uiLabel("Motivo de la incidencia")}</span>
             <textarea rows={4} maxLength={2000} value={reportReason} onChange={event=>setReportReason(event.target.value)} required/>
           </label>

@@ -9620,3 +9620,76 @@
 .proposal-review dd { margin: 4px 0 0; font-weight: 650; overflow-wrap: anywhere; }
 .proposal-series-chevron { flex: none; }
 .proposal-series[open] > summary .proposal-series-chevron { transform: rotate(180deg); }
+
+.loan-issue-dialog {
+  width: min(680px, calc(100vw - 28px));
+  overflow-wrap: anywhere;
+}
+
+.loan-issue-dialog .loan-issue-header {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 14px;
+}
+
+.loan-issue-header .loan-issue-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 10px;
+  background: var(--work-primary, #246453);
+  color: var(--work-primary-fg, #fff);
+}
+
+.loan-issue-folio {
+  margin: 4px 0 0;
+  color: var(--work-muted, #526760);
+  font-size: .78rem;
+}
+
+.loan-issue-body { display: grid; gap: 16px; }
+
+.loan-issue-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: 12px 16px;
+  margin: 0;
+  padding: 14px;
+  border: 1px solid var(--gray-200);
+  border-radius: 10px;
+  background: var(--gray-50);
+}
+
+.loan-issue-facts dt, .loan-issue-records small {
+  color: var(--work-muted, #526760);
+  font-size: .78rem;
+}
+
+.loan-issue-facts dd { margin: 3px 0 0; font-weight: 650; }
+
+.loan-issue-notice {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 0;
+  padding: 10px 12px;
+  border-inline-start: 3px solid var(--work-warm-fg, #8b6c3c);
+  background: var(--gray-50);
+  font-size: .85rem;
+}
+.loan-issue-notice svg { flex: none; color: var(--work-warm-fg, #684a17); }
+
+.loan-issue-records {
+  border: 1px solid var(--gray-200);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.loan-issue-records h3 { margin: 0; padding: 9px 12px; background: var(--table-head); font-size: .85rem; font-weight: 700; }
+.loan-issue-records li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; padding: 10px 12px; border-top: 1px solid var(--gray-200); }
+.loan-issue-records small { display: block; }
+.loan-issue-record-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.loan-issue-record-meta span { padding: 2px 7px; border: 1px solid var(--gray-200); border-radius: 999px; background: var(--gray-50); font-size: .75rem; }
+.loan-issue-dialog textarea { min-height: 96px; resize: vertical; }
