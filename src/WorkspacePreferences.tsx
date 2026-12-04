@@ -57,6 +57,15 @@ export function WorkspacePreferencesProvider({userId,children}:{
   },[preferences.language]);
 
   useEffect(() => {
+    document.body.dataset.workPalette = preferences.background;
+    document.body.dataset.workSoftLight = String(preferences.softLight);
+    return () => {
+      delete document.body.dataset.workPalette;
+      delete document.body.dataset.workSoftLight;
+    };
+  },[preferences.background,preferences.softLight]);
+
+  useEffect(() => {
     let active = true;
     async function load() {
       try {

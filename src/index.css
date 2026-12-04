@@ -9007,24 +9007,6 @@
 
 .concentration-directory .concentration-expedient-table > tbody > tr > td:first-child { overflow-wrap: anywhere; }
 
-/* Preferencias de apariencia del espacio de trabajo. */
-.app-main[data-workspace-background="white"] { background: #fff; }
-.app-main[data-workspace-background="gray"] { background: #e6e8e6; }
-.app-main[data-workspace-background="slate"] { background: #292e32; }
-.app-main[data-workspace-background="black"] { background: #000; }
-.app-main[data-workspace-background="blue"] { background: #e7eef7; }
-
-.app-main:is([data-workspace-background="slate"],[data-workspace-background="black"]) .workspace
-  :is(.page-intro,.records-page-heading,.home-greeting,.module-heading,.record-form-top) :is(h1,h2,h3,p) {
-  color: #f4f6f4;
-}
-
-.app-main[data-soft-light="true"] .surface:not(.institutional-inventory-preview) {
-  background-color: #eeebe1;
-}
-.app-main[data-soft-light="true"] :is(.app-header,.workspace input:not([type="checkbox"]),.workspace select,.workspace textarea) {
-  background-color: #f0ede4;
-}
 .app-main[data-reduce-motion="true"] *,
 .app-main[data-reduce-motion="true"] *::before,
 .app-main[data-reduce-motion="true"] *::after {

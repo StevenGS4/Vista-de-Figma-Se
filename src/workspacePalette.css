@@ -1,0 +1,236 @@
+@media screen {
+  body[data-work-palette] {
+    --work-bg: #edf1ed;
+    --work-panel: #f7f9f6;
+    --work-subpanel: #e9efea;
+    --work-control: #f2f5f0;
+    --work-line: #b5c3b9;
+    --work-fg: #20362d;
+    --work-muted: #475b50;
+    --work-link: #1a5948;
+    --work-active: #dceae0;
+    --work-warm: #eee6d5;
+    --work-warm-fg: #574622;
+    --work-error: #f4e2e5;
+    --work-error-fg: #872940;
+    --work-primary: #246453;
+    --work-primary-fg: #fff;
+    --work-scheme: light;
+  }
+
+  body[data-work-palette="white"] {
+    --work-bg: #fff;
+    --work-panel: #fff;
+    --work-subpanel: #f0f4f1;
+    --work-control: #f8faf8;
+  }
+
+  body[data-work-palette="gray"] {
+    --work-bg: #d8dcd9;
+    --work-panel: #e9ece9;
+    --work-subpanel: #dfe5e1;
+    --work-control: #e5eae6;
+  }
+
+  body[data-work-palette="blue"] {
+    --work-bg: #dce7f3;
+    --work-panel: #eaf1f8;
+    --work-subpanel: #dce8f3;
+    --work-control: #e4edf6;
+    --work-line: #a6bacb;
+    --work-active: #cfdfef;
+    --work-fg: #1d3044;
+    --work-muted: #3e5469;
+    --work-link: #22516e;
+  }
+
+  body:is([data-work-palette="slate"],[data-work-palette="black"]) {
+    --work-bg: #22272b;
+    --work-panel: #2c3337;
+    --work-subpanel: #343e41;
+    --work-control: #252c30;
+    --work-line: #59696c;
+    --work-fg: #eaf0ed;
+    --work-muted: #b9c8c3;
+    --work-link: #a3e2cd;
+    --work-active: #334e46;
+    --work-warm: #42392c;
+    --work-warm-fg: #f2d9a6;
+    --work-error: #482b32;
+    --work-error-fg: #ffc2cc;
+    --work-primary: #276656;
+    --work-scheme: dark;
+  }
+
+  body[data-work-palette="black"] {
+    --work-bg: #000;
+    --work-panel: #151819;
+    --work-subpanel: #202526;
+    --work-control: #101414;
+    --work-line: #485456;
+    --work-active: #253b34;
+    --work-warm: #342b20;
+  }
+
+  /* Soft light warms each surface without dimming text or icons. */
+  body[data-work-palette][data-work-soft-light="true"] {
+    --work-surface: color-mix(in srgb, var(--work-panel) 90%, #a28b61);
+    --work-secondary: color-mix(in srgb, var(--work-subpanel) 92%, #a28b61);
+    --work-field: color-mix(in srgb, var(--work-control) 90%, #a28b61);
+  }
+
+  /* Scope the palette to content and floating panels. The sidebar is a sibling. */
+  body[data-work-palette]:not([data-work-palette="institutional"][data-work-soft-light="false"])
+    :is(.app-main, .workspace-preferences-dialog, .modal, .archive-confirm-dialog, .admin-cadido-dialog, .record-actions__menu, .guided-tour__card) {
+    color-scheme: var(--work-scheme);
+    color: var(--work-fg);
+    --ink: var(--work-fg);
+    --green-950: var(--work-fg);
+    --green-900: var(--work-fg);
+    --green-800: var(--work-link);
+    --green-100: var(--work-active);
+    --green-50: var(--work-secondary, var(--work-subpanel));
+    --gray-700: var(--work-muted);
+    --gray-600: var(--work-muted);
+    --gray-500: var(--work-muted);
+    --gray-300: var(--work-line);
+    --gray-200: var(--work-line);
+    --gray-100: var(--work-secondary, var(--work-subpanel));
+    --gray-50: var(--work-field, var(--work-control));
+    --white: var(--work-surface, var(--work-panel));
+    --table-head: var(--work-secondary, var(--work-subpanel));
+    --gold-50: var(--work-warm);
+    --wine-50: var(--work-error);
+    --wine-800: var(--work-error-fg);
+    --wine-600: var(--work-error-fg);
+  }
+
+  body[data-work-palette]:not([data-work-palette="institutional"][data-work-soft-light="false"]) .app-main {
+    background: var(--work-bg);
+  }
+
+  body[data-work-palette]:not([data-work-palette="institutional"][data-work-soft-light="false"])
+    :is(.workspace-preferences-dialog, .modal, .archive-confirm-dialog, .admin-cadido-dialog, .record-actions__menu, .guided-tour__card),
+  body[data-work-palette]:not([data-work-palette="institutional"][data-work-soft-light="false"])
+    .app-main :is(.surface, .app-header, .header-popover, .profile-popover, .home-notice-toast, .toast) {
+    background: var(--work-surface, var(--work-panel));
+    border-color: var(--work-line);
+    color: var(--work-fg);
+  }
+
+  body[data-work-palette]:not([data-work-palette="institutional"][data-work-soft-light="false"])
+    :is(.app-main, .workspace-preferences-dialog, .modal, .archive-confirm-dialog, .admin-cadido-dialog, .record-actions__menu, .guided-tour__card) {
+    & :is(
+      .records-filters, .concentration-filters, .transfer-searchbar, .loan-filterbar, .table-filters,
+      .concentration-directory__filters, .concentration-directory__extra,
+      .concentration-directory__section-content, .inventory-expedients__toolbar,
+      .pagination, .modal__header, .modal__footer, .reception-panel,
+      .record-wizard, .record-wizard__content, .form-section, .wizard-progress,
+      .loan-select-page .loan-selection-filters, .loan-detail-page .record-detail-group > details,
+      .primary-builder__stats > div, .primary-builder__filters, .primary-builder__controls,
+      .transfer-tabs, .transfer-request-identity, .profile-popover__head, .profile-popover__section,
+      .admin-cadido-method, .shelf-diagram, .transfer-storage__header,
+      .workspace-preferences-dialog__body > header, .workspace-preferences-dialog__body > footer
+    ) {
+      background: var(--work-secondary, var(--work-subpanel));
+      border-color: var(--work-line);
+    }
+
+    & :is(.data-table, .tramite-sheet, .tramite-sheet__table, .preview-sheet, .table-scroll) {
+      background-color: var(--work-surface, var(--work-panel));
+    }
+
+    & :is(.data-table, .concentration-directory__table, .tramite-sheet) :is(th, .tramite-sheet__columns) {
+      background: var(--work-secondary, var(--work-subpanel));
+      border-color: var(--work-line);
+      color: var(--work-fg);
+    }
+
+    & :is(.data-table, .concentration-directory__table) td,
+    & :is(.tramite-sheet__row, .tramite-sheet__cell) {
+      background-color: var(--work-surface, var(--work-panel));
+      border-color: var(--work-line);
+      color: var(--work-fg);
+    }
+
+    & :is(.concentration-directory__section-row.is-open, .concentration-directory__series-row.is-open) > td,
+    & :is(.data-table tbody tr:hover, .data-table tbody tr[aria-selected="true"]) > td {
+      background-color: var(--work-active);
+      color: var(--work-fg);
+    }
+
+    & .concentration-directory__series-gap > td { background: transparent; }
+
+    & .concentration-directory__expedients,
+    & .concentration-directory__expedients .concentration-expedient-table thead th {
+      background-color: var(--work-warm);
+      color: var(--work-warm-fg);
+    }
+
+    & :is(.concentration-directory__expedient-heading, .concentration-directory__series-end) { color: var(--work-warm-fg); }
+
+    & :is(.search-box, .filter-select, .filter-date, input:not([type="checkbox"],[type="radio"],[type="range"]), select, textarea) {
+      background-color: var(--work-field, var(--work-control));
+      border-color: var(--work-line);
+      color: var(--work-fg);
+    }
+
+    & .search-box input { background: transparent; }
+    & :is(input, textarea)::placeholder { color: var(--work-muted); opacity: .85; }
+    & :is(.button--secondary, .button--outline, .pagination button, .workspace-preferences-swatch) {
+      background: var(--work-field, var(--work-control));
+      border-color: var(--work-line);
+      color: var(--work-fg);
+    }
+    & :is(.button--primary, .surface-heading, .records-filter-head, .table-titlebar, .concentration-directory__heading) {
+      background: var(--work-primary);
+      border-color: var(--work-line);
+      color: var(--work-primary-fg);
+    }
+    & :is(.surface-heading, .records-filter-head, .table-titlebar, .concentration-directory__heading) :is(h2,h3,p) {
+      color: var(--work-primary-fg);
+    }
+    & :is(.button[aria-pressed="true"], .button[aria-expanded="true"], .record-badge--green, .badge--active, .transfer-tabs button.is-active, .primary-builder__tabs button.is-active) {
+      background: var(--work-active);
+      color: var(--work-link);
+      border-color: var(--work-line);
+    }
+    & :is(.record-badge--wine, .badge--inactive, .field-error, .validation-summary) {
+      background-color: var(--work-error);
+      color: var(--work-error-fg);
+    }
+    & :is(.page-intro, .records-page-heading, .record-form-top, .home-greeting, .section-heading, .modal__header) :is(h1,h2,h3,p) {
+      color: var(--work-fg);
+    }
+    & :is(.record-number-link, .concentration-inventory-toggle, .text-button, .header-icon, .profile-logout, .transfer-panel-heading, .transfer-panel-icon) {
+      color: var(--work-link);
+    }
+    & :is(.form-field > span, .detail-field > span, .field-hint, .catalog-note, .record-id, .pagination,
+      .workspace-preferences-help, .primary-builder__stats span, .primary-builder__hint,
+      .shelf-diagram__heading small, .profile-popover__head small, .profile-trigger small) {
+      color: var(--work-muted);
+    }
+
+    & :is(.heading-icon, .step-heading > span, .transfer-panel-icon, .transfer-tabs button > span, .physical-shelf-map td) {
+      background: var(--work-active);
+      color: var(--work-link);
+      border-color: var(--work-line);
+    }
+    & :is(.primary-builder__stats strong, .step-heading h3, .form-section__title h3, .app-header__page h1, .profile-trigger strong) {
+      color: var(--work-fg);
+    }
+
+    /* Utility surfaces inside wizard steps and expanded record groups. */
+    & :is(.bg-white, .bg-gray-50, .bg-slate-50, [class*="bg-[#f"], [class*="bg-[#e"]) {
+      background-color: var(--work-surface, var(--work-panel));
+      border-color: var(--work-line);
+    }
+    & :is(.bg-emerald-50, [class*="bg-[#d"]) {
+      background-color: var(--work-active);
+      border-color: var(--work-line);
+    }
+    & :is([class*="text-[#"], .text-gray-600, .text-gray-700, .text-slate-500, .text-slate-600, .text-slate-700) {
+      color: var(--work-fg);
+    }
+  }
+}

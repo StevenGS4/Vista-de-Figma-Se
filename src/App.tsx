@@ -1046,8 +1046,7 @@ function Application({
         }}
         onOpenTransfer={folio => { setProfileActivity(null); openFolio("transferencias",folio); }}
         onOpenRecord={record => { setProfileActivity(null); openSearchResult(record); }} />}
-      <div className="app-main" data-workspace-background={preferences.background}
-        data-soft-light={preferences.softLight} data-reduce-motion={preferences.reduceMotion}>
+      <div className="app-main" data-reduce-motion={preferences.reduceMotion}>
         <Header
           onSettings={onSettings}
           active={active}
