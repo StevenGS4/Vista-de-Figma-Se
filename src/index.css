@@ -9221,14 +9221,6 @@
 
 .admin-user-detail > .text-button { justify-self: start; }
 
-.admin-session-activity__help {
-  display: grid;
-  gap: 6px;
-  padding: 14px 20px;
-  color: var(--gray-600);
-  line-height: 1.5;
-}
-
 @media (max-width: 650px) {
   :is(.admin-cadido-assignment-table, .area-control__activity, .admin-session-activity) .data-table :is(th, td) {
     padding-inline: 6px;

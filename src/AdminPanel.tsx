@@ -445,7 +445,6 @@ function UserDetail({
             {user.paternalName.charAt(0)}
           </div>
           <div>
-            <span className="record-id">{user.id}</span>
             <h2 data-tour-context="Detalle de usuario">{fullName(user)}</h2>
             <p>{user.email}</p>
           </div>
@@ -486,10 +485,6 @@ function UserDetail({
           <h3>{uiLabel("Actividad de sesión")}</h3>
           <p>{uiLabel("Últimos 100 periodos registrados, en hora de Nayarit.")}</p>
         </div></div>
-        <div className="admin-session-activity__help">
-          <p>{uiLabel("El inicio indica el primer registro del periodo. La última actividad indica la interacción más reciente que registró el sistema.")}</p>
-          <p>{uiLabel("Tras más de cinco minutos sin registros, la siguiente interacción inicia otro periodo. El tiempo observado es la diferencia entre ambas marcas. Para ver acciones específicas, consulta Seguimiento por área → Bitácora.")}</p>
-        </div>
         {activityLoading ? <p className="p-4" role="status">{uiLabel("Cargando actividad…")}</p>
           : activityError ? <p className="p-4 field-error" role="alert">{activityError}</p>
           : periods.length ? <div className="table-scroll"><table className="data-table">
