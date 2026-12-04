@@ -742,7 +742,8 @@ Completa un expediente por fila. Desplázate hacia la derecha para ver los campo
 Configura el encargado y los códigos autorizados para esta área.|Set the department lead and its authorized codes.
 Configura las operaciones autorizadas para cada perfil del sistema.|Set which operations each role is allowed to perform.
 Configura las ubicaciones disponibles para recibir y reubicar expedientes de Concentración.|Set up locations for receiving and relocating records center files.
-Consulta el estado y descarga la relación de expedientes de cada propuesta.|Check the status and download the list of records for each proposal.
+Busca por nombre o número de expediente, o acota por fecha de cierre.|Search by record title or number, or narrow the list by closing date.
+Elige una pestaña según el estado que buscas. Si la fila muestra «Ver detalle», ábrelo para consultar el folio y sus expedientes.|Choose the tab for the status you need. If the row has a “View details” button, open it to see the reference and its records.
 Consulta los expedientes que siguen prestados. Registra la devolución cuando los recibas o emite un reporte de atraso si corresponde.|Review outstanding loans. Record returns when received or issue an overdue report if needed.
 Consulta y exporta encabezados y expedientes sin modificar los registros.|View and export headers and records.
 Controla la entrega física y devolución de expedientes en concentración.|Track the physical handover and return of records center files.
@@ -790,7 +791,7 @@ Módulo preparado para la siguiente etapa.|Module ready for the next stage.
 Movimientos físicos registrados para el expediente.|Physical movements logged for this record.
 Prepara el inventario de transferencia primaria sin modificar la etapa de los expedientes.|Prepare the primary transfer inventory while retaining the current records stage.
 Prepara, revisa y da seguimiento a las transferencias primarias.|Prepare, review and track primary transfers.
-Propón expedientes de Concentración y consulta la resolución de cada solicitud.|Propose records center files for disposal and check each decision.
+Pulsa «Nueva propuesta» y selecciona los expedientes que quieres proponer para baja.|Select “New proposal” and choose the records you want to submit for disposal.
 Registra el préstamo y la entrega física. La autorización queda vinculada a tu cuenta.|Register the loan and physical handover. Approval is linked to your account.
 Registra la entrega firmada y sellada por Administración desde Vista.|Record the signed and stamped Administration handover from View.
 Revisa los campos señalados antes de continuar.|Review the highlighted fields before continuing.

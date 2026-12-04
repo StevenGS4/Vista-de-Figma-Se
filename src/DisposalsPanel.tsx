@@ -342,7 +342,7 @@ export default function DisposalsPanel({ currentUser, role, initialProposalId, o
     <div className="records-page-heading">
       <div>
         <h2>{uiLabel("Bajas")}</h2>
-        <p>{uiLabel("Propón expedientes de Concentración y consulta la resolución de cada solicitud.")}</p>
+        {!candidates && !detail && <p>{uiLabel("Pulsa «Nueva propuesta» y selecciona los expedientes que quieres proponer para baja.")}</p>}
       </div>
       {!candidates && !detail && <div className="flex flex-wrap gap-2">
         {canResolve && <button type="button" className="button button--secondary" disabled={busy}
@@ -396,7 +396,9 @@ export default function DisposalsPanel({ currentUser, role, initialProposalId, o
           })} />}
       </> : <section className="surface primary-builder__panel">
         <div className="primary-builder__heading flex-wrap">
-          <div className="grow"><h3>{uiLabel("Propuestas y resoluciones")}</h3><p>{uiLabel("Consulta el estado y descarga la relación de expedientes de cada propuesta.")}</p></div>
+          <div className="grow"><h3>{uiLabel("Propuestas y resoluciones")}</h3><p>{uiLabel(tab === "available"
+            ? "Busca por nombre o número de expediente, o acota por fecha de cierre."
+            : "Elige una pestaña según el estado que buscas. Si la fila muestra «Ver detalle», ábrelo para consultar el folio y sus expedientes.")}</p></div>
         </div>
         <nav className="primary-builder__tabs m-4" aria-label={uiLabel("Vistas de Bajas")}>
           {tabs.map(item => <button key={item.id} type="button" className={tab === item.id ? "is-active" : ""}
