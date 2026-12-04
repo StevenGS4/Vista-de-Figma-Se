@@ -7,6 +7,7 @@ import { areaControlTour } from "./areaControlTour";
 import { concentrationTour } from "./concentrationTour";
 import type { Role } from "./data";
 import { englishTourRules } from "./englishTour";
+import { loanTour } from "./loanTour";
 import { transferTour } from "./moduleTours";
 import { administrationTour } from "./administrationTour";
 import "./guidedTour.css";
@@ -264,7 +265,9 @@ export default function GuidedTour({ module, role }: { module: string; role: Rol
     const adminSteps = module === "administracion" && workspace
       ? administrationTour(workspace, modal, language, isVisible)
       : [];
-    const available = adminSteps.length ? adminSteps : module === "concentracion" && concentrationRoot
+    const available = module === "prestamos" && concentrationRoot
+      ? loanTour(concentrationRoot, language, isVisible)
+      : adminSteps.length ? adminSteps : module === "concentracion" && concentrationRoot
       ? concentrationTour(concentrationRoot, role, language, isVisible)
       : module === "control-area" && workspace && !modal
         ? areaControlTour(workspace, language, isVisible)
