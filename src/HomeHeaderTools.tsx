@@ -1,3 +1,4 @@
+import MissingLoanDialog from "./MissingLoanDialog";
 import OverdueLoanReminder from "./OverdueLoanReminder";
 import { useLocalizedLabels } from "./interfaceLabels";
 import { useInterfaceText } from "./WorkspacePreferences";
@@ -24,6 +25,8 @@ export default function HomeHeaderTools({user,role,records,transfers,loans,allow
  const [searchOpen,setSearchOpen]=useState(false);
  const [notificationsOpen,setNotificationsOpen]=useState(false);
  const [openReport,setOpenReport]=useState<OverdueLoanReport|null>(null);
+ const [openedMissing,setOpenedMissing]=useState<StoredNotice>();
+ const [dismissedMissing,setDismissedMissing]=useState<string[]>([]);
  const [dismissedReminders,setDismissedReminders]=useState<string[]>([]);
  const [query,setQuery]=useState("");
  const {notices,markRead,reload,error,loading}=useProfileNotices(user.id,role,user.roles);
@@ -31,6 +34,8 @@ export default function HomeHeaderTools({user,role,records,transfers,loans,allow
  const returnReminders=notices.flatMap(notice=>notice.returnReminder
   ? [{id:notice.id,...notice.returnReminder}] : []);
  const showReturnReminder=returnReminders.some(reminder=>!dismissedReminders.includes(reminder.id));
+ const newMissing=pendingNotices.filter(notice=>notice.missingLoan?.active && !dismissedMissing.includes(notice.id));
+ const missingNotices=openedMissing?[openedMissing]:newMissing;
  const unread=pendingNotices.length;
  const notificationButton=useRef<HTMLButtonElement>(null);
  const notificationMenu=useRef<HTMLDivElement>(null);
@@ -42,6 +47,8 @@ export default function HomeHeaderTools({user,role,records,transfers,loans,allow
  useEffect(()=>{
   seen.current=undefined;
   setToasts([]);
+  setOpenedMissing(undefined);
+  setDismissedMissing([]);
  },[noticeScope]);
  useEffect(()=>{
   if(loading||error||!notices.length && !seen.current)return;
@@ -50,7 +57,7 @@ export default function HomeHeaderTools({user,role,records,transfers,loans,allow
    return;
   }
   const known=seen.current.ids;
-  const fresh=notices.filter(notice=>!notice.read&&allowed.includes(notice.module)&&!known.has(notice.id));
+  const fresh=notices.filter(notice=>!notice.read&&allowed.includes(notice.module)&&!known.has(notice.id)&&!notice.missingLoan);
   notices.forEach(notice=>known.add(notice.id));
   if(fresh.length)setToasts(current=>[...current,...fresh]);
  },[allowed,error,loading,noticeScope,notices]);
@@ -77,7 +84,8 @@ export default function HomeHeaderTools({user,role,records,transfers,loans,allow
   if(!await markRead(notice.id))return;
   setNotificationsOpen(false);
   setToasts(current=>current.filter(item=>item.id!==notice.id));
-  if(notice.report)setOpenReport(notice.report);
+  if(notice.missingLoan)setOpenedMissing(notice);
+  else if(notice.report)setOpenReport(notice.report);
   else if(notice.module==="transferencias"||notice.module==="prestamos")
    onSearchFolio(notice.module,notice.targetFolio||notice.detail.split(" · ")[0]);
   else onNavigate(notice.module);
@@ -150,6 +158,10 @@ export default function HomeHeaderTools({user,role,records,transfers,loans,allow
   </div>}
   {showReturnReminder &&
     <OverdueLoanReminder reminders={returnReminders} onClose={()=>setDismissedReminders(returnReminders.map(reminder=>reminder.id))}/>}
+  {!showReturnReminder && !openReport && missingNotices.length > 0 && <MissingLoanDialog notices={missingNotices} onClose={()=>{
+    setDismissedMissing(current=>[...current,...missingNotices.map(notice=>notice.id)]);
+    setOpenedMissing(undefined);
+  }}/> }
   {openReport && createPortal(
     <div className="modal-backdrop">
       <section className="modal decision-modal" role="dialog" aria-modal="true" aria-labelledby="loan-report-notice-title"

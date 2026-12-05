@@ -177,6 +177,7 @@ homeRouter.get('/notificaciones',async(req,res,next)=>{
   const scope=noticeScope(user,role);
   const [personal,staff]=await Promise.all([personalNotices(user.id),staffNotices(user,role)]);
   const reminders=new Map(personal.filter(notice=>notice.returnReminder).map(notice=>[notice.id,notice.returnReminder]));
+  const activeMissing=new Set(staff.filter(notice=>notice.missingLoan).map(notice=>notice.id));
   await saveNotices(user.id,[['',personal.map(({returnReminder,...notice})=>notice)],[scope,staff]]);
   const [rows]=await pool.execute(`SELECT n.contenido,EXISTS (
      SELECT 1 FROM usuario_notificaciones read_notice
@@ -184,7 +185,8 @@ homeRouter.get('/notificaciones',async(req,res,next)=>{
    ) AS seen FROM usuario_notificaciones n WHERE n.usuario_id=? AND n.contexto IN ('',?)`,[user.id,scope]);
   res.set('Cache-Control','private, no-store').json({notices:rows.map(row=>{
    const notice=typeof row.contenido==='string'?JSON.parse(row.contenido):row.contenido;
-   return {...notice,returnReminder:reminders.get(notice.id),read:Number(row.seen)===1};
+   return {...notice,returnReminder:reminders.get(notice.id),read:Number(row.seen)===1,
+    ...(notice.missingLoan?{missingLoan:{...notice.missingLoan,active:activeMissing.has(notice.id)}}:{})};
   })});
  }catch(error){next(error);}
 });

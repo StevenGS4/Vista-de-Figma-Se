@@ -292,9 +292,15 @@ export type LoanReturnReminder = {
  dueDate: string;
  pendingItems: {title: string | null; number: string | null}[];
 };
+export type MissingLoanNotice = {
+ folio: string;
+ dueDate: string;
+ active: boolean;
+ items: { recordId: string; title: string | null; number: string | null; classification: string | null; location: string | null }[];
+};
 export type StoredNotice = {
  id:string;title:string;detail:string;module:"inicio"|"transferencias"|"prestamos";
- targetFolio?:string;date:string;color:"green"|"wine"|"gold";report?:OverdueLoanReport;returnReminder?:LoanReturnReminder;read:boolean;
+ targetFolio?:string;date:string;color:"green"|"wine"|"gold";report?:OverdueLoanReport;returnReminder?:LoanReturnReminder;missingLoan?:MissingLoanNotice;read:boolean;
 };
 export type SessionActivityPeriod = { id:string; startedAt:string; lastActiveAt:string; observedSeconds:number; firstInSession:boolean };
 export const homeApi={

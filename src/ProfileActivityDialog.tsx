@@ -1,3 +1,4 @@
+import MissingLoanDialog from "./MissingLoanDialog";
 import { useLocalizedLabels } from "./interfaceLabels";
 import { useInterfaceText } from "./WorkspacePreferences";
 import { useLiveRevision } from "./liveEvents";
@@ -201,6 +202,7 @@ export default function ProfileActivityDialog({view,user,role,permissions,allowe
   const uiLabel = useLocalizedLabels();
   const dialog = useRef<HTMLDialogElement>(null);
   const t = useInterfaceText();
+  const [openMissing,setOpenMissing] = useState<ProfileNotice>();
   const [personalLoans,setLoans] = useState<PersonalLoan[]>([]);
   const [loading,setLoading] = useState(true);
   const [error,setError] = useState("");
@@ -251,7 +253,10 @@ export default function ProfileActivityDialog({view,user,role,permissions,allowe
       {busy && <p role="status">{t("Cargando…","Loading…")}</p>}
       {message && <p className="field-error" role="alert">{message}</p>}
       {view === "notifications" && <Notifications notices={serverNotices.notices.filter(notice => allowed.includes(notice.module))}
-        markRead={serverNotices.markRead} onOpenNotice={onOpenNotice} loading={busy} error={message} />}
+        markRead={serverNotices.markRead} onOpenNotice={notice => {
+          if (notice.missingLoan) setOpenMissing(notice);
+          else onOpenNotice(notice);
+        }} loading={busy} error={message} />}
       {view === "pending" && <>
         {!loading && !error && !tasks.length && !last && !activeLoans.length && <p className="profile-activity-empty">{t("No tienes pendientes.","You have no pending tasks.")}</p>}
         {tasks.map(({transfer,task}) => <article className="profile-activity-item home-pending--blue" key={transfer.id}>
@@ -272,5 +277,6 @@ export default function ProfileActivityDialog({view,user,role,permissions,allowe
       </>}
       {view === "loans" && <MyLoans reports={serverNotices.notices.flatMap(notice=>notice.report?[notice.report]:[])} targetFolio={targetFolio} loans={personalLoans} today={today} loading={loading} error={error} />}
     </div>
+    {openMissing && <MissingLoanDialog notices={[openMissing]} onClose={() => setOpenMissing(undefined)} />}
   </dialog>;
 }

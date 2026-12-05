@@ -1,4 +1,4 @@
-import { loanTiming } from './loan-timing.js';
+import { loanGraceDays, loanGracePeriod, loanOverdueBefore, loanTiming } from './loan-timing.js';
 import { dateInTepic, todayInTepic } from './tepic-time.js';
 import { pool } from './config/database.js';
 import { roleNames } from './auth-policy.js';
@@ -100,12 +100,14 @@ export async function staffNotices(user, role) {
   });
  }
  if ([roleNames.ADMIN,roleNames.PRESTAMOS].includes(role)) {
-  const today=todayInTepic();
+  const now=new Date();
+  notices.push(...await missingLoanNotices(now));
+  const today=todayInTepic(now);
   const [due]=await pool.execute(`SELECT id,folio,DATE_FORMAT(fecha_prevista,'%Y-%m-%d') AS date,
    DATE_FORMAT(fecha_prestamo,'%Y-%m-%d') AS loanDate
    FROM prestamos WHERE estado='ACTIVO' AND fecha_prevista<=DATE_ADD(?, INTERVAL 5 DAY)`,[today]);
-  const now=new Date();
   for(const row of due){
+   if(loanGracePeriod(row.date,now).expired)continue;
    const {days,overdue,upcoming}=loanTiming(row.loanDate,row.date,now);
    if(!overdue && !upcoming)continue;
    notices.push({
@@ -116,6 +118,34 @@ export async function staffNotices(user, role) {
   }
  }
  return notices;
+}
+
+async function missingLoanNotices(now) {
+ const [rows]=await pool.execute(`SELECT p.id AS loanId,p.folio,
+  DATE_FORMAT(p.fecha_prevista,'%Y-%m-%d') AS dueDate,
+  CAST(e.id AS CHAR) AS recordId,e.titulo_asunto AS title,e.numero_expediente AS number,
+  e.codigo_clasificacion AS classification,
+  CASE WHEN NULLIF(TRIM(e.estante),'') IS NOT NULL THEN
+   CONCAT_WS(' · ',NULLIF(TRIM(e.archivo_zona),''),NULLIF(TRIM(e.lugar_resguardo),''),
+    CONCAT('Estante ',TRIM(e.estante)),CONCAT('Nivel ',NULLIF(TRIM(e.nivel),'')),
+    CONCAT('Sección ',NULLIF(TRIM(e.seccion_fisica),'')),CONCAT('Posición ',NULLIF(TRIM(e.posicion),'')))
+   ELSE NULL END AS location
+  FROM prestamos p JOIN prestamo_expedientes pe ON pe.prestamo_id=p.id
+  JOIN expedientes e ON e.id=pe.expediente_id
+  WHERE p.estado='ACTIVO' AND p.fecha_prevista<DATE_SUB(?,INTERVAL ${loanGraceDays} DAY)
+    AND pe.devuelto_en IS NULL
+  ORDER BY p.id DESC,e.id`,[loanOverdueBefore(now)]);
+ const notices=new Map();
+ for(const {loanId,folio,dueDate,...item} of rows){
+  if(!notices.has(loanId))notices.set(loanId,{
+   id:'loan-missing-'+loanId+'-'+dueDate,title:'Expedientes no entregados',
+   detail:'Consulta los expedientes y su ubicación de resguardo.',module:'prestamos',
+   date:loanGracePeriod(dueDate,now).deadline,color:'wine',
+   missingLoan:{folio,dueDate,active:true,items:[]},
+  });
+  notices.get(loanId).missingLoan.items.push(item);
+ }
+ return [...notices.values()];
 }
 
 export async function saveNotices(userId, batches) {

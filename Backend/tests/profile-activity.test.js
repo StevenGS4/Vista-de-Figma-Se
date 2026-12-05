@@ -6,7 +6,7 @@ process.env.DB_HOST ||= 'localhost';
 process.env.DB_USER ||= 'test';
 process.env.DB_NAME ||= 'test';
 const { pool } = await import('../src/config/database.js');
-const { noticeScope, recordSessionActivity, saveNotices } = await import('../src/profile-activity.js');
+const { noticeScope, recordSessionActivity, saveNotices, staffNotices } = await import('../src/profile-activity.js');
 
 test('el historial se limita al rol asignado y a su área',()=>{
  const user={areaId:'AREA-1',roles:[roleNames.JEFE_AREA]};
@@ -52,4 +52,28 @@ test('una actividad reanuda o inicia otro periodo en la misma sesión según la 
  closed=true;
  assert.equal(await recordSessionActivity(auth),false);
  assert.equal(calls.length,1);
+});
+
+test('control archivístico y administración reciben un aviso por préstamo con los expedientes faltantes',async t=>{
+ const dueDate='2026-11-10';
+ const items=[
+  {recordId:'18',title:'Expediente A',location:'Sala 1 · Estante 2'},
+  {recordId:'19',title:'Expediente B',location:null},
+ ];
+ t.mock.method(pool,'execute',async sql=>{
+  if(!sql.includes('pe.devuelto_en IS NULL'))return [[]];
+  assert.match(sql,/p.fecha_prevista<DATE_SUB\(\?,INTERVAL 15 DAY\)/);
+  return [items.map(item=>({loanId:3,folio:'PRE-3',dueDate,...item}))];
+ });
+ for(const role of [roleNames.PRESTAMOS,roleNames.ADMIN,roleNames.PERSONAL]){
+  const notices=await staffNotices({id:7,areaId:'AREA-1'},role);
+  const missing=notices.filter(notice=>notice.missingLoan);
+  if(role===roleNames.PERSONAL){
+   assert.deepEqual(missing,[]);
+   continue;
+  }
+  assert.equal(missing.length,1);
+  assert.equal(missing[0].date,'2026-11-25');
+  assert.deepEqual(missing[0].missingLoan,{folio:'PRE-3',dueDate,active:true,items});
+ }
 });
