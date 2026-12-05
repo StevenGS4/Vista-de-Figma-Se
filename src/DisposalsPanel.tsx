@@ -1,7 +1,7 @@
 import { useLocalizedLabels } from "./interfaceLabels";
 import { useLiveRevision } from "./liveEvents";
-import { useEffect, useState } from "react";
-import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, Download, FolderTree, Plus, Search, X } from "lucide-react";
+import { useEffect, useId, useState } from "react";
+import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, Download, FolderTree, Plus, Search, SlidersHorizontal, X } from "lucide-react";
 import { disposalApi, type DisposalDetail, type DisposalProposal, type DisposalRecord } from "./api";
 import { fullName, type Role, type UserRecord } from "./data";
 import type { ArchivalRecord } from "./records";
@@ -73,7 +73,9 @@ function RecordsTable({ records, selection, toggle }: {
   </div>;
 }
 
-function AvailableRecords({ records, canFilterArea }: { records: DisposalRecord[]; canFilterArea: boolean }) {
+function AvailableRecords({ records, canFilterArea, filtersId, showFilters }: {
+  records: DisposalRecord[]; canFilterArea: boolean; filtersId: string; showFilters: boolean;
+}) {
   const uiLabel = useLocalizedLabels();
   const [search, setSearch] = useState("");
   const [area, setArea] = useState("");
@@ -95,23 +97,27 @@ function AvailableRecords({ records, canFilterArea }: { records: DisposalRecord[
   const offset = (currentPage - 1) * pageSize;
 
   return <>
-    <div className="grid items-end gap-3 px-4 pb-4 sm:grid-cols-2 xl:grid-cols-5">
-      <label className="form-field"><span>{uiLabel("Buscar expediente")}</span>
-        <input type="search" placeholder={uiLabel("Nombre o número de expediente")} value={search}
-          onChange={event => { setSearch(event.target.value); setPage(1); }} />
-      </label>
-      {canFilterArea && <AreaFilter records={records} area={area} placeholder={uiLabel("Todas las áreas")}
-        onChange={value => { setArea(value); setPage(1); }} />}
-      <label className="form-field"><span>{uiLabel("Fecha de cierre desde")}</span>
-        <input type="date" value={from} max={to || undefined}
-          onChange={event => { setFrom(event.target.value); setPage(1); }} />
-      </label>
-      <label className="form-field"><span>{uiLabel("Fecha de cierre hasta")}</span>
-        <input type="date" value={to} min={from || undefined}
-          onChange={event => { setTo(event.target.value); setPage(1); }} />
-      </label>
-      <button type="button" className="button button--secondary justify-self-start" disabled={!search && !area && !from && !to}
-        onClick={() => { setSearch(""); setArea(""); setFrom(""); setTo(""); setPage(1); }}>{uiLabel("Limpiar filtros")}</button>
+    <div id={filtersId} hidden={!showFilters}>
+      <div className={`grid items-end gap-3 px-4 pb-4 sm:grid-cols-2 ${canFilterArea
+        ? "xl:grid-cols-[repeat(4,minmax(0,1fr))_auto]"
+        : "xl:grid-cols-[repeat(3,minmax(0,1fr))_auto]"}`}>
+        <label className="form-field"><span>{uiLabel("Buscar expediente")}</span>
+          <input type="search" placeholder={uiLabel("Nombre o número de expediente")} value={search}
+            onChange={event => { setSearch(event.target.value); setPage(1); }} />
+        </label>
+        {canFilterArea && <AreaFilter records={records} area={area} placeholder={uiLabel("Todas las áreas")}
+          onChange={value => { setArea(value); setPage(1); }} />}
+        <label className="form-field"><span>{uiLabel("Fecha de cierre desde")}</span>
+          <input type="date" value={from} max={to || undefined}
+            onChange={event => { setFrom(event.target.value); setPage(1); }} />
+        </label>
+        <label className="form-field"><span>{uiLabel("Fecha de cierre hasta")}</span>
+          <input type="date" value={to} min={from || undefined}
+            onChange={event => { setTo(event.target.value); setPage(1); }} />
+        </label>
+        <button type="button" className="button button--secondary justify-self-start" disabled={!search && !area && !from && !to}
+          onClick={() => { setSearch(""); setArea(""); setFrom(""); setTo(""); setPage(1); }}>{uiLabel("Limpiar filtros")}</button>
+      </div>
     </div>
     {filtered.length ? <>
       <RecordsTable records={filtered.slice(offset, offset + pageSize)} />
@@ -275,6 +281,8 @@ export default function DisposalsPanel({ currentUser, role, initialProposalId, o
   const [archive, setArchive] = useState<ArchivalRecord[]>();
   const [candidates, setCandidates] = useState<DisposalRecord[]>();
   const [tab, setTab] = useState<DisposalTab | null>(null);
+  const filtersId = useId();
+  const [showFilters, setShowFilters] = useState(false);
   const [available, setAvailable] = useState<DisposalRecord[]>();
   const [loadingAvailable, setLoadingAvailable] = useState(false);
   const [notice, setNotice] = useState("");
@@ -407,20 +415,28 @@ export default function DisposalsPanel({ currentUser, role, initialProposalId, o
           })} />}
       </> : <section className="surface primary-builder__panel">
         <div className="primary-builder__heading flex-wrap">
-          <div className="grow"><h3>{uiLabel("Propuestas y resoluciones")}</h3><p>{uiLabel(tab === "available"
+          <div className="min-w-0 flex-1 basis-48"><h3>{uiLabel("Propuestas y resoluciones")}</h3><p>{uiLabel(tab === "available"
             ? "Busca por nombre o número de expediente, o acota por fecha de cierre."
             : "Elige una pestaña según el estado que buscas. Si la fila muestra «Ver detalle», ábrelo para consultar el folio y sus expedientes.")}</p></div>
+          {tab === "available" && available && <button type="button" aria-expanded={showFilters} aria-controls={filtersId}
+            className="ml-auto inline-flex min-h-9 shrink-0 items-center gap-2 rounded-md border border-white/35 bg-white/10 px-3 text-xs font-semibold text-white hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white aria-expanded:bg-white/20"
+            onClick={() => setShowFilters(open => !open)}>
+            <SlidersHorizontal size={15} aria-hidden="true" />
+            {uiLabel(showFilters ? "Ocultar filtros" : "Más filtros")}
+            <ChevronDown size={14} aria-hidden="true" className={showFilters ? "rotate-180" : undefined} />
+          </button>}
         </div>
         <nav className="primary-builder__tabs m-4" aria-label={uiLabel("Vistas de Bajas")}>
           {tabs.map(item => <button key={item.id} type="button" className={tab === item.id ? "is-active" : ""}
             aria-pressed={tab === item.id} disabled={busy} onClick={() => {
+              if (tab !== item.id) setShowFilters(false);
               setTab(item.id);
               setError("");
             }}>{uiLabel(item.label)}</button>)}
         </nav>
         {tab === "available" ? (
           loadingAvailable && !available ? <p className="p-4" role="status">{uiLabel("Procesando…")}</p>
-            : available && <AvailableRecords records={available} canFilterArea={canResolve} />
+            : available && <AvailableRecords records={available} canFilterArea={canResolve} filtersId={filtersId} showFilters={showFilters} />
         ) : tab !== null && <>
           <div className="table-scroll"><table className="data-table">
             <thead><tr><th>{uiLabel("Folio")}</th><th>{uiLabel("Área")}</th><th>{uiLabel("Propuesta por")}</th><th>{uiLabel("Fecha")}</th><th>{uiLabel("Estado")}</th><th>{uiLabel("Acción")}</th></tr></thead>
