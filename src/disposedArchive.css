@@ -23,8 +23,8 @@
 .disposed-archive__filters {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 10px;
-  padding: clamp(12px, 2.5cqi, 22px);
+  gap: 7px;
+  padding: clamp(8px, 1.4cqi, 14px);
   border-bottom: 1px solid var(--work-line, #cbd7ce);
   background: var(--work-subpanel, #f1f5f1);
 }
@@ -36,7 +36,7 @@
   gap: 4px;
   min-width: 0;
   color: var(--work-muted, #475b50);
-  font-size: .8rem;
+  font-size: 10px;
   font-weight: 600;
 }
 
@@ -45,7 +45,7 @@
   width: 100%;
   min-width: 0;
   max-width: none;
-  min-height: 42px;
+  min-height: 32px;
   height: auto;
   margin: 0;
 }
@@ -90,8 +90,8 @@
 
 .disposed-archive__series {
   display: grid;
-  gap: 12px;
-  padding: clamp(12px, 2.5cqi, 22px);
+  gap: 8px;
+  padding: clamp(8px, 1.4cqi, 14px);
   overflow-wrap: anywhere;
 }
 
@@ -108,8 +108,10 @@
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   justify-items: start;
-  gap: 10px;
-  padding: 14px;
+  gap: 7px;
+  padding: 8px 10px;
+  font-size: 12px;
+  line-height: 1.3;
   text-align: left;
   cursor: pointer;
 }
@@ -132,7 +134,7 @@
 .disposed-archive__series-meta { grid-column: 1 / -1; flex-wrap: wrap; }
 .disposed-archive__series-toggle > svg { grid-column: 2; grid-row: 1; justify-self: end; }
 .disposed-archive__series-meta,
-.disposed-archive__series-name small { font-size: .8rem; color: var(--work-muted, #475b50); }
+.disposed-archive__series-name small { font-size: 10px; color: var(--work-muted, #475b50); }
 
 .disposed-archive .disposed-archive__records {
   width: 100%;
@@ -151,7 +153,7 @@
 .disposed-archive__records th:nth-child(5) { width: 8%; }
 .disposed-archive .disposed-archive__records td:first-child strong {
   display: block;
-  font-size: .85rem;
+  font-size: 12px;
   line-height: 1.3;
   font-weight: 700;
 }
@@ -169,7 +171,7 @@
   .disposed-archive__filters { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .disposed-archive__series-toggle {
     grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto auto;
-    gap: 16px;
+    gap: 10px;
   }
   .disposed-archive__series-meta,
   .disposed-archive__series-toggle > svg { grid-area: auto; }
@@ -178,3 +180,20 @@
 @container (max-width: 420px) {
   .disposed-archive__filters { grid-template-columns: minmax(0, 1fr); }
 }
+
+
+.app-main .disposed-archive :is(.disposed-archive__filters, .disposed-archive__filters select, .disposed-archive__filters input) {
+  font-size: 10px;
+}
+
+.app-main .disposed-archive :is(.disposed-archive__head, .disposed-archive__actions) .button {
+  min-height: 30px;
+  padding: 4px 8px;
+  font-size: 10px;
+}
+
+.app-main .disposed-archive .disposed-archive__head { padding: 10px 12px; }
+.app-main .disposed-archive .disposed-archive__head h3 { font-size: 13px; }
+.app-main .disposed-archive .disposed-archive__head p { font-size: 10px; }
+.disposed-archive__series-toggle > svg,
+.disposed-archive__series-name > svg { width: 15px; height: 15px; }

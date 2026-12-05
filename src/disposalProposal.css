@@ -99,13 +99,13 @@ body .app-main .disposal-proposal__filters .form-field > .search-box:focus-withi
 }
 
 .disposal-detail__decision {
-  margin: 8px 14px;
-  padding: 8px 10px;
+  margin: 5px 12px;
+  padding: 5px 8px;
   border: 1px solid var(--work-line, #cbd7ce);
   border-radius: 8px;
   background: var(--work-subpanel, #f1f5f1);
   color: var(--work-fg, #20362d);
-  font-size: .72rem;
+  font-size: 11px;
   line-height: 1.35;
   overflow-wrap: anywhere;
 }
@@ -114,9 +114,9 @@ body .app-main .disposal-proposal__filters .form-field > .search-box:focus-withi
   display: flex;
   align-items: center;
   gap: 5px;
-  margin: 0 0 6px;
+  margin: 0 0 3px;
   color: var(--work-link, #246453);
-  font-size: .78rem;
+  font-size: 11px;
   font-weight: 700;
 }
 
@@ -133,7 +133,7 @@ body .app-main .disposal-proposal__filters .form-field > .search-box:focus-withi
 
 .disposal-detail__decision-grid dt {
   color: var(--work-muted, #475b50);
-  font-size: .66rem;
+  font-size: 9px;
   font-weight: 600;
 }
 
@@ -200,9 +200,43 @@ body .app-main .disposal-proposal__filters .form-field > .search-box:focus-withi
   overflow: hidden;
 }
 
-.disposal-proposal-list :is(th, td):last-child { width: 58px; text-align: center; }
+.disposal-proposal-list :is(th, td):last-child { width: 64px; text-align: center; white-space: nowrap; overflow-wrap: normal; }
 
 .data-table.proposal-records--documentary { min-width: 1100px; }
 .proposal-records--documentary td:nth-child(7),
 .proposal-records--documentary td:nth-child(8),
 .proposal-records--documentary td:nth-child(10) { white-space: nowrap; }
+
+
+.disposal-resolution {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  padding: 10px 12px;
+  font-size: 11px;
+}
+
+.disposal-resolution h3 {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin: 0;
+  color: var(--work-link, #246453);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.app-main .disposal-resolution .form-field :is(span, input, select, textarea),
+.app-main .disposal-resolution .button { font-size: 11px; }
+
+.app-main .disposal-resolution .form-field > :is(input, select),
+.app-main .disposal-resolution .button {
+  height: 32px;
+  min-height: 32px;
+  padding-block: 4px;
+}
+
+.app-main .disposal-resolution .form-field > textarea {
+  min-height: 44px;
+  padding-block: 5px;
+}

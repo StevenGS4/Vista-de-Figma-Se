@@ -292,12 +292,12 @@ function ResolutionForm({ busy, onResolve }: {
   const today = homeToday();
   const earliest = new Date(today + "T00:00:00Z");
   earliest.setUTCDate(earliest.getUTCDate() - 90);
-  return <form className="surface grid gap-3 p-4" onSubmit={event => {
+  return <form className="surface disposal-resolution" onSubmit={event => {
     event.preventDefault();
     if (status && confirmed && !busy) onResolve({status, reference, date, notes});
   }}>
-    <h3 className="font-semibold">{uiLabel("Registrar dictamen recibido")}</h3>
-    <fieldset disabled={busy} className="grid gap-3 sm:grid-cols-3">
+    <h3><FileCheck2 size={14} aria-hidden="true" />{uiLabel("Registrar dictamen recibido")}</h3>
+    <fieldset disabled={busy} className="grid min-w-0 gap-2 sm:grid-cols-3">
       <label className="form-field"><span>{uiLabel("Resultado")}</span>
         <select value={status} required onChange={event => { setStatus(event.target.value as typeof status); setConfirmed(false); }}>
           <option value="">{uiLabel("Selecciona el resultado")}</option><option value="BAJA">{uiLabel("Baja autorizada")}</option><option value="NO_PROCEDE">{uiLabel("No procede")}</option>
@@ -313,7 +313,7 @@ function ResolutionForm({ busy, onResolve }: {
       <label className="form-field sm:col-span-3"><span>{uiLabel("Observaciones")}</span>
         <textarea rows={2} maxLength={2000} value={notes} onChange={event => setNotes(event.target.value)} />
       </label>
-      {status && <label className="flex items-start gap-2 text-sm sm:col-span-3">
+      {status && <label className="flex items-start gap-2 sm:col-span-3">
         <input type="checkbox" checked={confirmed} onChange={event => setConfirmed(event.target.checked)} />
         {status === "BAJA" ? "Confirmo que el dictamen autoriza la baja de todos los expedientes de esta propuesta." : "Confirmo que el dictamen indica que la baja no procede."}
       </label>}
