@@ -1,7 +1,7 @@
 import { isLoanOfficeOpen, isLoanOverdue, isLoanWorkday, loanOfficeHours, loanOverdueBefore, loanTiming, loanGraceDays, loanGracePeriod } from './loan-timing.js';
 import { todayInTepic } from './tepic-time.js';
 import express from 'express';
-import ExcelJS from 'exceljs';
+import { buildLoanSummaryWorkbook, reportDate } from './archival-report-workbook.js';
 import { randomUUID } from 'node:crypto';
 import { pool } from './config/database.js';
 import { requireAuth } from './auth.js';
@@ -278,44 +278,7 @@ loansRouter.post('/concentrado.xlsx',async(req,res,next)=>{
   const loans=(await readLoans(pool)).filter(loan=>selected.has(loan.id));
   const [areas]=await pool.query('SELECT codigo,nombre FROM areas');
   const names=new Map(areas.map(area=>[area.codigo,area.nombre]));
-  const workbook=new ExcelJS.Workbook();
-  workbook.creator='SEMARNAT Nayarit';
-  const sheet=workbook.addWorksheet('Concentrado',{
-   views:[{state:'frozen',xSplit:2,ySplit:5,showGridLines:false}],
-   pageSetup:{orientation:'landscape',fitToPage:true,fitToWidth:1,fitToHeight:0,printTitlesRow:'1:5'},
-  });
-  sheet.columns=[23,32,28,25,17,43,36,17,17,17,22,22,22].map(width=>({width}));
-  const fill=(argb)=>({type:'pattern',pattern:'solid',fgColor:{argb}});
-  function heading(range,value,background,foreground,size){
-   sheet.mergeCells(range);
-   const cell=sheet.getCell(range.split(':')[0]);
-   cell.value=value;
-   cell.fill=fill(background);
-   cell.font={bold:true,size,color:{argb:foreground}};
-   cell.alignment={vertical:'middle',indent:1};
-  }
-  heading('A1:M1','SEMARNAT NAYARIT  /  ARCHIVO DE CONCENTRACIÓN','FF173F35','FFFFFFFF',12);
-  heading('A2:M2','Concentrado de préstamos y devoluciones','FF24594B','FFFFFFFF',18);
-  heading('A3:M3','Corte: '+today.split('-').reverse().join('/')+'  ·  Estado: '+requestedState,'FFE9F1EB','FF25473D',11);
-  heading('A4:C4','PRÉSTAMO Y SOLICITANTE','FF315B50','FFFFFFFF',10);
-  heading('D4:G4','EXPEDIENTE Y RESGUARDO','FF315B50','FFFFFFFF',10);
-  heading('H4:J4','FECHAS DE CONTROL','FF315B50','FFFFFFFF',10);
-  heading('K4:M4','ESTADO Y CONDICIÓN FÍSICA','FF315B50','FFFFFFFF',10);
-  [21,34,24,21,28].forEach((height,index)=>{sheet.getRow(index+1).height=height;});
-  sheet.getRow(5).values=['Folio de préstamo','Nombre del solicitante','Área solicitante','Inventario de origen','Núm. de expediente','Nombre del expediente','Ubicación al prestar','Fecha de préstamo','Vencimiento','Devolución','Estado del expediente','Estado al entregar','Estado al recibir'];
-  sheet.getRow(5).eachCell(cell=>{
-   cell.fill=fill('FFE0ECE5');
-   cell.font={bold:true,color:{argb:'FF194F44'}};
-   cell.alignment={vertical:'middle',wrapText:true};
-  });
-  const statusPalette={
-   Vencido:['FFF8E4E9','FF812240'],
-   'No entregado':['FFF8E4E9','FF812240'],
-   'Próximo a vencer':['FFFFF0CD','FF6A4C12'],
-   Activo:['FFE0EEE6','FF184E3B'],
-   Devuelto:['FFE6EDF3','FF304D64'],
-  };
-  const asDate=value=>value ? new Date(value+'T00:00:00Z') : null;
+  const reportRows=[];
   const now=new Date();
   for(const loan of loans){
    const {overdue,upcoming}=loanTiming(loan.loanDate,loan.expectedReturnDate,now);
@@ -329,31 +292,13 @@ loansRouter.post('/concentrado.xlsx',async(req,res,next)=>{
        requestedState==='Próximos a vencer'&&!upcoming)continue;
     const state=returned?'Devuelto':expired?'No entregado':overdue?'Vencido':upcoming?'Próximo a vencer':'Activo';
     const requester=loan.requesterName?.trim()||'Sin solicitante registrado';
-    const row=sheet.addRow([loan.folio,requester,names.get(loan.requestingAreaId)??loan.requestingAreaId,
+    reportRows.push([loan.folio,requester,names.get(loan.requestingAreaId)??loan.requestingAreaId,
      item.inventoryFolio,item.number,item.title,item.sourceLocation||item.location,
-     asDate(loan.loanDate),asDate(loan.expectedReturnDate),asDate(item.returnedDate),state,
+     reportDate(loan.loanDate),reportDate(loan.expectedReturnDate),reportDate(item.returnedDate),state,
      conditionLabel[item.deliveryCondition]??'Sin registro',conditionLabel[item.condition]??'Sin registro']);
-    row.alignment={vertical:'middle',wrapText:true};
-    row.height=Math.max(24,14*Math.max(
-     Math.ceil(requester.length/29),Math.ceil((item.title??'').length/39),
-     Math.ceil((item.sourceLocation||item.location||'').length/33),
-    )+8);
-    row.eachCell({includeEmpty:true},cell=>{
-     cell.fill=fill(row.number%2===0?'FFF1F6F2':'FFFFFFFF');
-     cell.border={bottom:{style:'hair',color:{argb:'FFD4E2D9'}}};
-    });
-    row.getCell(2).font={bold:true,color:{argb:'FF173F35'}};
-    for(const column of [8,9,10]){
-     row.getCell(column).numFmt='dd/mm/yyyy';
-     row.getCell(column).alignment={horizontal:'center',vertical:'middle'};
-    }
-    const [background,foreground]=statusPalette[state];
-    const badge=row.getCell(11);
-    badge.fill=fill(background);
-    badge.font={bold:true,color:{argb:foreground}};
    }
   }
-  sheet.autoFilter=`A5:M${sheet.rowCount}`;
+  const workbook=buildLoanSummaryWorkbook({today,requestedState,rows:reportRows});
 
   const output=await workbook.xlsx.writeBuffer();
   res.set('Cache-Control','private, no-store');
