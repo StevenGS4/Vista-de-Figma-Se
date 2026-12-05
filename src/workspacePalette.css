@@ -86,6 +86,20 @@
     --work-field: color-mix(in srgb, var(--work-control) 90%, #a28b61);
   }
 
+  body:is([data-work-palette="slate"], [data-work-palette="black"]) .disposal-tabs {
+    background: var(--work-secondary, var(--work-subpanel));
+    border-color: var(--work-line);
+  }
+
+  body:is([data-work-palette="slate"], [data-work-palette="black"]) .disposal-tabs button:not(.is-active):hover:enabled {
+    background: var(--work-field, var(--work-control));
+  }
+
+  body:is([data-work-palette="slate"], [data-work-palette="black"]) .disposal-tabs button:focus-visible {
+    outline: 2px solid var(--work-link);
+    outline-offset: 2px;
+  }
+
   /* Scope the palette to content and floating panels. The sidebar is a sibling. */
   body[data-work-palette]:not([data-work-palette="institutional"][data-work-soft-light="false"])
     :is(.app-main, .workspace-preferences-dialog, .modal, .archive-confirm-dialog, .admin-cadido-dialog, .record-actions__menu, .guided-tour__card) {

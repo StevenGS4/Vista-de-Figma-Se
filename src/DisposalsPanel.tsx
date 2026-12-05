@@ -426,7 +426,7 @@ export default function DisposalsPanel({ currentUser, role, initialProposalId, o
             <ChevronDown size={14} aria-hidden="true" className={showFilters ? "rotate-180" : undefined} />
           </button>}
         </div>
-        <nav className="primary-builder__tabs m-4" aria-label={uiLabel("Vistas de Bajas")}>
+        <nav className="primary-builder__tabs disposal-tabs m-4" aria-label={uiLabel("Vistas de Bajas")}>
           {tabs.map(item => <button key={item.id} type="button" className={tab === item.id ? "is-active" : ""}
             aria-pressed={tab === item.id} disabled={busy} onClick={() => {
               if (tab !== item.id) setShowFilters(false);
