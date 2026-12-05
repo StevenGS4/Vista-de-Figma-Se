@@ -7,6 +7,7 @@ import { areaControlTour } from "./areaControlTour";
 import { concentrationTour } from "./concentrationTour";
 import type { Role } from "./data";
 import { englishTourRules } from "./englishTour";
+import { disposalTour } from "./disposalTour";
 import { loanTour } from "./loanTour";
 import { transferTour } from "./moduleTours";
 import { administrationTour } from "./administrationTour";
@@ -28,7 +29,7 @@ function activeModal() {
   return [...dialogs].filter(isVisible).at(-1) ?? null;
 }
 
-function collectSteps(module: string): Step[] {
+function collectSteps(module: string, role: Role): Step[] {
   const steps: Step[] = [];
   const used = new Set<HTMLElement>();
   const add = (target: HTMLElement | null, title: string, description: string) => {
@@ -54,8 +55,24 @@ function collectSteps(module: string): Step[] {
     return steps;
   }
 
-  const root = modal ?? document.querySelector<HTMLElement>(".workspace");
+  const root = modal ?? document.querySelector<HTMLElement>(module === "manual" ? ".user-manual" : ".workspace");
   if (!root) return steps;
+  if (module === "manual" && !modal) {
+    add(root.querySelector(".user-manual__hero"), "Manual del rol activo",
+      "Revisa el rol que aparece en el encabezado. Descargar PDF guarda los procedimientos mostrados en tu manual.");
+    add(root.querySelector(".user-manual__index"), "Índice del manual",
+      "Selecciona un tema para ir a sus pasos. Usa Volver al módulo para regresar al sistema.");
+    return steps;
+  }
+  if (module === "transferencias" && !modal) {
+    const scope = role === "Administrador / Coordinador"
+      ? "Puedes consultar transferencias de las áreas, enviar solicitudes, emitir dictámenes y registrar la recepción física, según tus permisos."
+      : role === "Encargado de área"
+        ? "Consulta las solicitudes de tu área. Da el visto bueno cuando corresponda y sigue el dictamen y la recepción que registra Administración."
+        : "Consulta tus solicitudes. En el flujo habitual, el encargado de tu área da el visto bueno antes del dictamen y la recepción.";
+    const heading = root.querySelector<HTMLElement>(".transfer-tray .records-filter-head > div, .record-form-top h2");
+    if (heading) add(heading, "Transferencias según tu rol", scope);
+  }
   if (module === "transferencias") {
     for (const [selector, title, description, label] of transferTour) {
       const target = [...root.querySelectorAll<HTMLElement>(selector)].find(node =>
@@ -164,13 +181,13 @@ function collectSteps(module: string): Step[] {
   return steps;
 }
 
-function collectEnglishSteps(module: string): Step[] {
+function collectEnglishSteps(module: string, role: Role): Step[] {
   const modal = activeModal();
-  const root = modal ?? (module==="inicio" ? document : document.querySelector(".workspace"));
+  const root = modal ?? (module === "inicio" ? document : document.querySelector(module === "manual" ? ".user-manual" : ".workspace"));
   const seen = new Set<HTMLElement>();
   const steps: Step[] = [];
   if (root) {
-    for (const [selector,title,description] of englishTourRules(modal ? "" : module)) {
+    for (const [selector,title,description] of englishTourRules(modal ? "" : module, role)) {
       const target = [...root.querySelectorAll<HTMLElement>(selector)].find(node => !seen.has(node) && isVisible(node));
       if (target) {
         seen.add(target);
@@ -265,13 +282,15 @@ export default function GuidedTour({ module, role }: { module: string; role: Rol
     const adminSteps = module === "administracion" && workspace
       ? administrationTour(workspace, modal, language, isVisible)
       : [];
-    const available = module === "prestamos" && concentrationRoot
-      ? loanTour(concentrationRoot, language, isVisible)
+    const disposalSteps = module === "bajas" && concentrationRoot && !modal
+      ? disposalTour(concentrationRoot, role, language, isVisible) : [];
+    const available = disposalSteps.length ? disposalSteps : module === "prestamos" && concentrationRoot
+      ? loanTour(concentrationRoot, role, language, isVisible)
       : adminSteps.length ? adminSteps : module === "concentracion" && concentrationRoot
       ? concentrationTour(concentrationRoot, role, language, isVisible)
       : module === "control-area" && workspace && !modal
         ? areaControlTour(workspace, language, isVisible)
-        : language === "en" ? collectEnglishSteps(module) : collectSteps(module);
+        : language === "en" ? collectEnglishSteps(module, role) : collectSteps(module, role);
     setIndex(0);
     setSteps(available.length ? available : [{
       target: null, title: t("Ayuda de la pantalla","Screen help"),

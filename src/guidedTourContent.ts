@@ -218,7 +218,7 @@ export const tramiteTours: readonly (readonly [string, readonly (readonly [strin
   ]],
   [".record-form-page", [
     [".record-form-page .step-heading", "Datos generales del inventario", "En el primer paso revisa los datos comunes a todo el inventario. El sistema completa el área, el fondo, la fecha de elaboración y los datos institucionales del responsable."],
-    [".record-form-page .transfer-summary-grid", "Datos automáticos del área", "Comprueba el responsable, el cargo y la edición vigente del CADIDO. Si falta el responsable o ninguna serie está autorizada, el administrador debe completar la configuración del área."],
+    [".record-form-page .transfer-summary-grid", "Datos automáticos del área", "Comprueba el responsable, el cargo y la edición vigente del CADIDO. Al elegir la serie, el sistema valida si ya tienes un inventario activo para esa clasificación. Si ya existe, usa Editar / agregar en el inventario existente."],
     ['[data-tramite-field="Sección documental"]', "Sección documental", "Elige la función general que agrupa los expedientes. El listado ofrece las secciones con series habilitadas para tu área en la edición vigente."],
     ['[data-tramite-field="Serie documental"]', "Serie documental", "Elige la actividad específica que da origen a los expedientes. La serie determina su clasificación archivística y los valores y plazos que establece el CADIDO."],
     [".record-wizard__footer .button--primary", "Pasar a la captura", "Pulsa Continuar cuando hayas comprobado la clasificación. En el segundo paso podrás capturar los expedientes y guardar el inventario."],

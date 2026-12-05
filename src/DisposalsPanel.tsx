@@ -144,7 +144,7 @@ function DisposalListFilters({ filters, onChange, areas, id, open, proposal = fa
 }) {
   const uiLabel = useLocalizedLabels();
   const { search, area, from, to } = filters;
-  return <div id={id} hidden={!open}>
+  return <div id={id} data-disposal-tour={proposal ? "proposal-filters" : "available-filters"} hidden={!open}>
     <div className={`grid items-end gap-3 px-4 pb-4 sm:grid-cols-2 ${areas
       ? "xl:grid-cols-[repeat(4,minmax(0,1fr))_auto]"
       : "xl:grid-cols-[repeat(3,minmax(0,1fr))_auto]"}`}>
@@ -435,7 +435,7 @@ export default function DisposalsPanel({ currentUser, role, initialProposalId, o
   };
 
   if (canResolve && archive) return <>
-    <button type="button" className="text-button mb-3" onClick={() => setArchive(undefined)}>
+    <button type="button" className="text-button mb-3" data-disposal-tour="archive-back" onClick={() => setArchive(undefined)}>
       <ArrowLeft size={16} />{" "}{uiLabel("Volver a propuestas")}</button>
     <ConcentrationPanel disposed currentUser={currentUser} role={role} records={archive}
       permissions={[]} onRecordsChange={setArchive} />
@@ -449,9 +449,9 @@ export default function DisposalsPanel({ currentUser, role, initialProposalId, o
       </div>
       {!candidates && !detail && <div className="flex flex-wrap gap-2">
         {canResolve && <button type="button" className="button button--secondary" disabled={busy}
-          onClick={() => void run(async () => setArchive((await disposalApi.archive()).records))}>{uiLabel("Expedientes dados de baja")}</button>}
+          data-disposal-tour="archive" onClick={() => void run(async () => setArchive((await disposalApi.archive()).records))}>{uiLabel("Expedientes dados de baja")}</button>}
         <button type="button" className="button button--primary" disabled={busy}
-          onClick={() => void run(async () => { setNotice(""); setCandidates((await disposalApi.candidates()).records); })}>
+          data-disposal-tour="create" onClick={() => void run(async () => { setNotice(""); setCandidates((await disposalApi.candidates()).records); })}>
           <Plus size={17} />{" "}{uiLabel("Nueva propuesta")}</button>
       </div>}
     </div>
@@ -483,7 +483,7 @@ export default function DisposalsPanel({ currentUser, role, initialProposalId, o
               <p><strong>{detail.folio} · {uiLabel(statuses[detail.status])}</strong></p>
               <p>{detail.area} · {detail.requester} · {dateLabel(detail.createdDate)}</p>
             </div>
-            <button type="button" className="button button--secondary" disabled={busy} onClick={() => void run(() => disposalApi.download(detail))}><Download size={16} />{" "}{uiLabel("Descargar listado Excel")}</button>
+            <button type="button" className="button button--secondary" disabled={busy} data-disposal-tour="download" onClick={() => void run(() => disposalApi.download(detail))}><Download size={16} />{" "}{uiLabel("Descargar listado Excel")}</button>
           </div>
           <DisposalDetailRecords key={detail.id} records={detail.records}>
             {detail.status !== "PROPUESTA" && <section className="disposal-detail__decision">
@@ -515,7 +515,7 @@ export default function DisposalsPanel({ currentUser, role, initialProposalId, o
           <div className="min-w-0 flex-1 basis-48"><h3>{uiLabel("Propuestas y resoluciones")}</h3><p>{uiLabel(tab === "available"
             ? "Busca por nombre o número de expediente, o acota por fecha de cierre."
             : "Elige una pestaña según el estado que buscas. Si la fila muestra «Ver detalle», ábrelo para consultar el folio y sus expedientes.")}</p></div>
-          {(tab === "available" ? Boolean(available) : tab !== null) && <button type="button" aria-expanded={showFilters} aria-controls={filtersId}
+          {(tab === "available" ? Boolean(available) : tab !== null) && <button type="button" aria-expanded={showFilters} aria-controls={filtersId} data-disposal-tour="toggle-filters"
             className="ml-auto inline-flex min-h-9 shrink-0 items-center gap-2 rounded-md border border-white/35 bg-white/10 px-3 text-xs font-semibold text-white hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white aria-expanded:bg-white/20"
             onClick={() => setShowFilters(open => !open)}>
             <SlidersHorizontal size={15} aria-hidden="true" />
@@ -524,7 +524,7 @@ export default function DisposalsPanel({ currentUser, role, initialProposalId, o
           </button>}
         </div>
         <nav className="primary-builder__tabs disposal-tabs m-4" aria-label={uiLabel("Vistas de Bajas")}>
-          {tabs.map(item => <button key={item.id} type="button" className={tab === item.id ? "is-active" : ""}
+          {tabs.map(item => <button key={item.id} type="button" data-disposal-tab={item.id} className={tab === item.id ? "is-active" : ""}
             aria-pressed={tab === item.id} disabled={busy} onClick={() => {
               if (tab !== item.id) {
                 setShowFilters(false);

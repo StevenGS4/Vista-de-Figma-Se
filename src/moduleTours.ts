@@ -10,6 +10,8 @@ export const transferTour: readonly ModuleTourRule[] = [
   [transferTabs, "Con observaciones", "Abre una solicitud para leer por qué fue devuelta. Los expedientes vuelven a Trámite y deben seleccionarse en una nueva solicitud cuando estén corregidos.", /^Con observaciones/],
   [transferTabs, "Aceptadas", "Consulta las transferencias que ya concluyeron su recepción física. En Seguimiento se puede revisar la ubicación disponible para tu rol.", /^Aceptadas/],
   [transferTabs, "Mis transferencias", "Muestra las solicitudes que enviaste con tu cuenta y deja vacíos los filtros de área y solicitante.", /^Mis transferencias/],
+  [".transfer-table thead", "Inventarios y expedientes", "El primer número indica la cantidad de inventarios vinculados. El segundo indica cuántos expedientes incluye la solicitud. El vínculo se conserva después de la recepción."],
+  [".transfer-table .record-actions > button", "Acciones de la transferencia", "Abre Ver solicitud y revisa Vista, Seguimiento, Documentos o Historial según la información que necesites."],
   [".transfer-tray-search .search-box", "Buscar por serie, área o solicitante", "Escribe parte del nombre de la serie, del área o de la persona que envió la solicitud. Combina la búsqueda con la pestaña de estado que tengas seleccionada."],
   [".transfer-tray-search button", "Más filtros", "Despliega los filtros de fecha de envío o creación, sección y serie. Administración también puede elegir área y solicitante. Pulsa Aplicar filtros para actualizar el listado."],
   [".transfer-tray-filters:not([hidden])", "Aplicar o limpiar filtros", "Desde y Hasta acotan las fechas. La serie depende de la sección elegida. Aplicar conserva los valores y Limpiar los borra; ambos vuelven a la primera página."],

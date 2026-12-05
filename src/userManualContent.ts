@@ -21,14 +21,15 @@ export function manualFor(role: Role, modules: readonly string[], permissions: r
   ]);
 
   add("tramite", "tramite-consulta", "Archivo de Trámite · Consultar inventarios", [
-    "Entra a Archivo de Trámite. Usa los filtros de área, fechas, edición o código CADIDO que aparezcan y ejecuta la búsqueda.",
-    "Localiza el inventario por su folio y abre Ver o el expediente que necesitas. Coteja el encabezado, la clasificación y el contenido de cada fila.",
+    "En Mis archivos de Trámite, busca por expediente, asunto, caja o CADIDO. Usa la vista rápida, la edición, la sección y la serie. Más filtros abre los criterios adicionales.",
+    "Despliega una sección con Ver series. Pulsa la serie para ver los expedientes o abre el menú de tres puntos del inventario que necesites.",
+    ...(admin ? ["Usa Ver archivos de todos los usuarios para consultar inventarios de otras cuentas y acotar por área o usuario."] : areaLead ? ["Usa Ver archivos de mi área para consultar inventarios del personal de tu área y acotar por usuario."] : []),
     "Usa la paginación si hay más resultados. Limpia los filtros antes de iniciar una consulta diferente.",
   ]);
 
   if (has("register-records")) add("tramite", "tramite-captura", "Archivo de Trámite · Registrar un inventario", [
     "Abre la opción de nuevo inventario. En Datos generales revisa la unidad administrativa, el área generadora, el responsable y su cargo, el fondo, la fecha de elaboración y la hoja inicial. Captura los campos habilitados para tu cuenta.",
-    "Elige la edición CADIDO, sección y serie que corresponden al origen y asunto de la documentación. Revisa los campos que el sistema completa o bloquea.",
+    "Elige la edición CADIDO, la sección y la serie. En el paso 1, el sistema verifica si ya tienes un inventario activo para esa serie en el área. Si aparece el aviso, abre Editar / agregar en el inventario existente para incorporar más expedientes.",
     "En el paso 2, Expedientes y revisión, agrega un bloque por expediente y completa sus campos de izquierda a derecha, continuando debajo. Indica número de expediente, año del código, caja si aplica y consecutivo cuando sea editable. Comprueba la clave formada por fondo, sección, serie, número y año.",
     "Escribe un título concreto y describe el asunto. Evita nombres como Varios o Generalidades. Captura las fechas de apertura y cierre que constan en el expediente.",
     "Indica la cantidad de legajos y folios. Cuenta cada hoja una vez. Selecciona soporte físico, electrónico o mixto y los valores documentales aplicables según CADIDO.",
@@ -38,7 +39,7 @@ export function manualFor(role: Role, modules: readonly string[], permissions: r
 
   if (has("edit-records")) add("tramite", "tramite-edicion", "Archivo de Trámite · Corregir un inventario", [
     "Busca el inventario y abre Editar desde sus acciones. La edición está disponible según el estado del registro y tus permisos.",
-    "Selecciona el expediente o la sección que vas a corregir. Revisa el efecto del cambio en la vista previa y guarda.",
+    "La edición abre en el paso 2. Selecciona el expediente que vas a corregir o agrega una fila. Revisa los cambios en la vista previa y guarda.",
     "Si el registro ya está protegido por una transferencia, consulta su estado en Transferencias antes de intentar hacer cambios.",
   ]);
 
@@ -49,20 +50,26 @@ export function manualFor(role: Role, modules: readonly string[], permissions: r
   ]);
 
   add("concentracion", "concentracion-consulta", "Archivo de Concentración · Consulta y ubicación", [
-    "Entra a Archivo de Concentración. Busca por inventario, expediente o asunto y aplica los filtros disponibles.",
-    "Abre un inventario para ver sus expedientes. En Ver detalle revisa clasificación, disponibilidad, recepción y ubicación que tenga registrada.",
-    "Un expediente prestado permanece en Concentración y cambia su disponibilidad al registrarse la devolución física.",
-    ...(admin && has("update-location") ? ["Para corregir una ubicación, abre Actualizar ubicación en el detalle, completa las referencias físicas y guarda. La recepción física debe estar registrada cuando corresponda."] : []),
+    admin ? "Consulta expedientes de las áreas y usa Más filtros para acotar por área generadora o usuario de registro."
+      : areaLead ? "Consulta expedientes de tu área y usa Más filtros para acotar por usuario de registro."
+      : role === "Encargado de préstamos / Control archivístico" ? "Consulta los expedientes autorizados de las áreas. Puedes acotar por área y usuario de registro."
+      : "Consulta los expedientes que registraste y que tu cuenta tiene autorizados.",
+    "Abre una sección y una serie para ver sus expedientes. Usa el buscador de la serie o Filtrar por año. En Ver detalle revisa clasificación, disponibilidad y última ubicación, según tu acceso.",
+    "Un expediente prestado permanece en Concentración. La devolución física actualiza su disponibilidad. Los expedientes en propuesta de baja o con baja definitiva quedan fuera del listado activo.",
+    ...(!admin ? ["Cuando un expediente prestado aparece bloqueado, espera la devolución para volver a consultar su detalle, según tus permisos."] : []),
+    ...(admin && has("update-location") ? ["Para corregir una ubicación, abre Editar ubicación en el detalle, completa las referencias físicas y guarda. La recepción física debe estar registrada cuando corresponda."] : []),
   ]);
 
   add("transferencias", "transferencias-consulta", "Transferencias · Consultar seguimiento", [
     "Abre la bandeja de Transferencias y busca el folio o filtra por estado.",
     "Abre la solicitud. Revisa los inventarios, los expedientes, las observaciones y el Historial administrativo para ubicar la etapa del trámite.",
   ]);
-  if (!admin && has("prepare-transfers")) add("transferencias", "transferencias-envio", "Transferencias · Preparar, corregir y enviar", [
-    "Abre Nueva transferencia y selecciona inventarios de Trámite que aparezcan disponibles.",
-    "Revisa los expedientes, los datos de la solicitud y la vista previa. Confirma el envío para visto bueno del área.",
-    "Si la solicitud vuelve con observaciones, abre su folio, lee la indicación, corrige la selección o la información correspondiente y vuelve a enviar.",
+  if (has("prepare-transfers")) add("transferencias", "transferencias-envio", "Transferencias · Preparar, corregir y enviar", [
+    "Abre Nueva transferencia, selecciona archivos de una sola área y marca los expedientes que enviarás. En el flujo habitual, deben estar cerrados y haber cumplido la vigencia en Trámite.",
+    admin || areaLead
+      ? "Revisa la vista previa y confirma el envío. Las solicitudes que registra tu rol avanzan directamente a dictamen administrativo."
+      : "Revisa la vista previa y confirma el envío. En el flujo habitual la solicitud pasa al encargado para visto bueno y después a Administración.",
+    "Si recibes observaciones, consulta el motivo, corrige lo señalado y registra una nueva solicitud con los expedientes que correspondan.",
   ]);
   if (areaLead && has("approve-area-transfers")) add("transferencias", "transferencias-area", "Transferencias · Visto bueno del área", [
     "Busca la solicitud de tu área pendiente de visto bueno. Abre el folio y verifica que corresponda a los inventarios entregados para revisión.",
@@ -71,37 +78,52 @@ export function manualFor(role: Role, modules: readonly string[], permissions: r
   if (admin && (has("review-transfers") || has("accept-transfers"))) add("transferencias", "transferencias-admin", "Transferencias · Revisión administrativa", [
     "Selecciona un folio pendiente de revisión administrativa. Coteja los datos de la solicitud y su inventario.",
     ...(has("review-transfers") ? ["Si detectas diferencias, utiliza Devolver con observaciones y anota qué debe corregir el área."] : []),
-    ...(has("accept-transfers") ? ["Si la solicitud procede, usa Aceptar transferencia y confirma. Después podrás consultar el estado en la bandeja."] : []),
+    ...(has("accept-transfers") ? ["Si procede, abre Emitir dictamen, captura el fundamento y confirma. El dictamen favorable habilita las evidencias de entrega. La etapa cambia al confirmar la recepción física."] : []),
   ]);
-  if (admin && has("update-location")) add("transferencias", "transferencias-recepcion", "Transferencias · Recepción física", [
-    "Abre una transferencia aceptada pendiente de recepción y entra a Recepción física.",
-    "Verifica lo que se recibió contra el inventario. Registra el resultado de recepción y sus observaciones cuando haya diferencias.",
-    "Captura la ubicación del lote en el formulario de recepción y confirma cuando la ubicación coincida con el resguardo físico.",
+  if (admin && (has("accept-transfers") || has("update-location"))) add("transferencias", "transferencias-recepcion", "Transferencias · Recepción física", [
+    "Abre la solicitud aceptada y revisa el oficio y la entrega firmada. Cuando la evidencia esté registrada, abre Registrar recepción.",
+    "Coteja los expedientes y marca solo los que compartirán la misma ubicación. Si hay faltantes o daños, registra Diferencias pendientes y describe lo ocurrido.",
+    "Para una recepción correcta, captura fecha, zona, sala, estante, nivel y sección física. Verifica el croquis y guarda. Repite por cada lote pendiente.",
+    "Una vez completa la recepción, consulta la ubicación en Seguimiento y las fechas, responsables y lotes en Historial.",
   ]);
 
   add("prestamos", "prestamos-seguimiento", "Préstamos · Seguimiento y vencimientos", [
-    "Abre Préstamos y usa la bandeja para consultar activos, próximos a vencer, vencidos o devueltos.",
-    "Desde las acciones abre Ver seguimiento o Ver historial. En préstamos de inventario completo, revisa abajo todos los expedientes entregados y su estado de devolución.",
+    "En la bandeja consulta Activos, Próximos a vencer, Vencidos, Ocultos no entregados y Devueltos. Usa el buscador o aplica los filtros.",
+    "En el menú de tres puntos del folio abre Ver seguimiento, Ver detalle o Ver historial. Si el préstamo reúne varios expedientes, verifica el estado de cada uno.",
+    "Si un expediente sigue pendiente 15 días después del vencimiento, el sistema lo marca como No entregado. Consulta su folio en Ocultos no entregados y registra la devolución cuando se reciba físicamente, si tu cuenta tiene permiso.",
+    "En el menú general abre Reportes de préstamos vencidos. En Ver reporte consulta la incidencia, los expedientes y sus estados de devolución. Emitir reporte solo se habilita en préstamos vencidos y se permite una vez por folio.",
+    "En Historial del solicitante, elige área, persona y período. Pulsa los indicadores para ver solicitados, devueltos, antecedentes de no entrega o devoluciones con incidencias. Los mismos indicadores funcionan en la ventana del historial reciente.",
+    "En Concentrado de préstamos, abre Filtros para acotar el listado. Cada fila representa un expediente y la descarga incluye todas las páginas del resultado filtrado.",
   ]);
   if (has("register-loans")) add("prestamos", "prestamos-entrega", "Préstamos · Registrar entrega física", [
-    "Abre Nuevo préstamo. Elige Inventarios completos para prestar todo el archivo, o Expedientes para prestar solo uno.",
-    "Selecciona un registro disponible de Concentración. Revisa que tenga recepción física y ubicación cuando el sistema lo indique.",
+    "Abre Registrar préstamo. Despliega la serie y marca los expedientes que entregarás. Puedes incluir varios en un mismo folio.",
+    "Verifica que cada expediente esté disponible, tenga recepción física confirmada, ubicación y datos de acceso y tradición documental. Los expedientes en propuesta de baja quedan fuera de la selección.",
     "Selecciona el área y la persona solicitantes, la persona que entrega y la fecha prevista de devolución. Captura quién recibe físicamente y cualquier observación.",
-    "Pulsa Revisar entrega. Confirma cuando la documentación se haya entregado. Abre el folio para comprobar el registro.",
+    "Abre la confirmación de entrega física y confirma cuando hayas entregado la documentación. Verifica el folio y consulta el recibo.",
   ]);
   if (has("register-returns")) add("prestamos", "prestamos-devolucion", "Préstamos · Registrar devolución física", [
     "Localiza el préstamo activo y abre Registrar devolución. Revisa la fecha real y quién recibe.",
-    "En un préstamo de inventario completo, marca cada expediente recibido e indica Buen estado o Con incidencias. Usa Observaciones para precisar lo ocurrido.",
+    "Marca cada expediente recibido e indica Buen estado o Con incidencias. Usa Observaciones para precisar lo ocurrido. Si se extrajo de otra ubicación, revisa la anterior y asigna el destino cuando corresponda.",
     "Deja sin marcar los expedientes faltantes. La devolución parcial mantiene el préstamo activo hasta recibir el resto.",
-    "Pulsa Revisar devolución y confirma. En un préstamo individual, captura los datos generales de recepción y confirma desde su formulario habitual.",
+    "Revisa la selección y confirma la devolución. El folio se cierra al recibir el último expediente pendiente.",
   ]);
 
-  add("inventarios", "inventarios-excel", "Inventarios Excel · Configurar y descargar", [
-    "Abre Inventarios Excel. Elige Archivo de Trámite, Archivo de Concentración o Relación de Transferencia primaria, según las opciones disponibles para tu cuenta.",
-    "Configura los filtros de área, fechas y búsqueda que aparezcan. Para Transferencia primaria, selecciona los expedientes autorizados y verifica el resumen.",
-    "Abre Vista previa completa. Comprueba el encabezado, claves CADIDO, ubicación, cantidades y expedientes incluidos.",
-    "Descarga el Excel y verifica el contenido. En la relación primaria, los expedientes seleccionados se consolidan en la hoja principal.",
-    "Al cotejar el formato institucional, revisa también el cierre: total de hojas y expedientes, años extremos, cajas y datos de almacenamiento si aplican. Verifica las firmas correspondientes en la versión que se usará formalmente.",
+  if (admin || areaLead) add("bajas", "bajas-propuesta", "Bajas · Preparar y consultar propuestas", [
+    admin
+      ? "Abre Bajas. En Expedientes disponibles consulta los expedientes de Concentración que se pueden proponer. Usa Más filtros para buscar por nombre o número, área o fecha de cierre."
+      : "Abre Bajas. En Expedientes disponibles consulta los expedientes de tu área. Usa Más filtros para buscar por nombre o número y acotar por fecha de cierre.",
+    "Pulsa Nueva propuesta. Elige el área cuando aparezca ese selector, despliega las series y marca solo los expedientes que correspondan a una misma área.",
+    "Pulsa Revisar selección, verifica los expedientes y usa Registrar propuesta. El sistema genera el folio y reserva los expedientes. Desde ese momento quedan fuera del listado activo de Concentración y de la selección de préstamos.",
+    "En propuesta muestra los folios pendientes de dictamen. En las pestañas de propuestas, Más filtros permite buscar por folio, solicitante, sección o serie y acotar por fecha de propuesta. Usa los tres puntos para abrir Ver detalle cuando tu cuenta lo permita.",
+    "No procedieron muestra las resoluciones que liberan los expedientes para su uso habitual. Bajas definitivas identifica las bajas autorizadas.",
+    ...(admin ? ["Mis bajas reúne las propuestas que registraste con tu cuenta. Desde Ver detalle puedes descargar el listado del folio."] : ["Consulta el resultado de las propuestas de tu área. Administración registra el dictamen y tiene acceso al archivo histórico de las bajas definitivas."]),
+  ]);
+
+  if (admin) add("bajas", "bajas-dictamen", "Bajas · Registrar dictamen y consultar el archivo histórico", [
+    "Abre Ver detalle de un folio En propuesta. Coteja la sección, la serie, la clave archivística y los expedientes con la relación enviada a Oficina Central.",
+    "Cuando recibas el dictamen, elige Baja autorizada o No procede. Captura folio, fecha y observaciones, confirma el resultado y pulsa Registrar resolución.",
+    "Las bajas definitivas quedan fuera del listado activo y los préstamos. En Bajas definitivas, abre Ver detalle para consultar el dictamen y descargar el listado con la ubicación topográfica registrada cuando exista.",
+    "Abre Expedientes dados de baja para consultar el archivo histórico por sección y serie. Usa Filtros para acotar por área, edición y fecha de baja, o mostrar las cinco series más recientes.",
   ]);
 
   add("control-area", "control-area", "Seguimiento por área · Consultar actividad del personal", [
@@ -121,11 +143,11 @@ export function manualFor(role: Role, modules: readonly string[], permissions: r
       "En Roles y permisos, revisa qué acciones se asignan a cada rol. Guarda los cambios desde la interfaz.",
       "En Seguimiento por área, busca al personal y abre su detalle. Consulta inventarios, expedientes, transferencias o bitácora según la información que necesites.",
     ]);
-    add("administracion", "admin-bajas", "Administración · Bajas documentales", [
-      "Abre Bajas y filtra por área, usuario o folio. Selecciona el inventario completo y pulsa Dar de baja.",
-      "Verifica el prellenado. Captura los folios y fechas de los documentos del AGN, y la referencia de evidencia que corresponda. Coteja ubicación, cantidades, responsables y método de disposición.",
-      "Revisa las dos confirmaciones. Al confirmar la definitiva, el sistema registra la baja y descarga el Word con el Anexo A.",
-      "Si hay expedientes prestados en ese inventario, el sistema bloquea la baja hasta que se registre la devolución.",
+    add("administracion", "admin-catalogos", "Administración · CADIDO, ubicaciones y acceso", [
+      "En Catálogo de áreas puedes cambiar el encargado y asignar series CADIDO por edición. Usa Nuevo CADIDO para gestionar ediciones y revisa las autorizaciones antes de usarlas en Trámite.",
+      "En Editar información revisa los datos predeterminados que usa el asistente de inventarios.",
+      "En Ubicación física verifica la zona, la sala, el estante, el nivel y la sección antes de hacer cambios. Consulta la ocupación y reubica los expedientes cuando corresponda.",
+      "Usa Acceso de información para gestionar restricciones individuales sobre expedientes de Concentración. Consulta Seguimiento por área para verificar movimientos. En Pruebas puedes gestionar el modo de pruebas de transferencias.",
     ]);
   }
   return sections;

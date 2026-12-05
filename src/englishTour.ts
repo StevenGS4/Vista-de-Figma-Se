@@ -1,3 +1,5 @@
+import type { Role } from "./data";
+
 type Rule = readonly [selector: string, title: string, instructions: string];
 
 const overview: Record<string, Rule> = {
@@ -37,7 +39,32 @@ const screenRules: Rule[] = [
   [".pagination", "Pages", "Use the page controls to move through the results while keeping your current filters."],
 ];
 
-export function englishTourRules(module: string): Rule[] {
+const transferScreens: Rule[] = [
+  [".transfer-tray-search", "Search and filters", "Search by series, department or requester. Open More filters to narrow dates, section and series, then apply the filters."],
+  [".transfer-tray .record-actions", "Transfer actions", "Open the row to check its status and next action. The list counts inventories and records linked to the request."],
+  [".transfer-step", "Prepare a transfer", "Choose records from a single originating department, review the selection and confirm submission. Only eligible records are available."],
+  [".transfer-request-facts", "Request details", "Check the requester, review decision and receipt status. Use Tracking for progress and Documents for evidence."],
+  [".reception-panel--records", "Physical receipt batch", "Check the physical records and select those sharing a location. Report differences when necessary. Save each batch separately."],
+  [".reception-location-fields", "Locate the batch", "Choose the storage room, shelf, level and section. Compare the highlighted location with the physical storage before saving."],
+  [".transfer-history__timeline", "Transfer timeline", "Review dates, responsible staff, source records and evidence, including the receipt batches."],
+];
+
+const activeRecordScreens: Rule[] = [
+  [".inventory-list-filters", "Find an active inventory", "Search by subject, record number, box or CADIDO. Use edition, section and series to narrow the list."],
+  [".record-wizard__content", "Inventory capture", "Choose the department, section and series. Step one checks for your existing active inventory. If it exists, open Edit / add in that inventory."],
+  [".tramite-trash", "Recycle bin", "Review archived deletions within your role’s scope. Use Restore when the selected record meets the recovery conditions."],
+];
+
+export function englishTourRules(module: string, role: Role): Rule[] {
   const first = overview[module];
-  return [...(first ? [first] : []), ...(module === "inicio" ? navigation : screenRules)];
+  const scope: Rule[] = module === "transferencias" ? [
+    [".transfer-tray .records-filter-head", "Transfers for your role",
+      role === "Administrador / Coordinador" ? "Review proposals, issue decisions and record physical receipt as permitted."
+        : role === "Encargado de área" ? "Review your department’s requests and grant department approval when required."
+        : "Review your own requests. The department lead normally grants approval before Administration records its decision."],
+    ...transferScreens,
+  ] : module === "tramite" ? activeRecordScreens : module === "manual" ? [
+    [".user-manual__index", "Manual index", "Select a procedure to find its steps. Download PDF saves the manual for your active role."],
+  ] : [];
+  return [...(first ? [first] : []), ...scope, ...(module === "inicio" ? navigation : screenRules)];
 }
