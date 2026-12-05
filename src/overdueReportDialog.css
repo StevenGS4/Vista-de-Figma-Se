@@ -1,0 +1,142 @@
+.modal.overdue-report-dialog {
+  width: min(790px, calc(100% - 24px));
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--work-line, #b5c3b9);
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--work-panel, #f7f9f6);
+  color: var(--work-fg, #20362d);
+  font-size: 12px;
+}
+
+.modal.overdue-report-dialog[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+
+.overdue-report-dialog::backdrop { background: rgb(0 31 27 / 58%); }
+
+.modal .overdue-report-dialog__header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  background: var(--work-primary, #205b4d);
+  color: var(--work-primary-fg, #fff);
+}
+
+.overdue-report-dialog__heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 9px;
+  min-width: 0;
+}
+
+.modal .overdue-report-dialog__header h2 {
+  margin: 0;
+  color: inherit;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.overdue-report-dialog__icon {
+  display: grid;
+  flex: 0 0 30px;
+  height: 30px;
+  place-items: center;
+  border: 1px solid currentColor;
+  border-radius: 7px;
+}
+
+.overdue-report-dialog__reference {
+  padding: 2px 7px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 10px;
+  overflow-wrap: anywhere;
+}
+
+.modal .overdue-report-dialog__header .icon-action {
+  flex: none;
+  color: inherit;
+}
+
+.modal .overdue-report-dialog__body {
+  display: grid;
+  gap: 10px;
+  padding: 12px 14px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.overdue-report-dialog dl { margin: 0; }
+.overdue-report-dialog__facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 135px), 1fr));
+  gap: 7px 12px;
+  padding: 8px 10px;
+  border: 1px solid var(--work-line, #c8d4cc);
+  border-radius: 8px;
+  background: var(--work-subpanel, #edf3ef);
+}
+
+.overdue-report-dialog dt { color: var(--work-muted, #475b50); font-size: 10px; }
+.overdue-report-dialog dd { margin: 1px 0 0; font-size: 11px; font-weight: 600; overflow-wrap: anywhere; }
+.overdue-report-dialog h3,
+.overdue-report-dialog__location { display: flex; align-items: flex-start; gap: 6px; }
+.overdue-report-dialog h3 { margin: 0 0 5px; font-size: 12px; font-weight: 700; }
+.overdue-report-dialog :is(h3, .overdue-report-dialog__location) svg { flex: none; }
+
+.overdue-report-dialog__records ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.overdue-report-dialog__records li {
+  min-width: 0;
+  padding: 7px 10px;
+  border: 1px solid var(--work-line, #c8d4cc);
+  border-inline-start: 3px solid var(--work-link, #246453);
+  border-radius: 8px;
+  background: var(--work-surface, #fafbf8);
+  overflow-wrap: anywhere;
+}
+
+.overdue-report-dialog__record-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-start; gap: 4px 10px; }
+.overdue-report-dialog__record-head h4 { margin: 0; font-size: 13px; font-weight: 700; }
+.overdue-report-dialog__record-head p,
+.overdue-report-dialog__location { margin: 2px 0 0; color: var(--work-muted, #475b50); font-size: 11px; }
+
+.overdue-report-dialog__status {
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--work-warm, #f3e9d8);
+  color: var(--work-warm-fg, #654522);
+  font-size: 10px;
+  font-weight: 600;
+}
+.overdue-report-dialog__status[data-returned="true"] {
+  background: var(--work-active, #e0ede5);
+  color: var(--work-link, #246453);
+}
+
+.overdue-report-dialog .overdue-report-dialog__record-facts { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 5px; }
+.overdue-report-dialog__record-facts > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px; }
+
+.overdue-report-dialog__incident {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--work-warm, #f3e9d8);
+  color: var(--work-warm-fg, #654522);
+}
+.overdue-report-dialog__incident p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.modal .overdue-report-dialog__footer { flex-wrap: wrap; padding: 8px 14px; }
+.modal .overdue-report-dialog__footer .button { min-height: 32px; height: auto; padding: 4px 8px; font-size: 11px; }

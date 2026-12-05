@@ -1,3 +1,4 @@
+import "./overdueReportDialog.css";
 import { isLoanOfficeOpen, isLoanOverdue, isLoanWorkday, loanOfficeHours } from "../Backend/src/loan-timing.js";
 import { useLocalizedLabels } from "./interfaceLabels";
 import { todayInTepic } from "./tepicTime";
@@ -693,33 +694,64 @@ function OverdueReportDetail({report,loan,onClose,onOpen}:{report:OverdueLoanRep
   const label=useLocalizedLabels();
   const dialog=useRef<HTMLDialogElement>(null);
   useEffect(()=>{dialog.current?.showModal();},[]);
-  return <dialog ref={dialog} className="modal loan-summary-dialog loan-summary-view" aria-labelledby="overdue-report-title" onClose={onClose}>
-    <div className="modal__header loan-view-heading"><h2 id="overdue-report-title"><FileCheck2 size={20}/>{label("Reporte de no devolución")} · {report.number}</h2>
-      <button type="button" className="icon-action" aria-label={label("Cerrar")} onClick={onClose}><X size={18}/></button></div>
-    <div className="modal__body grid gap-4">
-      <div className="loan-advanced-filters">
-        <DetailField label={label("Folio de préstamo")} value={report.loanFolio}/>
-        <DetailField label={label("Solicitante")} value={report.requesterName}/>
-        <DetailField label={label("Área solicitante")} value={areaName(report.areaId)}/>
-        <DetailField label={label("Fecha del préstamo")} value={formatDate(report.loanDate??"")}/>
-        <DetailField label={label("Vencimiento")} value={formatDate(report.dueDate)}/>
-        <DetailField label={label("Fecha del reporte")} value={formatDate(report.date)}/>
+  const items = report.items?.length ? report.items : loan?.items ?? [];
+  const facts = [
+    ["Solicitante", report.requesterName],
+    ["Área solicitante", areaName(report.areaId)],
+    ["Folio de préstamo", report.loanFolio],
+    ["Fecha del préstamo", formatDate(report.loanDate ?? "")],
+    ["Vencimiento", formatDate(report.dueDate)],
+    ["Fecha del reporte", formatDate(report.date)],
+  ];
+
+  return <dialog ref={dialog} className="modal overdue-report-dialog" aria-labelledby="overdue-report-title" onClose={onClose}>
+    <header className="overdue-report-dialog__header">
+      <div className="overdue-report-dialog__heading">
+        <div className="overdue-report-dialog__icon"><FileCheck2 size={19} aria-hidden="true" /></div>
+        <h2 id="overdue-report-title">{label("Reporte de no devolución")}</h2>
+        <strong className="overdue-report-dialog__reference">{report.number}</strong>
       </div>
-      {(report.items?.length ? report.items : loan?.items??[]).map(item=>{
-        const current=loan?.items?.find(row=>row.id===item.id);
-        return <section key={item.id} className="surface p-3">
-          <h3 className="font-semibold">{item.title} · {item.number}</h3>
-          <p>{[item.classification,item.inventoryFolio,item.location].filter(Boolean).join(" · ")}</p>
-          <p>{label("Legajos")} {item.filesCount??"—"} · {label("Folios")} {item.foliosCount??"—"} · {label("Estado al entregar")} {label(physicalCondition(item.deliveryCondition))}</p>
-          <p>{current?.returnedDate ? label("Devuelto") + " · " + formatDate(current.returnedDate) : label("Pendiente de devolución")}</p>
-        </section>;
-      })}
-      <section className="surface p-3"><h3 className="font-semibold">{label("Incidencia registrada")}</h3><p className="whitespace-pre-wrap">{report.reason}</p></section>
+      <button type="button" className="icon-action" aria-label={label("Cerrar")} onClick={onClose}><X size={17} aria-hidden="true" /></button>
+    </header>
+    <div className="modal__body overdue-report-dialog__body">
+      <dl className="overdue-report-dialog__facts">
+        {facts.map(([name, value]) => <div key={name}><dt>{label(name)}</dt><dd>{value || "—"}</dd></div>)}
+      </dl>
+      {!!items.length && <section className="overdue-report-dialog__records">
+        <h3><Files size={15} aria-hidden="true" />{label("Expedientes del reporte")}</h3>
+        <ul>
+          {items.map(item => {
+            const returnedDate = loan?.items?.find(row => row.id === item.id)?.returnedDate;
+            const reference = [item.classification, item.number].filter(Boolean).join(" · ");
+            return <li key={item.id}>
+              <div className="overdue-report-dialog__record-head">
+                <div>
+                  <h4>{item.title}</h4>
+                  {reference && <p>{reference}</p>}
+                </div>
+                <span className="overdue-report-dialog__status" data-returned={Boolean(returnedDate)}>
+                  {returnedDate ? label("Devuelto") + " · " + formatDate(returnedDate) : label("Pendiente de devolución")}
+                </span>
+              </div>
+              {item.location && <p className="overdue-report-dialog__location"><MapPin size={14} aria-hidden="true" />{item.location}</p>}
+              <dl className="overdue-report-dialog__record-facts">
+                <div><dt>{label("Legajos")}</dt><dd>{item.filesCount ?? "—"}</dd></div>
+                <div><dt>{label("Folios")}</dt><dd>{item.foliosCount ?? "—"}</dd></div>
+                <div><dt>{label("Estado al entregar")}</dt><dd>{label(physicalCondition(item.deliveryCondition))}</dd></div>
+              </dl>
+            </li>;
+          })}
+        </ul>
+      </section>}
+      <section className="overdue-report-dialog__incident">
+        <h3><AlertCircle size={15} aria-hidden="true" />{label("Incidencia registrada")}</h3>
+        <p>{report.reason}</p>
+      </section>
     </div>
-    <div className="modal__footer">
-      {loan && <Button className="button--secondary" onClick={()=>onOpen(loan)}>{label("Ver préstamo")}</Button>}
+    <footer className="modal__footer overdue-report-dialog__footer">
+      {loan && <Button className="button--secondary" onClick={() => onOpen(loan)}>{label("Ver préstamo")}</Button>}
       <Button className="button--primary" onClick={onClose}>{label("Cerrar")}</Button>
-    </div>
+    </footer>
   </dialog>;
 }
 

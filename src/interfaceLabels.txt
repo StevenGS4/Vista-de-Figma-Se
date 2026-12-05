@@ -1128,3 +1128,4 @@ expediente en esta página|record on this page
 expedientes en esta página|records on this page
 Fecha de propuesta|Proposal date
 Todas las ediciones|All editions
+Expedientes del reporte|Records in this report
