@@ -39,10 +39,11 @@ function AreaFilter({ records, area, onChange, placeholder }: {
   </label>;
 }
 
-function RecordsTable({ records, selection, toggle, showDocumentaryContext = false }: {
+function RecordsTable({ records, selection, toggle, showDocumentaryContext = false, separateDocumentaryColumns = false }: {
   records: DisposalRecord[];
   selection?: Set<string>;
   showDocumentaryContext?: boolean;
+  separateDocumentaryColumns?: boolean;
   toggle?: (id: string) => void;
 }) {
   const uiLabel = useLocalizedLabels();
@@ -50,7 +51,8 @@ function RecordsTable({ records, selection, toggle, showDocumentaryContext = fal
     <table className="data-table proposal-records">
       <thead><tr>
         {toggle && <th>{uiLabel("Elegir")}</th>}
-        {["Expediente", "Clasificación", "Área generadora", "Generado por", "Elaboración del inventario", "Cierre", "Vigencia total", "Fin de vigencia en Concentración"]
+        {["Expediente", "Clasificación",
+          ...(separateDocumentaryColumns ? ["Sección documental", "Serie documental"] : []), "Área generadora", "Generado por", "Elaboración del inventario", "Cierre", "Vigencia total", "Fin de vigencia en Concentración"]
           .map(label => <th key={label} scope="col">{uiLabel(label)}</th>)}
       </tr></thead>
       <tbody>{records.map(record => {
@@ -74,6 +76,10 @@ function RecordsTable({ records, selection, toggle, showDocumentaryContext = fal
               <div><dt>{uiLabel("Serie documental")}</dt><dd>{record.series || record.code || "—"}</dd></div>
             </dl>}
           </td>
+          {separateDocumentaryColumns && <>
+            <td>{record.section || "—"}</td>
+            <td>{record.series || record.code || "—"}</td>
+          </>}
           <td>{record.areaName || "—"}</td><td>{record.createdByName || "—"}</td>
           <td>{dateLabel(record.inventoryDate)}</td><td>{dateLabel(record.closed)}</td>
           <td>{record.retention || "—"}</td><td>{dateLabel(record.concentrationDueDate)}</td>
@@ -168,7 +174,7 @@ function AvailableRecords({ records, canFilterArea, filtersId, showFilters }: {
       </div>
     </div>
     {filtered.length
-      ? <RecordsTable records={filtered.slice(offset, offset + disposalPageSize)} showDocumentaryContext />
+      ? <RecordsTable records={filtered.slice(offset, offset + disposalPageSize)} separateDocumentaryColumns />
       : <p className="p-4">{uiLabel("No hay expedientes disponibles que coincidan con los filtros.")}</p>}
     <DisposalPagination page={currentPage} total={filtered.length} onChange={setPage} />
   </>;

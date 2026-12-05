@@ -180,16 +180,7 @@ function DisposedArchive({ initialSearch = "", records }: {
       items.push(record);
       groups.set(id, items);
     }
-    const matching = [...groups].map(([id, items]) => {
-      const inventories = new Map<string, ArchivalRecord[]>();
-      for (const record of items) {
-        const key = record.inventoryId || record.id;
-        const inventory = inventories.get(key) ?? [];
-        inventory.push(record);
-        inventories.set(key, inventory);
-      }
-      return { id, header: items[0], records: items, inventories: [...inventories] };
-    });
+    const matching = [...groups].map(([id, items]) => ({ id, header: items[0], records: items }));
     return recentOnly ? matching.slice(0,5) : matching;
   }, [records, search, area, section, cadido, cadidoYear, recentOnly, from, to]);
 
@@ -317,7 +308,7 @@ function DisposedArchive({ initialSearch = "", records }: {
           {from && to && from > to && <p role="alert" className="field-error">{uiLabel("La fecha inicial debe ser anterior o igual a la final.")}</p>}
         </form>
         <div className="disposed-archive__series">
-          {visible.map(({ id, header, records: items, inventories }, index) => {
+          {visible.map(({ id, header, records: items }, index) => {
             const expanded = expandedInventory === id;
             const regionId = `${filtersId}-series-${index}`;
             return (
@@ -340,16 +331,7 @@ function DisposedArchive({ initialSearch = "", records }: {
                   <ChevronDown size={18} className={expanded ? "is-expanded" : ""} />
                 </button>
                 <div id={regionId} hidden={!expanded}>
-                  {expanded && inventories.map(([inventoryId, inventoryRecords]) => (
-                    <details className="disposed-archive__inventory" key={inventoryId}
-                      open={inventories.length === 1 || Boolean(search.trim())}>
-                      <summary>
-                        <strong>{inventoryRecords[0].title || uiLabel("Expediente sin título")}</strong>
-                        <small>{inventoryRecords.length} {uiLabel(inventoryRecords.length === 1 ? "expediente" : "expedientes")}</small>
-                      </summary>
-                      {inventoryRecords.map(record => <DisposedRecord key={record.id} record={record} />)}
-                    </details>
-                  ))}
+                  {expanded && <DisposedRecords records={items} />}
                 </div>
               </article>
             );
@@ -390,97 +372,27 @@ function DisposedArchive({ initialSearch = "", records }: {
   );
 }
 
-function DisposedRecord({ record }: { record: ArchivalRecord }) {
+function DisposedRecords({ records }: { records: ArchivalRecord[] }) {
   const uiLabel = useLocalizedLabels();
-  const years = (value: string) => value ? `${value} ${uiLabel("años")}` : "";
-  const groups = [
-    { title: "Identificación documental", fields: [
-      ["Creó el expediente", record.createdByName],
-      ["Creó el inventario", record.inventoryCreatorName],
-      ["Fecha de elaboración", formatDate(record.inventoryDate)],
-      ["Fecha de baja", formatDate(disposedDate(record))],
-      ["Área generadora", record.areaName || areaName(record.areaId)],
-      ["Unidad administrativa", record.administrativeUnit],
-      ["Responsable del área", record.responsible],
-      ["Cargo", record.responsiblePosition],
-      ["Fondo documental", record.fund],
-      ["Número de expediente", record.recordNumber],
-      ["Clave archivística", record.archiveClassificationCode],
-      ["Sección documental", record.cadidoSectionName || sectionName(record.cadidoSectionId)],
-      ["Serie documental", record.cadidoSeriesName || seriesName(record.cadidoSeriesId)],
-      ["Código CADIDO", record.cadidoCode],
-      ["Edición CADIDO", record.cadidoYear],
-      ["Año", record.recordYear],
-    ] },
-    { title: "Datos del expediente", fields: [
-      ["Número de folios", record.foliosCount],
-      ["Legajos", record.filesCount],
-      ["Número de hoja inicial", record.initialSheetNumber],
-      ["Consecutivo del renglón", record.consecutive],
-      ["Número de caja", record.boxNumber],
-      ["Soporte documental", record.supportType],
-      ["Valor documental", record.documentaryValues?.join(", ")],
-      ["Descripción", record.description],
-      ["Observaciones", record.observations],
-    ] },
-    { title: "Fechas y vigencias", fields: [
-      ["Fecha de apertura", formatDate(record.openDate)],
-      ["Fecha de cierre", formatDate(record.closeDate)],
-      ["Vigencia en trámite", years(record.currentValidity)],
-      ["Vigencia en concentración", years(record.concentrationValidity)],
-      ["Vigencia total", years(record.totalValidity)],
-      ["Cumple AT", formatDate(record.tramiteDueDate || "")],
-      ["Cumple AC", formatDate(record.concentrationDueDate || "")],
-    ] },
-    { title: "Última ubicación registrada", fields: [
-      ["Dirección", record.archiveAddress],
-      ["Archivo o zona", record.archiveZone],
-      ["Sala", record.room],
-      ["Estante", record.shelf],
-      ["Nivel", record.level],
-      ["Sección física", record.physicalSection],
-      ["Posición u orden", record.position],
-      ["Caja de resguardo", record.locationBox],
-      ["Notas de ubicación", record.locationNotes],
-    ] },
-    { title: "Transferencia y recepción", fields: [
-      ["Folio de transferencia", record.transferReference],
-      ["Fecha de transferencia", formatDate(record.transferDate)],
-      ["Fecha de aceptación", formatDate(record.transferAcceptedDate)],
-      ["Fecha de recepción", formatDate(record.receptionDate)],
-      ["Recibió", record.receptionResponsible],
-      ["Seguimiento", record.receptionNotes],
-      ["Condiciones de acceso", accessLabels[record.concentrationData?.access ?? ""]],
-      ["Tradición documental", traditionLabels[record.concentrationData?.tradition ?? ""]],
-      ...topographicKeys.map(key => [`Ubicación · ${key.toUpperCase()}`, record.concentrationData?.[key]]),
-    ] },
-  ];
-
-  return (
-    <section className="disposed-archive__record">
-      <header>
-        <div>
-          <h4>{record.title || uiLabel("Expediente sin título")}</h4>
-          <p>{[record.archiveClassificationCode, record.recordNumber].filter((value, index, values) => value && values.indexOf(value) === index).join(" · ")}</p>
-        </div>
-        <AvailabilityBadge value="Baja definitiva" />
-      </header>
-      {groups.map(({ title, fields }) => (
-        <details className="disposed-archive__metadata" key={title}
-          open={title === "Identificación documental" || title === "Datos del expediente"}>
-          <summary>{uiLabel(title)}</summary>
-          <dl>
-            {fields.map(([label, value]) => (
-              <div key={label} className={label === "Descripción" || label === "Observaciones" ? "disposed-archive__long-field" : undefined}>
-                <dt>{uiLabel(label ?? "")}</dt>
-                <dd>{value || uiLabel("Sin registro")}</dd>
-              </div>
-            ))}
-          </dl>
-        </details>
-      ))}
-    </section>
-  );
+  return <table className="data-table disposed-archive__records">
+    <thead><tr>
+      {["Expediente", "Unidad administrativa", "Generado por", "Fecha de elaboración", "Folios", "Estado"].map(label =>
+        <th key={label} scope="col">{uiLabel(label)}</th>
+      )}
+    </tr></thead>
+    <tbody>{records.map(record => {
+      const reference = [record.archiveClassificationCode, record.recordNumber]
+        .filter((value, index, values) => value && values.indexOf(value) === index).join(" · ");
+      return <tr key={record.id}>
+        <td><strong>{record.title || uiLabel("Expediente sin título")}</strong><small>{reference}</small></td>
+        <td>{record.administrativeUnit || record.areaName || areaName(record.areaId)}</td>
+        <td>{record.createdByName || "—"}</td>
+        <td>{formatDate(record.inventoryDate)}</td>
+        <td>{record.foliosCount || "—"}</td>
+        <td><AvailabilityBadge value="Baja definitiva" /></td>
+      </tr>;
+    })}</tbody>
+  </table>;
 }
 
 function DetailField({ label, value }: { label: string; value?: string }) {
