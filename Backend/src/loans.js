@@ -1,3 +1,4 @@
+import { disposalUnavailable, hasPendingDisposal } from './disposal-availability.js';
 import { isLoanOfficeOpen, isLoanOverdue, isLoanWorkday, loanOfficeHours, loanOverdueBefore, loanTiming, loanGraceDays, loanGracePeriod } from './loan-timing.js';
 import { todayInTepic } from './tepic-time.js';
 import express from 'express';
@@ -457,6 +458,8 @@ loansRouter.post('/',async(req,res,next)=>{
   if(found.length!==ids.length)throw fail('Uno o más expedientes no existen',404);
   if(found.some(e=>e.etapa!=='CONCENTRACION'||e.disponibilidad!=='EN_ARCHIVO'))
    throw fail('Todos los expedientes deben estar disponibles en Concentración',409);
+  // La creación de propuestas y de préstamos bloquea primero los mismos expedientes.
+  if(await hasPendingDisposal(conn,ids))throw fail(disposalUnavailable,409);
   const [placed]=await conn.query(`SELECT e.id,e.numero_expediente,d.acceso,d.tradicion,
    (SELECT r.estado FROM recepciones r
      JOIN transferencia_expedientes_v ti ON ti.transferencia_id=r.transferencia_id

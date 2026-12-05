@@ -1,3 +1,4 @@
+import { pendingDisposalExists } from './disposal-availability.js';
 import express from 'express';
 import { pool } from './config/database.js';
 import { requireAuth } from './auth.js';
@@ -33,7 +34,7 @@ function inventoryScope(user,type,{bySeries=false}={}){
  const params=[stageForType(type)];
  if(type==='concentracion'){
   const visibility=concentrationVisibility(user);
-  filters.push(visibility.sql);
+  filters.push(visibility.sql, `NOT ${pendingDisposalExists}`);
   if(!user.roles.includes(roleNames.ADMIN))filters.push("e.disponibilidad<>'PRESTADO'");
   params.push(...visibility.args);
  }

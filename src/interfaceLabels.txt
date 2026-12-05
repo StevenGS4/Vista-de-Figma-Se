@@ -1139,3 +1139,4 @@ Ya tienes un archivo activo de esta serie en el área. Usa Editar / agregar en M
 No fue posible validar la serie documental.|Could not verify the documentary series.
 Filtrar por estado del expediente|Filter by record status
 No hay expedientes en esta categoría.|There are no records in this category.
+Uno o más expedientes están en una propuesta de baja y no están disponibles.|One or more records are in a disposal proposal and are unavailable.

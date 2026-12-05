@@ -1830,10 +1830,10 @@ export default function LoansPanel({
   const canCreate = permissions.includes("register-loans");
   const canReturn = permissions.includes("register-returns");
 
+  const updateConcentrationRecords = (fresh: ArchivalRecord[]) =>
+    onRecordsChange([...records.filter(record => record.stage !== "Archivo de concentración"), ...fresh]);
   const refreshRecords=async()=>{
-    const fresh=await concentrationApi.list();
-    const freshIds=new Set(fresh.map(x=>x.id));
-    onRecordsChange([...records.filter(x=>!freshIds.has(x.id)),...fresh]);
+    updateConcentrationRecords(await concentrationApi.list());
   };
   const createLoan=async(data:LoanFormData)=>{
     if(!selectedRecords.length)return;
@@ -1851,8 +1851,7 @@ export default function LoansPanel({
         return null;
       });
       if(updatedList){
-        const ids=new Set(updatedList.map(row=>row.id));
-        onRecordsChange([...records.filter(row=>!ids.has(row.id)),...updatedList]);
+        updateConcentrationRecords(updatedList);
       } else {
         const selectedIds=new Set(selectedRecords.map(row=>row.id));
         onRecordsChange(records.map(row=>selectedIds.has(row.id)?{...row,availability:"Prestado"}:row));
@@ -1879,8 +1878,7 @@ export default function LoansPanel({
         return null;
       });
       if(updatedRecords){
-        const ids=new Set(updatedRecords.map(row=>row.id));
-        onRecordsChange([...records.filter(row=>!ids.has(row.id)),...updatedRecords]);
+        updateConcentrationRecords(updatedRecords);
       } else {
         const returned=new Set(returnedIds);
         onRecordsChange(records.map(row=>returned.has(row.id)?{...row,availability:"En archivo"}:row));
@@ -1899,8 +1897,7 @@ export default function LoansPanel({
         onLoansChange(freshLoans);
         const current=freshLoans.find(l=>l.id===selectedLoan.id);
         if(current)setSelectedLoan(current);
-        const ids=new Set(freshRecords.map(r=>r.id));
-        onRecordsChange([...records.filter(r=>!ids.has(r.id)),...freshRecords]);
+        updateConcentrationRecords(freshRecords);
       }catch(syncError){console.error("Error sincronizando devolución:",syncError);}
     }
   };

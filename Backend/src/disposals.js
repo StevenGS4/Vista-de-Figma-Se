@@ -1,3 +1,4 @@
+import { pendingDisposalExists } from './disposal-availability.js';
 import { todayInTepic } from './tepic-time.js';
 import express from 'express';
 import { pool } from './config/database.js';
@@ -17,8 +18,6 @@ const marks = values => values.map(()=>'?').join(',');
 const localDate = todayInTepic;
 const folio = id => 'PB-'+String(id).padStart(6,'0');
 const text = value => typeof value==='string'?value.trim():'';
-const pending = `EXISTS (SELECT 1 FROM propuesta_baja_expedientes be
- JOIN propuestas_baja b ON b.id=be.propuesta_id WHERE be.expediente_id=e.id AND b.estado='PROPUESTA')`;
 const proposalColumns = `SELECT CAST(b.id AS CHAR) AS id,b.area_nombre AS area,b.estado AS status,
  b.solicitante_nombre AS requester,CAST(b.solicitado_por AS CHAR) AS requesterId,DATE_FORMAT(b.creada_en,'%Y-%m-%d') AS createdDate,
  b.dictamen_folio AS decisionReference,DATE_FORMAT(b.dictamen_fecha,'%Y-%m-%d') AS decisionDate,
@@ -115,7 +114,7 @@ disposalsRouter.get('/expedientes',async(req,res,next)=>{
   const user=req.auth.user;
   const areaFilter=admin(user)?'':' AND a.codigo=?';
   const records=await readRecords(pool,`WHERE e.etapa='CONCENTRACION'
-   AND e.disponibilidad='EN_ARCHIVO' AND NOT ${pending}${areaFilter}`,admin(user)?[]:[user.areaId]);
+   AND e.disponibilidad='EN_ARCHIVO' AND NOT ${pendingDisposalExists}${areaFilter}`,admin(user)?[]:[user.areaId]);
   res.json({records:records.map(snapshot)});
  }catch(error){next(error);}
 });
@@ -139,7 +138,7 @@ disposalsRouter.post('/',async(req,res,next)=>{
   if(locked.length!==ids.length)throw fail('Hay expedientes fuera de tu alcance o que ya no están disponibles',409);
   if(locked.some(row=>row.areaId!==locked[0].areaId))throw fail('Cada propuesta debe corresponder a una sola área',409);
   const [[duplicate]]=await conn.execute(`SELECT e.id FROM expedientes e
-   WHERE e.id IN (${marks(ids)}) AND ${pending} LIMIT 1`,ids);
+   WHERE e.id IN (${marks(ids)}) AND ${pendingDisposalExists} LIMIT 1`,ids);
   if(duplicate)throw fail('Uno o más expedientes ya están en una propuesta de baja',409);
   const records=await readRecords(conn,`WHERE e.id IN (${marks(ids)})`,ids);
   if(records.length!==ids.length)throw fail('La selección cambió. Vuelve a consultar los expedientes.',409);

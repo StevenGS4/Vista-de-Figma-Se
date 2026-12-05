@@ -1,3 +1,4 @@
+import { pendingDisposalExists } from './disposal-availability.js';
 import { dateInTepic } from './tepic-time.js';
 import express from 'express';
 import { pool } from './config/database.js';
@@ -60,7 +61,7 @@ async function listFor(user,oneId=null){
  const {sql,args}=condition(user,scope);
  const suffix=oneId?" AND e.id=?":'';
  const visibility=concentrationVisibility(user);
- const records=await readRecords(pool,sql+' AND '+visibility.sql+suffix,
+ const records=await readRecords(pool,sql+' AND NOT '+pendingDisposalExists+' AND '+visibility.sql+suffix,
   [...args,...visibility.args,...(oneId?[oneId]:[])]);
  return (await enrichConcentrationRecords(records)).map(record=>restrictLoanedConcentrationRecord(user,record));
 }
@@ -82,7 +83,7 @@ const eligibleRoles=`EXISTS (
 )`;
 async function requireActiveRecord(db,id,lock=false){
  const [[record]]=await db.execute(`SELECT e.id FROM expedientes e JOIN inventarios i ON i.id=e.inventario_id
-  WHERE e.id=? AND e.etapa='CONCENTRACION' AND e.deleted_at IS NULL AND i.deleted_at IS NULL${lock?' FOR UPDATE':''}`,[id]);
+  WHERE e.id=? AND e.etapa='CONCENTRACION' AND e.deleted_at IS NULL AND i.deleted_at IS NULL AND NOT ${pendingDisposalExists}${lock?' FOR UPDATE':''}`,[id]);
  if(!record)throw fail('Expediente activo de Concentración no encontrado',404);
 }
 
@@ -148,7 +149,8 @@ concentrationRouter.put('/expedientes/:id/ubicacion',async(req,res,next)=>{
     JOIN inventarios i ON i.id=e.inventario_id
     JOIN transferencia_expedientes_v ti ON ti.expediente_id=e.id
     JOIN transferencias t ON t.id=ti.transferencia_id
-    WHERE e.id=? FOR UPDATE`,[id]);
+    WHERE e.id=? AND e.deleted_at IS NULL AND i.deleted_at IS NULL
+      AND NOT ${pendingDisposalExists} FOR UPDATE`,[id]);
   if(!found.length)throw fail('Expediente transferido no encontrado',404);
   if(found[0].disponibilidad==='PRESTADO')throw fail('La ubicación se puede editar después de registrar la devolución',409);
   if(found[0].etapa!=='CONCENTRACION'||
@@ -202,7 +204,7 @@ concentrationRouter.put('/expedientes/:id/datos-inventario',requireAdmin,async(r
   const [[record]]=await conn.execute(`SELECT e.id,e.disponibilidad FROM expedientes e
    JOIN inventarios i ON i.id=e.inventario_id
    WHERE e.id=? AND e.etapa='CONCENTRACION'
-     AND e.deleted_at IS NULL AND i.deleted_at IS NULL FOR UPDATE`,[id]);
+     AND e.deleted_at IS NULL AND i.deleted_at IS NULL AND NOT ${pendingDisposalExists} FOR UPDATE`,[id]);
   if(!record)throw fail('Expediente activo de Concentración no encontrado',404);
   if(record.disponibilidad==='PRESTADO')throw fail('Los datos se pueden editar después de registrar la devolución',409);
   const [[receipt]]=await conn.execute(`SELECT r.estado FROM expedientes e
