@@ -968,10 +968,10 @@ function RequestDetail({
         <ArrowLeft size={17} />{uiLabel("Volver a la bandeja")}</button>
       <header className="surface transfer-request-hero">
         <div className="transfer-request-identity">
-          <span className="transfer-panel-icon"><FolderArchive size={21} aria-hidden="true" /></span>
+          <span className="transfer-panel-icon"><FolderArchive size={16} aria-hidden="true" /></span>
           <div className="min-w-0">
-          <h2 className="break-words text-xl font-semibold text-[#002f2a]">{uiLabel("Transferencia primaria ·")}{" "}{areaName(transfer.areaId)}</h2>
-          <p className="text-sm text-[#435951]">{included.length}{" "}{uiLabel("expedientes")}</p>
+            <h2>{uiLabel("Transferencia primaria ·")}{" "}{areaName(transfer.areaId)}</h2>
+            <p>{included.length}{" "}{uiLabel(included.length === 1 ? "expediente" : "expedientes")}</p>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -982,7 +982,7 @@ function RequestDetail({
         </div>
       </header>
       <section className="surface transfer-request-facts">
-        <div className="transfer-panel-heading"><ListChecks size={18} aria-hidden="true" /><h3>{uiLabel("Datos de la solicitud")}</h3></div>
+        <div className="transfer-panel-heading"><ListChecks size={15} aria-hidden="true" /><h3>{uiLabel("Datos de la solicitud")}</h3></div>
         <dl>
           {([
             ["Solicitante", requesterName(transfer, users), UserRound],
@@ -996,7 +996,7 @@ function RequestDetail({
               ["Recepción", <><ReceptionBadge status={transfer.receptionStatus} />{transfer.receptionDate && <> · {formatDate(transfer.receptionDate)}</>}{transfer.receptionResponsible && <> · {transfer.receptionResponsibleName || userName(users, transfer.receptionResponsible)}</>}</>, PackageCheck] as const,
             ] : []),
           ] as const).map(([label,value,Icon])=><div key={String(label)}>
-            <dt><Icon size={15} aria-hidden="true" /> {uiLabel(label)}</dt><dd>{value}</dd>
+            <dt><Icon size={13} aria-hidden="true" /> {uiLabel(label)}</dt><dd>{value}</dd>
           </div>)}
         </dl>
       </section>
