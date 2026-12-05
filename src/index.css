@@ -8846,6 +8846,27 @@
 .admin-module .data-table :is(th, td) { padding-block: 12px; }
 .admin-module .data-table tbody tr:hover { background: #f0f5ef; }
 .admin-catalog-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.admin-area-catalog-table :is(th, td) { white-space: normal; }
+.admin-area-catalog-table thead th:last-child { white-space: nowrap; }
+.admin-area-catalog-table .admin-catalog-actions {
+  flex-wrap: nowrap;
+  gap: 6px;
+  width: max-content;
+}
+.admin-area-catalog-table .admin-catalog-actions .button {
+  flex: 0 0 auto;
+  height: 32px;
+  min-height: 32px;
+  padding: 4px 7px;
+  gap: 5px;
+  font-size: 10px;
+  white-space: nowrap;
+}
+.admin-area-catalog-table .admin-catalog-actions svg {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+}
 .admin-form-page .admin-catalog-actions { margin-block: 14px; }
 .admin-catalog-state {
   display: inline-block; padding: 4px 9px; border-radius: 999px;

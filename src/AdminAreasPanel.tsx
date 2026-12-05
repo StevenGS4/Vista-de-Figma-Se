@@ -197,7 +197,7 @@ export default function AdminAreasPanel(){
    <p>{uiLabel("Administra áreas, responsables de archivo y series CADIDO autorizadas por edición.")}</p></div>
    <button className="button button--primary" onClick={()=>edit()}><Plus size={17}/>{" "}{uiLabel("Registrar área")}</button>
   </div>{status}
-  <div className="table-scroll"><table className="data-table"><thead><tr>
+  <div className="table-scroll"><table className="data-table admin-area-catalog-table"><thead><tr>
    <th>{uiLabel("Código")}</th><th>{uiLabel("Área administrativa")}</th><th>{uiLabel("Área superior")}</th><th>{uiLabel("Encargado")}</th><th>{uiLabel("Estado")}</th><th>{uiLabel("Operaciones")}</th>
   </tr></thead><tbody>{items.map(a=><tr key={a.id}>
    <td><span className="record-id">{a.id}</span></td><td><strong className="cell-primary">{a.name}</strong></td>
