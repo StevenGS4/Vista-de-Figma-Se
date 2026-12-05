@@ -54,7 +54,6 @@ export type ArchivalLoan = {
   receivedBy: string;
   observations: string;
   status: LoanStatus;
-  overdueReportIssued?: boolean;
   actualReturnDate: string;
   returnReceivedBy: string;
   returnObservations: string;
