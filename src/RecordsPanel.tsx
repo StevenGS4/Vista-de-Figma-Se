@@ -352,7 +352,7 @@ function InventoryList({
         )}
         </div>
       </div>
-      <section className="surface records-table-card">
+      <section className="surface records-table-card tramite-list-card">
         <div className="records-filter-head">
           <div>
             <h3>{uiLabel("Listado de inventarios")}</h3>

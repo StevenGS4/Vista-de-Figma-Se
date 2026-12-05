@@ -144,6 +144,42 @@
 }
 
 .tramite-filter-dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.tramite-list-card,
+.tramite-list-card > .table-scroll { min-width: 0; }
+
+.tramite-list-card .tramite-inventory-list,
+.tramite-list-card .tramite-series-table {
+  width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+}
+
+.tramite-list-card :is(.tramite-inventory-list, .tramite-series-table) :is(th, td) {
+  padding-inline: clamp(4px, 1vw, 12px);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.tramite-list-card .tramite-inventory-list > thead th:last-child { width: 112px; }
+.tramite-list-card .tramite-series-table > thead th:first-child { width: 28%; }
+.tramite-list-card .tramite-series-table > thead th:last-child { width: 70px; }
+
+.tramite-list-card :is(.tramite-inventory-list, .tramite-series-table) > thead th:last-child {
+  text-align: center;
+  white-space: nowrap;
+}
+
+.tramite-list-card .tramite-inventory-list > tbody > tr > td:nth-child(5) { text-align: center; }
+
+.tramite-list-card .tramite-inventory-list > tbody > tr > td:nth-child(5) .button {
+  min-width: 0;
+  max-width: 100%;
+  padding-inline: 7px;
+  white-space: normal;
+}
+
+.tramite-list-card .tramite-series-table .record-actions { justify-content: center; }
+
 .tramite-inventory-list > thead .tramite-section-column { width: 34%; }
 .tramite-inventory-list .tramite-section-link,
 .tramite-inventory-list .tramite-series-link {
@@ -154,8 +190,8 @@
 
 .tramite-inventory-list .tramite-section-link { color: var(--green-800, #17564b); }
 
-.tramite-inventory-list > tbody > tr > .tramite-series-panel {
-  padding: 10px 16px 14px 24px;
+.tramite-list-card .tramite-inventory-list > tbody > tr > .tramite-series-panel {
+  padding: 10px clamp(6px, 1.5vw, 16px) 14px clamp(6px, 2vw, 24px);
   border-inline-start: 4px solid #bd8395;
 }
 
