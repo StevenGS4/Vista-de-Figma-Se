@@ -88,3 +88,73 @@
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr);
   }
 }
+
+.disposal-detail__classification {
+  display: grid;
+  gap: 5px;
+  margin: 6px 0 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.disposal-detail__decision {
+  margin: clamp(12px, 2vw, 22px);
+  padding: clamp(12px, 2vw, 18px);
+  border: 1px solid var(--work-line, #cbd7ce);
+  border-radius: 10px;
+  background: var(--work-subpanel, #f1f5f1);
+  overflow-wrap: anywhere;
+}
+
+.disposal-detail__decision h4 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  font-weight: 700;
+}
+
+.disposal-detail__decision h4 svg { flex: none; color: var(--work-link, #246453); }
+
+.disposal-detail__decision-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 175px), 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+.disposal-detail__decision-grid > div {
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--work-line, #cbd7ce);
+  border-radius: 7px;
+  background: var(--work-surface, #fff);
+}
+
+:is(.disposal-detail__classification, .disposal-detail__decision-grid) dt {
+  color: var(--work-muted, #475b50);
+  font-size: .75rem;
+  font-weight: 600;
+}
+
+:is(.disposal-detail__classification, .disposal-detail__decision-grid) dd { margin: 2px 0 0; }
+.disposal-detail__decision-grid dd { font-weight: 600; }
+.disposal-detail__notes { grid-column: 1 / -1; }
+.disposal-detail__notes dd { white-space: pre-wrap; font-weight: 400; }
+
+.disposal-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  padding: 10px 16px;
+  border-top: 1px solid var(--work-line, #cbd7ce);
+  font-size: .8rem;
+}
+
+.disposal-pagination .primary-builder__pagination {
+  margin-inline-start: auto;
+  padding: 0;
+  border: 0;
+}

@@ -1,5 +1,5 @@
 import { useLocalizedLabels } from "./interfaceLabels";
-import { FormEvent, Fragment, ReactNode, useEffect, useMemo, useState } from "react";
+import { FormEvent, ReactNode, useEffect, useId, useMemo, useState } from "react";
 import {
   Archive,
   ArrowLeft,
@@ -17,9 +17,11 @@ import {
   Pencil,
   Search,
   ShieldCheck,
+  SlidersHorizontal,
   Truck,
   Warehouse,
 } from "lucide-react";
+import "./disposedArchive.css";
 import ConcentrationDirectory from "./ConcentrationDirectory";
 import RowActionsMenu from "./RowActionsMenu";
 import { Role, UserRecord, areaName, areas } from "./data";
@@ -37,8 +39,8 @@ import {
 
 type PanelView = "list" | "detail" | "location" | "inventory-data";
 
-const disposedDate = (record: ArchivalRecord) => record.recordDeletedAt?.slice(0, 10) || "";
-const concentrationDate = (record: ArchivalRecord) => record.receptionDate || record.transferDate || record.inventoryDate || "";
+const disposedTimestamp = (record: ArchivalRecord) => record.recordDeletedAt || record.inventoryDeletedAt || "";
+const disposedDate = (record: ArchivalRecord) => disposedTimestamp(record).slice(0, 10);
 
 const formatDate = (value: string) =>
   value ? new Date(`${value}T12:00:00`).toLocaleDateString("es-MX") : "Sin registro";
@@ -140,32 +142,18 @@ function EditInventoryData({record, onCancel, onSave}: {
   );
 }
 
-function ConcentrationList({
-  disposed,
-  initialSearch = "",
-  canEditLocation,
-  canViewDetail,
-  onEditInventoryData,
-  onEditLocation,
-  onView,
-  records,
-}: {
-  disposed: boolean;
+function DisposedArchive({ initialSearch = "", records }: {
   initialSearch?: string;
-  canEditLocation: boolean;
-  canViewDetail: boolean;
-  onEditInventoryData: (record: ArchivalRecord) => void;
-  onEditLocation: (record: ArchivalRecord) => void;
-  onView: (record: ArchivalRecord) => void;
   records: ArchivalRecord[];
 }) {
   const uiLabel = useLocalizedLabels();
+  const filtersId = useId();
+  const [filtersOpen, setFiltersOpen] = useState(Boolean(initialSearch));
   const [search, setSearch] = useState(initialSearch);
   const [area, setArea] = useState("");
   const [section, setSection] = useState("");
   const [cadido, setCadido] = useState("");
   const [cadidoYear, setCadidoYear] = useState("");
-  const [availability, setAvailability] = useState("");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [recentOnly, setRecentOnly] = useState(false);
@@ -173,19 +161,17 @@ function ConcentrationList({
   const [expandedInventory, setExpandedInventory] = useState<string | null>(null);
   const pageSize = 5;
 
-  const recordDate = disposed ? disposedDate : concentrationDate;
   const filtered = useMemo(() => {
     const terms = search.trim().toLowerCase().split(/\s+/).filter(Boolean);
     const groups = new Map<string, ArchivalRecord[]>();
     const seen = new Set<string>();
-    for (const record of [...records].sort((a, b) => recordDate(b).localeCompare(recordDate(a)))) {
-      const date = recordDate(record);
+    for (const record of [...records].sort((a, b) => disposedTimestamp(b).localeCompare(disposedTimestamp(a)))) {
+      const date = disposedDate(record);
       if (seen.has(record.id) || (area && record.areaId !== area) ||
         (section && record.cadidoSectionId !== section) || (cadido && record.cadidoCode !== cadido) ||
         (cadidoYear && record.cadidoYear !== cadidoYear) ||
-        (availability && record.availability !== availability) ||
         (from && (!date || date < from)) || (to && (!date || date > to)) ||
-        !terms.every(term => [record.inventoryId, record.recordNumber, record.archiveClassificationCode,
+        !terms.every(term => [record.recordNumber, record.archiveClassificationCode,
           record.cadidoCode, record.cadidoSeriesName, record.title, record.description, areaName(record.areaId)]
           .some(value => value?.toLowerCase().includes(term)))) continue;
       seen.add(record.id);
@@ -205,12 +191,19 @@ function ConcentrationList({
       return { id, header: items[0], records: items, inventories: [...inventories] };
     });
     return recentOnly ? matching.slice(0,5) : matching;
-  }, [recordDate, records, search, area, section, cadido, cadidoYear, availability, recentOnly, from, to]);
+  }, [records, search, area, section, cadido, cadidoYear, recentOnly, from, to]);
 
   const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
   const currentPage = Math.min(page, pageCount);
   const visible = filtered.slice((currentPage - 1) * pageSize, currentPage * pageSize);
-  const hasFilters = Boolean(search || area || section || cadido || cadidoYear || availability || recentOnly || from || to);
+  const sections = new Map(records.map(record => [
+    record.cadidoSectionId, record.cadidoSectionName || sectionName(record.cadidoSectionId),
+  ]));
+  const series = [...new Set(records.filter(record =>
+    (!cadidoYear || record.cadidoYear === cadidoYear) && (!section || record.cadidoSectionId === section)
+  ).map(record => record.cadidoCode))].sort();
+  const editions = [...new Set(records.map(record => record.cadidoYear || "").filter(Boolean))].sort();
+  const hasFilters = Boolean(search || area || section || cadido || cadidoYear || recentOnly || from || to);
 
   const clear = () => {
     setSearch("");
@@ -218,7 +211,6 @@ function ConcentrationList({
     setSection("");
     setCadido("");
     setCadidoYear("");
-    setAvailability("");
     setRecentOnly(false);
     setFrom("");
     setTo("");
@@ -230,256 +222,143 @@ function ConcentrationList({
     <>
       <div className="records-page-heading">
         <div>
-          <h2>{disposed ? uiLabel("Expedientes dados de baja") : "Archivo de concentración"}</h2>
-          <p>{disposed ? "Consulta el historial por sección y serie documental." : "Consulta los expedientes transferidos agrupados por sección y serie documental."}</p>
+          <h2>{uiLabel("Expedientes dados de baja")}</h2>
+          <p>{uiLabel("Consulta el historial por sección y serie documental.")}</p>
         </div>
-        <span className="access-chip">
-          <Archive size={15} />{uiLabel("Series documentales")}</span>
+        <span className="access-chip"><Archive size={15} />{uiLabel("Series documentales")}</span>
       </div>
-      <section className="surface records-table-card concentration-table-card">
-        <div className="records-filter-head">
+      <section className="surface records-table-card disposed-archive">
+        <div className="records-filter-head disposed-archive__head">
           <div>
             <h3>{uiLabel("Búsqueda por sección y serie")}</h3>
-            <p>{disposed ? "Series ordenadas por la baja más reciente." : "Series ordenadas por la recepción más reciente."}</p>
+            <p>{uiLabel("Series ordenadas por la baja más reciente.")}</p>
           </div>
-          {!disposed && <div className="availability-key">
-            <span>{uiLabel("Disponibilidad:")}</span>
-            <AvailabilityBadge value="En archivo" />
-            <AvailabilityBadge value="Prestado" />
-          </div>}
+          <button type="button" className="button button--secondary" aria-expanded={filtersOpen}
+            aria-controls={filtersId} onClick={() => setFiltersOpen(open => !open)}>
+            <SlidersHorizontal size={16} />{uiLabel("Filtros")}
+            {hasFilters && <span className="disposed-archive__filter-active" aria-label={uiLabel("Filtros activos")} />}
+            <ChevronDown size={16} className={filtersOpen ? "is-expanded" : ""} />
+          </button>
         </div>
-        <div className="concentration-filters">
-          <label className="filter-select"><select aria-label={uiLabel("Filtrar por sección")} value={section}
-            onChange={event => { setSection(event.target.value); setCadido(""); setPage(1); }}>
-            <option value="">{uiLabel("Todas las secciones")}</option>
-            {[...new Set(records.map(record => record.cadidoSectionId))].sort().map(id =>
-              <option key={id} value={id}>{id} · {sectionName(id)}</option>)}
-          </select></label>
-          <label className="filter-select">
-            <select
-              aria-label={uiLabel("Filtrar por serie")}
-              onChange={(event) => {
-                setCadido(event.target.value);
+        <form id={filtersId} className="disposed-archive__filters" hidden={!filtersOpen}
+          onSubmit={event => {
+            event.preventDefault();
+            setPage(1);
+            setExpandedInventory(filtered[0]?.id ?? null);
+          }}>
+          <label className="disposed-archive__select-label">
+            <span>{uiLabel("Sección")}</span>
+            <span className="filter-select">
+              <select value={section} onChange={event => {
+                setSection(event.target.value);
+                setCadido("");
                 setPage(1);
-              }}
-              value={cadido}
-            >
-              <option value="">{uiLabel("Todas las series")}</option>
-              {[...new Set(records.filter(r=>(!cadidoYear||r.cadidoYear===cadidoYear)&&(!section||r.cadidoSectionId===section)).map(r=>r.cadidoCode))].sort().map(c => (
-                <option key={c} value={c}>{c}</option>
-              ))}
-            </select>
+              }}>
+                <option value="">{uiLabel("Todas")}</option>
+                {[...sections.keys()].sort().map(id => <option key={id} value={id}>{sections.get(id)}</option>)}
+              </select>
+            </span>
           </label>
-          <label className="filter-select">
-            <select
-              aria-label={uiLabel("Filtrar por área")}
-              onChange={(event) => {
-                setArea(event.target.value);
-                setPage(1);
-              }}
-              value={area}
-            >
-              <option value="">{uiLabel("Todas las áreas")}</option>
-              {areas.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name}
-                </option>
-              ))}
-            </select>
+          <label className="disposed-archive__select-label">
+            <span>{uiLabel("Serie")}</span>
+            <span className="filter-select">
+              <select value={cadido} onChange={event => { setCadido(event.target.value); setPage(1); }}>
+                <option value="">{uiLabel("Todas")}</option>
+                {series.map(code => <option key={code} value={code}>{code}</option>)}
+              </select>
+            </span>
           </label>
-          <label className="filter-select"><select aria-label={uiLabel("Filtrar por edición CADIDO")} value={cadidoYear} onChange={e=>{setCadidoYear(e.target.value);setCadido("");setPage(1);}}>
-            <option value="">{uiLabel("Todas las ediciones CADIDO")}</option>
-            {[...new Set(records.map(r=>r.cadidoYear).filter(Boolean))].sort().map(v=><option key={v} value={v}>{v}</option>)}
-          </select></label>
-          {!disposed && <label className="filter-select">
-            <select
-              aria-label={uiLabel("Filtrar por disponibilidad")}
-              onChange={(event) => {
-                setAvailability(event.target.value);
+          <label className="disposed-archive__select-label">
+            <span>{uiLabel("Área")}</span>
+            <span className="filter-select">
+              <select value={area} onChange={event => { setArea(event.target.value); setPage(1); }}>
+                <option value="">{uiLabel("Todas")}</option>
+                {areas.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+              </select>
+            </span>
+          </label>
+          <label className="disposed-archive__select-label">
+            <span>{uiLabel("Edición CADIDO")}</span>
+            <span className="filter-select">
+              <select value={cadidoYear} onChange={event => {
+                setCadidoYear(event.target.value);
+                setCadido("");
                 setPage(1);
-              }}
-              value={availability}
-            >
-              <option value="">{uiLabel("Toda disponibilidad")}</option>
-              <option value="En archivo">{uiLabel("En archivo")}</option>
-              <option value="Prestado">{uiLabel("Prestado")}</option>
-            </select>
-          </label>}
-          <div className="concentration-filters__secondary">
-            <div className="concentration-filters__dates">
-              <label className="filter-date">{uiLabel("Desde")}<input type="date" value={from} onChange={e => { setFrom(e.target.value); setPage(1); }} />
-              </label>
-              <label className="filter-date">{uiLabel("Hasta")}<input type="date" value={to} onChange={e => { setTo(e.target.value); setPage(1); }} />
-              </label>
-            </div>
-            <div className="concentration-filters__actions">
-              <label className="search-box">
-                <Search size={17} />
-                <input
-                  onChange={(event) => {
-                    setSearch(event.target.value);
-                    setPage(1);
-                  }}
-                  aria-label={uiLabel("Buscar por número de expediente, asunto o código CADIDO")}
-                  placeholder={uiLabel("Expediente, asunto o código CADIDO")}
-                  value={search}
-                />
-              </label>
-              <button className="clear-filters" disabled={!hasFilters} onClick={clear}>
-                <FilterX size={16} />{uiLabel("Limpiar")}</button>
-              <button className="button button--primary" onClick={() => { setPage(1); setExpandedInventory(filtered[0]?.id ?? null); }}>
-                <Search size={16} />{uiLabel("Buscar")}</button>
-            </div>
+              }}>
+                <option value="">{uiLabel("Todas")}</option>
+                {editions.map(year => <option key={year} value={year}>{year}</option>)}
+              </select>
+            </span>
+          </label>
+          <label className="filter-date">{uiLabel("Desde")}
+            <input type="date" value={from} onChange={event => { setFrom(event.target.value); setPage(1); }} />
+          </label>
+          <label className="filter-date">{uiLabel("Hasta")}
+            <input type="date" value={to} onChange={event => { setTo(event.target.value); setPage(1); }} />
+          </label>
+          <label className="search-box">
+            <Search size={17} />
+            <input type="search" value={search}
+              onChange={event => { setSearch(event.target.value); setPage(1); }}
+              aria-label={uiLabel("Buscar por número de expediente, asunto o código CADIDO")}
+              placeholder={uiLabel("Expediente, asunto o código CADIDO")} />
+          </label>
+          <label className="disposed-archive__recent">
+            <input type="checkbox" checked={recentOnly}
+              onChange={event => { setRecentOnly(event.target.checked); setPage(1); }} />
+            {uiLabel("Solo las cinco series más recientes")}
+          </label>
+          <div className="disposed-archive__actions">
+            <button type="button" className="button button--secondary" disabled={!hasFilters} onClick={clear}>
+              <FilterX size={16} />{uiLabel("Limpiar")}
+            </button>
+            <button type="submit" className="button button--primary"><Search size={16} />{uiLabel("Buscar")}</button>
           </div>
-        </div>
-        <div className="concentration-quick-access">
-          <button
-            className={`button button--secondary ${recentOnly ? "is-active" : ""}`}
-            aria-pressed={recentOnly}
-            onClick={() => {
-              setRecentOnly(value => !value);
-              setPage(1);
-            }}
-          >
-            <Clock3 size={16} />{uiLabel("Solo las cinco series más recientes")}</button>
-        </div>
-        {from && to && from > to && <p role="alert" className="field-error">{uiLabel("La fecha inicial debe ser anterior o igual a la final.")}</p>}
-        <div className="table-scroll">
-          <table className="data-table concentration-table concentration-inventory-table">
-            <thead>
-              <tr>
-                <th>{uiLabel("Serie documental")}</th>
-                <th>{uiLabel("Sección")}</th>
-                <th>{uiLabel("Código CADIDO")}</th>
-                <th>{uiLabel("Fecha más reciente")}</th>
-                <th>{uiLabel("Expedientes")}</th>
-                <th>{disposed ? uiLabel("Estado") : "Disponibilidad"}</th>
-                <th className="align-right">{uiLabel("Ver archivos")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {visible.map(({ id, header, records: items, inventories }) => {
-                const expanded = expandedInventory === id;
-                const onLoan = items.filter((record) => record.availability === "Prestado").length;
-                const availabilityLabel = disposed ? "Baja definitiva" : onLoan === 0
-                  ? "Todos en archivo"
-                  : onLoan === items.length ? "Todos prestados" : `${onLoan} prestados de ${items.length}`;
-                return (
-                  <Fragment key={id}>
-                    <tr className={expanded ? "concentration-inventory-row is-expanded" : "concentration-inventory-row"}>
-                      <td>
-                        <button
-                          type="button"
-                          className="record-number-link concentration-inventory-toggle"
-                          aria-expanded={expanded}
-                          aria-controls={`concentration-inventory-${id}`}
-                          onClick={() => {
-                            setExpandedInventory(expanded ? null : id);
-                            }}
-                        >
-                          <FolderTree size={17} />
-                          <span><strong>{header.cadidoSeriesName || header.cadidoCode}</strong><span className="block break-words text-xs font-normal text-[#52605a]">{header.cadidoCode}</span></span>
-                          <ChevronDown size={16} className={expanded ? "is-expanded" : ""} />
-                        </button>
-                      </td>
-                      <td>{sectionName(header.cadidoSectionId)}</td>
-                      <td><span className="cadido-code">{header.cadidoCode}</span></td>
-                      <td>{formatDate(recordDate(header))}</td>
-                      <td>{items.length}</td>
-                      <td>{availabilityLabel}</td>
-                      <td className="align-right">
-                        <button type="button" className="button button--secondary concentration-expand-button"
-                          aria-expanded={expanded}
-                          onClick={() => {
-                            setExpandedInventory(expanded ? null : id);
-                            }}>
-                          {expanded ? "Ocultar archivos" : "Mostrar archivos"}
-                          <ChevronDown size={16} className={expanded ? "is-expanded" : ""}/>
-                        </button>
-                      </td>
-                    </tr>
-                    {expanded && (
-                      <tr className="concentration-inventory-detail-row">
-                        <td colSpan={7} id={`concentration-inventory-${id}`}>
-                          <div className="concentration-inventory-contents">
-                            {inventories.map(([inventoryId, inventoryRecords]) => {
-                              const titles = inventoryRecords.map(record => record.title || "Expediente sin título").join(" · ");
-                              return (
-                                <details key={inventoryId} className="mb-3 rounded-lg border border-[#c8d4cc] p-3" open={inventories.length === 1 || Boolean(search.trim())}>
-                                  <summary className="cursor-pointer">
-                                    <span className="inline-block max-w-[calc(100%_-_1.25rem)] align-middle">
-                                      <strong className="block truncate text-sm font-semibold text-[#173c34]"
-                                        title={titles}>
-                                        {titles}
-                                      </strong>
-                                      <small className="mt-0.5 block text-[10px] font-normal text-[#687570]">
-                                        {inventoryRecords[0].inventoryId || "Archivo sin identificador"} · {inventoryRecords.length} {inventoryRecords.length === 1 ? uiLabel("expediente") : uiLabel("expedientes")}
-                                      </small>
-                                    </span>
-                                  </summary>
-                                    <div className="table-scroll">
-                                      <table className="data-table concentration-table concentration-expedient-table">
-                                        <thead><tr>
-                                          <th>{uiLabel("Asunto e identificación")}</th>
-                                          <th>{disposed ? uiLabel("Estado") : "Disponibilidad"}</th>
-                                          <th className="align-right">{uiLabel("Acciones")}</th>
-                                        </tr></thead>
-                                        <tbody>{inventoryRecords.map((record) => (
-                                          <tr key={record.id}>
-                                            <td>
-                                              {canViewDetail ? (
-                                                <button type="button" className="record-number-link" onClick={() => onView(record)}>
-                                                  {record.title}
-                                                </button>
-                                              ) : <strong>{record.title}</strong>}
-                                              <span className="block break-words text-xs font-normal text-[#52605a]">{[record.archiveClassificationCode, record.recordNumber].filter((value, index, values) => value && values.indexOf(value) === index).join(" · ")}</span>
-                                            </td>
-                                            <td><AvailabilityBadge value={disposed ? "Baja definitiva" : record.availability}/></td>
-                                            <td>
-                                              <RowActionsMenu
-                                                label={`Acciones para ${record.recordNumber}`}
-                                                width={178}
-                                                actions={[
-                                                  ...(canViewDetail ? [{
-                                                    label: "Ver detalle",
-                                                    icon: <Files size={16}/>,
-                                                    onSelect: () => onView(record),
-                                                  }] : []),
-                                                  ...(canEditLocation && record.availability !== "Prestado" && record.receptionConfirmed ? [{
-                                                    label: "Completar datos del inventario",
-                                                    icon: <Pencil size={15}/>,
-                                                    onSelect: () => onEditInventoryData(record),
-                                                  }] : []),
-                                                  ...(canEditLocation && record.availability !== "Prestado" ? [{
-                                                    label: "Editar ubicación",
-                                                    icon: <MapPin size={15}/>,
-                                                    onSelect: () => onEditLocation(record),
-                                                  }] : []),
-                                                ]}
-                                              />
-                                            </td>
-                                          </tr>
-                                        ))}</tbody>
-                                      </table>
-                                    </div>
-                                </details>
-                              );
-                            })}
-                          </div>
-                        </td>
-                      </tr>
-                    )}
-                  </Fragment>
-                );
-              })}
-            </tbody>
-          </table>
+          {from && to && from > to && <p role="alert" className="field-error">{uiLabel("La fecha inicial debe ser anterior o igual a la final.")}</p>}
+        </form>
+        <div className="disposed-archive__series">
+          {visible.map(({ id, header, records: items, inventories }, index) => {
+            const expanded = expandedInventory === id;
+            const regionId = `${filtersId}-series-${index}`;
+            return (
+              <article className="disposed-archive__series-card" key={id}>
+                <button type="button" className="disposed-archive__series-toggle" aria-expanded={expanded}
+                  aria-controls={regionId} onClick={() => setExpandedInventory(expanded ? null : id)}>
+                  <span className="disposed-archive__series-name">
+                    <FolderTree size={18} />
+                    <span>
+                      <strong>{header.cadidoSeriesName || header.cadidoCode}</strong>
+                      <small>{header.cadidoSectionName || sectionName(header.cadidoSectionId)}</small>
+                    </span>
+                  </span>
+                  <span className="disposed-archive__series-meta">
+                    <span className="cadido-code">{header.cadidoCode}</span>
+                    <span>{uiLabel("Fecha más reciente")} · {formatDate(disposedDate(header))}</span>
+                    <span>{items.length} {uiLabel(items.length === 1 ? "expediente" : "expedientes")}</span>
+                  </span>
+                  <AvailabilityBadge value="Baja definitiva" />
+                  <ChevronDown size={18} className={expanded ? "is-expanded" : ""} />
+                </button>
+                <div id={regionId} hidden={!expanded}>
+                  {expanded && inventories.map(([inventoryId, inventoryRecords]) => (
+                    <details className="disposed-archive__inventory" key={inventoryId}
+                      open={inventories.length === 1 || Boolean(search.trim())}>
+                      <summary>
+                        <strong>{inventoryRecords[0].title || uiLabel("Expediente sin título")}</strong>
+                        <small>{inventoryRecords.length} {uiLabel(inventoryRecords.length === 1 ? "expediente" : "expedientes")}</small>
+                      </summary>
+                      {inventoryRecords.map(record => <DisposedRecord key={record.id} record={record} />)}
+                    </details>
+                  ))}
+                </div>
+              </article>
+            );
+          })}
           {!visible.length && (
             <div className="empty-state">
-              <Archive size={30}/>
-              <strong>{uiLabel("No encontramos series de concentración")}</strong>
-              <p>{uiLabel("Ajusta la búsqueda o limpia los filtros seleccionados.")}</p>
-              {hasFilters && <button className="text-button" onClick={clear}>{uiLabel("Limpiar filtros")}</button>}
+              <Archive size={30} />
+              <strong>{uiLabel("No encontramos series con expedientes dados de baja")}</strong>
+              {hasFilters && <button type="button" className="text-button" onClick={clear}>{uiLabel("Limpiar filtros")}</button>}
             </div>
           )}
         </div>
@@ -508,6 +387,99 @@ function ConcentrationList({
         </div>
       </section>
     </>
+  );
+}
+
+function DisposedRecord({ record }: { record: ArchivalRecord }) {
+  const uiLabel = useLocalizedLabels();
+  const years = (value: string) => value ? `${value} ${uiLabel("años")}` : "";
+  const groups = [
+    { title: "Identificación documental", fields: [
+      ["Creó el expediente", record.createdByName],
+      ["Creó el inventario", record.inventoryCreatorName],
+      ["Fecha de elaboración", formatDate(record.inventoryDate)],
+      ["Fecha de baja", formatDate(disposedDate(record))],
+      ["Área generadora", record.areaName || areaName(record.areaId)],
+      ["Unidad administrativa", record.administrativeUnit],
+      ["Responsable del área", record.responsible],
+      ["Cargo", record.responsiblePosition],
+      ["Fondo documental", record.fund],
+      ["Número de expediente", record.recordNumber],
+      ["Clave archivística", record.archiveClassificationCode],
+      ["Sección documental", record.cadidoSectionName || sectionName(record.cadidoSectionId)],
+      ["Serie documental", record.cadidoSeriesName || seriesName(record.cadidoSeriesId)],
+      ["Código CADIDO", record.cadidoCode],
+      ["Edición CADIDO", record.cadidoYear],
+      ["Año", record.recordYear],
+    ] },
+    { title: "Datos del expediente", fields: [
+      ["Número de folios", record.foliosCount],
+      ["Legajos", record.filesCount],
+      ["Número de hoja inicial", record.initialSheetNumber],
+      ["Consecutivo del renglón", record.consecutive],
+      ["Número de caja", record.boxNumber],
+      ["Soporte documental", record.supportType],
+      ["Valor documental", record.documentaryValues?.join(", ")],
+      ["Descripción", record.description],
+      ["Observaciones", record.observations],
+    ] },
+    { title: "Fechas y vigencias", fields: [
+      ["Fecha de apertura", formatDate(record.openDate)],
+      ["Fecha de cierre", formatDate(record.closeDate)],
+      ["Vigencia en trámite", years(record.currentValidity)],
+      ["Vigencia en concentración", years(record.concentrationValidity)],
+      ["Vigencia total", years(record.totalValidity)],
+      ["Cumple AT", formatDate(record.tramiteDueDate || "")],
+      ["Cumple AC", formatDate(record.concentrationDueDate || "")],
+    ] },
+    { title: "Última ubicación registrada", fields: [
+      ["Dirección", record.archiveAddress],
+      ["Archivo o zona", record.archiveZone],
+      ["Sala", record.room],
+      ["Estante", record.shelf],
+      ["Nivel", record.level],
+      ["Sección física", record.physicalSection],
+      ["Posición u orden", record.position],
+      ["Caja de resguardo", record.locationBox],
+      ["Notas de ubicación", record.locationNotes],
+    ] },
+    { title: "Transferencia y recepción", fields: [
+      ["Folio de transferencia", record.transferReference],
+      ["Fecha de transferencia", formatDate(record.transferDate)],
+      ["Fecha de aceptación", formatDate(record.transferAcceptedDate)],
+      ["Fecha de recepción", formatDate(record.receptionDate)],
+      ["Recibió", record.receptionResponsible],
+      ["Seguimiento", record.receptionNotes],
+      ["Condiciones de acceso", accessLabels[record.concentrationData?.access ?? ""]],
+      ["Tradición documental", traditionLabels[record.concentrationData?.tradition ?? ""]],
+      ...topographicKeys.map(key => [`Ubicación · ${key.toUpperCase()}`, record.concentrationData?.[key]]),
+    ] },
+  ];
+
+  return (
+    <section className="disposed-archive__record">
+      <header>
+        <div>
+          <h4>{record.title || uiLabel("Expediente sin título")}</h4>
+          <p>{[record.archiveClassificationCode, record.recordNumber].filter((value, index, values) => value && values.indexOf(value) === index).join(" · ")}</p>
+        </div>
+        <AvailabilityBadge value="Baja definitiva" />
+      </header>
+      {groups.map(({ title, fields }) => (
+        <details className="disposed-archive__metadata" key={title}
+          open={title === "Identificación documental" || title === "Datos del expediente"}>
+          <summary>{uiLabel(title)}</summary>
+          <dl>
+            {fields.map(([label, value]) => (
+              <div key={label} className={label === "Descripción" || label === "Observaciones" ? "disposed-archive__long-field" : undefined}>
+                <dt>{uiLabel(label ?? "")}</dt>
+                <dd>{value || uiLabel("Sin registro")}</dd>
+              </div>
+            ))}
+          </dl>
+        </details>
+      ))}
+    </section>
   );
 }
 
@@ -937,23 +909,5 @@ export default function ConcentrationPanel({
       ]}/>}/>;
   }
 
-  return (
-    <ConcentrationList
-      disposed={disposed}
-      initialSearch={initialSearch}
-      onEditInventoryData={openInventoryData}
-      canEditLocation={canEditLocation}
-      canViewDetail={canViewDetail}
-      onEditLocation={(record) => {
-        setSelectedId(record.id);
-        setView("location");
-      }}
-      onView={(record) => {
-        if (!canViewDetail) return;
-        setSelectedId(record.id);
-        setView("detail");
-      }}
-      records={concentrationRecords}
-    />
-  );
+  return <DisposedArchive initialSearch={initialSearch} records={concentrationRecords} />;
 }

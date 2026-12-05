@@ -1104,3 +1104,25 @@ Expedientes por devolver|Records to return
 Expediente sin título|Untitled record
 El detalle de los expedientes no está disponible en este aviso.|Record details are unavailable in this notice.
 Motivo del reporte|Report reason
+Consulta el historial por sección y serie documental.|Browse the disposal history by section and series.
+Series ordenadas por la baja más reciente.|Series sorted by the most recent disposal.
+Filtros activos|Filters active
+No encontramos series con expedientes dados de baja|No series with disposed records found
+Edición CADIDO|CADIDO edition
+Creó el expediente|Record created by
+Creó el inventario|Inventory created by
+Fecha de baja|Disposal date
+Datos del expediente|Record information
+Última ubicación registrada|Last recorded location
+Transferencia y recepción|Transfer and receipt
+Dirección|Address
+Caja de resguardo|Storage box
+Notas de ubicación|Location notes
+Fecha de registro|Date recorded
+Detalle de expedientes|Record details
+Mostrando expedientes|Showing records
+Mostrando propuestas|Showing proposals
+Páginas de propuestas|Proposal pages
+Páginas de expedientes|Record pages
+expediente en esta página|record on this page
+expedientes en esta página|records on this page
