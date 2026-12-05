@@ -66,12 +66,18 @@ const conditionFromNotes = (notes, prefix='Estado al recibir') => (
  notes?.startsWith(prefix+': Con incidencias.') ? 'ISSUE' : ''
 );
 
+const reportAction='REPORTE_TARDANZA';
+const reportReason='El préstamo no se devolvió en tiempo y forma.';
+
 export async function readLoans(db, id) {
  const [rows]=await db.execute(`SELECT p.id,p.folio,p.modalidad,i.folio AS inventoryFolio,a.codigo AS areaCode,
   COALESCE(NULLIF(TRIM(p.solicitante_nombre),''),
     NULLIF(TRIM(CONCAT_WS(' ',us.nombres,us.apellido_paterno,us.apellido_materno)),'')) AS solicitante_nombre,
   p.solicitante_usuario_id,p.fecha_prestamo,p.fecha_prevista,p.cerrado_en,p.estado,p.observaciones,
   p.recibido_por_nombre,
+  (SELECT COALESCE(JSON_UNQUOTE(JSON_EXTRACT(r.detalle,'$.reason')),'')
+   FROM auditoria r WHERE r.entidad='prestamos' AND r.entidad_id=p.id AND r.accion='${reportAction}'
+   ORDER BY r.id DESC LIMIT 1) AS overdueReportComment,
   (SELECT au.detalle FROM auditoria au WHERE au.entidad='prestamos' AND au.entidad_id=p.id AND au.accion='ENTREGA'
     ORDER BY au.id DESC LIMIT 1) AS deliveryAudit,
   CONCAT_WS(' ',ua.nombres,ua.apellido_paterno,ua.apellido_materno) AS autorizado_nombre,
@@ -165,6 +171,7 @@ function formatLoan(p,items,movements,sourceLocations){
   authorizedBy:p.autorizado_nombre,deliveredBy:p.entregado_nombre,
   receivedBy:p.recibido_por_nombre,observations:p.observaciones||'',
   status:loanStatus(p.estado),
+  overdueReportComment:p.overdueReportComment==null?null:(p.overdueReportComment||reportReason),
   actualReturnDate:shortDate(p.cerrado_en),
   returnReceivedBy:latestReturn?.returnedBy||'',
   returnObservations:latestReturn?.observaciones_devolucion||'',
@@ -179,8 +186,6 @@ function formatLoan(p,items,movements,sourceLocations){
 const guard=user=>{if(!canManageLoans(user))throw fail(
  user.mustChangePassword?'Debes cambiar tu contraseña':'Permiso de préstamos requerido',403);};
 
-const reportAction='REPORTE_TARDANZA';
-const reportReason='El préstamo no se devolvió en tiempo y forma.';
 export async function readOverdueLoanReports(requesterId=null,db=pool){
  const [rows]=await db.execute(`SELECT CAST(r.id AS CHAR) AS id,CAST(p.id AS CHAR) AS loanId,p.folio AS loanFolio,
   CAST(p.solicitante_usuario_id AS CHAR) AS requesterId,p.solicitante_nombre AS requesterName,

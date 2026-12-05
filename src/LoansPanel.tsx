@@ -352,7 +352,9 @@ function LoanTray({
                             onSelect: () => onOpen(loan, "return"),
                           }] : []),
                           ...(effectiveLoanStatus(loan, now) === "Vencido" ? [{
-                            label: "Emitir reporte", icon: <FileCheck2 size={15}/>, onSelect: () => onReport(loan),
+                            label: loan.overdueReportComment ? "Emitir reporte (ya emitido)" : "Emitir reporte",
+                            disabled: Boolean(loan.overdueReportComment),
+                            icon: <FileCheck2 size={15}/>, onSelect: () => onReport(loan),
                           }] : []),
                           { label: "Ver historial", icon: <History size={15}/>,
                             onSelect: () => onOpen(loan, "history") },
@@ -1346,8 +1348,8 @@ function LoanDetail({
           <Download size={16} />{" "}{uiLabel("Descargar recibo PDF")}</Button>
         <Button className="button--secondary" onClick={onHistory}>
           <History size={16} />{uiLabel("Historial")}</Button>
-        {status === "Vencido" && <Button className="button--danger-outline" onClick={onReport}>
-          <FileCheck2 size={16} />{" "}{uiLabel("Emitir reporte")}</Button>}
+        {status === "Vencido" && <Button className="button--danger-outline" disabled={Boolean(loan.overdueReportComment)} onClick={onReport}>
+          <FileCheck2 size={16} />{" "}{uiLabel(loan.overdueReportComment ? "Reporte emitido" : "Emitir reporte")}</Button>}
         {loan.status === "Activo" && canReturn && (
           <Button className="button--primary" onClick={onReturn}>
             <RotateCcw size={16} />{uiLabel("Registrar devolución")}</Button>
@@ -1399,14 +1401,23 @@ function LoanDetail({
             <DetailField label={uiLabel("Recibió devolución")} value={loan.returnReceivedBy} />
           </div>
         </section>
-        <section className="record-detail-group">
-          <h3>
-            <FileCheck2 size={17} />{uiLabel("Observaciones")}</h3>
-          <div>
-            <DetailField label={uiLabel("Observaciones del préstamo")} value={loan.observations} />
-            <DetailField label={uiLabel("Observaciones de devolución")} value={loan.returnObservations} />
-          </div>
-        </section>
+        <div className={loan.overdueReportComment ? "loan-detail-grid" : "contents"}
+          style={loan.overdueReportComment
+            ? { gridColumn: "1 / -1", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 290px), 1fr))" }
+            : undefined}>
+          <section className="record-detail-group">
+            <h3>
+              <FileCheck2 size={17} />{uiLabel("Observaciones")}</h3>
+            <div>
+              <DetailField label={uiLabel("Observaciones del préstamo")} value={loan.observations} />
+              <DetailField label={uiLabel("Observaciones de devolución")} value={loan.returnObservations} />
+            </div>
+          </section>
+          {loan.overdueReportComment && <section className="record-detail-group">
+            <h3><FileCheck2 size={17} />{uiLabel("Reporte por tardanza")}</h3>
+            <div><p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{loan.overdueReportComment}</p></div>
+          </section>}
+        </div>
       </div>
       {Boolean(loan.items?.length) && (
         <section className="record-detail-group mt-4">
@@ -1776,14 +1787,15 @@ export default function LoansPanel({
   const selectedLoan = loans.find(loan => loan.id === selectedLoanId);
   const setSelectedLoan = (loan: ArchivalLoan | null) => setSelectedLoanId(loan?.id);
   const [message, setMessage] = useState("");
-  const [reportLoan, setReportLoan] = useState<ArchivalLoan | null>(null);
+  const [reportLoanId, setReportLoanId] = useState<string | null>(null);
+  const reportLoan = loans.find(loan => loan.id === reportLoanId && !loan.overdueReportComment);
   const [reportReason,setReportReason]=useState("");
   const [reportBusy, setReportBusy] = useState(false);
   const [reportError, setReportError] = useState("");
   const openReport = (loan: ArchivalLoan) => {
     setReportError("");
     setReportReason("");
-    setReportLoan(loan);
+    setReportLoanId(loan.id);
   };
   const [loanError, setLoanError] = useState<{ title: string; detail: string } | null>(null);
   useEffect(() => {
@@ -1944,14 +1956,16 @@ export default function LoansPanel({
           {reportError && <p className="field-error" role="alert">{reportError}</p>}
         </div>
         <div className="modal__footer">
-          <Button className="button--secondary" disabled={reportBusy} onClick={() => setReportLoan(null)}>{uiLabel("Cancelar")}</Button>
+          <Button className="button--secondary" disabled={reportBusy} onClick={() => setReportLoanId(null)}>{uiLabel("Cancelar")}</Button>
           <Button className="button--primary" disabled={reportBusy||!reportReason.trim()} onClick={async () => {
             setReportBusy(true);
             setReportError("");
             try {
-              const number = await loanApi.reportOverdue(reportLoan.id,reportReason.trim());
+              const comment = reportReason.trim();
+              const number = await loanApi.reportOverdue(reportLoan.id, comment);
+              onLoansChange(loans.map(loan => loan.id === reportLoan.id ? { ...loan, overdueReportComment: comment } : loan));
               setMessage(`Reporte ${number} registrado correctamente. Se notificó al solicitante.`);
-              setReportLoan(null);
+              setReportLoanId(null);
             } catch (error) {
               setReportError(error instanceof Error ? error.message : "No se pudo emitir el reporte.");
             } finally {

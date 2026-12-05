@@ -11,7 +11,7 @@ const {readLoans,readOverdueLoanReports}=await import('../src/loans.js');
 test('carga 1,000 préstamos en tres consultas y conserva expedientes, devoluciones e historial',async()=>{
  const headers=Array.from({length:1000},(_,index)=>({
   id:1000-index,folio:'PRE-'+(1000-index),estado:'ACTIVO',
-  ...(index===0?{deliveryAudit:JSON.stringify({sourceLocations:{'REG-1000':'Sótano · Estante 2'}})}:{})
+  ...(index===0?{overdueReportComment:"Comentario del encargado",deliveryAudit:JSON.stringify({sourceLocations:{'REG-1000':'Sótano · Estante 2'}})}:{})
  }));
  const ids=headers.map(row=>row.id);
  let calls=0;
@@ -20,6 +20,7 @@ test('carga 1,000 préstamos en tres consultas y conserva expedientes, devolucio
   if(calls===1){
    assert.match(sql,/WHERE p.estado='ACTIVO' OR p.id >=/);
    assert.match(sql,/SELECT id FROM prestamos ORDER BY id DESC LIMIT 2000/);
+   assert.ok(sql.includes("JSON_EXTRACT(r.detalle,'$.reason')"));
    return [headers];
   }
   assert.deepEqual(args,ids);
@@ -34,6 +35,8 @@ test('carga 1,000 préstamos en tres consultas y conserva expedientes, devolucio
  assert.equal(calls,3);
  assert.deepEqual(loans.map(loan=>loan.id),ids.map(id=>'LOAN-'+id));
  assert.deepEqual(loans[0].recordIds,['REG-1000']);
+ assert.equal(loans[0].overdueReportComment,"Comentario del encargado");
+ assert.equal(loans[1].overdueReportComment,null);
  assert.equal(loans[0].items[0].sourceLocation,'Sótano · Estante 2');
  assert.equal(loans[1].items[0].sourceLocation,null);
  assert.deepEqual(loans[0].deliveredRecordIds,['REG-1000','REG-1001']);

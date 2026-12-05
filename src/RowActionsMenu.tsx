@@ -8,6 +8,7 @@ export type RowAction = {
   icon: ReactNode;
   onSelect: () => void;
   danger?: boolean;
+  disabled?: boolean;
 };
 
 export default function RowActionsMenu({
@@ -109,7 +110,8 @@ export default function RowActionsMenu({
               key={index}
               type="button"
               role="menuitem"
-              className={action.danger ? "danger-text" : undefined}
+              disabled={action.disabled}
+              className={action.disabled ? "disabled:opacity-50 disabled:cursor-not-allowed" : action.danger ? "danger-text" : undefined}
               onClick={() => {
                 setOpen(false);
                 action.onSelect();
