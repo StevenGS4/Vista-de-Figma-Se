@@ -8945,8 +8945,8 @@
   display: flex;
   flex-wrap: wrap;
   align-items: end;
-  gap: 12px;
-  padding: 14px;
+  gap: 8px;
+  padding: 8px;
 }
 .concentration-directory__filters .records-search { flex: 1 1 240px; }
 .concentration-directory__filters .form-field,
@@ -8957,7 +8957,7 @@
 .concentration-directory__table > tbody > tr > td:first-child { color: #173c34; }
 .concentration-directory__table .concentration-inventory-toggle { text-align: left; white-space: normal; }
 .concentration-directory__expedients .concentration-expedient-table { min-width: 870px; }
-.concentration-directory__mini { padding: 10px 0; }
+.concentration-directory__mini { padding: 6px 0; }
 .concentration-directory__mini .search-box { flex: 1 1 240px; }
 
 /* Jerarquía visual del directorio de Concentración. */
@@ -8965,18 +8965,18 @@
   display: flex;
   justify-content: flex-start;
   align-items: center;
-  gap: 14px;
-  padding: 20px 24px;
+  gap: 8px;
+  padding: 10px 14px;
   background: linear-gradient(110deg, #194f44, #285f52 65%, #386d60);
   color: #faf9f4;
 }
-.concentration-directory__heading h3 { color: inherit; font-size: 1.125rem; }
-.concentration-directory .concentration-directory__filters { padding: 18px 22px; background: #f7faf7; }
-.concentration-directory .concentration-directory__extra { padding: 16px 22px; background: #e9f3ed; }
+.concentration-directory__heading h3 { color: inherit; font-size: 14px; }
+.concentration-directory .concentration-directory__filters { padding: 8px 12px; background: #f7faf7; }
+.concentration-directory .concentration-directory__extra { padding: 8px 12px; background: #e9f3ed; }
 .concentration-directory .button,
 .concentration-directory .search-box,
 .concentration-directory select,
-.concentration-directory input[type="date"] { min-height: 44px; }
+.concentration-directory input[type="date"] { min-height: 34px; }
 .concentration-directory .button[aria-expanded="true"] { background: #dceee4; color: #194f44; border-color: #79a894; }
 .concentration-directory .concentration-directory__table { min-width: 700px; }
 .concentration-directory .concentration-directory__table > thead > tr > th {
@@ -8984,12 +8984,12 @@
   color: #173f34;
 }
 .concentration-directory .concentration-directory__table > thead > tr > th:first-child { width: 52%; }
-.concentration-directory .concentration-directory__section-row > td { padding: 14px 18px; background: #f4faf6; }
+.concentration-directory .concentration-directory__section-row > td { padding: 5px 10px; background: #f4faf6; }
 .concentration-directory .concentration-directory__section-row.is-open > td { background: #d8eee2; }
 .concentration-directory .concentration-directory__section-row > td:first-child { border-left: 4px solid #367b64; }
 .concentration-directory__table > tbody > tr > td.concentration-directory__section-content {
   border-inline-start: 4px solid var(--gold-600);
-  padding: 18px 16px 22px clamp(16px, 2.5vw, 30px);
+  padding: 7px 10px 10px clamp(8px, 1.4vw, 15px);
   background: #f1f1ec;
 }
 .concentration-directory .concentration-directory__series { padding: 0; background: transparent; }
@@ -8997,7 +8997,7 @@
 .concentration-directory .tramite-series-table > thead > tr > th { background: #e6e7df; color: #35433b; }
 .concentration-directory .tramite-series-table > thead > tr > th:first-child { width: 54%; }
 .concentration-directory .concentration-directory__series-row > td {
-  padding: 12px 14px;
+  padding: 5px 9px;
   background: #fcfcf9;
   border-block: 1px solid #d6d9cf;
 }
@@ -9007,7 +9007,7 @@
 .concentration-directory .concentration-directory__series-row.is-open > td:first-child { border-left-color: var(--gold-600); border-bottom-left-radius: 0; }
 .concentration-directory .concentration-directory__series-row.is-open > td:last-child { border-bottom-right-radius: 0; }
 .concentration-directory .concentration-directory__series-gap > td {
-  height: 16px;
+  height: 7px;
   padding: 0;
   border: 0;
   background: transparent;
@@ -9020,30 +9020,49 @@
   justify-items: start;
   width: 100%;
   max-width: none;
-  min-height: 44px;
-  column-gap: 8px;
-  font-size: .8125rem;
-  line-height: 1.45;
+  min-height: 34px;
+  column-gap: 6px;
+  font-size: 11px;
+  line-height: 1.3;
 }
 .concentration-directory .concentration-inventory-toggle strong { min-width: 0; overflow-wrap: break-word; text-wrap: pretty; }
 .concentration-directory .concentration-inventory-toggle svg { flex-shrink: 0; }
 .concentration-directory .concentration-directory__expedients {
-  padding: 16px;
+  padding: 8px;
   background: #fff9ed;
   border: 1px solid #b5bdac;
   border-top: 0;
   border-left: 4px solid var(--gold-600);
   border-radius: 0 0 8px 8px;
 }
-.concentration-directory__expedient-heading { display: flex; align-items: center; gap: 10px; color: #57421f; line-height: 1.45; }
+.concentration-directory__expedient-heading { display: flex; align-items: center; gap: 6px; color: #57421f; font-size: 11px; line-height: 1.3; }
 .concentration-directory .concentration-expedient-table > thead > tr > th { background: #f3e5cb; color: #504020; }
 .concentration-directory .concentration-expedient-table > thead > tr > th:first-child { width: 37%; }
-.concentration-directory .concentration-expedient-table > tbody > tr > td { padding: 13px 12px; background: #fffdf8; }
-.concentration-directory .concentration-expedient-table .record-number-link { max-width: 100%; font-size: .8125rem; white-space: normal; text-align: left; line-height: 1.45; overflow-wrap: break-word; }
-.concentration-directory .record-actions > button { min-width: 44px; min-height: 44px; }
-.concentration-directory .record-actions > button svg { width: 21px; height: 21px; }
+.concentration-directory .concentration-expedient-table > tbody > tr > td { padding: 6px 8px; background: #fffdf8; }
+.concentration-directory .concentration-expedient-table .record-number-link { max-width: 100%; font-size: 11px; white-space: normal; text-align: left; line-height: 1.3; overflow-wrap: break-word; }
+.concentration-directory .record-actions > button { min-width: 32px; min-height: 34px; }
+.concentration-directory .record-actions > button svg { width: 17px; height: 17px; }
 
 .concentration-directory .concentration-expedient-table > tbody > tr > td:first-child { overflow-wrap: anywhere; }
+
+.app-main .records-page-heading.concentration-directory__page-heading h2 { font-size: 20px; }
+.app-main .records-page-heading.concentration-directory__page-heading p { font-size: 11px; }
+.app-main .concentration-directory :is(.button, .form-field span, select, input) { font-size: 11px; }
+.app-main .concentration-directory :is(.button, .search-box, select, input[type="date"]) {
+  height: 34px;
+  padding-block: 4px;
+}
+.concentration-directory :is(.concentration-directory__table, .tramite-series-table, .concentration-expedient-table) > thead > tr > th {
+  height: 30px;
+  padding-block: 5px;
+}
+.concentration-directory :is(.concentration-directory__section-row, .concentration-directory__series-row) > td,
+.concentration-directory .concentration-expedient-table > tbody > tr > td {
+  height: auto;
+  font-size: 11px;
+}
+.concentration-directory .pagination { padding-block: 6px; }
+.concentration-directory .pagination button { width: 26px; height: 26px; }
 
 .app-main[data-reduce-motion="true"] *,
 .app-main[data-reduce-motion="true"] *::before,
@@ -9108,11 +9127,11 @@
 .workspace-preferences-dialog fieldset:disabled { opacity: .68; }
 
 .concentration-directory__series-end {
-  margin: 12px 0 0;
-  padding-top: 8px;
+  margin: 6px 0 0;
+  padding-top: 4px;
   border-top: 1px solid #e6d9bd;
   color: #665333;
-  font-size: .75rem;
+  font-size: 10px;
 }
 
 .profile-loan-table .profile-loan-record-details {
