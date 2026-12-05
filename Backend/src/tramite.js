@@ -361,6 +361,15 @@ async function nextNumbers(conn,serieId,serieCode,rows,lock=true){
   }else r.archiveOrder=previous?.orden_clave_tramite ?? parsed.index;
  });
 }
+const activeSeriesInventoryMessage='Ya tienes un archivo activo de esta serie en el área. Usa Editar / agregar en Mis archivos de Trámite.';
+async function hasActiveSeriesInventory(conn,cat,userId,lock=false){
+ const [[active]]=await conn.execute(`SELECT i.id FROM inventarios i
+  WHERE i.area_id=? AND i.serie_id=? AND i.creado_por=? AND i.deleted_at IS NULL AND i.estado='TRAMITE'
+   AND EXISTS (SELECT 1 FROM expedientes e WHERE e.inventario_id=i.id AND e.deleted_at IS NULL
+    AND e.etapa='TRAMITE' AND NOT ${activeTransferExists})
+  ORDER BY i.id LIMIT 1${lock?' FOR UPDATE':''}`,[cat.areaId,cat.serieId,userId]);
+ return Boolean(active);
+}
 async function save(req,res,next,editing=false){
  let conn;
  try{
@@ -438,14 +447,7 @@ async function save(req,res,next,editing=false){
    if(!isAdmin && cat.editionYear!==await latestCadidoYear(conn,user.areaId))
     throw fail('Solo puedes registrar con la edición CADIDO vigente. Solicita al administrador habilitar códigos actuales.',409);
    await conn.execute('SELECT id FROM series_cadido WHERE id=? FOR UPDATE',[cat.serieId]);
-   const [[active]]=await conn.execute(`SELECT i.folio,i.estado FROM inventarios i
-     WHERE i.area_id=? AND i.serie_id=? AND i.creado_por=? AND i.deleted_at IS NULL AND i.estado='TRAMITE'
-       AND EXISTS (SELECT 1 FROM expedientes e WHERE e.inventario_id=i.id AND e.deleted_at IS NULL
-         AND e.etapa='TRAMITE' AND NOT ${activeTransferExists})
-     ORDER BY i.id LIMIT 1 FOR UPDATE`,[cat.areaId,cat.serieId,user.id]);
-   if(active){
-     throw fail('Ya tienes un archivo activo de esta serie en el área. Usa Editar / agregar en Mis archivos de Trámite.',409);
-   }
+   if(await hasActiveSeriesInventory(conn,cat,user.id,true))throw fail(activeSeriesInventoryMessage,409);
    const folioGenerated='INV-TR-'+todayInTepic().replace(/-/g,'')+'-'+randomUUID().slice(0,10).toUpperCase();
    const entry={folio:folioGenerated,unidad_administrativa:text(header.administrativeUnit,220),
      area_id:cat.areaId,responsable_nombre:text(header.responsible,200),responsable_cargo:text(header.responsiblePosition,200),
@@ -594,6 +596,18 @@ tramiteRouter.get('/inventarios',async(req,res,next)=>{
   const records=await readRecords(pool,'WHERE '+scope+' AND '+visibility.sql,[...params,...visibility.args]);
   res.set('Cache-Control','private, no-store').json({records:records.map(record=>restrictLoanedConcentrationRecord(user,record))});
  }catch(e){next(e);}
+});
+tramiteRouter.post('/validar-serie',async(req,res,next)=>{
+ try{
+  const user=req.auth.user,mode=access(user);
+  requireActiveArea(user);
+  const {areaId,cadidoSectionId,cadidoSeriesId}=req.body??{};
+  if(![areaId,cadidoSectionId,cadidoSeriesId].every(value=>typeof value==='string'&&value.trim()))
+   throw fail('Selecciona el área, la sección y la serie documental');
+  const cat=await resolveCatalog(pool,{areaId,cadidoSectionId,cadidoSeriesId},user,mode);
+  const duplicate=await hasActiveSeriesInventory(pool,cat,user.id);
+  res.set('Cache-Control','private, no-store').json({duplicate,message:duplicate?activeSeriesInventoryMessage:''});
+ }catch(error){next(error);}
 });
 tramiteRouter.post('/previsualizar-claves',async(req,res,next)=>{
  try{

@@ -1086,6 +1086,30 @@ function InventoryForm({
     (item) => item.stage === "Archivo de concentración" || Boolean(item.transferReference),
   );
 
+  const seriesValidationBody = !editing && header.areaId && header.cadidoSectionId && header.cadidoSeriesId
+    ? JSON.stringify({ areaId: header.areaId, cadidoSectionId: header.cadidoSectionId, cadidoSeriesId: header.cadidoSeriesId })
+    : "";
+  const [seriesValidation, setSeriesValidation] = useState<{ body: string; retry: number; allowed: boolean; message: string; failed?: boolean }>();
+  const [seriesValidationRetry, setSeriesValidationRetry] = useState(0);
+  useEffect(() => {
+    if (!seriesValidationBody) return;
+    const controller = new AbortController();
+    tramiteApi.validateSeries(seriesValidationBody, controller.signal).then(result => {
+      if (!controller.signal.aborted) {
+        setSeriesValidation({ body: seriesValidationBody, retry: seriesValidationRetry, allowed: !result.duplicate, message: result.message });
+      }
+    }).catch(error => {
+      if (!controller.signal.aborted) {
+        const message = error instanceof Error ? error.message : "No fue posible validar la serie documental.";
+        setSeriesValidation({ body: seriesValidationBody, retry: seriesValidationRetry, allowed: false, message, failed: true });
+      }
+    });
+    return () => controller.abort();
+  }, [seriesValidationBody, seriesValidationRetry]);
+  const currentSeriesValidation = seriesValidation?.body === seriesValidationBody && seriesValidation.retry === seriesValidationRetry
+    ? seriesValidation : undefined;
+  const seriesBlocked = Boolean(seriesValidationBody && !currentSeriesValidation?.allowed);
+
   const previewRows = (editing ? drafts : orderByArchiveYear(drafts))
     .filter(record => /^\d{4}$/.test(record.recordYear || "") &&
       Number(record.recordYear) >= 1900 && Number(record.recordYear) <= 2100)
@@ -1230,6 +1254,7 @@ function InventoryForm({
     return false;
   };
   const next = () => {
+    if (currentStep === 0 && seriesBlocked) return;
     if (!validateStep(currentStep)) return;
     const value = Math.min(1, currentStep + 1);
     setCurrentStep(value);
@@ -1369,16 +1394,28 @@ function InventoryForm({
       </div>
       {(lastSaved || header.inventoryUpdatedAt) && <p className="tramite-last-saved">{uiLabel("Último guardado:")}{" "}{formatInventoryTimestamp(lastSaved || header.inventoryUpdatedAt || "", true)}
       </p>}
-      <div inert={saving}><Progress current={currentStep} maxVisited={maxVisited} onStep={setCurrentStep} /></div>
+      <div inert={saving}><Progress current={currentStep} maxVisited={currentStep === 0 && seriesBlocked ? 0 : maxVisited} onStep={step => {
+        if (currentStep === 0 && step === 1) next();
+        else setCurrentStep(step);
+      }} /></div>
       <div className="surface record-wizard">
         <div className="record-wizard__content" inert={saving}>
           {currentStep === 0 && (
+            <>
             <HeaderStep
               errors={errors}
               form={header}
               locked={headerLocked}
               update={updateAll}
             />
+            {seriesValidationBody && !currentSeriesValidation &&
+              <p className="field-hint" role="status">{uiLabel("Validando serie documental…")}</p>}
+            {currentSeriesValidation?.message && <div className="validation-summary" role="alert">
+              <AlertCircle size={17} />{uiLabel(currentSeriesValidation.message)}
+              {currentSeriesValidation.failed && <Button className="button--secondary"
+                onClick={() => setSeriesValidationRetry(value => value + 1)}>{uiLabel("Reintentar")}</Button>}
+            </div>}
+            </>
           )}
           {currentStep === 1 && (
             <>
@@ -1465,7 +1502,7 @@ function InventoryForm({
                 <ChevronLeft size={17} />{uiLabel("Anterior")}</Button>
             )}
             {currentStep === 0 ? (
-              <Button className="button--primary" onClick={next}>{uiLabel("Continuar")}<ArrowRight size={17} />
+              <Button className="button--primary" onClick={next} disabled={seriesBlocked}>{uiLabel("Continuar")}<ArrowRight size={17} />
               </Button>
             ) : (
               <Button className="button--primary" onClick={() => void save()} disabled={saving}>

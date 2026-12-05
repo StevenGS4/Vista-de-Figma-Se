@@ -70,6 +70,8 @@ export type TramiteInfo = {
 };
 export const tramiteApi = {
   information:async()=>(await request<{info:TramiteInfo}>('/api/tramite/informacion')).info,
+  validateSeries:(body:string,signal:AbortSignal)=>request<{duplicate:boolean;message:string}>(
+    '/api/tramite/validar-serie',{method:'POST',body,signal}),
   previewCodes:async(body:string,signal:AbortSignal)=>(await request<{codes:string[]}>(
     '/api/tramite/previsualizar-claves',{method:'POST',body,signal})).codes,
   columnWidths:async()=>(await request<{widths:Record<string,number>}>('/api/tramite/preferencias-columnas')).widths,

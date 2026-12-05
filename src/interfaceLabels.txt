@@ -1134,3 +1134,6 @@ Folio, solicitante, sección o serie|Reference, requester, section or series
 Fecha de propuesta desde|Proposal date from
 Fecha de propuesta hasta|Proposal date through
 No hay propuestas que coincidan con los filtros.|No proposals match the filters.
+Validando serie documental…|Checking documentary series…
+Ya tienes un archivo activo de esta serie en el área. Usa Editar / agregar en Mis archivos de Trámite.|You already have an active inventory for this series in the department. Use Edit / add in My Records.
+No fue posible validar la serie documental.|Could not verify the documentary series.
