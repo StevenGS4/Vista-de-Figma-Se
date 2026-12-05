@@ -1,12 +1,13 @@
 import { useLocalizedLabels } from "./interfaceLabels";
 import { useLiveRevision } from "./liveEvents";
 import { useEffect, useId, useState } from "react";
-import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, Download, FolderTree, Plus, Search, SlidersHorizontal, X } from "lucide-react";
+import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, Download, FolderPlus, FolderTree, Plus, Search, SlidersHorizontal, X } from "lucide-react";
 import { disposalApi, type DisposalDetail, type DisposalProposal, type DisposalRecord } from "./api";
 import { fullName, type Role, type UserRecord } from "./data";
 import type { ArchivalRecord } from "./records";
 import ConcentrationPanel from "./ConcentrationPanel";
 import { homeToday } from "./homePending";
+import "./disposalProposal.css";
 
 const statuses = {
   PROPUESTA: "Propuesta de baja",
@@ -164,12 +165,15 @@ function NewProposal({ records, requester, chooseArea, busy, onSubmit, onBack }:
       onClick={review ? () => setReview(false) : onBack}>
       <ArrowLeft size={16} /> {review ? uiLabel("Cambiar selección") : uiLabel("Volver a Bajas")}
     </button>
-    <section className="surface primary-builder__panel">
-      <div className="primary-builder__heading"><div>
-        <h3>{review ? "Revisar propuesta" : "Nueva propuesta de baja"}</h3>
-        <p>{review ? "Verifica los expedientes del listado para Oficina Central." : chooseArea ? "Elige el área y los expedientes que propondrás para baja." : "Selecciona los expedientes de tu área que propondrás para baja."}</p>
-      </div></div>
-      <fieldset disabled={busy} className="grid gap-3 p-4">
+    <section className="surface primary-builder__panel disposal-proposal">
+      <div className="primary-builder__heading">
+        <span className="disposal-proposal__heading-icon"><FolderPlus size={21} aria-hidden="true" /></span>
+        <div>
+          <h3>{uiLabel(review ? "Revisar propuesta" : "Nueva propuesta de baja")}</h3>
+          <p>{uiLabel(review ? "Verifica los expedientes del listado para Oficina Central." : chooseArea ? "Elige el área y los expedientes que propondrás para baja." : "Selecciona los expedientes de tu área que propondrás para baja.")}</p>
+        </div>
+      </div>
+      <fieldset disabled={busy} className="disposal-proposal__body">
         {review ? <>
           <dl className="proposal-review">
             <div><dt>{uiLabel("Área de los expedientes")}</dt><dd>{chosen[0]?.areaName || "—"}</dd></div>
@@ -178,16 +182,25 @@ function NewProposal({ records, requester, chooseArea, busy, onSubmit, onBack }:
           </dl>
           <RecordsTable records={chosen} />
         </> : <>
-          {chooseArea && <AreaFilter records={records} area={area} placeholder={uiLabel("Selecciona un área")} onChange={value => {
-            setArea(value);
-            setSelected(new Set());
-          }} />}
-          <label className="search-box">
-            <Search size={16} />
-            <input type="search" aria-label={uiLabel("Buscar expedientes")} placeholder={uiLabel("Buscar por nombre, número, sección o serie")}
-              value={search} onChange={event => setSearch(event.target.value)} />
-          </label>
-          {!groups.size && <p>{chooseArea && !area ? "Selecciona un área para ver sus expedientes." : "No hay expedientes disponibles que coincidan con la búsqueda."}</p>}
+          <div className="disposal-proposal__filters" data-has-area={chooseArea}>
+            {chooseArea && <AreaFilter records={records} area={area} placeholder={uiLabel("Selecciona un área")} onChange={value => {
+              setArea(value);
+              setSelected(new Set());
+            }} />}
+            <label className="form-field">
+              <span>{uiLabel("Buscar expedientes")}</span>
+              <span className="search-box">
+                <Search size={16} aria-hidden="true" />
+                <input type="search" placeholder={uiLabel("Nombre, número, sección o serie")}
+                  value={search} onChange={event => setSearch(event.target.value)} />
+              </span>
+            </label>
+          </div>
+          {!groups.size && <div className="disposal-proposal__empty" role="status">
+            <FolderTree size={20} aria-hidden="true" />
+            <p>{uiLabel(chooseArea && !area ? "Selecciona un área para ver sus expedientes."
+              : "No hay expedientes disponibles que coincidan con la búsqueda.")}</p>
+          </div>}
           {[...groups].map(([key, group]) => <details key={key} className="primary-builder__inventory proposal-series" open={query ? true : undefined}>
             <summary>
               <FolderTree size={17} aria-hidden="true" />
@@ -216,11 +229,11 @@ function NewProposal({ records, requester, chooseArea, busy, onSubmit, onBack }:
             </section>
           )}
         </>}
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <span aria-live="polite">{chosen.length}{" "}{uiLabel("seleccionados")}</span>
+        <div className="disposal-proposal__footer">
+          <span aria-live="polite"><strong>{chosen.length}</strong>{" "}{uiLabel(chosen.length === 1 ? "expediente seleccionado" : "expedientes seleccionados")}</span>
           <button type="button" className="button button--primary" disabled={!chosen.length}
             onClick={() => review ? onSubmit(chosen.map(record => record.id)) : setReview(true)}>
-            {review ? "Registrar propuesta" : "Revisar selección"}
+            {uiLabel(review ? "Registrar propuesta" : "Revisar selección")}
           </button>
         </div>
       </fieldset>

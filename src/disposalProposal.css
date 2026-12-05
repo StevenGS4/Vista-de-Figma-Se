@@ -1,0 +1,90 @@
+.disposal-proposal__heading-icon {
+  display: grid;
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border: 1px solid rgb(255 255 255 / 25%);
+  border-radius: 9px;
+  background: rgb(255 255 255 / 9%);
+}
+
+.disposal-proposal__body {
+  display: grid;
+  min-width: 0;
+  gap: 16px;
+  padding: clamp(14px, 2vw, 22px);
+}
+
+.disposal-proposal__filters {
+  display: grid;
+  align-items: end;
+  gap: 14px;
+  padding: 14px;
+  border: 1px solid var(--work-line, #cbd7ce);
+  border-radius: 10px;
+  background: var(--work-secondary, var(--work-subpanel, #f1f5f1));
+}
+
+.disposal-proposal__filters .form-field {
+  min-width: 0;
+  max-width: none;
+}
+
+.disposal-proposal__filters .form-field > :is(select, .search-box) {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  max-width: none;
+}
+
+.disposal-proposal__filters .form-field > .search-box {
+  display: flex;
+  align-items: center;
+  background: var(--work-field, var(--work-control, #fff));
+}
+
+.app-main .disposal-proposal__filters .search-box input {
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.disposal-proposal__filters .search-box svg { flex: none; }
+
+.disposal-proposal__empty {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 64px;
+  padding: 14px;
+  border: 1px dashed var(--work-line, #cbd7ce);
+  border-radius: 10px;
+  color: var(--work-muted, #475b50);
+}
+
+.disposal-proposal__empty svg { flex: none; color: var(--work-link, #246453); }
+.disposal-proposal__empty p { margin: 0; font-size: .85rem; }
+
+.disposal-proposal__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 1px solid var(--work-line, #cbd7ce);
+  color: var(--work-muted, #475b50);
+  font-size: .85rem;
+}
+
+.disposal-proposal__footer strong { color: var(--work-link, #246453); }
+
+@media (min-width: 640px) {
+  .disposal-proposal__filters[data-has-area="true"] {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.65fr);
+  }
+}
