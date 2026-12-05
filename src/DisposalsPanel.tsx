@@ -1,6 +1,6 @@
 import { useLocalizedLabels } from "./interfaceLabels";
 import { useLiveRevision } from "./liveEvents";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, Download, FileCheck2, FolderPlus, FolderTree, Plus, Search, SlidersHorizontal, X } from "lucide-react";
 import { disposalApi, type DisposalDetail, type DisposalProposal, type DisposalRecord } from "./api";
 import { fullName, type Role, type UserRecord } from "./data";
@@ -39,16 +39,15 @@ function AreaFilter({ records, area, onChange, placeholder }: {
   </label>;
 }
 
-function RecordsTable({ records, selection, toggle, showDocumentaryContext = false, separateDocumentaryColumns = false }: {
+function RecordsTable({ records, selection, toggle, separateDocumentaryColumns = false }: {
   records: DisposalRecord[];
   selection?: Set<string>;
-  showDocumentaryContext?: boolean;
   separateDocumentaryColumns?: boolean;
   toggle?: (id: string) => void;
 }) {
   const uiLabel = useLocalizedLabels();
   return <div className="table-scroll">
-    <table className="data-table proposal-records">
+    <table className={`data-table proposal-records${separateDocumentaryColumns ? " proposal-records--documentary" : ""}`}>
       <thead><tr>
         {toggle && <th>{uiLabel("Elegir")}</th>}
         {["Expediente", "Clasificación",
@@ -67,15 +66,7 @@ function RecordsTable({ records, selection, toggle, showDocumentaryContext = fal
             aria-label={uiLabel("Seleccionar") + ` ${record.number} ${record.title}`}
             onChange={() => toggle(record.id)} /></td>}
           <td><strong>{record.title || record.number}</strong><small className="block">{record.number}</small></td>
-          <td>
-            {showDocumentaryContext
-              ? <strong>{record.classification || record.code || "—"}</strong>
-              : record.classification || record.code}
-            {showDocumentaryContext && <dl className="disposal-detail__classification">
-              <div><dt>{uiLabel("Sección documental")}</dt><dd>{record.section || "—"}</dd></div>
-              <div><dt>{uiLabel("Serie documental")}</dt><dd>{record.series || record.code || "—"}</dd></div>
-            </dl>}
-          </td>
+          <td>{record.classification || record.code || "—"}</td>
           {separateDocumentaryColumns && <>
             <td>{record.section || "—"}</td>
             <td>{record.series || record.code || "—"}</td>
@@ -93,21 +84,19 @@ const disposalPageSize = 5;
 const disposalPageCount = (total: number) => Math.max(1, Math.ceil(total / disposalPageSize));
 const disposalPageOffset = (page: number) => (page - 1) * disposalPageSize;
 
-function DisposalPagination({ page, total, onChange, proposals = false, recordCount }: {
+function DisposalPagination({ page, total, onChange, proposals = false }: {
   page: number;
   total: number;
   onChange: (page: number) => void;
   proposals?: boolean;
-  recordCount?: number;
 }) {
   const uiLabel = useLocalizedLabels();
   const pages = disposalPageCount(total);
   const start = total ? disposalPageOffset(page) + 1 : 0;
   const end = Math.min(disposalPageOffset(page) + disposalPageSize, total);
-  return <footer className="disposal-pagination">
+  return <footer className={`disposal-pagination${proposals ? " disposal-pagination--compact" : ""}`}>
     <span aria-live="polite">
       {uiLabel(proposals ? "Mostrando propuestas" : "Mostrando expedientes")} {start}–{end} {uiLabel("de")} {total}
-      {recordCount !== undefined && <> · {recordCount} {uiLabel(recordCount === 1 ? "expediente en esta página" : "expedientes en esta página")}</>}
     </span>
     <nav className="primary-builder__pagination" aria-label={uiLabel(proposals ? "Páginas de propuestas" : "Páginas de expedientes")}>
       <button type="button" aria-label={uiLabel("Página anterior")} disabled={page <= 1}
@@ -119,12 +108,13 @@ function DisposalPagination({ page, total, onChange, proposals = false, recordCo
   </footer>;
 }
 
-function DisposalDetailRecords({ records }: { records: DisposalRecord[] }) {
+function DisposalDetailRecords({ records, children }: { records: DisposalRecord[]; children?: ReactNode }) {
   const [page, setPage] = useState(1);
   const currentPage = Math.min(page, disposalPageCount(records.length));
   const offset = disposalPageOffset(currentPage);
   return <>
-    <RecordsTable records={records.slice(offset, offset + disposalPageSize)} showDocumentaryContext />
+    <RecordsTable records={records.slice(offset, offset + disposalPageSize)} separateDocumentaryColumns />
+    {children}
     <DisposalPagination page={currentPage} total={records.length} onChange={setPage} />
   </>;
 }
@@ -472,19 +462,20 @@ export default function DisposalsPanel({ currentUser, role, initialProposalId, o
             </div>
             <button type="button" className="button button--secondary" disabled={busy} onClick={() => void run(() => disposalApi.download(detail))}><Download size={16} />{" "}{uiLabel("Descargar listado Excel")}</button>
           </div>
-          <DisposalDetailRecords key={detail.id} records={detail.records} />
-          {detail.status !== "PROPUESTA" && <section className="disposal-detail__decision">
-            <h4><FileCheck2 size={19} />{uiLabel("Dictamen")}</h4>
-            <dl className="disposal-detail__decision-grid">
-              <div><dt>{uiLabel("Folio del dictamen")}</dt><dd>{detail.decisionReference || "—"}</dd></div>
-              <div><dt>{uiLabel("Fecha del dictamen")}</dt><dd>{dateLabel(detail.decisionDate)}</dd></div>
-              <div><dt>{uiLabel("Registró")}</dt><dd>{detail.resolvedBy || "—"}</dd></div>
-              <div><dt>{uiLabel("Fecha de registro")}</dt><dd>{dateLabel(detail.resolvedDate)}</dd></div>
-              {detail.notes?.trim() && <div className="disposal-detail__notes">
-                <dt>{uiLabel("Observaciones")}</dt><dd>{detail.notes}</dd>
-              </div>}
-            </dl>
-          </section>}
+          <DisposalDetailRecords key={detail.id} records={detail.records}>
+            {detail.status !== "PROPUESTA" && <section className="disposal-detail__decision">
+              <h4><FileCheck2 size={19} />{uiLabel("Dictamen")}</h4>
+              <dl className="disposal-detail__decision-grid">
+                <div><dt>{uiLabel("Folio del dictamen")}</dt><dd>{detail.decisionReference || "—"}</dd></div>
+                <div><dt>{uiLabel("Fecha del dictamen")}</dt><dd>{dateLabel(detail.decisionDate)}</dd></div>
+                <div><dt>{uiLabel("Registró")}</dt><dd>{detail.resolvedBy || "—"}</dd></div>
+                <div><dt>{uiLabel("Fecha de registro")}</dt><dd>{dateLabel(detail.resolvedDate)}</dd></div>
+                {detail.notes?.trim() && <div className="disposal-detail__notes">
+                  <dt>{uiLabel("Observaciones")}</dt><dd>{detail.notes}</dd>
+                </div>}
+              </dl>
+            </section>}
+          </DisposalDetailRecords>
         </section>
         {canResolve && detail.status === "PROPUESTA" && <ResolutionForm key={detail.id} busy={busy}
           onResolve={decision => void run(async () => {
@@ -524,11 +515,12 @@ export default function DisposalsPanel({ currentUser, role, initialProposalId, o
           loadingAvailable && !available ? <p className="p-4" role="status">{uiLabel("Procesando…")}</p>
             : available && <AvailableRecords records={available} canFilterArea={canResolve} filtersId={filtersId} showFilters={showFilters} />
         ) : tab !== null && <>
-          <div className="table-scroll"><table className="data-table">
-            <thead><tr><th>{uiLabel("Folio")}</th><th>{uiLabel("Área")}</th><th>{uiLabel("Propuesta por")}</th><th>{uiLabel("Fecha de propuesta")}</th><th>{uiLabel("Series documentales")}</th><th>{uiLabel("Expedientes")}</th><th>{uiLabel("Estado")}</th><th>{uiLabel("Acción")}</th></tr></thead>
+          <div className="table-scroll"><table className="data-table disposal-proposal-list">
+            <thead><tr><th>{uiLabel("Folio")}</th><th>{uiLabel("Área")}</th><th>{uiLabel("Propuesta por")}</th><th>{uiLabel("Fecha de propuesta")}</th><th>{uiLabel("Sección documental")}</th><th>{uiLabel("Series documentales")}</th><th>{uiLabel("Expedientes")}</th><th>{uiLabel("Estado")}</th><th>{uiLabel("Acción")}</th></tr></thead>
             <tbody>{pageProposals.map(item => <tr key={item.id}>
               <td><strong>{item.folio}</strong></td><td>{item.area}</td><td>{item.requester}</td><td>{dateLabel(item.createdDate)}</td>
-              <td className="whitespace-normal wrap-anywhere">{item.series?.join(" · ") || "—"}</td>
+              <td><span className="disposal-proposal-list__clamp" title={item.sections?.join(" · ")}>{item.sections?.join(" · ") || "—"}</span></td>
+              <td><span className="disposal-proposal-list__clamp" title={item.series?.join(" · ")}>{item.series?.join(" · ") || "—"}</span></td>
               <td className="tabular-nums">{item.recordCount}</td>
               <td>{uiLabel(statuses[item.status])}</td><td>{(canResolve || item.status !== "BAJA") && <button type="button" className="button button--secondary" disabled={busy}
                 onClick={() => void run(async () => { setNotice(""); await open(item.id, tab); })}>{uiLabel("Ver detalle")}</button>}</td>
@@ -536,7 +528,7 @@ export default function DisposalsPanel({ currentUser, role, initialProposalId, o
           </table></div>
           {!busy && !visibleProposals.length && <p className="p-4">{uiLabel("No hay propuestas en este estado.")}</p>}
           <DisposalPagination page={currentProposalPage} total={visibleProposals.length} onChange={setProposalPage}
-            proposals recordCount={pageProposals.reduce((total, proposal) => total + proposal.recordCount, 0)} />
+            proposals />
         </>}
       </section>}
     </div>

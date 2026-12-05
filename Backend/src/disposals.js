@@ -1,13 +1,12 @@
 import { todayInTepic } from './tepic-time.js';
 import express from 'express';
-import ExcelJS from 'exceljs';
 import { pool } from './config/database.js';
 import { requireAuth } from './auth.js';
 import { hasRole, roleNames } from './auth-policy.js';
 import { readRecords } from './tramite.js';
 import { enrichConcentrationRecords } from './concentration.js';
 import { validDate } from './loan-policy.js';
-import { safeCell } from './export-policy.js';
+import { buildDisposalWorkbook } from './disposal-workbook.js';
 
 export const disposalsRouter = express.Router();
 disposalsRouter.use(requireAuth);
@@ -76,7 +75,7 @@ async function proposalFor(user,id){
  return {...withFolio(row),records:items.map(({ficha,...location})=>{
   const record=typeof ficha==='string'?JSON.parse(ficha):ficha;
   return {createdByName:location.createdByName,inventoryDate:location.inventoryDate,concentrationDueDate:location.concentrationDueDate,
-   ...record,physicalLocation:record.physicalLocation??physicalLocation(location)};
+   ...record,physicalLocation:record.physicalLocation||physicalLocation(location)};
  })};
 }
 
@@ -88,11 +87,16 @@ disposalsRouter.get('/',async(req,res,next)=>{
      NULLIF(NULLIF(JSON_UNQUOTE(JSON_EXTRACT(be.ficha,'$.series')),'null'),''),
      NULLIF(NULLIF(JSON_UNQUOTE(JSON_EXTRACT(be.ficha,'$.code')),'null'),'')
    )) FROM propuesta_baja_expedientes be WHERE be.propuesta_id=b.id) AS series
+   ,(SELECT JSON_ARRAYAGG(NULLIF(NULLIF(JSON_UNQUOTE(JSON_EXTRACT(be.ficha,'$.section')),'null'),''))
+     FROM propuesta_baja_expedientes be WHERE be.propuesta_id=b.id) AS sections
    FROM propuestas_baja b WHERE 1=1`+sql+' ORDER BY b.id DESC',args);
-  res.json({proposals:proposals.map(({series,...row})=>{
-   const names=typeof series==='string'?JSON.parse(series):series;
-   return {...withFolio(row),series:[...new Set((names??[]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'))};
-  })});
+  const uniqueNames = value => {
+   const names=typeof value==='string'?JSON.parse(value):value;
+   return [...new Set((names??[]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'));
+  };
+  res.json({proposals:proposals.map(({series,sections,...row})=>({
+   ...withFolio(row),series:uniqueNames(series),sections:uniqueNames(sections),
+  }))});
  }catch(error){next(error);}
 });
 
@@ -161,24 +165,7 @@ disposalsRouter.get('/:id',async(req,res,next)=>{
 disposalsRouter.get('/:id/listado.xlsx',async(req,res,next)=>{
  try{
   const proposal=await proposalFor(req.auth.user,parseId(req.params.id));
-  const book=new ExcelJS.Workbook();
-  const sheet=book.addWorksheet('Propuesta de baja',{views:[{state:'frozen',ySplit:6}]});
-  [14,22,26,24,27,52,16,16,17,26,64].forEach((width,index)=>{sheet.getColumn(index+1).width=width;});
-  sheet.mergeCells('A1:K1');
-  sheet.getCell('A1').value='SEMARNAT · Listado de expedientes propuestos para baja documental';
-  const add=values=>sheet.addRow(values.map(safeCell));
-  add(['Folio',proposal.folio,'Área',proposal.area]);
-  add(['Fecha',proposal.createdDate,'Elaboró',proposal.requester]);
-  sheet.mergeCells('A4:K4');
-  sheet.getCell('A4').value='Relación para remitir a Oficina Central';
-  add([]);
-  const heading=add(['Consecutivo','Núm. expediente','Clasificación','Sección','Serie documental','Título o asunto','Apertura','Cierre','Vigencia total','Inventario de origen','Ubicación física']);
-  heading.font={bold:true,color:{argb:'FFFFFFFF'}};
-  heading.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF205B4D'}};
-  proposal.records.forEach((record,index)=>add([index+1,record.number,record.classification,record.section,
-   [record.code,record.series].filter(Boolean).join(' · '),record.title,record.opened,record.closed,record.retention,record.inventory,record.physicalLocation]));
-  sheet.getColumn(11).alignment={vertical:'top',wrapText:true};
-  sheet.autoFilter='A6:K'+sheet.rowCount;
+  const book=buildDisposalWorkbook(proposal);
   const bytes=await book.xlsx.writeBuffer();
   res.type('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
    .attachment(proposal.folio+'.xlsx').send(Buffer.from(bytes));
@@ -206,11 +193,19 @@ disposalsRouter.post('/:id/resolucion',async(req,res,next)=>{
   if(!proposal)throw fail('Propuesta no encontrada',404);
   if(proposal.estado!=='PROPUESTA')throw fail('La propuesta ya fue resuelta',409);
   if(status==='BAJA'){
-   const [records]=await conn.execute(`SELECT e.etapa,e.disponibilidad,e.deleted_at,i.deleted_at AS inventory_deleted
+   const [records]=await conn.execute(`SELECT e.etapa,e.disponibilidad,e.deleted_at,i.deleted_at AS inventory_deleted,
+    be.expediente_id AS recordId,e.archivo_zona AS archiveZone,e.lugar_resguardo AS room,
+    e.estante AS shelf,e.nivel AS level,e.seccion_fisica AS physicalSection,e.posicion AS position,
+    e.caja_ubicacion AS locationBox,e.notas_ubicacion AS locationNotes
     FROM propuesta_baja_expedientes be JOIN expedientes e ON e.id=be.expediente_id
     JOIN inventarios i ON i.id=e.inventario_id WHERE be.propuesta_id=? ORDER BY e.id FOR UPDATE`,[id]);
    if(!records.length||records.some(row=>row.etapa!=='CONCENTRACION'||row.disponibilidad!=='EN_ARCHIVO'||row.deleted_at||row.inventory_deleted))
     throw fail('Todos los expedientes deben seguir en Concentración y estar disponibles. Registra primero cualquier devolución pendiente.',409);
+   for(const record of records){
+    await conn.execute(`UPDATE propuesta_baja_expedientes
+     SET ficha=JSON_SET(ficha,'$.physicalLocation',?) WHERE propuesta_id=? AND expediente_id=?`,
+     [physicalLocation(record),id,record.recordId]);
+   }
    await conn.execute(`UPDATE expedientes e JOIN propuesta_baja_expedientes be ON be.expediente_id=e.id
     SET e.deleted_at=NOW(),e.deleted_by=? WHERE be.propuesta_id=?`,[user.id,id]);
   }

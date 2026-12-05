@@ -89,14 +89,6 @@
   }
 }
 
-.disposal-detail__classification {
-  display: grid;
-  gap: 5px;
-  margin: 6px 0 0;
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-
 .disposal-detail__decision {
   margin: clamp(12px, 2vw, 22px);
   padding: clamp(12px, 2vw, 18px);
@@ -131,13 +123,13 @@
   background: var(--work-surface, #fff);
 }
 
-:is(.disposal-detail__classification, .disposal-detail__decision-grid) dt {
+.disposal-detail__decision-grid dt {
   color: var(--work-muted, #475b50);
   font-size: .75rem;
   font-weight: 600;
 }
 
-:is(.disposal-detail__classification, .disposal-detail__decision-grid) dd { margin: 2px 0 0; }
+.disposal-detail__decision-grid dd { margin: 2px 0 0; }
 .disposal-detail__decision-grid dd { font-weight: 600; }
 .disposal-detail__notes { grid-column: 1 / -1; }
 .disposal-detail__notes dd { white-space: pre-wrap; font-weight: 400; }
@@ -158,3 +150,49 @@
   padding: 0;
   border: 0;
 }
+
+
+.disposal-pagination--compact,
+.disposal-pagination--compact .primary-builder__pagination {
+  font-size: .72rem;
+}
+
+.disposal-pagination--compact .primary-builder__pagination button {
+  width: 28px;
+  height: 28px;
+}
+
+.data-table.disposal-proposal-list {
+  width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+}
+
+.disposal-proposal-list :is(th, td) {
+  padding-inline: clamp(4px, 1vw, 12px);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.disposal-proposal-list th:nth-child(5),
+.disposal-proposal-list th:nth-child(6) { width: 16%; }
+.disposal-proposal-list th:nth-child(7) { width: 9%; }
+
+.disposal-proposal-list__clamp {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.disposal-proposal-list td:last-child .button {
+  min-width: 0;
+  max-width: 100%;
+  white-space: normal;
+  padding-inline: 6px;
+}
+
+.data-table.proposal-records--documentary { min-width: 1100px; }
+.proposal-records--documentary td:nth-child(7),
+.proposal-records--documentary td:nth-child(8),
+.proposal-records--documentary td:nth-child(10) { white-space: nowrap; }
