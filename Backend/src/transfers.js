@@ -81,11 +81,11 @@ async function readTransfer(conn,t,user){
   LEFT JOIN usuarios um ON um.id=ar.encargado_usuario_id
   WHERE tr.id=?`,[t.id]);
  const actorNames=actors[0]||{};
- const [records]=await conn.execute(`SELECT e.id,sr.nombre AS seriesName,sr.codigo AS seriesCode,sc.codigo AS sectionCode,sc.nombre AS sectionName FROM transferencia_expedientes_v ti
+ const [records]=await conn.execute(`SELECT DISTINCT e.id,ti.inventario_id AS inventoryId,e.consecutivo,sr.nombre AS seriesName,sr.codigo AS seriesCode,sc.codigo AS sectionCode,sc.nombre AS sectionName FROM transferencia_expedientes_v ti
  JOIN expedientes e ON e.id=ti.expediente_id
  LEFT JOIN series_cadido sr ON sr.id=e.serie_id
  LEFT JOIN secciones_cadido sc ON sc.id=sr.seccion_id
- WHERE ti.transferencia_id=? AND e.deleted_at IS NULL ORDER BY ti.inventario_id,e.consecutivo`,[t.id]);
+ WHERE ti.transferencia_id=? ORDER BY inventoryId,e.consecutivo,e.id`,[t.id]);
  const [receptions]=await conn.execute(`SELECT r.estado,DATE_FORMAT(r.fecha,'%Y-%m-%d') AS date,
  r.responsable_id,r.observaciones,
  CONCAT_WS(' ',NULLIF(u.tratamiento,''),u.nombres,u.apellido_paterno,NULLIF(u.apellido_materno,'')) AS responsibleName
@@ -107,6 +107,7 @@ async function readTransfer(conn,t,user){
  assignedAreaManagerId:actorNames.assignedAreaManagerId||'',
  createdAt:isoDate(t.creada_en),submittedAt:isoDate(t.enviada_en),
  status:t.estado==='OBSERVACIONES'?'Con observaciones':documents.some(doc=>doc.kind==='CANCELACION')?'Cancelada':transferStates[t.estado],recordIds:records.map(r=>'REG-'+r.id),
+ inventoryCount:new Set(records.map(record=>String(record.inventoryId))).size,
  classification:[...new Map(records.map(record=>[record.seriesCode,{section:record.sectionCode,sectionName:record.sectionName,series:record.seriesCode,seriesName:record.seriesName}])).values()].filter(item=>item.series),
  deliveryStarted:documents.some(doc=>visibleEvidence(doc.kind)),
  deliveryComplete:documents.some(doc=>['ENTREGA_FIRMADA','FORMATO_FIRMADO'].includes(doc.kind)),
@@ -337,6 +338,19 @@ transfersRouter.post('/:id/accept',async(req,res,next)=>{
   await conn.commit();
   res.json({transfer:await readTransfer(pool,await rawTransfer(pool,id),user)});
  }catch(e){if(conn)await conn.rollback();next(e);}finally{conn?.release();}
+});
+
+transfersRouter.get('/:id/expedientes',async(req,res,next)=>{
+ try{
+  const user=req.auth.user;
+  ensureAuth(user);
+  if(!user.roles.includes('Administrador / Coordinador'))
+   throw problem('Solo Administración puede consultar estas fichas de transferencia',403);
+  const t=await getVisible(user,req.params.id);
+  const records=await readRecords(pool,`WHERE EXISTS (SELECT 1 FROM transferencia_expedientes_v ti
+   WHERE ti.transferencia_id=? AND ti.expediente_id=e.id)`,[t.id],true);
+  res.set('Cache-Control','private, no-store').json({records});
+ }catch(e){next(e);}
 });
 
 transfersRouter.get('/:id/historial-expedientes',async(req,res,next)=>{

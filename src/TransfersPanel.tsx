@@ -328,7 +328,7 @@ function TransferTray({
                     <td>{formatDate(transfer.submittedAt || transfer.createdAt)}</td>
                     <td className="transfer-table__count">
                       <span className="record-count">
-                        {new Set(transfer.recordIds).size ? transfer.recordIds.length : 0}
+                        {transfer.inventoryCount ?? "—"} / {new Set(transfer.recordIds).size}
                       </span>
                     </td>
                     <td>
@@ -947,8 +947,25 @@ function RequestDetail({
   const canSeeStorage = role === "Administrador / Coordinador" ||
     (role === "Encargado de área" && transfer.areaId === currentUser.areaId);
   const [expandedStep, setExpandedStep] = useState<number | null>(() => received ? trackingSteps.length - 1 : null);
-  const included = records.filter((record) => transfer.recordIds.includes(record.id));
-  const showStorage = received && canSeeStorage && included.some(hasStorageLocation);
+  const [transferRecords, setTransferRecords] = useState<{ id: string; records: ArchivalRecord[] }>();
+  const [transferRecordsError, setTransferRecordsError] = useState("");
+  const isAdmin = role === "Administrador / Coordinador";
+  useEffect(() => {
+    if (!isAdmin) return;
+    let active = true;
+    setTransferRecordsError("");
+    transferApi.records(transfer.id).then(result => {
+      if (active) setTransferRecords({ id: transfer.id, records: result.records });
+    }).catch(error => {
+      if (active) setTransferRecordsError(error instanceof Error ? error.message : "No se pudieron consultar los expedientes.");
+    });
+    return () => { active = false; };
+  }, [isAdmin, transfer.id, transfer.receptionStatus]);
+  const availableRecords = isAdmin && transferRecords?.id === transfer.id ? transferRecords.records : records;
+  const linkedIds = new Set(transfer.recordIds);
+  const included = availableRecords.filter(record => linkedIds.has(record.id));
+  const showStorage = received && canSeeStorage && included.some(record =>
+    !record.recordDeletedAt && !record.inventoryDeletedAt && hasStorageLocation(record));
   const documents = visibleTransferDocuments(transfer, role);
   const canReview =
     role === "Administrador / Coordinador" &&
@@ -971,7 +988,7 @@ function RequestDetail({
           <span className="transfer-panel-icon"><FolderArchive size={16} aria-hidden="true" /></span>
           <div className="min-w-0">
             <h2>{uiLabel("Transferencia primaria ·")}{" "}{areaName(transfer.areaId)}</h2>
-            <p>{included.length}{" "}{uiLabel(included.length === 1 ? "expediente" : "expedientes")}</p>
+            <p>{linkedIds.size}{" "}{uiLabel(linkedIds.size === 1 ? "expediente" : "expedientes")}</p>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -1034,14 +1051,17 @@ function RequestDetail({
             <div className="section-heading flex-wrap gap-3">
               <div>
                 <h2>{uiLabel("Expedientes de la solicitud")}</h2>
-                <p>{included.length}{" "}{uiLabel("expedientes en el inventario de transferencia")}</p>
+                <p>{linkedIds.size}{" "}{uiLabel("expedientes en el inventario de transferencia")}</p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 {transfer.status !== "Cancelada" && <a className="button button--secondary" href={transferApi.documentUrl(transfer.id)}>
                   <Download size={15} />{" "}{uiLabel("Descargar transferencia primaria (Excel)")}</a>}
               </div>
             </div>
-            <InventoryTable records={included} />
+            {isAdmin && transferRecordsError && <p className="field-error" role="alert">{uiLabel(transferRecordsError)}</p>}
+            {isAdmin && !transferRecordsError && transferRecords?.id !== transfer.id && included.length !== linkedIds.size
+              ? <p className="p-3" role="status">{uiLabel("Procesando…")}</p>
+              : <InventoryTable records={included} />}
           </section>
           <div className="mt-4 grid gap-3">
             {canAccept && (
@@ -1144,7 +1164,7 @@ function RequestDetail({
           </div>}
           </div>
         </section>
-        {showStorage && <TransferStorage records={included} />}
+        {showStorage && <TransferStorage records={included.filter(record => !record.recordDeletedAt && !record.inventoryDeletedAt)} />}
       </div>
       {onRequestCancellation && <div className="mt-4 transfer-step-actions">
         <Button className="button--danger-outline" onClick={onRequestCancellation}>{uiLabel("Solicitar cancelación")}</Button>

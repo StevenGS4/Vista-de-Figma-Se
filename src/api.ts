@@ -115,6 +115,7 @@ export const transferApi={
  uploadSignedEvidence:async(id:string,kind:string,number:string,date:string,detail:string,files:{name:string;data:string}[])=>
   (await request<{transfer:DocumentaryTransfer}>('/api/transferencias/'+encodeURIComponent(id)+'/evidencia-firmada',
    {method:'POST',body:JSON.stringify({kind,number,date,detail,files})})).transfer,
+ records:(id:string)=>request<{records:ArchivalRecord[]}>('/api/transferencias/'+encodeURIComponent(id)+'/expedientes'),
  historyRecords:(id:string)=>request<{
    createdAt:string;submittedAt:string;approvedAt:string;dictatedAt:string;
    records:{id:string;recordNumber:string;title:string;archiveCode:string;description:string;observations:string;
