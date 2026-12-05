@@ -44,13 +44,22 @@
   background: var(--work-field, var(--work-control, #fff));
 }
 
-.app-main .disposal-proposal__filters .search-box input {
+body .app-main .disposal-proposal__filters .form-field .search-box input[type="search"] {
+  flex: 1 1 0;
+  width: 0;
   min-width: 0;
   min-height: 0;
   padding: 0;
   border: 0;
+  border-radius: 0;
   background: transparent;
   box-shadow: none;
+  outline: 0;
+}
+
+body .app-main .disposal-proposal__filters .form-field > .search-box:focus-within {
+  border-color: var(--work-link, #246453);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--work-link, #246453) 24%, transparent);
 }
 
 .disposal-proposal__filters .search-box svg { flex: none; }
@@ -90,48 +99,54 @@
 }
 
 .disposal-detail__decision {
-  margin: clamp(12px, 2vw, 22px);
-  padding: clamp(12px, 2vw, 18px);
+  margin: 8px 14px;
+  padding: 8px 10px;
   border: 1px solid var(--work-line, #cbd7ce);
-  border-radius: 10px;
+  border-radius: 8px;
   background: var(--work-subpanel, #f1f5f1);
+  color: var(--work-fg, #20362d);
+  font-size: .72rem;
+  line-height: 1.35;
   overflow-wrap: anywhere;
 }
 
 .disposal-detail__decision h4 {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin: 0 0 12px;
+  gap: 5px;
+  margin: 0 0 6px;
+  color: var(--work-link, #246453);
+  font-size: .78rem;
   font-weight: 700;
 }
 
-.disposal-detail__decision h4 svg { flex: none; color: var(--work-link, #246453); }
+.disposal-detail__decision h4 svg { flex: none; }
 
 .disposal-detail__decision-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 175px), 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr));
+  gap: 5px 12px;
   margin: 0;
 }
 
-.disposal-detail__decision-grid > div {
-  min-width: 0;
-  padding: 10px 12px;
-  border: 1px solid var(--work-line, #cbd7ce);
-  border-radius: 7px;
-  background: var(--work-surface, #fff);
-}
+.disposal-detail__decision-grid > div { min-width: 0; }
 
 .disposal-detail__decision-grid dt {
   color: var(--work-muted, #475b50);
-  font-size: .75rem;
+  font-size: .66rem;
   font-weight: 600;
 }
 
-.disposal-detail__decision-grid dd { margin: 2px 0 0; }
-.disposal-detail__decision-grid dd { font-weight: 600; }
-.disposal-detail__notes { grid-column: 1 / -1; }
+.disposal-detail__decision-grid dd { margin: 1px 0 0; font-weight: 600; }
+.disposal-detail__notes {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  padding-top: 5px;
+  border-top: 1px solid var(--work-line, #cbd7ce);
+}
 .disposal-detail__notes dd { white-space: pre-wrap; font-weight: 400; }
 
 .disposal-pagination {
@@ -142,7 +157,7 @@
   gap: 6px 16px;
   padding: 10px 16px;
   border-top: 1px solid var(--work-line, #cbd7ce);
-  font-size: .8rem;
+  font-size: .65rem;
 }
 
 .disposal-pagination .primary-builder__pagination {
@@ -154,7 +169,7 @@
 
 .disposal-pagination--compact,
 .disposal-pagination--compact .primary-builder__pagination {
-  font-size: .72rem;
+  font-size: .65rem;
 }
 
 .disposal-pagination--compact .primary-builder__pagination button {
@@ -185,12 +200,7 @@
   overflow: hidden;
 }
 
-.disposal-proposal-list td:last-child .button {
-  min-width: 0;
-  max-width: 100%;
-  white-space: normal;
-  padding-inline: 6px;
-}
+.disposal-proposal-list :is(th, td):last-child { width: 58px; text-align: center; }
 
 .data-table.proposal-records--documentary { min-width: 1100px; }
 .proposal-records--documentary td:nth-child(7),

@@ -132,8 +132,7 @@
 .disposed-archive__series-meta { grid-column: 1 / -1; flex-wrap: wrap; }
 .disposed-archive__series-toggle > svg { grid-column: 2; grid-row: 1; justify-self: end; }
 .disposed-archive__series-meta,
-.disposed-archive__series-name small,
-.disposed-archive__records small { font-size: .8rem; color: var(--work-muted, #475b50); }
+.disposed-archive__series-name small { font-size: .8rem; color: var(--work-muted, #475b50); }
 
 .disposed-archive .disposed-archive__records {
   width: 100%;
@@ -150,7 +149,20 @@
 
 .disposed-archive__records th:first-child { width: 26%; }
 .disposed-archive__records th:nth-child(5) { width: 8%; }
-.disposed-archive__records small { display: block; }
+.disposed-archive .disposed-archive__records td:first-child strong {
+  display: block;
+  font-size: .85rem;
+  line-height: 1.3;
+  font-weight: 700;
+}
+
+.disposed-archive .disposed-archive__records td:first-child small {
+  display: block;
+  margin-top: 2px;
+  font-size: .65rem;
+  line-height: 1.3;
+  color: var(--work-muted, #475b50);
+}
 .disposed-archive__records .record-badge { white-space: normal; }
 
 @container (min-width: 680px) {

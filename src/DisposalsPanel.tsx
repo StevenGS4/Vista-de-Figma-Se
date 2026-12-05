@@ -1,10 +1,11 @@
 import { useLocalizedLabels } from "./interfaceLabels";
 import { useLiveRevision } from "./liveEvents";
 import { useEffect, useId, useState, type ReactNode } from "react";
-import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, Download, FileCheck2, FolderPlus, FolderTree, Plus, Search, SlidersHorizontal, X } from "lucide-react";
+import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, Download, FileCheck2, FileText, FolderPlus, FolderTree, Plus, Search, SlidersHorizontal, X } from "lucide-react";
 import { disposalApi, type DisposalDetail, type DisposalProposal, type DisposalRecord } from "./api";
 import { fullName, type Role, type UserRecord } from "./data";
 import type { ArchivalRecord } from "./records";
+import RowActionsMenu from "./RowActionsMenu";
 import ConcentrationPanel from "./ConcentrationPanel";
 import { homeToday } from "./homePending";
 import "./disposalProposal.css";
@@ -464,7 +465,7 @@ export default function DisposalsPanel({ currentUser, role, initialProposalId, o
           </div>
           <DisposalDetailRecords key={detail.id} records={detail.records}>
             {detail.status !== "PROPUESTA" && <section className="disposal-detail__decision">
-              <h4><FileCheck2 size={19} />{uiLabel("Dictamen")}</h4>
+              <h4><FileCheck2 size={15} aria-hidden="true" />{uiLabel("Dictamen")}</h4>
               <dl className="disposal-detail__decision-grid">
                 <div><dt>{uiLabel("Folio del dictamen")}</dt><dd>{detail.decisionReference || "—"}</dd></div>
                 <div><dt>{uiLabel("Fecha del dictamen")}</dt><dd>{dateLabel(detail.decisionDate)}</dd></div>
@@ -522,8 +523,17 @@ export default function DisposalsPanel({ currentUser, role, initialProposalId, o
               <td><span className="disposal-proposal-list__clamp" title={item.sections?.join(" · ")}>{item.sections?.join(" · ") || "—"}</span></td>
               <td><span className="disposal-proposal-list__clamp" title={item.series?.join(" · ")}>{item.series?.join(" · ") || "—"}</span></td>
               <td className="tabular-nums">{item.recordCount}</td>
-              <td>{uiLabel(statuses[item.status])}</td><td>{(canResolve || item.status !== "BAJA") && <button type="button" className="button button--secondary" disabled={busy}
-                onClick={() => void run(async () => { setNotice(""); await open(item.id, tab); })}>{uiLabel("Ver detalle")}</button>}</td>
+              <td>{uiLabel(statuses[item.status])}</td>
+              <td>{(canResolve || item.status !== "BAJA") && <RowActionsMenu
+                label={`${uiLabel("Acciones")} · ${item.folio}`}
+                width={152}
+                actions={[{
+                  label: "Ver detalle",
+                  icon: <FileText size={15} />,
+                  disabled: busy,
+                  onSelect: () => void run(async () => { setNotice(""); await open(item.id, tab); }),
+                }]}
+              />}</td>
             </tr>)}</tbody>
           </table></div>
           {!busy && !visibleProposals.length && <p className="p-4">{uiLabel("No hay propuestas en este estado.")}</p>}
