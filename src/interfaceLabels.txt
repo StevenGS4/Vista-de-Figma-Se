@@ -1126,3 +1126,4 @@ Páginas de propuestas|Proposal pages
 Páginas de expedientes|Record pages
 expediente en esta página|record on this page
 expedientes en esta página|records on this page
+Fecha de propuesta|Proposal date

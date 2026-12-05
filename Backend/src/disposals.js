@@ -20,13 +20,13 @@ const folio = id => 'PB-'+String(id).padStart(6,'0');
 const text = value => typeof value==='string'?value.trim():'';
 const pending = `EXISTS (SELECT 1 FROM propuesta_baja_expedientes be
  JOIN propuestas_baja b ON b.id=be.propuesta_id WHERE be.expediente_id=e.id AND b.estado='PROPUESTA')`;
-const proposalSelect = `SELECT CAST(b.id AS CHAR) AS id,b.area_nombre AS area,b.estado AS status,
+const proposalColumns = `SELECT CAST(b.id AS CHAR) AS id,b.area_nombre AS area,b.estado AS status,
  b.solicitante_nombre AS requester,CAST(b.solicitado_por AS CHAR) AS requesterId,DATE_FORMAT(b.creada_en,'%Y-%m-%d') AS createdDate,
  b.dictamen_folio AS decisionReference,DATE_FORMAT(b.dictamen_fecha,'%Y-%m-%d') AS decisionDate,
  b.observaciones AS notes,b.responsable_resolucion AS resolvedBy,
  DATE_FORMAT(b.resuelta_en,'%Y-%m-%d') AS resolvedDate, b.area_codigo AS areaId,
- (SELECT COUNT(*) FROM propuesta_baja_expedientes be WHERE be.propuesta_id=b.id) AS recordCount
- FROM propuestas_baja b`;
+ (SELECT COUNT(*) FROM propuesta_baja_expedientes be WHERE be.propuesta_id=b.id) AS recordCount`;
+const proposalSelect = proposalColumns + ' FROM propuestas_baja b';
 
 disposalsRouter.use((req,res,next)=>{
  const user=req.auth.user;
@@ -83,8 +83,16 @@ async function proposalFor(user,id){
 disposalsRouter.get('/',async(req,res,next)=>{
  try{
   const {sql,args}=scope(req.auth.user);
-  const [proposals]=await pool.execute(proposalSelect+' WHERE 1=1'+sql+' ORDER BY b.id DESC',args);
-  res.json({proposals:proposals.map(withFolio)});
+  const [proposals]=await pool.execute(proposalColumns + `,
+   (SELECT JSON_ARRAYAGG(COALESCE(
+     NULLIF(NULLIF(JSON_UNQUOTE(JSON_EXTRACT(be.ficha,'$.series')),'null'),''),
+     NULLIF(NULLIF(JSON_UNQUOTE(JSON_EXTRACT(be.ficha,'$.code')),'null'),'')
+   )) FROM propuesta_baja_expedientes be WHERE be.propuesta_id=b.id) AS series
+   FROM propuestas_baja b WHERE 1=1`+sql+' ORDER BY b.id DESC',args);
+  res.json({proposals:proposals.map(({series,...row})=>{
+   const names=typeof series==='string'?JSON.parse(series):series;
+   return {...withFolio(row),series:[...new Set((names??[]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'es'))};
+  })});
  }catch(error){next(error);}
 });
 

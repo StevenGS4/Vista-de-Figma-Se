@@ -525,10 +525,12 @@ export default function DisposalsPanel({ currentUser, role, initialProposalId, o
             : available && <AvailableRecords records={available} canFilterArea={canResolve} filtersId={filtersId} showFilters={showFilters} />
         ) : tab !== null && <>
           <div className="table-scroll"><table className="data-table">
-            <thead><tr><th>{uiLabel("Folio")}</th><th>{uiLabel("Área")}</th><th>{uiLabel("Propuesta por")}</th><th>{uiLabel("Fecha")}</th><th>{uiLabel("Estado")}</th><th>{uiLabel("Acción")}</th></tr></thead>
+            <thead><tr><th>{uiLabel("Folio")}</th><th>{uiLabel("Área")}</th><th>{uiLabel("Propuesta por")}</th><th>{uiLabel("Fecha de propuesta")}</th><th>{uiLabel("Series documentales")}</th><th>{uiLabel("Expedientes")}</th><th>{uiLabel("Estado")}</th><th>{uiLabel("Acción")}</th></tr></thead>
             <tbody>{pageProposals.map(item => <tr key={item.id}>
               <td><strong>{item.folio}</strong></td><td>{item.area}</td><td>{item.requester}</td><td>{dateLabel(item.createdDate)}</td>
-              <td>{statuses[item.status]}</td><td>{(canResolve || item.status !== "BAJA") && <button type="button" className="button button--secondary" disabled={busy}
+              <td className="whitespace-normal wrap-anywhere">{item.series?.join(" · ") || "—"}</td>
+              <td className="tabular-nums">{item.recordCount}</td>
+              <td>{uiLabel(statuses[item.status])}</td><td>{(canResolve || item.status !== "BAJA") && <button type="button" className="button button--secondary" disabled={busy}
                 onClick={() => void run(async () => { setNotice(""); await open(item.id, tab); })}>{uiLabel("Ver detalle")}</button>}</td>
             </tr>)}</tbody>
           </table></div>
