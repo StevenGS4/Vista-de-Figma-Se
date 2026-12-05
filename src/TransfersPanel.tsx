@@ -1724,7 +1724,7 @@ function TransferHistory({
     <div className="transfer-history">
       <div className="record-form-top transfer-history__header">
         <div>
-          <button className="text-button" onClick={onBack}><ArrowLeft size={17} />{" "}{uiLabel("Volver a la solicitud")}</button>
+          <button className="text-button" onClick={onBack}><ArrowLeft size={14} />{" "}{uiLabel("Volver a la solicitud")}</button>
           <h2>{uiLabel("Historial de la transferencia")}</h2>
           <p>{areaName(transfer.areaId)}</p>
         </div>
@@ -1733,7 +1733,7 @@ function TransferHistory({
       {failed && <p className="transfer-history__status" role="alert">{uiLabel("No se pudo actualizar el historial de origen y evidencias.")}</p>}
       {!audit&&!failed&&<p className="transfer-history__status" role="status">{uiLabel("Consultando el historial…")}</p>}
       <section className="surface transfer-history__card">
-        <div className="transfer-history__section-head"><FileClock size={19} aria-hidden="true" /><h3>{uiLabel("Fechas y responsables")}</h3></div>
+        <div className="transfer-history__section-head"><FileClock size={15} aria-hidden="true" /><h3>{uiLabel("Fechas y responsables")}</h3></div>
         <dl className="transfer-history__facts">
           {[
             ["Inventario de Trámite más antiguo",oldest&&formatDate(oldest)],
@@ -1747,7 +1747,7 @@ function TransferHistory({
       </section>
       <section className="surface transfer-history__card">
         <div className="transfer-history__section-head">
-          <FolderArchive size={19} aria-hidden="true" /><h3>{uiLabel("Origen de los expedientes")}</h3>
+          <FolderArchive size={15} aria-hidden="true" /><h3>{uiLabel("Origen de los expedientes")}</h3>
           {audit && <span className="transfer-history__count" aria-label={`${records.length} expedientes`}>{records.length}</span>}
         </div>
         {audit&&!records.length&&<p>{uiLabel("Sin expedientes de origen disponibles.")}</p>}
@@ -1780,7 +1780,7 @@ function TransferHistory({
               <span><strong>{record.title}</strong>
                 <small>{record.registeredDate?"Alta · "+record.registeredDate:record.openDate?"Apertura · "+formatDate(record.openDate):unknown}</small>
               </span>
-              <ChevronDown size={18} aria-hidden="true" />
+              <ChevronDown size={14} aria-hidden="true" />
             </summary>
             <dl className="transfer-history__facts transfer-history__facts--record">
               {details.map(([label,value])=><div key={label} className="min-w-0 break-words"><dt className="font-semibold">{uiLabel(label)}</dt><dd className="whitespace-pre-wrap">{value||unknown}</dd></div>)}
@@ -1789,16 +1789,16 @@ function TransferHistory({
         })}
       </section>
       <section className="surface transfer-history__card">
-        <div className="transfer-history__section-head"><History size={19} aria-hidden="true" /><h3>{uiLabel("Línea de tiempo")}</h3></div>
+        <div className="transfer-history__section-head"><History size={15} aria-hidden="true" /><h3>{uiLabel("Línea de tiempo")}</h3></div>
         <ol className="transfer-history__timeline">
           {events.map(event=>(
             <li className="transfer-history__event" key={event.id}>
-              <span className="transfer-history__marker"><History size={14} aria-hidden="true" /></span>
+              <span className="transfer-history__marker"><History size={12} aria-hidden="true" /></span>
               <div className="transfer-history__entry">
                 <h4>{event.type}</h4>
                 <p className="transfer-history__byline">{event.actor||unknown} · {event.date||unknown}</p>
                 {event.detail&&<p className="whitespace-pre-wrap break-words">{event.detail}</p>}
-                {event.fileId&&<a className="text-button" href={transferApi.documentUrl(transfer.id,event.fileId)}><Download size={15} />{" "}{uiLabel("Descargar evidencia")}</a>}
+                {event.fileId&&<a className="text-button" href={transferApi.documentUrl(transfer.id,event.fileId)}><Download size={13} />{" "}{uiLabel("Descargar evidencia")}</a>}
               </div>
             </li>
           ))}
