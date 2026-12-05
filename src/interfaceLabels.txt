@@ -1137,3 +1137,5 @@ No hay propuestas que coincidan con los filtros.|No proposals match the filters.
 Validando serie documental…|Checking documentary series…
 Ya tienes un archivo activo de esta serie en el área. Usa Editar / agregar en Mis archivos de Trámite.|You already have an active inventory for this series in the department. Use Edit / add in My Records.
 No fue posible validar la serie documental.|Could not verify the documentary series.
+Filtrar por estado del expediente|Filter by record status
+No hay expedientes en esta categoría.|There are no records in this category.

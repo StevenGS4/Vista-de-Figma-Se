@@ -1,0 +1,55 @@
+.modal.requester-history-dialog { width: min(920px, calc(100% - 24px)); }
+
+.requester-history-dialog .overdue-report-dialog__heading p {
+  margin: 2px 0 0;
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.requester-history-dialog .overdue-report-dialog__body > .field-hint { margin: 0; }
+
+.requester-history-categories {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr));
+  gap: 6px;
+}
+
+.requester-history-categories button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: 1fr auto;
+  gap: 3px 5px;
+  min-width: 0;
+  padding: 7px 9px;
+  border: 1px solid var(--work-line, #c8d4cc);
+  border-radius: 8px;
+  background: var(--work-subpanel, #eef3ef);
+  color: var(--work-fg, #20362d);
+  text-align: left;
+  cursor: pointer;
+}
+
+.requester-history-categories button span {
+  grid-column: 1;
+  grid-row: 1;
+  overflow-wrap: anywhere;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.requester-history-categories button strong { grid-column: 1; grid-row: 2; font-size: 15px; line-height: 1.2; }
+.requester-history-categories button svg { grid-column: 2; grid-row: 1; color: var(--work-link, #246453); }
+.requester-history-categories button:hover,
+.requester-history-categories button[aria-pressed="true"] {
+  border-color: var(--work-link, #246453);
+  background: var(--work-active, #deede5);
+}
+.requester-history-categories button[aria-pressed="true"] { box-shadow: inset 0 -2px var(--work-link, #246453); }
+.requester-history-categories button:focus-visible { outline: 2px solid var(--work-link, #246453); outline-offset: 2px; }
+
+.requester-history-result-count { margin: 0; color: var(--work-muted, #475b50); font-size: 10px; }
+.requester-history-dialog .requester-history-table { min-width: 650px; }
+.requester-history-dialog .requester-history-table th { height: 30px; padding: 5px 8px; }
+.requester-history-dialog .requester-history-table td { height: auto; padding: 6px 8px; font-size: 11px; }
+.requester-history-dialog .loan-report-status { white-space: normal; }
+.requester-history-dialog .pagination { padding-block: 5px; }
+.requester-history-dialog .pagination button { width: 26px; height: 26px; }

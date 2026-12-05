@@ -1,14 +1,25 @@
+import "./overdueReportDialog.css";
+import "./loanRequesterHistory.css";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ChevronLeft, ChevronRight, History, Inbox, X } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, Filter, History, Inbox, X } from "lucide-react";
 import { loanApi, type LoanRequester, type LoanRequesterHistory as HistoryData } from "./api";
 import { useLocalizedLabels } from "./interfaceLabels";
 import { formatCivilDate, todayInTepic } from "./tepicTime";
+
+type HistoryEntry = HistoryData["entries"][number];
+const historyCategories = [
+  { id: "all", name: "Expedientes solicitados", matches: () => true },
+  { id: "returned", name: "Expedientes devueltos", matches: (entry: HistoryEntry) => Boolean(entry.returnedDate) },
+  { id: "not-returned", name: "Expedientes con antecedente de no entrega", matches: (entry: HistoryEntry) => Boolean(entry.nonReturnDate) },
+  { id: "issues", name: "Expedientes devueltos con incidencias", matches: (entry: HistoryEntry) => Boolean(entry.returnedDate) && entry.condition === "ISSUE" },
+] as const;
 
 export function RequesterHistory({ requester }: { requester?: LoanRequester }) {
   const label = useLocalizedLabels();
   const [people, setPeople] = useState<Awaited<ReturnType<typeof loanApi.historyRequesters>>>([]);
   const [areaId, setAreaId] = useState("");
   const [page, setPage] = useState(1);
+  const [category, setCategory] = useState<(typeof historyCategories)[number]["id"]>("all");
   const [selectedId, setSelectedId] = useState("");
   const [result, setResult] = useState<{ id: string; data?: HistoryData; error?: string }>();
   const [peopleError, setPeopleError] = useState(false);
@@ -20,6 +31,7 @@ export function RequesterHistory({ requester }: { requester?: LoanRequester }) {
   const areaPeople = people.filter(person => person.areaId === areaId);
   const selectRequester = (id: string) => {
     setSelectedId(id);
+    setCategory("all");
     setResult(undefined);
     setPeriod({ year: "", from: "", to: "" });
     setPage(1);
@@ -63,11 +75,13 @@ export function RequesterHistory({ requester }: { requester?: LoanRequester }) {
   const entries = data?.entries ?? [];
   const entryDate = (entry: HistoryData["entries"][number]) => entry.returnedDate || entry.nonReturnDate || entry.loanDate;
   const years = [...new Set(entries.map(entry => entryDate(entry).slice(0, 4)))].sort().reverse();
-  const visible = entries.filter(entry => {
+  const inPeriod = entries.filter(entry => {
     if (requester) return true;
     const date = entryDate(entry);
     return (!period.year || date.startsWith(period.year)) && (!period.from || date >= period.from) && (!period.to || date <= period.to);
   });
+  const selectedCategory = historyCategories.find(item => item.id === category) ?? historyCategories[0];
+  const visible = inPeriod.filter(selectedCategory.matches);
   const pageSize = 5;
   const pageCount = Math.max(1, Math.ceil(visible.length / pageSize));
   const currentPage = Math.min(page, pageCount);
@@ -111,14 +125,17 @@ export function RequesterHistory({ requester }: { requester?: LoanRequester }) {
       {(loadingPeople || (id && !current)) && <p role="status">{label("Cargando historial…")}</p>}
       {(peopleError || current?.error) && <p role="alert" className="field-error">{label("No se pudo cargar el historial del solicitante.")}</p>}
       {data && <>
-        <dl className="requester-history-totals">
-          {[
-            ["Expedientes solicitados", visible.length],
-            ["Expedientes devueltos", visible.filter(entry => entry.returnedDate).length],
-            ["Expedientes con antecedente de no entrega", visible.filter(entry => entry.nonReturnDate).length],
-            ["Expedientes devueltos con incidencias", visible.filter(entry => entry.condition === "ISSUE").length],
-          ].map(([name, total]) => <div key={name}><dt>{label(String(name))}</dt><dd>{total}</dd></div>)}
-        </dl>
+        <div className="requester-history-totals requester-history-categories" role="group" aria-label={label("Filtrar por estado del expediente")}>
+          {historyCategories.map(item => <button type="button" key={item.id} aria-pressed={category === item.id}
+            onClick={() => { setCategory(item.id); setPage(1); }}>
+            <span>{label(item.name)}</span>
+            <strong>{inPeriod.filter(item.matches).length}</strong>
+            <Filter size={13} aria-hidden="true" />
+          </button>)}
+        </div>
+        <p className="requester-history-result-count" role="status">
+          {label(selectedCategory.name)} · {visible.length}
+        </p>
         {visible.length ? <div className="table-scroll loan-result-table" tabIndex={0} role="region" aria-label={label("Historial del solicitante")}>
           <table className="data-table requester-history-table">
             <thead><tr>{["Folio de préstamo", "Expediente", "Fecha del préstamo", "Devolución", "Estado", "Detalle"].map(heading =>
@@ -138,7 +155,7 @@ export function RequesterHistory({ requester }: { requester?: LoanRequester }) {
                 {entry.incident || (!entry.nonReturnDate && "—")}</td>
             </tr>)}</tbody>
           </table>
-        </div> : <div className="loan-report-empty"><Inbox size={28} aria-hidden="true" />{label("No hay expedientes en este periodo.")}</div>}
+        </div> : <div className="loan-report-empty"><Inbox size={28} aria-hidden="true" />{label(category === "all" ? "No hay expedientes en este periodo." : "No hay expedientes en esta categoría.")}</div>}
         {visible.length > pageSize && <div className="pagination">
           <span>{label("Mostrando")} {firstIndex + 1}–{firstIndex + pageEntries.length} {label("de")} {visible.length}</span>
           <div>
@@ -179,12 +196,21 @@ export function RequesterHistoryDialog({ requester, onClose }: { requester: Loan
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => { dialog.current?.showModal(); }, []);
   return (
-    <dialog ref={dialog} className="modal loan-summary-dialog" onClose={onClose} aria-labelledby="recent-history-heading">
-      <div className="modal__header loan-view-heading">
-        <h2 id="recent-history-heading">{label("Historial del solicitante")} · {requester.name}</h2>
-        <button type="button" className="icon-action" aria-label={label("Cerrar")} onClick={onClose}><X size={18} /></button>
-      </div>
-      <div className="modal__body loan-report-body"><RequesterHistory requester={requester} /></div>
+    <dialog ref={dialog} className="modal overdue-report-dialog requester-history-dialog" onClose={onClose} aria-labelledby="recent-history-heading">
+      <header className="overdue-report-dialog__header">
+        <div className="overdue-report-dialog__heading">
+          <div className="overdue-report-dialog__icon"><History size={17} aria-hidden="true" /></div>
+          <div>
+            <h2 id="recent-history-heading">{label("Historial del solicitante")}</h2>
+            <p>{requester.name}</p>
+          </div>
+        </div>
+        <button type="button" className="icon-action" aria-label={label("Cerrar")} onClick={onClose}><X size={17} aria-hidden="true" /></button>
+      </header>
+      <div className="modal__body overdue-report-dialog__body"><RequesterHistory requester={requester} /></div>
+      <footer className="modal__footer overdue-report-dialog__footer">
+        <button type="button" className="button button--secondary" onClick={onClose}>{label("Cerrar")}</button>
+      </footer>
     </dialog>
   );
 }
