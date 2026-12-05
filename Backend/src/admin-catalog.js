@@ -61,11 +61,21 @@ async function areaCanBeDeleted(conn){
  );
  return checks.join(' AND ');
 }
+const hasAssignedUsers = "EXISTS (SELECT 1 FROM usuarios assigned WHERE assigned.area_id=a.id)";
+const legacyAreaError = 'La base de datos aún exige un área para cada usuario. Reasigna a los usuarios de esta área o aplica la migración 026_usuarios_sin_area.sql.';
+
+async function allowsUsersWithoutArea(conn){
+ const [[column]]=await conn.query(`SELECT IS_NULLABLE AS nullable FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='usuarios' AND COLUMN_NAME='area_id'`);
+ return column?.nullable==='YES';
+}
+
 const readAreas=async(conn)=>{
  const canDelete=await areaCanBeDeleted(conn);
+ const nullable=await allowsUsersWithoutArea(conn);
  const [rows]=await conn.query(`SELECT a.codigo AS id,a.nombre AS name,a.activo AS active,
  COALESCE(p.codigo,'') AS parentId,COALESCE(p.nombre,'Oficina de Representación') AS parent,
- a.encargado_usuario_id AS managerId,(${canDelete}) AS canDelete,
+ a.encargado_usuario_id AS managerId,(${canDelete} ${nullable?"":"AND NOT "+hasAssignedUsers}) AS canDelete,
  COALESCE(CONCAT_WS(' ',NULLIF(u.tratamiento,''),u.nombres,u.apellido_paterno,u.apellido_materno),'Sin asignar') AS manager
  FROM areas a LEFT JOIN areas p ON p.id=a.superior_id
  LEFT JOIN usuarios u ON u.id=a.encargado_usuario_id
@@ -108,16 +118,23 @@ adminCatalogRouter.delete('/areas/:code',wrap(async(req,res)=>{
   const [[area]]=await conn.execute('SELECT id,codigo,nombre FROM areas WHERE codigo=? FOR UPDATE',[requestedAreaCode(req)]);
   if(!area)throw fail('Área no encontrada',404);
   const canDelete=await areaCanBeDeleted(conn);
-  const [[eligible]]=await conn.execute(`SELECT 1 FROM areas a WHERE a.id=? AND ${canDelete}`,[area.id]);
+  const [[eligible]]=await conn.execute(`SELECT ${hasAssignedUsers} AS assignedUsers
+   FROM areas a WHERE a.id=? AND ${canDelete}`,[area.id]);
   if(!eligible)throw fail('El área tiene vínculos o historial. Puedes deshabilitarla desde el catálogo.',409);
-  const [users]=await conn.execute('UPDATE usuarios SET area_id=NULL WHERE area_id=?',[area.id]);
+  let detachedUsers=0;
+  if(Number(eligible.assignedUsers)){
+   if(!await allowsUsersWithoutArea(conn))throw fail(legacyAreaError,409);
+   const [users]=await conn.execute('UPDATE usuarios SET area_id=NULL WHERE area_id=?',[area.id]);
+   detachedUsers=users.affectedRows;
+  }
   await conn.execute('DELETE FROM areas WHERE id=?',[area.id]);
   await auditCatalog(conn,req.auth.user,'areas',area.id,'ELIMINAR_AREA',
-   `${area.codigo} · ${area.nombre} · ${users.affectedRows} usuarios desvinculados`);
+   `${area.codigo} · ${area.nombre} · ${detachedUsers} usuarios desvinculados`);
   await conn.commit();
  }catch(error){
   await conn.rollback();
-  if(error.code==='ER_ROW_IS_REFERENCED_2'||error.code==='ER_LOCK_DEADLOCK')
+  if(error.code==='ER_BAD_NULL_ERROR')throw fail(legacyAreaError,409);
+  if(error.code==='ER_ROW_IS_REFERENCED_2'||error.code==='ER_ROW_IS_REFERENCED'||error.code==='ER_LOCK_DEADLOCK'||error.code==='ER_LOCK_WAIT_TIMEOUT')
    throw fail('El área tiene vínculos o se está modificando. Actualiza el catálogo antes de volver a intentarlo.',409);
   throw error;
  }finally{conn.release();}
