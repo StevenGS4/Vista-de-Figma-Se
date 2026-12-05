@@ -293,13 +293,13 @@ function TransferTray({
           <table className="data-table transfer-table">
             <thead>
               <tr>
-                <th className="min-w-[240px] w-[27%]">{uiLabel("Transferencia")}</th>
+                <th className="transfer-table__identity">{uiLabel("Transferencia")}</th>
                 <th>{uiLabel("Usuario solicitante")}</th>
                 <th>{uiLabel("Fecha")}</th>
-                <th>{uiLabel("Inventarios / expedientes")}</th>
+                <th className="transfer-table__count">{uiLabel("Inventarios / expedientes")}</th>
                 <th>{uiLabel("Estado")}</th>
                 <th>{uiLabel("Siguiente acción")}</th>
-                <th className="align-right">{uiLabel("Acciones")}</th>
+                <th className="transfer-table__actions align-right">{uiLabel("Acciones")}</th>
               </tr>
             </thead>
             <tbody>
@@ -326,7 +326,7 @@ function TransferTray({
                       </div>
                     </td>
                     <td>{formatDate(transfer.submittedAt || transfer.createdAt)}</td>
-                    <td>
+                    <td className="transfer-table__count">
                       <span className="record-count">
                         {new Set(transfer.recordIds).size ? transfer.recordIds.length : 0}
                       </span>

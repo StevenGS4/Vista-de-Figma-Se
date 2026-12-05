@@ -4429,12 +4429,27 @@
 }
 
 .transfer-table {
-  min-width: 1060px;
+  width: 100%;
+  min-width: 760px;
+  table-layout: fixed;
 }
 
+.transfer-table th,
 .transfer-table td {
-  height: 65px;
+  padding-inline: 10px;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
+
+.transfer-table td { height: 65px; }
+
+.transfer-table .transfer-table__identity { width: 25%; }
+.transfer-table .transfer-table__count { width: 90px; text-align: center; }
+.transfer-table th:nth-child(3) { width: 88px; }
+.transfer-table .transfer-table__actions { width: 76px; white-space: nowrap; }
+.transfer-table .requester-cell > span { flex-shrink: 0; }
+.transfer-table .transfer-status { white-space: normal; }
+.transfer-table .transfer-status > span { flex-shrink: 0; }
 
 .transfer-status {
   display: inline-flex;
