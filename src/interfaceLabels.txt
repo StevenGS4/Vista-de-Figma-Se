@@ -1129,3 +1129,8 @@ expedientes en esta página|records on this page
 Fecha de propuesta|Proposal date
 Todas las ediciones|All editions
 Expedientes del reporte|Records in this report
+Buscar propuesta|Search proposals
+Folio, solicitante, sección o serie|Reference, requester, section or series
+Fecha de propuesta desde|Proposal date from
+Fecha de propuesta hasta|Proposal date through
+No hay propuestas que coincidan con los filtros.|No proposals match the filters.

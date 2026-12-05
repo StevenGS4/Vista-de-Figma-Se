@@ -27,7 +27,7 @@ const proposalTabs: {id: DisposalTab; label: string}[] = [
 ];
 
 function AreaFilter({ records, area, onChange, placeholder }: {
-  records: DisposalRecord[]; area: string; onChange: (area: string) => void; placeholder: string;
+  records: Pick<DisposalRecord, "areaId" | "areaName">[]; area: string; onChange: (area: string) => void; placeholder: string;
 }) {
   const uiLabel = useLocalizedLabels();
   const choices = [...new Map(records.map(record => [record.areaId, record.areaName])).entries()]
@@ -120,50 +120,68 @@ function DisposalDetailRecords({ records, children }: { records: DisposalRecord[
   </>;
 }
 
+const emptyDisposalFilters = { search: "", area: "", from: "", to: "" };
+type DisposalFilters = typeof emptyDisposalFilters;
+
+const normalizeDisposalSearch = (value: string) =>
+  value.toLocaleLowerCase("es").normalize("NFD").replace(/\p{M}/gu, "");
+
+function matchesDisposalFilters(filters: DisposalFilters, areaId: string, date: string, searchable: string) {
+  if ((filters.area && areaId !== filters.area) ||
+      (filters.from && (!date || date < filters.from)) ||
+      (filters.to && (!date || date > filters.to))) return false;
+  const normalized = normalizeDisposalSearch(searchable);
+  return normalizeDisposalSearch(filters.search).trim().split(/\s+/).every(term => normalized.includes(term));
+}
+
+function DisposalListFilters({ filters, onChange, areas, id, open, proposal = false }: {
+  filters: DisposalFilters;
+  onChange: (value: DisposalFilters) => void;
+  areas?: Pick<DisposalRecord, "areaId" | "areaName">[];
+  id: string;
+  open: boolean;
+  proposal?: boolean;
+}) {
+  const uiLabel = useLocalizedLabels();
+  const { search, area, from, to } = filters;
+  return <div id={id} hidden={!open}>
+    <div className={`grid items-end gap-3 px-4 pb-4 sm:grid-cols-2 ${areas
+      ? "xl:grid-cols-[repeat(4,minmax(0,1fr))_auto]"
+      : "xl:grid-cols-[repeat(3,minmax(0,1fr))_auto]"}`}>
+      <label className="form-field"><span>{uiLabel(proposal ? "Buscar propuesta" : "Buscar expediente")}</span>
+        <input type="search" placeholder={uiLabel(proposal ? "Folio, solicitante, sección o serie" : "Nombre o número de expediente")}
+          value={search} onChange={event => onChange({ ...filters, search: event.target.value })} />
+      </label>
+      {areas && <AreaFilter records={areas} area={area} placeholder={uiLabel("Todas las áreas")}
+        onChange={value => onChange({ ...filters, area: value })} />}
+      <label className="form-field"><span>{uiLabel(proposal ? "Fecha de propuesta desde" : "Fecha de cierre desde")}</span>
+        <input type="date" value={from} max={to || undefined}
+          onChange={event => onChange({ ...filters, from: event.target.value })} />
+      </label>
+      <label className="form-field"><span>{uiLabel(proposal ? "Fecha de propuesta hasta" : "Fecha de cierre hasta")}</span>
+        <input type="date" value={to} min={from || undefined}
+          onChange={event => onChange({ ...filters, to: event.target.value })} />
+      </label>
+      <button type="button" className="button button--secondary justify-self-start" disabled={!Object.values(filters).some(Boolean)}
+        onClick={() => onChange(emptyDisposalFilters)}>{uiLabel("Limpiar filtros")}</button>
+    </div>
+  </div>;
+}
+
 function AvailableRecords({ records, canFilterArea, filtersId, showFilters }: {
   records: DisposalRecord[]; canFilterArea: boolean; filtersId: string; showFilters: boolean;
 }) {
   const uiLabel = useLocalizedLabels();
-  const [search, setSearch] = useState("");
-  const [area, setArea] = useState("");
-  const [from, setFrom] = useState("");
-  const [to, setTo] = useState("");
+  const [filters, setFilters] = useState(emptyDisposalFilters);
   const [page, setPage] = useState(1);
-  const normalize = (value: string) => value.toLocaleLowerCase("es").normalize("NFD").replace(/\p{M}/gu, "");
-  const terms = normalize(search).trim().split(/\s+/).filter(Boolean);
-  const filtered = records.filter(record => {
-    if ((area && record.areaId !== area) ||
-      (from && (!record.closed || record.closed < from)) ||
-      (to && (!record.closed || record.closed > to))) return false;
-    const searchable = normalize([record.title, record.number].filter(Boolean).join(" "));
-    return terms.every(term => searchable.includes(term));
-  });
+  const filtered = records.filter(record =>
+    matchesDisposalFilters(filters, record.areaId, record.closed, [record.title, record.number].filter(Boolean).join(" ")));
   const currentPage = Math.min(page, disposalPageCount(filtered.length));
   const offset = disposalPageOffset(currentPage);
 
   return <>
-    <div id={filtersId} hidden={!showFilters}>
-      <div className={`grid items-end gap-3 px-4 pb-4 sm:grid-cols-2 ${canFilterArea
-        ? "xl:grid-cols-[repeat(4,minmax(0,1fr))_auto]"
-        : "xl:grid-cols-[repeat(3,minmax(0,1fr))_auto]"}`}>
-        <label className="form-field"><span>{uiLabel("Buscar expediente")}</span>
-          <input type="search" placeholder={uiLabel("Nombre o número de expediente")} value={search}
-            onChange={event => { setSearch(event.target.value); setPage(1); }} />
-        </label>
-        {canFilterArea && <AreaFilter records={records} area={area} placeholder={uiLabel("Todas las áreas")}
-          onChange={value => { setArea(value); setPage(1); }} />}
-        <label className="form-field"><span>{uiLabel("Fecha de cierre desde")}</span>
-          <input type="date" value={from} max={to || undefined}
-            onChange={event => { setFrom(event.target.value); setPage(1); }} />
-        </label>
-        <label className="form-field"><span>{uiLabel("Fecha de cierre hasta")}</span>
-          <input type="date" value={to} min={from || undefined}
-            onChange={event => { setTo(event.target.value); setPage(1); }} />
-        </label>
-        <button type="button" className="button button--secondary justify-self-start" disabled={!search && !area && !from && !to}
-          onClick={() => { setSearch(""); setArea(""); setFrom(""); setTo(""); setPage(1); }}>{uiLabel("Limpiar filtros")}</button>
-      </div>
-    </div>
+    <DisposalListFilters filters={filters} onChange={value => { setFilters(value); setPage(1); }}
+      areas={canFilterArea ? records : undefined} id={filtersId} open={showFilters} />
     {filtered.length
       ? <RecordsTable records={filtered.slice(offset, offset + disposalPageSize)} separateDocumentaryColumns />
       : <p className="p-4">{uiLabel("No hay expedientes disponibles que coincidan con los filtros.")}</p>}
@@ -334,6 +352,7 @@ export default function DisposalsPanel({ currentUser, role, initialProposalId, o
   const [candidates, setCandidates] = useState<DisposalRecord[]>();
   const [tab, setTab] = useState<DisposalTab | null>(null);
   const [proposalPage, setProposalPage] = useState(1);
+  const [proposalFilters, setProposalFilters] = useState(emptyDisposalFilters);
   const filtersId = useId();
   const [showFilters, setShowFilters] = useState(false);
   const [available, setAvailable] = useState<DisposalRecord[]>();
@@ -344,7 +363,9 @@ export default function DisposalsPanel({ currentUser, role, initialProposalId, o
   const [loading, setLoading] = useState(true);
   const canResolve = role === "Administrador / Coordinador";
   const tabs = canResolve ? [...proposalTabs, { id: "mine" as const, label: "Mis bajas" }] : proposalTabs;
-  const visibleProposals = proposals.filter(item => tab === "mine" ? item.requesterId === String(currentUser.id) : item.status === tab);
+  const tabProposals = proposals.filter(item => tab === "mine" ? item.requesterId === String(currentUser.id) : item.status === tab);
+  const visibleProposals = tabProposals.filter(item => matchesDisposalFilters(proposalFilters, item.areaId, item.createdDate,
+    [item.folio, item.requester, item.area, ...item.sections ?? [], ...item.series ?? []].join(" ")));
 
   const currentProposalPage = Math.min(proposalPage, disposalPageCount(visibleProposals.length));
   const proposalOffset = disposalPageOffset(currentProposalPage);
@@ -446,6 +467,7 @@ export default function DisposalsPanel({ currentUser, role, initialProposalId, o
           setAvailable(undefined);
           setTab("PROPUESTA");
           setProposalPage(1);
+          setProposalFilters(emptyDisposalFilters);
           await open(created.id);
           await refresh();
         })} /> : detail ? <>
@@ -493,7 +515,7 @@ export default function DisposalsPanel({ currentUser, role, initialProposalId, o
           <div className="min-w-0 flex-1 basis-48"><h3>{uiLabel("Propuestas y resoluciones")}</h3><p>{uiLabel(tab === "available"
             ? "Busca por nombre o número de expediente, o acota por fecha de cierre."
             : "Elige una pestaña según el estado que buscas. Si la fila muestra «Ver detalle», ábrelo para consultar el folio y sus expedientes.")}</p></div>
-          {tab === "available" && available && <button type="button" aria-expanded={showFilters} aria-controls={filtersId}
+          {(tab === "available" ? Boolean(available) : tab !== null) && <button type="button" aria-expanded={showFilters} aria-controls={filtersId}
             className="ml-auto inline-flex min-h-9 shrink-0 items-center gap-2 rounded-md border border-white/35 bg-white/10 px-3 text-xs font-semibold text-white hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white aria-expanded:bg-white/20"
             onClick={() => setShowFilters(open => !open)}>
             <SlidersHorizontal size={15} aria-hidden="true" />
@@ -507,6 +529,7 @@ export default function DisposalsPanel({ currentUser, role, initialProposalId, o
               if (tab !== item.id) {
                 setShowFilters(false);
                 setProposalPage(1);
+                setProposalFilters(emptyDisposalFilters);
               }
               setTab(item.id);
               setError("");
@@ -516,6 +539,10 @@ export default function DisposalsPanel({ currentUser, role, initialProposalId, o
           loadingAvailable && !available ? <p className="p-4" role="status">{uiLabel("Procesando…")}</p>
             : available && <AvailableRecords records={available} canFilterArea={canResolve} filtersId={filtersId} showFilters={showFilters} />
         ) : tab !== null && <>
+          <DisposalListFilters proposal filters={proposalFilters}
+            onChange={value => { setProposalFilters(value); setProposalPage(1); }}
+            areas={canResolve ? tabProposals.map(item => ({ areaId: item.areaId, areaName: item.area })) : undefined}
+            id={filtersId} open={showFilters} />
           <div className="table-scroll"><table className="data-table disposal-proposal-list">
             <thead><tr><th>{uiLabel("Folio")}</th><th>{uiLabel("Área")}</th><th>{uiLabel("Propuesta por")}</th><th>{uiLabel("Fecha de propuesta")}</th><th>{uiLabel("Sección documental")}</th><th>{uiLabel("Series documentales")}</th><th>{uiLabel("Expedientes")}</th><th>{uiLabel("Estado")}</th><th>{uiLabel("Acción")}</th></tr></thead>
             <tbody>{pageProposals.map(item => <tr key={item.id}>
@@ -536,7 +563,8 @@ export default function DisposalsPanel({ currentUser, role, initialProposalId, o
               />}</td>
             </tr>)}</tbody>
           </table></div>
-          {!busy && !visibleProposals.length && <p className="p-4">{uiLabel("No hay propuestas en este estado.")}</p>}
+          {!busy && !visibleProposals.length && <p className="p-4">{uiLabel(Object.values(proposalFilters).some(Boolean)
+            ? "No hay propuestas que coincidan con los filtros." : "No hay propuestas en este estado.")}</p>}
           <DisposalPagination page={currentProposalPage} total={visibleProposals.length} onChange={setProposalPage}
             proposals />
         </>}
