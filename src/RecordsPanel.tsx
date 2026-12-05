@@ -402,7 +402,7 @@ function InventoryList({
           </label>
           )}
           <label className="filter-select"><select aria-label={uiLabel("Filtrar edición CADIDO")} value={cadidoYear} onChange={event => { setCadidoYear(event.target.value); setSectionFilter(""); setSeriesFilter(""); }}>
-            <option value="">{uiLabel("Todas las ediciones CADIDO")}</option>
+            <option value="">{uiLabel("Todas las ediciones")}</option>
             {[...new Set(records.map(r=>r.cadidoYear||"Sin versión"))].sort().map(v=><option key={v} value={v==="Sin versión"?"":v}>{v}</option>)}
           </select></label>
           <label className="filter-select"><select aria-label={uiLabel("Filtrar por sección CADIDO")} value={sectionFilter}
@@ -418,11 +418,11 @@ function InventoryList({
           </select></label>
           <div className="tramite-filter-actions">
             <Button className="button--primary" onClick={() => { if (search.trim() && quickView === "Recientes activos") setQuickView("Todos los activos"); }}>
-              <Search size={16} />{" "}{uiLabel("Buscar")}</Button>
+              <Search size={14} />{" "}{uiLabel("Buscar")}</Button>
             <button type="button" className="button button--secondary" aria-expanded={moreFiltersOpen}
               aria-controls="tramite-additional-filters" onClick={() => setMoreFiltersOpen(open => !open)}>
-              <SlidersHorizontal size={16} />
-              {moreFiltersOpen ? "Ocultar filtros" : uiLabel("Más filtros")}
+              <SlidersHorizontal size={14} />
+              {uiLabel(moreFiltersOpen ? "Ocultar filtros" : "Más filtros")}
               {dateFiltersActive && <span className="tramite-filter-dot" aria-label={uiLabel("Hay filtros aplicados")} />}
             </button>
           </div>
