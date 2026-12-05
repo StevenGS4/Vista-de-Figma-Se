@@ -9866,4 +9866,7 @@
   overflow-wrap: anywhere;
   text-align: left;
 }
-.loan-table td.loan-classification-cell { min-width: 145px; }
+.loan-table :is(th, td):first-child { min-width: 250px; }
+.loan-table :is(th, td):nth-child(2) { min-width: 270px; }
+.loan-table td.loan-classification-cell { line-height: 1.35; }
+.loan-table .loan-classification-cell .record-number-link { max-width: 100%; line-height: inherit; }
