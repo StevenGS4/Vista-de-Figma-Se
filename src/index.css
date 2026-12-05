@@ -5669,36 +5669,51 @@
 
 .loan-record-readonly {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 14px;
-  padding: 16px;
-  border: 1px solid var(--gray-200);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 135px), 1fr));
+  align-items: start;
+  gap: 9px 12px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--work-line, var(--gray-200));
   border-radius: 8px;
-  background: var(--gray-50);
+  background: var(--work-subpanel, var(--gray-50));
 }
 
-.loan-record-readonly > div:not(.loan-location-readonly) {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.loan-record-readonly > div > span,
+.loan-record-readonly > div { min-width: 0; }
+.loan-record-readonly dt,
 .loan-location-readonly small {
-  color: var(--gray-500);
-  font-size: 8px;
-  font-weight: 600;
-  letter-spacing: 0.04em;
+  color: var(--work-muted, var(--gray-500));
+  font-size: 9px;
+  font-weight: 650;
+  letter-spacing: .025em;
   text-transform: uppercase;
 }
 
-.loan-record-readonly > div > strong,
+.loan-record-readonly dd,
 .loan-location-readonly strong {
-  margin-top: 4px;
+  margin: 3px 0 0;
   overflow-wrap: anywhere;
-  color: var(--gray-700);
-  font-size: 9px;
+  color: var(--work-fg, var(--gray-700));
+  font-size: 11px;
+  font-weight: 650;
 }
+
+.loan-selected-records { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.loan-record-readonly + .loan-selected-records { margin-top: 10px; }
+
+.loan-selected-records__item {
+  min-width: 0;
+  padding: 8px 12px;
+  border: 1px solid var(--work-line, #c8d4cc);
+  border-inline-start: 3px solid var(--work-link, #246453);
+  border-radius: 8px;
+  background: var(--work-surface, var(--work-panel, #fbfaf6));
+}
+
+.loan-selected-records__heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+.loan-selected-records__heading strong { font-size: 13px; }
+.loan-selected-records__heading small { color: var(--work-muted, #475b50); font-size: 11px; }
+.loan-selected-records__heading .button { height: auto; min-height: 32px; padding: 4px 8px; font-size: 11px; }
 
 .loan-location-readonly {
   grid-column: span 3;
@@ -5711,11 +5726,6 @@
 .loan-location-readonly > span {
   display: flex;
   flex-direction: column;
-}
-
-.loan-record-readonly > .record-badge {
-  align-self: center;
-  justify-self: end;
 }
 
 .loan-confirm-modal {
@@ -5898,16 +5908,8 @@
 }
 
 @media (max-width: 980px) {
-  .loan-record-readonly {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
   .loan-location-readonly {
     grid-column: 1 / -1;
-  }
-
-  .loan-record-readonly > .record-badge {
-    justify-self: start;
   }
 
   .loan-detail-hero {
@@ -5940,7 +5942,6 @@
     padding: 22px 18px;
   }
 
-  .loan-record-readonly,
   .loan-detail-grid {
     grid-template-columns: 1fr;
   }

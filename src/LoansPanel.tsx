@@ -919,7 +919,7 @@ function RecordSelector({
                 <li key={record.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
                   <span className="min-w-0 break-words">
                     <strong className="block text-[#173c34]">{record.title}</strong>
-                    <small className="text-[#687570]">{record.recordNumber}</small>
+                    <small>{record.recordNumber}</small>
                   </span>
                   <button type="button" className="text-button" aria-label={`Quitar selección de ${record.recordNumber}`} onClick={() => removeSelection(record.id)}>
                     <X size={14} />{" "}{uiLabel("Quitar selección")}</button>
@@ -1122,27 +1122,19 @@ function LoanForm({
               <h3>{uiLabel("Expedientes seleccionados")}</h3>
             </div>
           </div>
-          {records.length === 1 && <div className="loan-record-readonly">
+          {records.length === 1 && <dl className="loan-record-readonly">
+            {[
+              ["Inventario de origen", record.inventoryId],
+              ["Modalidad", uiLabel("Expediente individual")],
+              ["Área generadora", areaName(record.areaId)],
+              ["Código CADIDO", record.cadidoCode],
+            ].map(([label, value]) => <div key={label}><dt>{uiLabel(label)}</dt><dd>{value}</dd></div>)}
             <div>
-              <span>{uiLabel("Inventario de origen")}</span>
-              <strong>{record.inventoryId}</strong>
+              <dt>{uiLabel("Estado")}</dt>
+              <dd><span className="record-badge record-badge--green"><span />{uiLabel("En archivo")}</span></dd>
             </div>
-            <div>
-              <span>{uiLabel("Modalidad")}</span>
-              <strong>{uiLabel("Expediente individual")}</strong>
-            </div>
-            <div>
-              <span>{uiLabel("Área generadora")}</span>
-              <strong>{areaName(record.areaId)}</strong>
-            </div>
-            <div>
-              <span>{uiLabel("Código CADIDO")}</span>
-              <strong>{record.cadidoCode}</strong>
-            </div>
-            <span className="record-badge record-badge--green">
-              <span />{uiLabel("En archivo")}</span>
-          </div>}
-          <ul className="grid gap-2">
+          </dl>}
+          <ul className="loan-selected-records">
             {records.map(item => <SelectedLoanRecord key={item.id} record={item} />)}
           </ul>
         </section>
@@ -1281,8 +1273,8 @@ function SelectedLoanRecord({ record }: { record: ArchivalRecord }) {
   const location = [record.archiveZone, record.room, locationSummary(record)].filter(Boolean).join(" · ");
 
   return (
-    <li className="min-w-0 rounded-md border border-[#c8d4cc] bg-[#fbfaf6] p-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <li className="loan-selected-records__item">
+      <div className="loan-selected-records__heading">
         <div className="min-w-0 break-words">
           <strong className="block">{record.title || "Sin título"}</strong>
           <small className="text-[#687570]">{record.recordNumber}</small>
