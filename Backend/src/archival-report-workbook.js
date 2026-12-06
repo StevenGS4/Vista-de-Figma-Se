@@ -24,8 +24,8 @@ export function displayReportDate(value) {
  return reportDate(value) ? value.split('-').reverse().join('/') : '—';
 }
 
-export function buildArchivalReport({ sheetName, title, columns, groups, metadata, rows, institutional = false, signatures = [] }) {
- const colors = institutional ? {brand:'FF611232',green:'FF611232',gold:'FFA57F2C',ink:'FF242424',muted:'FF56514B',pale:'FFECE5D8',stripe:'FFF8F6F2',line:'FFD7D0C5',white:'FFFFFFFF'} : reportColors;
+export function buildArchivalReport({ sheetName, title, columns, groups, metadata, rows, institutional = false, signatures = [], loanStyle = false }) {
+ const colors = institutional ? {brand:'FF611232',green:'FF611232',gold:'FFA57F2C',ink:'FF242424',muted:'FF56514B',pale:'FFECE5D8',stripe:'FFF8F6F2',line:'FFD7D0C5',white:'FFFFFFFF'} : loanStyle ? {brand:'FF173F43',green:'FF28636A',gold:'FFC5A46D',ink:'FF23383C',muted:'FF52676B',pale:'FFE4ECEC',stripe:'FFF4F7F7',line:'FFD2DDDF',white:'FFFFFFFF'} : reportColors;
  const workbook = new ExcelJS.Workbook();
  workbook.creator = 'SEMARNAT Nayarit';
  workbook.title = title;
@@ -50,7 +50,7 @@ export function buildArchivalReport({ sheetName, title, columns, groups, metadat
 
  band(1, 1, columns.length, 'SEMARNAT  /  OFICINA DE REPRESENTACIÓN EN NAYARIT',
   { background: colors.brand, foreground: colors.white, size: 10 });
- band(2, 1, columns.length, title, { background: institutional ? colors.white : colors.green, foreground: institutional ? colors.brand : colors.white, size: 19 });
+ band(2, 1, columns.length, title, { background: institutional || loanStyle ? colors.white : colors.green, foreground: institutional || loanStyle ? colors.brand : colors.white, size: 19 });
  band(3, 1, columns.length, '', { background: colors.gold, foreground: colors.ink, size: 8 });
 
  const blocks = [[1, 3], [4, 7], [8, columns.length]];
@@ -61,16 +61,16 @@ export function buildArchivalReport({ sheetName, title, columns, groups, metadat
  });
  groups.forEach(([label, first, last]) => {
   band(6, first, last, label.toUpperCase(),
-   { background: institutional && first === 7 ? 'FF806023' : institutional && first === 10 ? 'FF235B4E' : colors.green, foreground: colors.white, size: 9, center: true });
+   { background: loanStyle ? ({1:'FF173F43',4:'FF28636A',8:'FF80683F',11:'FF465C68'}[first] || colors.green) : institutional && first === 7 ? 'FF806023' : institutional && first === 10 ? 'FF235B4E' : colors.green, foreground: colors.white, size: 9, center: true });
  });
- (institutional ? [23, 34, 4, 20, 48, 23, 34] : [19, 32, 3, 16, 28, 21, 27]).forEach((height, index) => { sheet.getRow(index + 1).height = height; });
+ (loanStyle ? [24,38,4,20,32,25,34] : institutional ? [23, 34, 4, 20, 48, 23, 34] : [19, 32, 3, 16, 28, 21, 27]).forEach((height, index) => { sheet.getRow(index + 1).height = height; });
 
  const header = sheet.getRow(7);
  header.values = columns.map(([label]) => label);
  header.eachCell(cell => {
   cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: colors.ink } };
   cell.fill = fill(colors.pale);
-  cell.alignment = { vertical: 'middle', horizontal: institutional ? 'center' : 'left', wrapText: true };
+  cell.alignment = { vertical: 'middle', horizontal: institutional || loanStyle ? 'center' : 'left', wrapText: true };
   cell.border = { bottom: { style: 'thin', color: { argb: colors.green } } };
  });
 
@@ -86,7 +86,7 @@ export function buildArchivalReport({ sheetName, title, columns, groups, metadat
     color: { argb: status ? status[1] : colors.ink } };
    cell.fill = fill(status ? status[0] : index % 2 ? colors.stripe : colors.white);
    cell.alignment = { vertical: 'middle', horizontal: ['date', 'number', 'status'].includes(type) ? 'center' : 'left', wrapText: true };
-   cell.border = { bottom: { style: institutional ? 'thin' : 'hair', color: { argb: colors.line } }, ...(institutional ? {right:{style:'hair',color:{argb:colors.line}}} : {}) };
+   cell.border = { bottom: { style: institutional || loanStyle ? 'thin' : 'hair', color: { argb: colors.line } }, ...(institutional || loanStyle ? {right:{style:'hair',color:{argb:colors.line}}} : {}) };
    if (type === 'date') cell.numFmt = 'dd/mm/yyyy';
   });
  });
@@ -98,6 +98,13 @@ export function buildArchivalReport({ sheetName, title, columns, groups, metadat
   sheet.getRow(total).height = 24;
   sheet.pageSetup.printTitlesRow = '1:7';
   sheet.pageSetup.paperSize = 9;
+ }
+ if (loanStyle) {
+  const total=sheet.rowCount+1;
+  band(total,1,columns.length,'TOTAL DE EXPEDIENTES DEL LISTADO: '+rows.length,{background:colors.brand,foreground:colors.white,size:11});
+  sheet.getRow(total).height=26;
+  sheet.pageSetup.printTitlesRow='1:7';
+  sheet.properties.tabColor={argb:colors.green};
  }
  if (signatures.length === 2 && columns.length === 11) {
   const start = sheet.rowCount + 2;
@@ -121,12 +128,13 @@ export function buildArchivalReport({ sheetName, title, columns, groups, metadat
 export function buildLoanSummaryWorkbook({ today, requestedState, rows }) {
  return buildArchivalReport({
   sheetName: 'Concentrado',
+  loanStyle: true,
   title: 'Concentrado de préstamos y devoluciones',
   columns: [
-   ['Folio de préstamo', 21], ['Solicitante', 22], ['Área solicitante', 20], ['Inventario de origen', 21],
-   ['Núm. expediente', 12], ['Nombre del expediente', 31, 'title'], ['Ubicación al prestar', 28],
+   ['Folio de préstamo', 18], ['Solicitante', 26], ['Área solicitante', 23], ['Inventario de origen', 17],
+   ['Núm. expediente', 12], ['Nombre del expediente', 38, 'title'], ['Ubicación al prestar', 25],
    ['Préstamo', 12, 'date'], ['Vencimiento', 13, 'date'], ['Devolución', 12, 'date'],
-   ['Estado', 17, 'status'], ['Condición al entregar', 15], ['Condición al recibir', 15],
+   ['Estado', 19, 'status'], ['Condición al entregar', 19], ['Condición al recibir', 19],
   ],
   groups: [['Préstamo y solicitante', 1, 3], ['Expediente y resguardo', 4, 7],
    ['Fechas de control', 8, 10], ['Estado y condición física', 11, 13]],
