@@ -2,7 +2,7 @@ import { isLoanOfficeOpen, isLoanOverdue } from "../Backend/src/loan-timing.js";
 import { useLocalizedLabels } from "./interfaceLabels";
 import { useInterfaceText } from "./WorkspacePreferences";
 import { tepicHour, formatTepicTimestamp } from "./tepicTime";
-import { useLiveRevision } from "./liveEvents";
+import { useLoanTestMode, useLiveRevision } from "./liveEvents";
 import { useEffect, useState } from "react";
 import { Archive, Check, ChevronRight, Clock3, Download, FileCheck2, FilePlus2, FolderArchive, PackageCheck, ClipboardList, RotateCcw } from "lucide-react";
 import { disposalApi, homeApi, type DisposalProposal, type HomeActivity, type LoanSummary, type PersonalLoan } from "./api";
@@ -116,7 +116,8 @@ export default function HomeDashboard({user,role,allowedModules,onNavigate,onOpe
     proposal.status === "PROPUESTA" && (canResolve || proposal.areaId === user.areaId)) : [];
 
   const pending = allowedModules.includes("transferencias") ? assignedTransferTasks(user,role,transfers,permissions) : [];
-  const showLoanTasks = !canResolve || isLoanOfficeOpen(now);
+  const testMode = useLoanTestMode();
+  const showLoanTasks = !canResolve || testMode || isLoanOfficeOpen(now);
   const reminders = showLoanTasks ? personalLoans.filter(loan => personalLoanTiming(loan,now).reminder) : [];
   const lastInventory = allowedModules.includes("tramite") ? lastActiveInventory(user,records) : undefined;
   const lastInventoryCount = lastInventory ? records.filter(record => record.inventoryId === lastInventory.inventoryId &&
