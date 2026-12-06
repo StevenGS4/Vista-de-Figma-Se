@@ -342,6 +342,7 @@ export const adminCatalogApi={
  }),
  deleteArea:(id:string)=>request<{areas:AdminArea[]}>(adminAreaPath(id),{method:'DELETE'}),
  setAreaActive:(id:string,active:boolean)=>request<{areas:AdminArea[]}>(adminAreaPath(id,"/estado"),{method:"PATCH",body:JSON.stringify({active})}),
+ setVersionActive:(year:number,active:boolean)=>request<{ok:boolean}>('/api/admin-catalog/versions/'+year+'/estado',{method:'PATCH',body:JSON.stringify({active})}),
  versions:async()=>((await request<{versions:AdminVersion[]}>('/api/admin-catalog/versions')).versions),
  createVersion:(year:number,name:string,reference:string)=>request<{ok:boolean}>('/api/admin-catalog/versions',{
   method:'POST',body:JSON.stringify({year,name,reference}),
