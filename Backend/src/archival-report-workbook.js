@@ -1,7 +1,7 @@
 import ExcelJS from 'exceljs';
 import { safeCell } from './export-policy.js';
 
-const colors = {
+const reportColors = {
  brand: 'FF143F36', green: 'FF205B4D', gold: 'FFC6A15B', ink: 'FF20332D',
  muted: 'FF496358', pale: 'FFE7F0EA', stripe: 'FFF2F6F3', line: 'FFD1DED5', white: 'FFFFFFFF',
 };
@@ -24,7 +24,8 @@ export function displayReportDate(value) {
  return reportDate(value) ? value.split('-').reverse().join('/') : '—';
 }
 
-export function buildArchivalReport({ sheetName, title, columns, groups, metadata, rows }) {
+export function buildArchivalReport({ sheetName, title, columns, groups, metadata, rows, institutional = false }) {
+ const colors = institutional ? {brand:'FF611232',green:'FF611232',gold:'FFA57F2C',ink:'FF242424',muted:'FF56514B',pale:'FFECE5D8',stripe:'FFF8F6F2',line:'FFD7D0C5',white:'FFFFFFFF'} : reportColors;
  const workbook = new ExcelJS.Workbook();
  workbook.creator = 'SEMARNAT Nayarit';
  workbook.title = title;
@@ -49,7 +50,7 @@ export function buildArchivalReport({ sheetName, title, columns, groups, metadat
 
  band(1, 1, columns.length, 'SEMARNAT  /  OFICINA DE REPRESENTACIÓN EN NAYARIT',
   { background: colors.brand, foreground: colors.white, size: 10 });
- band(2, 1, columns.length, title, { background: colors.green, foreground: colors.white, size: 19 });
+ band(2, 1, columns.length, title, { background: institutional ? colors.white : colors.green, foreground: institutional ? colors.brand : colors.white, size: 19 });
  band(3, 1, columns.length, '', { background: colors.gold, foreground: colors.ink, size: 8 });
 
  const blocks = [[1, 3], [4, 7], [8, columns.length]];
@@ -60,16 +61,16 @@ export function buildArchivalReport({ sheetName, title, columns, groups, metadat
  });
  groups.forEach(([label, first, last]) => {
   band(6, first, last, label.toUpperCase(),
-   { background: colors.green, foreground: colors.white, size: 9, center: true });
+   { background: institutional && first === 7 ? 'FF806023' : institutional && first === 10 ? 'FF235B4E' : colors.green, foreground: colors.white, size: 9, center: true });
  });
- [19, 32, 3, 16, 28, 21, 27].forEach((height, index) => { sheet.getRow(index + 1).height = height; });
+ (institutional ? [23, 34, 4, 20, 48, 23, 34] : [19, 32, 3, 16, 28, 21, 27]).forEach((height, index) => { sheet.getRow(index + 1).height = height; });
 
  const header = sheet.getRow(7);
  header.values = columns.map(([label]) => label);
  header.eachCell(cell => {
   cell.font = { name: 'Calibri', size: 10, bold: true, color: { argb: colors.ink } };
   cell.fill = fill(colors.pale);
-  cell.alignment = { vertical: 'middle', wrapText: true };
+  cell.alignment = { vertical: 'middle', horizontal: institutional ? 'center' : 'left', wrapText: true };
   cell.border = { bottom: { style: 'thin', color: { argb: colors.green } } };
  });
 
@@ -85,12 +86,19 @@ export function buildArchivalReport({ sheetName, title, columns, groups, metadat
     color: { argb: status ? status[1] : colors.ink } };
    cell.fill = fill(status ? status[0] : index % 2 ? colors.stripe : colors.white);
    cell.alignment = { vertical: 'middle', horizontal: ['date', 'number', 'status'].includes(type) ? 'center' : 'left', wrapText: true };
-   cell.border = { bottom: { style: 'hair', color: { argb: colors.line } } };
+   cell.border = { bottom: { style: institutional ? 'thin' : 'hair', color: { argb: colors.line } }, ...(institutional ? {right:{style:'hair',color:{argb:colors.line}}} : {}) };
    if (type === 'date') cell.numFmt = 'dd/mm/yyyy';
   });
  });
 
  sheet.autoFilter = { from: { row: 7, column: 1 }, to: { row: sheet.rowCount, column: columns.length } };
+ if (institutional) {
+  const total = sheet.rowCount + 1;
+  band(total, 1, columns.length, 'TOTAL DE EXPEDIENTES: ' + rows.length, {background:colors.brand,foreground:colors.white,size:11});
+  sheet.getRow(total).height = 24;
+  sheet.pageSetup.printTitlesRow = '1:7';
+  sheet.pageSetup.paperSize = 9;
+ }
  sheet.pageSetup.printArea = `A1:${sheet.getColumn(columns.length).letter}${sheet.rowCount}`;
  return workbook;
 }
