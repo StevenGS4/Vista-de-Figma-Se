@@ -12,7 +12,7 @@ const list: Rule[] = [
   ['[data-disposal-tour="available-filters"]:not([hidden]), [data-disposal-tour="proposal-filters"]:not([hidden])', "Aplicar o limpiar criterios", "La tabla se actualiza al cambiar los valores. Usa Limpiar filtros para volver a ver todos los registros de esta pestaña.", "Apply or clear criteria", "The table updates as values change. Select Clear filters to see every record in this tab again."],
   ['.disposal-proposal-list .record-actions > button', "Consultar una propuesta", "En los tres puntos elige Ver detalle para cotejar expedientes, datos de la solicitud y resolución cuando corresponda.", "Review a proposal", "From the three-dot menu, select View details to verify records, proposal information and the decision when available."],
   ['[data-disposal-tour="create"]', "Nueva propuesta", "Abre la selección y reúne expedientes de una sola área. La propuesta se registra después de revisar la selección.", "New proposal", "Open selection and choose records from one department. Submit the proposal after reviewing the selection."],
-  ['[data-disposal-tour="archive"]', "Expedientes dados de baja", "Administración consulta el historial por sección y serie, con el estado y los datos de los expedientes.", "Disposed records", "Administration can browse disposed records by section and series, including their status and details."],
+  ['[data-disposal-tour="archive"]', "Expedientes dados de baja", "Administración consulta el historial por sección y serie, filtra por año de baja y descarga el Excel de los resultados filtrados o del historial completo.", "Disposed records", "Administration can browse disposed records by section and series, including their status and details."],
 ];
 
 const proposal: Rule[] = [
