@@ -147,6 +147,7 @@ export function manualFor(role: Role, modules: readonly string[], permissions: r
       "En Seguimiento por área, busca al personal y abre su detalle. Consulta inventarios, expedientes, transferencias o bitácora según la información que necesites.",
     ]);
     add("administracion", "admin-catalogos", "Administración · CADIDO, ubicaciones y acceso", [
+      "En Nuevo CADIDO, Ediciones registradas permite reactivar o desactivar una edición sin eliminar sus series, asignaciones ni expedientes. Reactiva primero la edición anterior y verifica sus autorizaciones por área antes de desactivar la nueva. No se permite desactivar la última edición activa. Las nuevas capturas no pueden usar una edición desactivada.",
       "En Catálogo de áreas puedes cambiar el encargado y asignar series CADIDO por edición. Usa Nuevo CADIDO para gestionar ediciones y revisa las autorizaciones antes de usarlas en Trámite.",
       "En Editar información revisa los datos predeterminados que usa el asistente de inventarios.",
       "En Ubicación física verifica la zona, la sala, el estante, el nivel y la sección antes de hacer cambios. Consulta la ocupación y reubica los expedientes cuando corresponda.",
