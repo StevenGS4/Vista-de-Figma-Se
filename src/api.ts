@@ -21,6 +21,7 @@ export type WorkspacePreferences = {
  language:'es'|'en';
  background:'institutional'|'white'|'gray'|'slate'|'black'|'blue';
  textSize:100|112|125;
+ brightness?:number;
  softLight:boolean;
  reduceMotion:boolean;
 };
