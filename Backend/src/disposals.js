@@ -7,7 +7,7 @@ import { hasRole, roleNames } from './auth-policy.js';
 import { readRecords } from './tramite.js';
 import { enrichConcentrationRecords } from './concentration.js';
 import { validDate } from './loan-policy.js';
-import { buildDisposalWorkbook } from './disposal-workbook.js';
+import { buildDisposalWorkbook, buildDisposalArchiveWorkbook } from './disposal-workbook.js';
 
 export const disposalsRouter = express.Router();
 disposalsRouter.use(requireAuth);
@@ -106,6 +106,27 @@ disposalsRouter.get('/archivo',async(req,res,next)=>{
    AND EXISTS (SELECT 1 FROM propuesta_baja_expedientes be JOIN propuestas_baja b ON b.id=be.propuesta_id
     WHERE be.expediente_id=e.id AND b.estado='BAJA')`,[],true);
   res.json({records:await enrichConcentrationRecords(records)});
+ }catch(error){next(error);}
+});
+
+disposalsRouter.post('/archivo/listado.xlsx',async(req,res,next)=>{
+ try{
+  if(!admin(req.auth.user))throw fail('Solo Administración puede descargar el historial de bajas',403);
+  const ids=req.body?.ids;
+  if(ids!==null&&(!Array.isArray(ids)||!ids.length||ids.length>50000||ids.some(id=>typeof id!=='string'||!/^REG-[1-9]\d{0,19}$/.test(id))))throw fail('Selección inválida');
+  const records=await readRecords(pool,`WHERE e.etapa='CONCENTRACION' AND e.deleted_at IS NOT NULL
+   AND EXISTS (SELECT 1 FROM propuesta_baja_expedientes be JOIN propuestas_baja b ON b.id=be.propuesta_id
+    WHERE be.expediente_id=e.id AND b.estado='BAJA')`,[],true);
+  const selected=ids===null?null:new Set(ids);
+  const seen=new Set();
+  const rows=(await enrichConcentrationRecords(records)).filter(r=>{
+   if(seen.has(r.id)||(selected&&!selected.has(r.id)))return false;
+   seen.add(r.id);return true;
+  });
+  if(!rows.length)throw fail('No hay expedientes para descargar');
+  if(selected&&rows.length!==selected.size)throw fail('El historial cambió. Actualiza la consulta.',409);
+  const book=buildDisposalArchiveWorkbook(rows,localDate(),selected?'Resultados filtrados':'Historial completo');
+  res.type('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet').attachment('historial-bajas.xlsx').send(Buffer.from(await book.xlsx.writeBuffer()));
  }catch(error){next(error);}
 });
 
