@@ -1821,9 +1821,12 @@ export default function RecordsPanel({
     const saved = await tramiteApi.save(rows, Boolean(selectedId));
     if (!saved.length) throw new Error("No se recibieron los expedientes guardados.");
     const folio = saved[0].inventoryId;
-    onRecordsChange([...saved, ...records.filter(record => record.inventoryId !== folio)]);
+    const available = saved.filter(record => record.stage === "Archivo de trámite" && !record.transferReference && !protectedRecordIds.has(record.id));
+    if (!available.length) throw new Error("No hay expedientes disponibles en Trámite. Actualiza el listado.");
+    const savedIds = new Set(available.map(record => record.id));
+    onRecordsChange([...available, ...records.filter(record => !savedIds.has(record.id) && (record.inventoryId !== folio || record.stage !== "Archivo de trámite" || Boolean(record.transferReference) || protectedRecordIds.has(record.id)))]);
     setSelectedId(folio);
-    return saved;
+    return available;
   };
   if (view === "trash") {
     return <TramiteTrash onBack={() => setView("list")} onChange={async () => { await refreshTrash(); }}/>;
