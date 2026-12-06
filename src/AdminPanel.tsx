@@ -1,3 +1,4 @@
+import {googleAccessApi,type GoogleAccount} from "./api";
 import { useConfirmAction } from "./useConfirmAction";
 import { useLocalizedLabels } from "./interfaceLabels";
 import { useLiveRevision } from "./liveEvents";
@@ -607,6 +608,13 @@ function UsersList({
   const [area, setArea] = useState("");
   const [role, setRole] = useState("");
   const [page, setPage] = useState(1);
+  const [googleAccounts,setGoogleAccounts]=useState<GoogleAccount[]>([]);
+  const [googleFilter,setGoogleFilter]=useState("");
+  const [googleUser,setGoogleUser]=useState<UserRecord|null>(null);
+  const [googleEmail,setGoogleEmail]=useState(""),[googleReason,setGoogleReason]=useState(""),[googleAllowed,setGoogleAllowed]=useState(false),[googleError,setGoogleError]=useState(""),[googleBusy,setGoogleBusy]=useState(false),[migrationRequired,setMigrationRequired]=useState(false);
+  const refreshGoogle=()=>googleAccessApi.accounts().then(v=>{setGoogleAccounts(v.accounts);setMigrationRequired(Boolean(v.migrationRequired));}).catch(e=>setGoogleError(e.message));
+  useEffect(()=>{void refreshGoogle();},[]);
+  const openGoogle=(user:UserRecord)=>{const account=googleAccounts.find(a=>a.userId===String(user.id));setGoogleUser(user);setGoogleEmail(account?.email||user.email);setGoogleReason(account?.reason||"");setGoogleAllowed(Boolean(account?.enabled));setGoogleError("");};
   const pageSize = 5;
   const filtered = useMemo(
     () =>
@@ -617,10 +625,10 @@ function UsersList({
             fullName(user).toLowerCase().includes(query) ||
             user.email.toLowerCase().includes(query)) &&
           (!area || user.areaId === area) &&
-          (!role || user.roles.includes(role as Role))
+          (!role || user.roles.includes(role as Role)) && (!googleFilter || (googleFilter==="google")===googleAccounts.some(a=>a.userId===String(user.id)&&Boolean(a.enabled)))
         );
       }),
-    [area, role, search, users],
+    [area, role, search, users,googleFilter,googleAccounts],
   );
   const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
   const visible = filtered.slice((page - 1) * pageSize, page * pageSize);
@@ -683,6 +691,9 @@ function UsersList({
         </label>
       </div>
 
+      <div className="table-filters"><label className="filter-select"><select aria-label="Método de acceso" value={googleFilter} onChange={e=>{setGoogleFilter(e.target.value);setPage(1);}}><option value="">Todos los métodos de acceso</option><option value="google">Google y contraseña</option><option value="password">Solo contraseña</option></select></label></div>
+      {migrationRequired&&<p className="system-muted">Google: pendiente instalar la tabla de autorización.</p>}
+      {googleError&&!googleUser&&<p role="alert">{googleError}</p>}
       <div className="table-scroll">
         <table className="data-table">
           <thead>
@@ -691,7 +702,7 @@ function UsersList({
               <th>{uiLabel("Usuario")}</th>
               <th>{uiLabel("Área administrativa")}</th>
               <th>{uiLabel("Rol")}</th>
-              <th>{uiLabel("Estado")}</th>
+              <th>Método de acceso</th><th>{uiLabel("Estado")}</th>
               <th className="align-right">{uiLabel("Acciones")}</th>
             </tr>
           </thead>
@@ -720,11 +731,12 @@ function UsersList({
                     {user.roles.length > 1 && <b>+{user.roles.length - 1}</b>}
                   </span>
                 </td>
+                <td>{googleAccounts.some(a=>a.userId===String(user.id)&&Boolean(a.enabled))?"Google y contraseña":"Contraseña"}</td>
                 <td>
                   <StatusBadge status={user.status} />
                 </td>
                 <td>
-                  <div className="row-actions">
+                  <div className="row-actions"><button type="button" title="Configurar acceso Google" aria-label={`Configurar acceso Google de ${fullName(user)}`} onClick={()=>openGoogle(user)}><span style={{fontWeight:700}}>G</span></button>
                     <button
                       aria-label={`Ver ${fullName(user)}`}
                       onClick={() => onView(user)}
@@ -762,12 +774,13 @@ function UsersList({
               onClick={() => {
                 setSearch("");
                 setArea("");
-                setRole("");
+                setRole("");setGoogleFilter("");setPage(1);
               }}
             >{uiLabel("Limpiar filtros")}</button>
           </div>
         )}
       </div>
+      {googleUser&&<div role="dialog" aria-label="Configurar acceso Google" className="surface" style={{padding:16,margin:12,border:"1px solid var(--gray-300)"}}><h3>Configurar acceso · {fullName(googleUser)}</h3><p>La contraseña tradicional permanece habilitada. Se autoriza únicamente el correo indicado, institucional o personal.</p><label className="form-field"><span>Correo Google autorizado</span><input type="email" value={googleEmail} onChange={e=>setGoogleEmail(e.target.value)}/></label><label className="form-field"><span>Motivo de autorización o excepción</span><textarea value={googleReason} onChange={e=>setGoogleReason(e.target.value)} maxLength={500}/></label><label><input type="checkbox" checked={googleAllowed} onChange={e=>setGoogleAllowed(e.target.checked)}/> Permitir inicio de sesión con Google</label>{googleError&&<p role="alert">{googleError}</p>}<div style={{display:"flex",gap:8,marginTop:12}}><button type="button" className="button button--secondary" disabled={googleBusy} onClick={()=>setGoogleUser(null)}>Cancelar</button><button type="button" className="button button--primary" disabled={googleBusy||migrationRequired||!googleEmail.trim()||!googleReason.trim()} onClick={async()=>{setGoogleBusy(true);setGoogleError("");try{await googleAccessApi.save(googleUser.id,googleEmail,googleAllowed,googleReason);await refreshGoogle();setGoogleUser(null);}catch(e){setGoogleError(e instanceof Error?e.message:"No se pudo guardar");}finally{setGoogleBusy(false);}}}>Guardar acceso</button></div></div>}
       <div className="pagination">
         <span>{uiLabel("Mostrando")}{" "}{visible.length ? (page - 1) * pageSize + 1 : 0}–
           {Math.min(page * pageSize, filtered.length)}{" "}{uiLabel("de")}{" "}{filtered.length}
