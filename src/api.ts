@@ -33,6 +33,7 @@ export const workspacePreferencesApi={
   })).preferences,
 };
 export const authApi={
+ idleActivity:()=>request<{ok:boolean}>('/api/auth/idle-activity',{method:'POST',body:'{}'}),
  login:async(email:string,password:string)=>toUiUser((await request<{user:UserRecord}>('/api/auth/login',{method:'POST',body:JSON.stringify({email,password}),signal:AbortSignal.timeout(15000)})).user),
  me:async()=>toUiUser((await request<{user:UserRecord}>('/api/auth/me')).user),
  logout:()=>request<{ok:boolean}>('/api/auth/logout',{method:'POST',body:'{}'}),
