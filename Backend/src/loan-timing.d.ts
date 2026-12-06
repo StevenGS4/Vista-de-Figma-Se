@@ -14,5 +14,6 @@ export const loanGraceDays: number;
 export function loanGracePeriod(dueDate: string, now?: Date): {
   deadline: string;
   daysLeft: number;
+  remainingMs: number;
   expired: boolean;
 };
