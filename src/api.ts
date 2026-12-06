@@ -496,3 +496,6 @@ export const physicalLayoutApi={
  move:async(source:PhysicalSelection,destination:PhysicalAddress,ids:string[])=>(await request<{records:PhysicalOccupant[]}>(physicalPath+'/reubicar',
   {method:'POST',body:JSON.stringify({source,destination,ids})})).records,
 };
+
+export type SystemSchema={tables:{name:string;kind:string}[];columns:{tableName:string;name:string;type:string;nullable:string;columnKey:string}[];relations:{child:string;columnName:string;parent:string;parentColumn:string}[];triggers:{name:string;tableName:string;timing:string;event:string}[];routines:{name:string;kind:string}[];indexes:{tableName:string;name:string;columnName:string;nonUnique:number}[];events:{name:string;status:string}[];constraints:{tableName:string;name:string;kind:string}[];updatedAt:string};
+export const systemApi={schema:()=>request<SystemSchema>('/api/system/schema')};
