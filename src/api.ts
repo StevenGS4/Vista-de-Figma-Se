@@ -451,6 +451,12 @@ export type DisposalProposal = {
 };
 export type DisposalDetail = DisposalProposal & {records:DisposalRecord[]};
 export const disposalApi = {
+ async downloadArchive(ids:string[]|null){
+  const response=await fetch(API_BASE+'/api/bajas/archivo/listado.xlsx',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify({ids})});
+  if(!response.ok){const data=await response.json().catch(()=>({}));throw new Error(data.error||'No se pudo descargar el historial.');}
+  const url=URL.createObjectURL(await response.blob());
+  const link=document.createElement('a');link.href=url;link.download='historial-bajas.xlsx';document.body.appendChild(link);link.click();link.remove();window.setTimeout(()=>URL.revokeObjectURL(url),30000);
+ },
  archive:()=>request<{records:ArchivalRecord[]}>('/api/bajas/archivo'),
  list:()=>request<{proposals:DisposalProposal[]}>('/api/bajas'),
  candidates:()=>request<{records:DisposalRecord[]}>('/api/bajas/expedientes'),
