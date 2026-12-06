@@ -412,13 +412,17 @@ loansRouter.get('/usuarios-elegibles',async(req,res,next)=>{
  }catch(e){next(e);}
  finally{if(session)await releaseLoanConnection(session.conn,session.timeZone);}
 });
+async function loanTestMode(conn){
+ const [[setting]]=await conn.execute('SELECT modo_pruebas FROM configuracion_transferencias WHERE id=1');
+ return Number(setting?.modo_pruebas)===1;
+}
 loansRouter.post('/',async(req,res,next)=>{
  let conn;
  let timeZone;
  let committedFolio;
  try{
   const user=req.auth.user;guard(user);
-  if(!isLoanOfficeOpen())throw fail('Los préstamos se entregan de lunes a viernes, de 08:00 a 13:30 (hora de Nayarit).',409);
+  if(!isLoanOfficeOpen() && !await loanTestMode(pool))throw fail('Los préstamos se entregan de lunes a viernes, de 08:00 a 13:30 (hora de Nayarit).',409);
   // Verificar que la base pueda guardar la cuenta solicitante.
   const [migration]=await pool.execute(`SELECT 1 AS ready FROM information_schema.COLUMNS
     WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='prestamos'
@@ -446,9 +450,10 @@ loansRouter.post('/',async(req,res,next)=>{
   const currentDate=await mysqlToday(conn);
   if(!validDate(data.expectedReturnDate)||data.expectedReturnDate<currentDate)
    throw fail('La devolución prevista debe ser el '+currentDate+' o posterior');
-  if(!isLoanWorkday(data.expectedReturnDate))
+  const testMode=await loanTestMode(conn);
+  if(!testMode && !isLoanWorkday(data.expectedReturnDate))
    throw fail('Selecciona una fecha de devolución de lunes a viernes');
-  if(isLoanOverdue(data.expectedReturnDate))
+  if(!testMode && isLoanOverdue(data.expectedReturnDate))
    throw fail('El horario de devolución de hoy ya terminó. Selecciona una fecha posterior');
   await conn.beginTransaction();
   const [found]=await conn.query(`SELECT e.id,e.inventario_id,e.etapa,e.disponibilidad,
@@ -481,7 +486,7 @@ loansRouter.post('/',async(req,res,next)=>{
    if(!['P','C','R'].includes(data.acceso)||!['ORIGINAL','COPIA','AMBAS'].includes(data.tradicion))
     throw fail('Completa las condiciones de acceso y la tradición documental del expediente '+data.numero_expediente,409);
   }
-  if(!isLoanOfficeOpen())throw fail('Los préstamos se entregan de lunes a viernes, de 08:00 a 13:30 (hora de Nayarit).',409);
+  if(!isLoanOfficeOpen() && !await loanTestMode(conn))throw fail('Los préstamos se entregan de lunes a viernes, de 08:00 a 13:30 (hora de Nayarit).',409);
   const folio='PRE-'+currentDate.slice(0,4)+'-'+randomUUID().slice(0,14).toUpperCase();
   const [{insertId:id}]=await conn.execute(`INSERT INTO prestamos
     (folio,modalidad,inventario_id,area_solicitante_id,solicitante_nombre,solicitante_usuario_id,
@@ -553,7 +558,7 @@ loansRouter.post('/:id/returns',async(req,res,next)=>{
   }
 
   ({conn,timeZone}=await loanConnection());
-  if(!isLoanOfficeOpen())
+  if(!isLoanOfficeOpen() && !await loanTestMode(conn))
    throw fail('Las devoluciones se reciben de lunes a viernes, de '+loanOfficeHours.opens+' a '+loanOfficeHours.closes+' (hora de Nayarit)',409);
   const date=await mysqlToday(conn);
   const [[loan]]=await conn.execute(`SELECT estado,DATE_FORMAT(fecha_prestamo,'%Y-%m-%d') AS loanDate
