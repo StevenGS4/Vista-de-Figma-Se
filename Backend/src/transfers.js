@@ -81,7 +81,7 @@ async function readTransfer(conn,t,user){
   LEFT JOIN usuarios um ON um.id=ar.encargado_usuario_id
   WHERE tr.id=?`,[t.id]);
  const actorNames=actors[0]||{};
- const [records]=await conn.execute(`SELECT DISTINCT e.id,ti.inventario_id AS inventoryId,e.consecutivo,sr.nombre AS seriesName,sr.codigo AS seriesCode,sc.codigo AS sectionCode,sc.nombre AS sectionName FROM transferencia_expedientes_v ti
+ const [records]=await conn.execute(`SELECT DISTINCT e.id,ti.inventario_id AS inventoryId,e.consecutivo,e.codigo_clasificacion AS archiveCode,sr.nombre AS seriesName,sr.codigo AS seriesCode,sc.codigo AS sectionCode,sc.nombre AS sectionName FROM transferencia_expedientes_v ti
  JOIN expedientes e ON e.id=ti.expediente_id
  LEFT JOIN series_cadido sr ON sr.id=e.serie_id
  LEFT JOIN secciones_cadido sc ON sc.id=sr.seccion_id
@@ -121,6 +121,7 @@ async function readTransfer(conn,t,user){
  submitterRole:documents.find(doc=>doc.kind==='ROL_SOLICITANTE')?.detail||'',
  bypassedAreaReview:Boolean(documents.find(doc=>doc.kind==='VISTO_BUENO_OMITIDO')),
  areaReviewOverdue:t.estado==='PENDIENTE_VB'&&reviewOverdue(t),
+ archiveCodes:[...new Set(records.map(record=>record.archiveCode?.trim()).filter(Boolean))],
  seriesNames:[...new Set(records.map(record=>record.seriesName?.trim()).filter(Boolean))],
  reviewerId:t.aceptada_por?String(t.aceptada_por):'',
  areaApproverId:t.visto_bueno_por?String(t.visto_bueno_por):'',
