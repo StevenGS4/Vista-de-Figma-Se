@@ -47,9 +47,9 @@ export const usersApi={
   '/api/users/'+encodeURIComponent(id)+'/roles',{method:'PUT',body:JSON.stringify({roles})},
  )).user),
  list:async()=>((await request<{users:UserRecord[]}>('/api/users')).users.map(toUiUser)),
- save:async(user:UserRecord)=>toUiUser((await request<{user:UserRecord}>(user.id?.startsWith('USR-')?'/api/users':'/api/users/'+user.id,{
+ save:async(user:UserRecord,googleAccess?:{email:string;reason:string;enabled:true})=>toUiUser((await request<{user:UserRecord}>(user.id?.startsWith('USR-')?'/api/users':'/api/users/'+user.id,{
  method:user.id?.startsWith('USR-')?'POST':'PUT',
- body:JSON.stringify({...user,password:user.password||undefined}),
+ body:JSON.stringify({...user,password:user.password||undefined,googleAccess}),
  })).user),
 };
 
