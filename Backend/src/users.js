@@ -93,6 +93,8 @@ usersRouter.get('/',async(_req,res,next)=>{
 });
 usersRouter.post('/',async(req,res,next)=>{
  const data=req.body||{};const issue=validate(data);
+ const google=data.googleAccess;
+ if(google!==undefined&&(!google||google.enabled!==true||!isValidEmail(google.email)||typeof google.reason!=='string'||!google.reason.trim()||google.reason.length>500))return res.status(400).json({error:'Configuración Google inválida'});
  if(issue||!passwordValid(data.password)) return res.status(400).json({error:issue||'La contraseña debe tener entre 8 y 128 caracteres, al menos una mayúscula, una minúscula y un número.'});
  const conn=await pool.getConnection();
  try {
@@ -104,6 +106,7 @@ usersRouter.post('/',async(req,res,next)=>{
    const [result]=await conn.execute(`INSERT INTO usuarios(codigo,tratamiento,nombres,apellido_paterno,apellido_materno,correo,password_hash,area_id,estado,cambiar_password)
       VALUES(?,?,?,?,?,?,?,?,?,1)`,[code,data.title?.trim()||null,data.firstName.trim(),data.paternalName.trim(),String(data.maternalName||'').trim(),
       data.email.trim().toLowerCase(),hash,area[0]?.id??null,data.status==='Activo'?'ACTIVO':'INACTIVO']);
+   if(google)await conn.execute('INSERT INTO usuario_google(usuario_id,correo_google,habilitado,motivo) VALUES (?,?,1,?)',[result.insertId,google.email.trim().toLowerCase(),google.reason.trim()]);
    const [known]=await conn.query('SELECT id,nombre FROM roles');
    for(const role of [...new Set(data.roles)]) {
      const item=known.find(r=>r.nombre===role);if(!item) throw Object.assign(new Error('Rol inválido'),{status:400});
@@ -112,7 +115,7 @@ usersRouter.post('/',async(req,res,next)=>{
    await conn.execute('INSERT INTO auditoria(actor_id,entidad,entidad_id,accion,detalle) VALUES (?,?,?,?,?)',
      [req.auth.user.id,'usuarios',result.insertId,'CREAR_USUARIO',JSON.stringify({folio:[data.title,data.firstName,data.paternalName,data.maternalName].filter(Boolean).join(' ')})]);
    await conn.commit();res.status(201).json({user:await readUser(result.insertId)});
- }catch(e){await conn.rollback();if(e.code==='ER_DUP_ENTRY')return res.status(409).json({error:'Ya existe un usuario con ese correo'});next(e);}
+ }catch(e){await conn.rollback();if(e.code==='ER_NO_SUCH_TABLE'&&google)return res.status(503).json({error:'Falta instalar la tabla usuario_google'});if(e.code==='ER_DUP_ENTRY')return res.status(409).json({error:'El correo de usuario o Google ya está registrado'});next(e);}
  finally{conn.release();}
 });
 usersRouter.put('/:id',async(req,res,next)=>{
