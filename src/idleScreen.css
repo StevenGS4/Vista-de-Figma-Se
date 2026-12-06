@@ -1,0 +1,12 @@
+.idle-screen{position:fixed;inset:0;z-index:2147483647;background:#091c1c;color:#e8f0eb;display:grid;place-items:center;overflow:hidden;isolation:isolate;font-family:inherit}
+.idle-screen__glow{position:absolute;inset:-25%;z-index:-1;background:radial-gradient(ellipse at 30% 40%,#28574c 0%,transparent 45%),radial-gradient(ellipse at 80% 70%,#173c40 0%,transparent 40%);animation:idle-drift 24s ease-in-out infinite alternate;opacity:.65}
+@keyframes idle-drift{from{transform:translate(-3%,-2%)}to{transform:translate(4%,3%)}}
+.idle-screen__center{text-align:center;padding:24px;max-width:90%;margin-bottom:10vh}
+.idle-screen__center h2{font-size:clamp(24px,4vw,40px);color:inherit;margin:16px 0}
+.idle-screen__center p{color:#c5d8d1;margin:10px 0}
+.idle-screen__center strong{color:#e1c58d;font-variant-numeric:tabular-nums}
+.idle-screen__clock{position:absolute;right:clamp(20px,5vw,64px);bottom:clamp(20px,5vh,56px);display:grid;text-align:right;gap:6px}
+.idle-screen__clock strong{font-size:clamp(36px,7vw,90px);font-weight:300;line-height:1.1;font-variant-numeric:tabular-nums}
+.idle-screen__clock small,.idle-screen__center small{color:#b0c8bf;letter-spacing:.08em}
+@media(prefers-reduced-motion:reduce){.idle-screen__glow{animation:none}}
+body[data-work-reduce-motion="true"] .idle-screen__glow,body[data-reduce-motion="true"] .idle-screen__glow{animation:none}
