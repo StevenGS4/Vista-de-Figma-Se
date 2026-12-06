@@ -120,7 +120,7 @@ function DisposalDetailRecords({ records, children }: { records: DisposalRecord[
   </>;
 }
 
-const emptyDisposalFilters = { search: "", area: "", from: "", to: "" };
+const emptyDisposalFilters = { search: "", area: "", year: "", from: "", to: "" };
 type DisposalFilters = typeof emptyDisposalFilters;
 
 const normalizeDisposalSearch = (value: string) =>
@@ -128,32 +128,41 @@ const normalizeDisposalSearch = (value: string) =>
 
 function matchesDisposalFilters(filters: DisposalFilters, areaId: string, date: string, searchable: string) {
   if ((filters.area && areaId !== filters.area) ||
+      (filters.year && date?.slice(0,4) !== filters.year) ||
       (filters.from && (!date || date < filters.from)) ||
       (filters.to && (!date || date > filters.to))) return false;
   const normalized = normalizeDisposalSearch(searchable);
   return normalizeDisposalSearch(filters.search).trim().split(/\s+/).every(term => normalized.includes(term));
 }
 
-function DisposalListFilters({ filters, onChange, areas, id, open, proposal = false }: {
+function DisposalListFilters({ filters, onChange, areas, dates, id, open, proposal = false }: {
   filters: DisposalFilters;
   onChange: (value: DisposalFilters) => void;
   areas?: Pick<DisposalRecord, "areaId" | "areaName">[];
+  dates: string[];
   id: string;
   open: boolean;
   proposal?: boolean;
 }) {
   const uiLabel = useLocalizedLabels();
-  const { search, area, from, to } = filters;
+  const { search, area, year, from, to } = filters;
+  const years = [...new Set(dates.filter(date => /^\d{4}-\d{2}-\d{2}$/.test(date || '')).map(date => date.slice(0,4)))].sort((a,b)=>b.localeCompare(a));
   return <div id={id} data-disposal-tour={proposal ? "proposal-filters" : "available-filters"} hidden={!open}>
     <div className={`grid items-end gap-3 px-4 pb-4 sm:grid-cols-2 ${areas
-      ? "xl:grid-cols-[repeat(4,minmax(0,1fr))_auto]"
-      : "xl:grid-cols-[repeat(3,minmax(0,1fr))_auto]"}`}>
+      ? "xl:grid-cols-[repeat(5,minmax(0,1fr))_auto]"
+      : "xl:grid-cols-[repeat(4,minmax(0,1fr))_auto]"}`}>
       <label className="form-field"><span>{uiLabel(proposal ? "Buscar propuesta" : "Buscar expediente")}</span>
         <input type="search" placeholder={uiLabel(proposal ? "Folio, solicitante, sección o serie" : "Nombre o número de expediente")}
           value={search} onChange={event => onChange({ ...filters, search: event.target.value })} />
       </label>
       {areas && <AreaFilter records={areas} area={area} placeholder={uiLabel("Todas las áreas")}
         onChange={value => onChange({ ...filters, area: value })} />}
+      <label className="form-field"><span>{uiLabel("Año")}</span>
+        <select value={year} onChange={event => onChange({...filters,year:event.target.value})}>
+          <option value="">{uiLabel("Todos los años")}</option>
+          {years.map(value=><option key={value} value={value}>{value}</option>)}
+        </select>
+      </label>
       <label className="form-field"><span>{uiLabel(proposal ? "Fecha de propuesta desde" : "Fecha de cierre desde")}</span>
         <input type="date" value={from} max={to || undefined}
           onChange={event => onChange({ ...filters, from: event.target.value })} />
@@ -181,7 +190,7 @@ function AvailableRecords({ records, canFilterArea, filtersId, showFilters }: {
 
   return <>
     <DisposalListFilters filters={filters} onChange={value => { setFilters(value); setPage(1); }}
-      areas={canFilterArea ? records : undefined} id={filtersId} open={showFilters} />
+      dates={records.map(record=>record.closed)} areas={canFilterArea ? records : undefined} id={filtersId} open={showFilters} />
     {filtered.length
       ? <RecordsTable records={filtered.slice(offset, offset + disposalPageSize)} separateDocumentaryColumns />
       : <p className="p-4">{uiLabel("No hay expedientes disponibles que coincidan con los filtros.")}</p>}
@@ -541,7 +550,7 @@ export default function DisposalsPanel({ currentUser, role, initialProposalId, o
         ) : tab !== null && <>
           <DisposalListFilters proposal filters={proposalFilters}
             onChange={value => { setProposalFilters(value); setProposalPage(1); }}
-            areas={canResolve ? tabProposals.map(item => ({ areaId: item.areaId, areaName: item.area })) : undefined}
+            dates={tabProposals.map(item=>item.createdDate)} areas={canResolve ? tabProposals.map(item => ({ areaId: item.areaId, areaName: item.area })) : undefined}
             id={filtersId} open={showFilters} />
           <div className="table-scroll"><table className="data-table disposal-proposal-list">
             <thead><tr><th>{uiLabel("Folio")}</th><th>{uiLabel("Área")}</th><th>{uiLabel("Propuesta por")}</th><th>{uiLabel("Fecha de propuesta")}</th><th>{uiLabel("Sección documental")}</th><th>{uiLabel("Series documentales")}</th><th>{uiLabel("Expedientes")}</th><th>{uiLabel("Estado")}</th><th>{uiLabel("Acción")}</th></tr></thead>
