@@ -1145,6 +1145,8 @@ function InventoryForm({
   [drafts, hasEditorFilters, editorFilters, currentPreview]);
   const editorPageCount = Math.max(1, Math.ceil(matchingDrafts.length / editorPageSize));
   const visibleEditorPage = Math.min(editorPage, editorPageCount);
+  const savedBoundary = drafts.findIndex(record => !/^REG-\d+$/.test(record.id));
+  const boundaryId = savedBoundary > 0 && drafts.slice(savedBoundary).every(record => !/^REG-\d+$/.test(record.id)) ? drafts[savedBoundary].id : undefined;
   const clearEditorFilters = () => {
     setEditorFilterDraft({});
     setEditorFilters({});
@@ -1392,7 +1394,7 @@ function InventoryForm({
           {editing ? "Edición · inicia en paso 2" : "Nuevo inventario"}
         </span>
       </div>
-      {(lastSaved || header.inventoryUpdatedAt) && <p className="tramite-last-saved">{uiLabel("Último guardado:")}{" "}{formatInventoryTimestamp(lastSaved || header.inventoryUpdatedAt || "", true)}
+      {(lastSaved || header.inventoryUpdatedAt) && <p className="tramite-last-saved"><Check size={14} aria-hidden="true"/><span>{uiLabel("Último guardado:")}</span><strong>{formatInventoryTimestamp(lastSaved || header.inventoryUpdatedAt || "", true)}</strong>
       </p>}
       <div inert={saving}><Progress current={currentStep} maxVisited={currentStep === 0 && seriesBlocked ? 0 : maxVisited} onStep={step => {
         if (currentStep === 0 && step === 1) next();
@@ -1459,11 +1461,14 @@ function InventoryForm({
                 <div className="tramite-sheet" style={{ gridTemplateColumns: columnWidths.map(width => `${width}px`).join(" ") }}>
                   <SpreadsheetHeader widths={columnWidths} resize={resizeColumn} />
                   {matchingDrafts.slice((visibleEditorPage - 1) * editorPageSize, visibleEditorPage * editorPageSize).map(record => (
-                    <SpreadsheetRow key={record.id} active={record}
+                    <Fragment key={record.id}>
+                    {!hasEditorFilters && record.id === boundaryId && <div className="tramite-saved-boundary" title="Separa expedientes registrados de nuevas filas; las modificaciones a registros existentes también requieren guardar."><span>{uiLabel("Guardado hasta aquí")}</span></div>}
+                    <SpreadsheetRow active={record}
                       predictedCode={currentPreview?.codes.get(record.id)} previewError={Boolean(currentPreview?.error)}
                       errors={record.id === activeId ? errors : {}}
                       update={(field, value) => updateAll(field, value, record.id)}
                       remove={!editing || canDeleteExisting ? () => removeRow(record.id) : undefined} />
+                    </Fragment>
                   ))}
                 </div>
               </div>
