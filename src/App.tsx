@@ -1335,28 +1335,6 @@ export default function App() {
     return () => { alive = false; };
   }, [liveUserId, roles, canTramite, transferRevision]);
 
-  useEffect(() => {
-    if (!currentUser) return;
-    let lastSent = 0;
-    let busy = false;
-    const record = () => {
-      if (busy || document.visibilityState !== "visible" || Date.now() - lastSent < 60_000) return;
-      lastSent = Date.now();
-      busy = true;
-      homeApi.recordSessionActivity().catch(error => console.error("No se pudo registrar actividad de sesión:", error))
-        .finally(() => { busy = false; });
-    };
-    record();
-    window.addEventListener("pointerdown",record);
-    window.addEventListener("keydown",record);
-    document.addEventListener("visibilitychange",record);
-    return () => {
-      window.removeEventListener("pointerdown",record);
-      window.removeEventListener("keydown",record);
-      document.removeEventListener("visibilitychange",record);
-    };
-  }, [currentUser?.id]);
-
   const logout = async () => {
     try { await authApi.logout(); }
     catch (error) { console.error("Error de cierre de sesión:",error); }
@@ -1372,6 +1350,7 @@ export default function App() {
   if (authLoading) return <main className="login"><p style={{padding:"3rem"}}>{uiLabel("Verificando sesión...")}</p></main>;
   return currentUser ? (
     <>
+      <IdleScreen key={currentUser.id} onLogout={logout}/>
       {!currentUser.mustChangePassword && (
         <WorkspacePreferencesProvider key={currentUser.id} userId={currentUser.id}>
           {onSettings => <Application
