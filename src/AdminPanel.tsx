@@ -19,6 +19,7 @@ import {
   FileSpreadsheet,
   Filter,
   FlaskConical,
+  Network,
   KeyRound,
   LockKeyhole,
   MapPin,
@@ -1101,7 +1102,7 @@ export default function AdminPanel({
           <MapPin size={17} aria-hidden="true" />{" "}{uiLabel("Ubicación física")}</button>
         <button data-admin-tour-tab="transfer-tests" aria-selected={tab === "transfer-tests"} className={tab === "transfer-tests" ? "is-active" : ""}
           onClick={() => setTab("transfer-tests")} role="tab" type="button"><FlaskConical size={17} aria-hidden="true" />{uiLabel("Pruebas")}</button>
-        <button aria-selected={tab === "system"} className={tab === "system" ? "is-active" : ""} onClick={() => setTab("system")} role="tab" type="button">{uiLabel("Sistema")}</button>
+        <button aria-selected={tab === "system"} className={tab === "system" ? "is-active" : ""} onClick={() => setTab("system")} role="tab" type="button"><Network size={17} aria-hidden="true" />{uiLabel("Sistema")}</button>
       </div>
 
       {toast && (
