@@ -102,7 +102,7 @@
 
   /* Scope the palette to content and floating panels. The sidebar is a sibling. */
   body[data-work-palette]:not([data-work-palette="institutional"][data-work-soft-light="false"])
-    :is(.app-main, .workspace-preferences-dialog, .modal, .archive-confirm-dialog, .admin-cadido-dialog, .record-actions__menu, .guided-tour__card) {
+    :is(.app-main, .workspace-preferences-dialog, .modal, .archive-confirm-dialog, .admin-cadido-dialog, .record-actions__menu, .guided-tour__card, .system-map) {
     color-scheme: var(--work-scheme);
     color: var(--work-fg);
     --ink: var(--work-fg);
@@ -137,7 +137,7 @@
   }
 
   body[data-work-palette]:not([data-work-palette="institutional"][data-work-soft-light="false"])
-    :is(.workspace-preferences-dialog, .modal, .archive-confirm-dialog, .admin-cadido-dialog, .record-actions__menu, .guided-tour__card),
+    :is(.workspace-preferences-dialog, .modal, .archive-confirm-dialog, .admin-cadido-dialog, .record-actions__menu, .guided-tour__card, .system-map),
   body[data-work-palette]:not([data-work-palette="institutional"][data-work-soft-light="false"])
     .app-main :is(.surface, .app-header, .header-popover, .profile-popover, .home-notice-toast, .toast) {
     background: var(--work-surface, var(--work-panel));
@@ -146,7 +146,7 @@
   }
 
   body[data-work-palette]:not([data-work-palette="institutional"][data-work-soft-light="false"])
-    :is(.app-main, .workspace-preferences-dialog, .modal, .archive-confirm-dialog, .admin-cadido-dialog, .record-actions__menu, .guided-tour__card) {
+    :is(.app-main, .workspace-preferences-dialog, .modal, .archive-confirm-dialog, .admin-cadido-dialog, .record-actions__menu, .guided-tour__card, .system-map) {
     & :is(
       .records-filters, .concentration-filters, .transfer-searchbar, .loan-filterbar, .table-filters,
       .concentration-directory__filters, .concentration-directory__extra,
