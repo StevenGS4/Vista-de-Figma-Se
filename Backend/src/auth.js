@@ -95,11 +95,11 @@ authRouter.get('/preferences',requireAuth,async(req,res,next)=>{
 authRouter.put('/preferences',requireAuth,async(req,res,next)=>{
  try{
   if(req.auth.user.mustChangePassword)return res.status(403).json({error:'Debes cambiar tu contraseña'});
-  const {language,background,textSize,softLight,reduceMotion}=req.body||{};
+  const {language,background,textSize,softLight,reduceMotion,brightness=100}=req.body||{};
   if(!['es','en'].includes(language)||!preferenceBackgrounds.has(background)||![100,112,125].includes(textSize)
-   ||typeof softLight!=='boolean'||typeof reduceMotion!=='boolean')
+   ||typeof softLight!=='boolean'||typeof reduceMotion!=='boolean'||!Number.isInteger(brightness)||brightness<30||brightness>100)
    return res.status(400).json({error:'Preferencias inválidas'});
-  const preferences={language,background,textSize,softLight,reduceMotion};
+  const preferences={language,background,textSize,softLight,reduceMotion,brightness};
   const serialized=JSON.stringify(preferences);
   if(req.query.initialize==='1'){
    // Importar una configuración anterior del navegador solo si la cuenta aún no tiene una.
