@@ -408,10 +408,12 @@ function Login({ onLogin }: { onLogin: (user: UserRecord) => void }) {
 
 function MandatoryPasswordChange({
   onComplete,
+  onLogout,
   user,
 }: {
   onComplete: (current: string, next: string) => Promise<void>;
   user: UserRecord;
+  onLogout: () => void;
 }) {
   const uiLabel = useLocalizedLabels();
   const [current, setCurrent] = useState("");
@@ -439,9 +441,10 @@ function MandatoryPasswordChange({
           <KeyRound size={22} />
         </div>
         <div className="modal__body">
-          <p className="modal__intro">{uiLabel("Por seguridad, debes establecer una contraseña personal antes de continuar utilizando el sistema.")}</p>
+          <p className="modal__intro">{uiLabel("Por seguridad, debes cambiar la contraseña normal de SEMARNAT antes de continuar, incluso si ingresaste con Google.")}</p>
+          <p className="field-hint">{uiLabel("Utiliza la contraseña temporal que te entregó el administrador. No introduzcas tu contraseña de Google. Si no la tienes, solicita una nueva al administrador.")}</p>
           <label className="form-field">
-            <span>{uiLabel("Contraseña actual o temporal")}<b>*</b>
+            <span>{uiLabel("Contraseña temporal de SEMARNAT")}<b>*</b>
             </span>
             <input
               autoFocus
@@ -450,6 +453,7 @@ function MandatoryPasswordChange({
                 setError("");
               }}
               type="password"
+              autoComplete="current-password"
               value={current}
             />
           </label>
@@ -462,6 +466,7 @@ function MandatoryPasswordChange({
                 setError("");
               }}
               type="password"
+              autoComplete="new-password"
               value={next}
             />
             <small className="field-hint">{uiLabel("Mínimo 8 caracteres, mayúscula, minúscula y número.")}</small>
@@ -475,6 +480,7 @@ function MandatoryPasswordChange({
                 setError("");
               }}
               type="password"
+              autoComplete="new-password"
               value={confirm}
             />
           </label>
@@ -491,6 +497,7 @@ function MandatoryPasswordChange({
           </div>
         </div>
         <div className="modal__footer">
+          <button type="button" className="button button--secondary" onClick={onLogout}>{uiLabel("Cerrar sesión")}</button>
           <button className="button button--primary" type="submit">
             <KeyRound size={17} />{uiLabel("Actualizar contraseña")}</button>
         </div>
@@ -1388,6 +1395,7 @@ export default function App() {
       )}
       {currentUser.mustChangePassword && (
         <MandatoryPasswordChange
+          onLogout={logout}
           onComplete={async (current,next) => {
             const user = await authApi.changePassword(current,next);
             setCurrentUser(user);
