@@ -91,7 +91,7 @@ export function manualFor(role: Role, modules: readonly string[], permissions: r
   add("prestamos", "prestamos-seguimiento", "Préstamos · Seguimiento y vencimientos", [
     "En la bandeja consulta Activos, Próximos a vencer, Vencidos, Ocultos no entregados y Devueltos. Usa el buscador o aplica los filtros.",
     "En el menú de tres puntos del folio abre Ver seguimiento, Ver detalle o Ver historial. Si el préstamo reúne varios expedientes, verifica el estado de cada uno.",
-    "Si un expediente sigue pendiente 15 días después del vencimiento, el sistema lo marca como No entregado. Consulta su folio en Ocultos no entregados y registra la devolución cuando se reciba físicamente, si tu cuenta tiene permiso.",
+    "El aviso de devolución muestra una cuenta regresiva de días, horas, minutos y segundos hasta el límite de devolución (hora de Tepic). Si un expediente sigue pendiente 15 días después del vencimiento, el sistema lo marca como No entregado. Consulta su folio en Ocultos no entregados y registra la devolución cuando se reciba físicamente, si tu cuenta tiene permiso.",
     "En el menú general abre Reportes de préstamos vencidos. En Ver reporte consulta la incidencia, los expedientes y sus estados de devolución. Emitir reporte solo se habilita en préstamos vencidos y se permite una vez por folio.",
     "En Historial del solicitante, elige área, persona y período. Pulsa los indicadores para ver solicitados, devueltos, antecedentes de no entrega o devoluciones con incidencias. Los mismos indicadores funcionan en la ventana del historial reciente.",
     "En Concentrado de préstamos, abre Filtros para acotar el listado. Cada fila representa un expediente y la descarga incluye todas las páginas del resultado filtrado.",
