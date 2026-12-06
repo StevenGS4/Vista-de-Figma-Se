@@ -198,7 +198,7 @@ function TransferTray({
       (!isAdmin || ((!area || transfer.areaId === area) && (!requester || transfer.requestedBy === requester))) &&
       (!from || date >= from) &&
       (!to || Boolean(date && date <= to)) &&
-      (!query || [...(transfer.seriesNames ?? []), areaName(transfer.areaId), requesterName(transfer, users)]
+      (!query || [...(transfer.seriesNames ?? []), ...(transfer.archiveCodes ?? []), areaName(transfer.areaId), requesterName(transfer, users)]
         .some(value => value.toLowerCase().includes(query)));
   });
   const showReceptionStatus = view === "Mis transferencias";
@@ -246,7 +246,7 @@ function TransferTray({
             <Search size={17} />
             <input aria-label={uiLabel("Buscar transferencias")} autoComplete="off" value={search}
               onChange={event=>{setSearch(event.target.value);setPage(1);}}
-              placeholder={uiLabel("Buscar por serie, área o solicitante...")} />
+              placeholder={uiLabel("Buscar por clave archivística, serie, área o solicitante...")} />
           </label>
           <button type="button" className="button button--secondary" onClick={()=>setFiltersOpen(current=>!current)}
             aria-expanded={filtersOpen} aria-controls="transfer-tray-filters">{uiLabel("Más filtros")}{appliedCount ? ` (${appliedCount})` : ""} <ChevronDown size={16} className={filtersOpen ? "rotate-180" : ""}/>
@@ -600,12 +600,13 @@ function TransferWizard({
       && !blockedIds.has(record.id) && !record.transferReference && record.availability !== "Prestado"
       && (testMode === true || Boolean(record.closeDate && record.tramiteDueDate && record.tramiteDueDate <= today)));
   const shown = eligible.filter((record) => {
-    const query = search.toLowerCase();
+    const query = search.trim().toLowerCase();
     return (!year || (record.recordYear || record.archiveClassificationCode?.slice(-4) || record.openDate.slice(0,4)) === year) && (
       !query ||
       record.recordNumber.toLowerCase().includes(query) ||
       record.title.toLowerCase().includes(query) ||
-      record.cadidoCode.toLowerCase().includes(query)
+      record.cadidoCode.toLowerCase().includes(query) ||
+      (record.archiveClassificationCode || "").toLowerCase().includes(query)
     );
   });
   const selectedRecords = eligible.filter((record) =>
@@ -718,7 +719,7 @@ function TransferWizard({
                 <Search size={17} />
                 <input
                   onChange={(event) => setSearch(event.target.value)}
-                  placeholder={uiLabel("Buscar por número, asunto o código CADIDO...")}
+                  placeholder={uiLabel("Buscar por clave archivística, número, asunto o CADIDO...")}
                   value={search}
                 />
               </label>
