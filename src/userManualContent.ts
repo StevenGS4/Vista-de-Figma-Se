@@ -62,7 +62,7 @@ export function manualFor(role: Role, modules: readonly string[], permissions: r
   ]);
 
   add("transferencias", "transferencias-consulta", "Transferencias · Consultar seguimiento", [
-    "Abre la bandeja de Transferencias y busca el folio o filtra por estado.",
+    "Abre la bandeja de Transferencias y busca por clave archivística completa o parcial, serie, área o solicitante; combina la búsqueda con los filtros de estado. Al seleccionar expedientes para transferir también puedes buscar por clave archivística.",
     "Abre la solicitud. Revisa los inventarios, los expedientes, las observaciones y el Historial administrativo para ubicar la etapa del trámite.",
   ]);
   if (has("prepare-transfers")) add("transferencias", "transferencias-envio", "Transferencias · Preparar, corregir y enviar", [
