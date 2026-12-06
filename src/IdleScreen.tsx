@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { authApi } from "./api";
 import "./idleScreen.css";
 
-const rest=30*60_000, limit=40*60_000;
+const rest=10*60_000, limit=40*60_000;
 export function IdleScreen({onLogout}:{onLogout:()=>Promise<void>}) {
  const last=useRef(Date.now()), sent=useRef(0), closed=useRef(false);
  const logout=useRef(onLogout); logout.current=onLogout;
