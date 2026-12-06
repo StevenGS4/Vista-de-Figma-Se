@@ -1037,7 +1037,9 @@ function LoanForm({
   const [staffError, setStaffError] = useState("");
   const [staffLoading, setStaffLoading] = useState(true);
   const [requesterHistoryOpen, setRequesterHistoryOpen] = useState(false);
-  const staffDay = todayInTepic(useLoanClock());
+  const now = useLoanClock();
+  const officeOpen = isLoanOfficeOpen(now);
+  const staffDay = todayInTepic(now);
   const initializedDeliverer = useRef(false);
   useEffect(() => {
     let alive = true;
@@ -1069,6 +1071,7 @@ function LoanForm({
   );
   const [errors, setErrors] = useState<Partial<Record<keyof LoanFormData, string>>>({});
   const [confirmOpen, setConfirmOpen] = useState(false);
+  useEffect(() => { if (!officeOpen) setConfirmOpen(false); }, [officeOpen]);
 
   const update = (field: keyof LoanFormData, value: string) => {
     setForm((current) => ({ ...current, [field]: value }));
@@ -1080,7 +1083,8 @@ function LoanForm({
     if (!staff.length || staffError || staffLoading) next.requesterUserId = "No se pudo cargar el catálogo del personal.";
     else if (!requesterOptions.some(user => user.id === form.requesterUserId))
       next.requesterUserId = "Selecciona un empleado activo del área solicitante.";
-    if (!form.loanDate) next.loanDate = "Captura la fecha del préstamo.";
+    if (!isLoanOfficeOpen()) next.loanDate = "Los préstamos se entregan de lunes a viernes, de 08:00 a 13:30 (hora de Nayarit).";
+    else if (!form.loanDate) next.loanDate = "Captura la fecha del préstamo.";
     if (!form.expectedReturnDate) next.expectedReturnDate = "Captura la fecha prevista.";
     else if (form.loanDate && form.expectedReturnDate < form.loanDate)
       next.expectedReturnDate = "La devolución prevista no puede ser anterior al préstamo.";
@@ -1244,16 +1248,17 @@ function LoanForm({
               </aside>
             ) : historyShortcut)}
           </div>
+          {!officeOpen && <p className="field-hint" role="status">{uiLabel("Los préstamos se entregan de lunes a viernes, de 08:00 a 13:30 (hora de Nayarit).")}</p>}
           <div className="loan-requester-actions">
             <Button className="button--secondary" onClick={onBack}>{uiLabel("Cancelar")}</Button>
-            <Button className="button--primary" type="submit">
+            <Button className="button--primary" type="submit" disabled={!officeOpen}>
               <Check size={17} />{uiLabel("Revisar entrega")}</Button>
           </div>
         </div>
       </form>
       {requesterHistoryOpen && requester &&
         <RequesterHistoryDialog requester={requester} onClose={() => setRequesterHistoryOpen(false)} />}
-      {confirmOpen && (
+      {confirmOpen && officeOpen && (
         <LoanConfirmModal
           onCancel={() => setConfirmOpen(false)}
           onConfirm={() => onConfirm(form)}
