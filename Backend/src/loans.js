@@ -418,6 +418,7 @@ loansRouter.post('/',async(req,res,next)=>{
  let committedFolio;
  try{
   const user=req.auth.user;guard(user);
+  if(!isLoanOfficeOpen())throw fail('Los préstamos se entregan de lunes a viernes, de 08:00 a 13:30 (hora de Nayarit).',409);
   // Verificar que la base pueda guardar la cuenta solicitante.
   const [migration]=await pool.execute(`SELECT 1 AS ready FROM information_schema.COLUMNS
     WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='prestamos'
@@ -480,6 +481,7 @@ loansRouter.post('/',async(req,res,next)=>{
    if(!['P','C','R'].includes(data.acceso)||!['ORIGINAL','COPIA','AMBAS'].includes(data.tradicion))
     throw fail('Completa las condiciones de acceso y la tradición documental del expediente '+data.numero_expediente,409);
   }
+  if(!isLoanOfficeOpen())throw fail('Los préstamos se entregan de lunes a viernes, de 08:00 a 13:30 (hora de Nayarit).',409);
   const folio='PRE-'+currentDate.slice(0,4)+'-'+randomUUID().slice(0,14).toUpperCase();
   const [{insertId:id}]=await conn.execute(`INSERT INTO prestamos
     (folio,modalidad,inventario_id,area_solicitante_id,solicitante_nombre,solicitante_usuario_id,
