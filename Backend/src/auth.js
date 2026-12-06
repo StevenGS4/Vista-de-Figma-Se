@@ -39,7 +39,6 @@ export async function requireAuth(req,res,next) {
       return res.status(401).json({ error:'La sesión ha expirado' });
     const user = await readUser(decoded.sub);
     if (!user || user.status !== 'Activo') return res.status(401).json({ error:'Cuenta inactiva' });
-    if (decoded.authMethod === 'google') user.mustChangePassword = false;
     req.auth = { user, authMethod: decoded.authMethod === 'google' ? 'google' : 'password', sessionId: session[0].id, expiresAt: decoded.exp * 1000 };
     next();
   } catch (e) {
