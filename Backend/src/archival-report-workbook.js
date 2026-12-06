@@ -24,7 +24,7 @@ export function displayReportDate(value) {
  return reportDate(value) ? value.split('-').reverse().join('/') : '—';
 }
 
-export function buildArchivalReport({ sheetName, title, columns, groups, metadata, rows, institutional = false }) {
+export function buildArchivalReport({ sheetName, title, columns, groups, metadata, rows, institutional = false, signatures = [] }) {
  const colors = institutional ? {brand:'FF611232',green:'FF611232',gold:'FFA57F2C',ink:'FF242424',muted:'FF56514B',pale:'FFECE5D8',stripe:'FFF8F6F2',line:'FFD7D0C5',white:'FFFFFFFF'} : reportColors;
  const workbook = new ExcelJS.Workbook();
  workbook.creator = 'SEMARNAT Nayarit';
@@ -98,6 +98,21 @@ export function buildArchivalReport({ sheetName, title, columns, groups, metadat
   sheet.getRow(total).height = 24;
   sheet.pageSetup.printTitlesRow = '1:7';
   sheet.pageSetup.paperSize = 9;
+ }
+ if (signatures.length === 2 && columns.length === 11) {
+  const start = sheet.rowCount + 2;
+  const blocks = [[2,5],[7,10]];
+  signatures.forEach(([role,person], index) => {
+   const [first,last] = blocks[index];
+   band(start,first,last,role.toUpperCase(),{background:colors.pale,foreground:colors.brand,size:10,center:true});
+   sheet.mergeCells(start+1,first,start+2,last);
+   const space=sheet.getCell(start+1,first);
+   space.fill=fill(colors.white);
+   space.border={bottom:{style:'thin',color:{argb:colors.brand}}};
+   band(start+3,first,last,person || 'Nombre no registrado',{background:colors.white,foreground:colors.ink,size:11,center:true});
+   band(start+4,first,last,'Nombre y firma',{background:colors.white,foreground:colors.muted,size:9,bold:false,center:true});
+  });
+  [22,26,26,32,18].forEach((height,index)=>{sheet.getRow(start+index).height=height;});
  }
  sheet.pageSetup.printArea = `A1:${sheet.getColumn(columns.length).letter}${sheet.rowCount}`;
  return workbook;
