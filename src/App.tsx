@@ -2,7 +2,7 @@ import { useLocalizedLabels } from "./interfaceLabels";
 import { WorkspacePreferencesProvider, useInterfaceText, useWorkspacePreferences } from "./WorkspacePreferences";
 import { useLiveConnection, useLiveRevision } from "./liveEvents";
 import { FormEvent, Suspense, lazy, useEffect, useMemo, useRef, useState } from "react";
-import { authApi, usersApi, tramiteApi, transferApi, concentrationApi, loanApi, areasApi, homeApi, type LoanSummary, type PersonalLoan } from "./api";
+import { googleAccessApi, authApi, usersApi, tramiteApi, transferApi, concentrationApi, loanApi, areasApi, homeApi, type LoanSummary, type PersonalLoan } from "./api";
 import {
   Archive,
   ArrowRight,
@@ -248,6 +248,8 @@ function Login({ onLogin }: { onLogin: (user: UserRecord) => void }) {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [googleEnabled,setGoogleEnabled]=useState(false);
+  useEffect(()=>{googleAccessApi.status().then(v=>setGoogleEnabled(v.enabled)).catch(()=>{});if(new URLSearchParams(window.location.search).has("google_error")){setError("No se pudo acceder con Google. Verifica que tu cuenta esté autorizada y activa.");window.history.replaceState(null,"",window.location.pathname);}},[]);
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     setError("");
@@ -369,6 +371,7 @@ function Login({ onLogin }: { onLogin: (user: UserRecord) => void }) {
                 {loading ? "Verificando acceso…" : "Iniciar sesión"}
               </button>
             </form>
+            <div style={{marginTop:12}}><button type="button" className="button button--secondary" style={{width:"100%",justifyContent:"center"}} disabled={!googleEnabled||loading} onClick={()=>window.location.assign(googleAccessApi.startUrl)}>Iniciar sesión con Google</button>{!googleEnabled&&<small>Google pendiente de configuración institucional.</small>}</div>
             <div className="restricted-note">
               <ShieldCheck size={16} />
               <span>
