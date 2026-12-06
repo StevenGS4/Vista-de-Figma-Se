@@ -1,3 +1,4 @@
+import { IdleScreen } from "./IdleScreen";
 import "./googleLogin.css";
 import { useLocalizedLabels } from "./interfaceLabels";
 import { WorkspacePreferencesProvider, useInterfaceText, useWorkspacePreferences } from "./WorkspacePreferences";
