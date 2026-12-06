@@ -291,15 +291,15 @@ async function resolveCatalog(conn,header,user,mode,allowDisabled=false){
  if(mode!=='GLOBAL'&&header.areaId!==user.areaId)throw fail('No puedes registrar inventarios de otra área',403);
  const id=Number(String(header.cadidoSeriesId).replace(/^SER-/,'')); 
  if(!Number.isSafeInteger(id))throw fail('Serie CADIDO inexistente');
- const [series]=await conn.execute(`SELECT sr.id,sr.codigo,sr.seccion_id,sc.codigo AS seccion_code,cv.anio AS edition_year,sr.anios_tramite,sr.anios_concentracion,sr.valor_documental_oficial FROM series_cadido sr
+ const [series]=await conn.execute(`SELECT sr.id,sr.codigo,sr.seccion_id,sc.codigo AS seccion_code,cv.anio AS edition_year,cv.activo AS edition_active,sr.anios_tramite,sr.anios_concentracion,sr.valor_documental_oficial FROM series_cadido sr
  JOIN secciones_cadido sc ON sc.id=sr.seccion_id
  JOIN catalogos_cadido_versiones cv ON cv.id=sr.catalogo_version_id
  JOIN series_areas sa ON sa.serie_id=sr.id
  WHERE sr.id=? AND sc.codigo=? AND sa.area_id=? AND (sa.habilitado=1 OR ?=1)
- AND sr.es_demostracion=0 AND sr.activo=1`,
- [id,header.cadidoSectionId,areas[0].id,allowDisabled?1:0]);
+ AND sr.es_demostracion=0 AND sr.activo=1 AND (cv.activo=1 OR ?=1) FOR SHARE`,
+ [id,header.cadidoSectionId,areas[0].id,allowDisabled?1:0,allowDisabled?1:0]);
  if(!series.length)throw fail('Serie CADIDO no autorizada para esta área');
- return {areaId:areas[0].id,serieId:series[0].id,codigo:series[0].codigo,seccionId:series[0].seccion_id,editionYear:series[0].edition_year,...seriesValuation(series[0].edition_year,series[0].codigo,series[0].anios_tramite,series[0].anios_concentracion,series[0].valor_documental_oficial)};
+ return {areaId:areas[0].id,serieId:series[0].id,codigo:series[0].codigo,seccionId:series[0].seccion_id,editionYear:series[0].edition_year,editionActive:Boolean(series[0].edition_active),...seriesValuation(series[0].edition_year,series[0].codigo,series[0].anios_tramite,series[0].anios_concentracion,series[0].valor_documental_oficial)};
 }
 function rowFields(r,inventoryId,serieId,userId){
  return {
@@ -458,6 +458,7 @@ async function save(req,res,next,editing=false){
    inventoryId=result.insertId;folio=folioGenerated;
   }
   const cat=await resolveCatalog(conn,header,user,mode,editing);
+  if(!cat.editionActive && rows.some(r=>!/^REG-\d+$/.test(r.id)))throw fail('La edición CADIDO está desactivada; no admite expedientes nuevos.',409);
   if(!isAdmin && rows.some(r=>!/^REG-\d+$/.test(r.id)) &&
      cat.editionYear!==await latestCadidoYear(conn,user.areaId))
     throw fail('No puedes agregar expedientes nuevos con una edición CADIDO histórica. Crea un inventario con la edición vigente.',409);
