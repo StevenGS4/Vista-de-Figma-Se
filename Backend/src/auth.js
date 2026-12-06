@@ -155,33 +155,38 @@ authRouter.get('/google/start',(req,res)=>{
 });
 authRouter.get('/google/callback',async(req,res)=>{
  const raw=req.cookies?.[googleCookie];res.clearCookie(googleCookie,cookieOptions);
- let conn;
+ let conn; let stage='flow';
+ const reject=code=>{const error=new Error(code);error.googleReason=code;throw error;};
  try{
-  if(!googleReady()||!raw||typeof req.query.code!=='string')throw Error('invalid flow');
+  if(!googleReady()||!raw||typeof req.query.code!=='string')reject('FLOW_MISSING');
   const flow=jwt.verify(raw,jwtSecret,{algorithms:['HS256'],audience:'semarnat-google-flow'});
-  if(flow.state!==req.query.state)throw Error('invalid state');
+  if(flow.state!==req.query.state)reject('STATE_MISMATCH');
   const c=googleConfig();
+  stage='token_exchange';
   const response=await fetch('https://oauth2.googleapis.com/token',{method:'POST',body:new URLSearchParams({code:req.query.code,client_id:c.id,client_secret:c.secret,redirect_uri:c.redirect,grant_type:'authorization_code',code_verifier:flow.verifier}),signal:AbortSignal.timeout(10000)});
-  if(!response.ok)throw Error('token exchange');
+  if(!response.ok)reject('TOKEN_EXCHANGE_FAILED');
+  stage='identity';
   const {id_token}=await response.json();const decoded=jwt.decode(id_token,{complete:true});
-  if(!decoded||decoded.header.alg!=='RS256')throw Error('invalid token');
+  if(!decoded||decoded.header.alg!=='RS256')reject('INVALID_TOKEN');
   const keysResponse=await fetch('https://www.googleapis.com/oauth2/v3/certs',{signal:AbortSignal.timeout(10000)});
-  if(!keysResponse.ok)throw Error('keys');
+  if(!keysResponse.ok)reject('KEYS_UNAVAILABLE');
   const {keys}=await keysResponse.json();const key=keys.find(k=>k.kid===decoded.header.kid&&k.kty==='RSA');
-  if(!key)throw Error('unknown key');
+  if(!key)reject('UNKNOWN_KEY');
   const claims=jwt.verify(id_token,createPublicKey({key,format:'jwk'}),{algorithms:['RS256'],issuer:['https://accounts.google.com','accounts.google.com'],audience:c.id});
-  if(claims.nonce!==flow.nonce||claims.email_verified!==true||typeof claims.email!=='string'||typeof claims.sub!=='string'||!claims.sub||!claims.exp||(claims.azp&&claims.azp!==c.id))throw Error('invalid identity');
-  if(!claims.email.toLowerCase().endsWith('@gmail.com')&&(!claims.hd||claims.email.toLowerCase().split('@').pop()!==String(claims.hd).toLowerCase()))throw Error('email not authoritative');
+  if(claims.nonce!==flow.nonce||claims.email_verified!==true||typeof claims.email!=='string'||typeof claims.sub!=='string'||!claims.sub||!claims.exp||(claims.azp&&claims.azp!==c.id))reject('INVALID_IDENTITY');
+  if(!claims.email.toLowerCase().endsWith('@gmail.com')&&(!claims.hd||claims.email.toLowerCase().split('@').pop()!==String(claims.hd).toLowerCase()))reject('EMAIL_NOT_AUTHORITATIVE');
+  stage='authorization';
   conn=await pool.getConnection();await conn.beginTransaction();
   const [rows]=await conn.execute('SELECT g.usuario_id,g.google_sub,u.estado,u.cambiar_password FROM usuario_google g JOIN usuarios u ON u.id=g.usuario_id WHERE g.correo_google=? AND g.habilitado=1 FOR UPDATE',[claims.email.toLowerCase()]);
-  const row=rows[0];if(!row||row.estado!=='ACTIVO'||row.cambiar_password||(row.google_sub&&row.google_sub!==claims.sub))throw Error('not authorized');
+  const row=rows[0];if(!row)reject('EMAIL_NOT_ENABLED');if(row.estado!=='ACTIVO')reject('USER_INACTIVE');if(Number(row.cambiar_password)!==0)reject('PASSWORD_CHANGE_REQUIRED');if(row.google_sub&&row.google_sub!==claims.sub)reject('IDENTITY_MISMATCH');
+  stage='session_creation';
   await conn.execute('UPDATE usuario_google SET google_sub=? WHERE usuario_id=?',[claims.sub,row.usuario_id]);
   const token=createToken(row.usuario_id);
   const [{insertId:sessionId}]=await conn.execute('INSERT INTO sesiones(usuario_id,token_hash,expira_en) VALUES (?,SHA2(?,256),DATE_ADD(NOW(), INTERVAL 2 HOUR))',[row.usuario_id,token]);
   await conn.execute('INSERT INTO auditoria(actor_id,entidad,entidad_id,accion,detalle) VALUES (?,?,?,?,?)',[row.usuario_id,'sesiones',sessionId,'INICIO_GOOGLE','{}']);
   await conn.commit();try{await recordSessionActivity({user:{id:row.usuario_id},sessionId});}catch{}
   publishLiveChange(['activity']);res.cookie(cookieName,token,cookieOptions);res.redirect('/');
- }catch(e){if(conn)await conn.rollback();console.warn('Acceso Google rechazado:',e.code||e.name);res.redirect('/?google_error=1');}finally{conn?.release();}
+ }catch(e){if(conn)await conn.rollback();console.warn('Acceso Google rechazado:',stage,e.googleReason||e.code||e.name);res.redirect('/?google_error=1');}finally{conn?.release();}
 });
 authRouter.get('/google/accounts',requireAuth,requireAdmin,async(req,res,next)=>{
  try{const [rows]=await pool.execute('SELECT CAST(usuario_id AS CHAR) AS userId,correo_google AS email,habilitado AS enabled,motivo AS reason FROM usuario_google');res.json({accounts:rows});}catch(e){if(e.code==='ER_NO_SUCH_TABLE')return res.json({accounts:[],migrationRequired:true});next(e);}
