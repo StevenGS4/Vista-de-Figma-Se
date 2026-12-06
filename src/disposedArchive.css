@@ -197,3 +197,11 @@
 .app-main .disposed-archive .disposed-archive__head p { font-size: 10px; }
 .disposed-archive__series-toggle > svg,
 .disposed-archive__series-name > svg { width: 15px; height: 15px; }
+
+.app-main .disposed-archive .disposed-archive__recent { background:var(--work-control,#fbfaf6);color:var(--work-fg,#20332d);border-color:var(--work-control-line,var(--work-line,#cbd7ce)); }
+.disposed-archive__recent input { accent-color:var(--work-link,#246453); }
+.disposed-archive__heading-actions { display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:8px; }
+.disposed-export-modal { width:min(480px,calc(100vw - 32px)); padding:20px; display:grid; gap:14px; background:var(--work-panel,#faf9f6); color:var(--work-fg,#20332d); }
+.disposed-export-modal label { display:flex; align-items:center; gap:8px; padding:10px; border:1px solid var(--work-line,#cbd7ce); border-radius:7px; }
+.disposed-export-modal input { accent-color:var(--work-link,#246453); }
+@container (min-width: 850px) { .disposed-archive__filters { grid-template-columns:repeat(5,minmax(0,1fr)); } }
