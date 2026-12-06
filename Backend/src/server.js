@@ -20,6 +20,7 @@ import { homeRouter } from './home.js';
 import { areaControlRouter } from './area-control.js';
 import { startTrashRetention } from './trash-retention.js';
 
+import {systemRouter} from './system.js';
 const app=express();
 const port=Number(process.env.PORT||3001);
 const isProduction = process.env.NODE_ENV === 'production';
@@ -41,6 +42,7 @@ app.get('/api/db/status',async(_req,res)=>{
  try{const [rows]=await pool.query('SELECT 1 AS conexion');res.json({ok:rows[0].conexion===1,database:'conectada'});}
  catch(error){console.error('Error de MySQL:',error.code||error.message);res.status(503).json({ok:false,database:'sin conexión'});}
 });
+app.use('/api/system',systemRouter);
 app.use('/api/auth',authRouter);
 app.use('/api/users',usersRouter);
 app.use('/api/tramite',tramiteRouter);
