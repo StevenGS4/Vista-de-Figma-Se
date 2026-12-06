@@ -1,0 +1,22 @@
+.google-access-section .google-access-card{border:1px solid var(--gray-300,#d4dcd7);border-radius:10px;background:var(--surface,#fff);overflow:hidden}
+.google-access-header{display:flex;align-items:center;gap:12px;padding:12px 14px;flex-wrap:wrap}
+.google-access-heading{display:flex;align-items:center;gap:10px;flex:1;min-width:170px;color:var(--green-900,#235b47)}
+.google-access-heading>div,.google-access-check>span{display:grid;gap:3px}
+.google-access-heading strong,.google-access-check strong{font-size:13px;font-weight:600}
+.google-access-heading small,.google-access-check small,.google-access-fields small{font-size:11px;color:var(--gray-600,#59655e);line-height:1.4}
+.google-access-status{font-size:11px;font-weight:600;border:1px solid var(--gray-300,#d4dcd7);border-radius:5px;padding:4px 8px;color:var(--gray-700,#46544b)}
+.google-access-status[data-enabled=true]{color:#235b47;background:#e8f1ec;border-color:#c6dbce}
+.google-access-toggle svg{transition:transform .15s}
+.google-access-toggle[aria-expanded=true] svg{transform:rotate(90deg)}
+.google-access-body{border-top:1px solid var(--gray-300,#d4dcd7);padding:14px;display:grid;gap:14px}
+.google-access-check{display:flex;align-items:flex-start;gap:10px;cursor:pointer}
+.google-access-check input{width:17px;height:17px;flex:none;margin:2px 0 0;accent-color:#235b47}
+.google-access-fields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:start}
+.google-access-fields .form-field{display:grid;gap:6px;min-width:0}
+.google-access-fields input,.google-access-fields textarea{box-sizing:border-box;width:100%;min-width:0;border:1px solid var(--gray-300,#cbd5cf);border-radius:6px;padding:10px 12px;background:var(--surface,#fff);color:inherit;font:inherit;font-size:13px}
+.google-access-fields input:focus,.google-access-fields textarea:focus{outline:2px solid #235b47;outline-offset:1px}
+.google-access-fields textarea{resize:vertical;min-height:76px}
+.google-access-count{text-align:right}
+.google-access-note{display:flex;align-items:flex-start;gap:8px;padding:9px 11px;border-radius:6px;background:rgba(35,91,71,.07);font-size:11px;line-height:1.5;color:inherit}
+.google-access-note svg{flex:none;color:#235b47}
+@media(max-width:650px){.google-access-fields{grid-template-columns:1fr}.google-access-header{gap:8px}.google-access-toggle{width:100%;justify-content:space-between}}
