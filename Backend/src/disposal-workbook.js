@@ -5,6 +5,7 @@ export function buildDisposalWorkbook(proposal) {
  return buildArchivalReport({
   sheetName: 'Baja documental',
   institutional: proposal.status === 'BAJA',
+  signatures: proposal.status === 'BAJA' ? [['Solicitante',proposal.requester],['Autorizado · Administrador responsable del registro',proposal.resolvedBy]] : [],
   title: proposal.status === 'BAJA' ? 'Listado de expedientes dados de baja' : 'Listado de baja documental',
   columns: [
    ['Núm.', 6, 'number'], ['Expediente', 12], ['Clave archivística', 20], ['Sección documental', 19],
