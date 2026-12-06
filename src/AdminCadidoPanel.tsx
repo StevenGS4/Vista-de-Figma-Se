@@ -1,8 +1,8 @@
 import { useConfirmAction } from "./useConfirmAction";
 import { useLocalizedLabels } from "./interfaceLabels";
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Download, FileSpreadsheet, Pencil, Plus, Trash2, Upload } from "lucide-react";
-import { adminCatalogApi, type CadidoManualRow } from "./api";
+import { adminCatalogApi, type CadidoManualRow, type AdminVersion } from "./api";
 import { todayInTepic } from "./tepicTime";
 
 const blankRow: CadidoManualRow = {code:"",name:"",section:"",at:"",ac:"",documentaryValues:[]};
@@ -11,6 +11,17 @@ const documentaryValues = ["Administrativo","Legal","Fiscal","Contable","Técnic
 export default function AdminCadidoPanel() {
   const {confirm,dialog:confirmationDialog} = useConfirmAction();
   const uiLabel = useLocalizedLabels();
+  const [versions,setVersions]=useState<AdminVersion[]>([]);
+  const [versionBusy,setVersionBusy]=useState(false);
+  const [versionError,setVersionError]=useState("");
+  async function loadVersions(){try{setVersions(await adminCatalogApi.versions());setVersionError("");}catch(e){setVersionError(e instanceof Error?e.message:"No se pudieron consultar las ediciones.");}}
+  useEffect(()=>{void loadVersions();},[]);
+  async function changeVersion(version:AdminVersion){
+    const active=!Boolean(version.active);
+    if(!await confirm({title:active?"Reactivar edición":"Desactivar edición",message:active?"Se habilitará nuevamente la edición con sus asignaciones existentes.":"Se impedirá registrar expedientes nuevos con esta edición. Los expedientes existentes y sus referencias se conservan.",details:<p>{version.year} · {version.name}</p>,confirmText:active?"Reactivar":"Desactivar",danger:!active}))return;
+    setVersionBusy(true);setVersionError("");
+    try{await adminCatalogApi.setVersionActive(version.year,active);await loadVersions();}catch(e){setVersionError(e instanceof Error?e.message:"No se pudo cambiar el estado.");}finally{setVersionBusy(false);}
+  }
   const [file, setFile] = useState<File>();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -79,6 +90,7 @@ export default function AdminCadidoPanel() {
         result=await adminCatalogApi.importSeries(year,data,edition);
       }
       setMessage(`Edición ${year} activa con ${result.created} series. Autoriza sus códigos desde Asignar CADIDO en el catálogo de áreas.`);
+      await loadVersions();
       setRows([]);
       form.reset();
       setFile(undefined);
@@ -97,6 +109,12 @@ export default function AdminCadidoPanel() {
     </header>
     {error && <p className="inline-notice" role="alert">{uiLabel(error)}</p>}
     {message && <p className="success-banner" role="status">{message}</p>}
+    <section className="admin-cadido-method" data-admin-tour="cadido-versions">
+      <h3>Ediciones registradas</h3><p>Activa otra edición antes de desactivar la última disponible. Se conservan las series, asignaciones por área y expedientes históricos.</p>
+      {versionError&&<p role="alert" className="inline-notice">{versionError}</p>}
+      <div className="table-scroll"><table className="data-table"><thead><tr><th>Año</th><th>Edición</th><th>Estado</th><th>Acción</th></tr></thead><tbody>{versions.map(v=><tr key={v.id}><td>{v.year}</td><td>{v.name}</td><td>{v.active?"Activa":"Inactiva"}</td><td><button type="button" className="button button--secondary" disabled={saving||versionBusy||Boolean(v.active)&&versions.filter(item=>item.active).length===1} onClick={()=>void changeVersion(v)}>{v.active?"Desactivar":"Reactivar"}</button></td></tr>)}</tbody></table></div>
+      <p className="catalog-note">La edición vigente para nuevas capturas del personal depende de las ediciones activas y series autorizadas para su área.</p>
+    </section>
     <form onSubmit={submit}>
       <div className="form-grid">
         <label className="form-field"><span>{uiLabel("Año de la edición")}</span><input name="year" type="number" min={1900} max={2200} defaultValue={todayInTepic().slice(0, 4)} required /></label>
