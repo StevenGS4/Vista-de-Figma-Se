@@ -124,7 +124,7 @@ export function manualFor(role: Role, modules: readonly string[], permissions: r
     "Abre Ver detalle de un folio En propuesta. Coteja la sección, la serie, la clave archivística y los expedientes con la relación enviada a Oficina Central.",
     "Cuando recibas el dictamen, elige Baja autorizada o No procede. Captura folio, fecha y observaciones, confirma el resultado y pulsa Registrar resolución.",
     "Las bajas definitivas quedan fuera del listado activo y los préstamos. En Bajas definitivas, abre Ver detalle para consultar el dictamen y descargar el listado con la ubicación topográfica registrada cuando exista.",
-    "Abre Expedientes dados de baja para consultar el archivo histórico por sección y serie. Usa Filtros para acotar por área, edición y fecha de baja, o mostrar las cinco series más recientes.",
+    "Abre Expedientes dados de baja para consultar el archivo histórico por sección y serie. Usa Filtros para acotar por área, edición, año y fecha de baja, o mostrar las cinco series más recientes. Descarga el listado Excel de todos los resultados filtrados o del historial completo.",
   ]);
 
   add("control-area", "control-area", "Seguimiento por área · Consultar actividad del personal", [
