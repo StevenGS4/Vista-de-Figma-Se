@@ -36,13 +36,14 @@ export function isLoanOverdue(dueDate, now = new Date()) {
 }
 
 export function loanGracePeriod(dueDate, now = new Date()) {
-  if (!dueDate) return { deadline: '', daysLeft: 0, expired: false };
+  if (!dueDate) return { deadline: '', daysLeft: 0, remainingMs: 0, expired: false };
   const deadlineDay = dayStamp(dueDate) + loanGraceDays * dayMs;
   const { date, time } = officeClock(now);
   const remaining = deadlineDay + closesMs - date - time;
   return {
     deadline: new Date(deadlineDay).toISOString().slice(0, 10),
     daysLeft: Math.max(0, Math.ceil(remaining / dayMs)),
+    remainingMs: Math.max(0, remaining),
     expired: remaining <= 0,
   };
 }
