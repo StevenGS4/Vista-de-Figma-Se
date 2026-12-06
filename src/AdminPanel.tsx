@@ -387,7 +387,7 @@ function UserForm({
                 {googleEnabled && <><div className="google-access-fields">
                   <label className="form-field"><span>Correo Google autorizado <span aria-hidden="true">*</span></span><input data-google-tour="email" type="email" value={googleEmail} placeholder={form.email||"Correo registrado"} onChange={e=>setGoogleEmail(e.target.value)}/><small>Autocompletado con el correo registrado. Puedes corregirlo.</small></label>
                   <label className="form-field"><span>Motivo de autorización <span aria-hidden="true">*</span></span><textarea data-google-tour="reason" rows={3} maxLength={500} placeholder="Escribe la justificación de la autorización" value={googleReason} onChange={e=>setGoogleReason(e.target.value)}/><small className="google-access-count">{googleReason.length}/500 caracteres</small></label>
-                </div><div className="google-access-note"><LockKeyhole size={15}/><span>El usuario deberá cambiar su contraseña inicial antes de acceder con Google.</span></div></>}
+                </div><div className="google-access-note"><LockKeyhole size={15}/><span>Google permite ingresar sin cambiar la contraseña inicial. El cambio sigue siendo obligatorio al ingresar por el método normal.</span></div></>}
               </div>}
             </div>
             {googleFormError&&<p className="field-error" role="alert">{googleFormError}</p>}
