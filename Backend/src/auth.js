@@ -39,7 +39,8 @@ export async function requireAuth(req,res,next) {
       return res.status(401).json({ error:'La sesión ha expirado' });
     const user = await readUser(decoded.sub);
     if (!user || user.status !== 'Activo') return res.status(401).json({ error:'Cuenta inactiva' });
-    req.auth = { user, sessionId: session[0].id, expiresAt: decoded.exp * 1000 };
+    if (decoded.authMethod === 'google') user.mustChangePassword = false;
+    req.auth = { user, authMethod: decoded.authMethod === 'google' ? 'google' : 'password', sessionId: session[0].id, expiresAt: decoded.exp * 1000 };
     next();
   } catch (e) {
     if (e.name === 'TokenExpiredError' || e.name === 'JsonWebTokenError') return res.status(401).json({error:'Sesión inválida o expirada'});
@@ -52,7 +53,7 @@ export function requireAdmin(req,res,next) {
   next();
 }
 const sessionSeconds = 2*60*60;
-const createToken = (id) => jwt.sign({}, jwtSecret, { algorithm:'HS256', subject:String(id), jwtid:randomUUID(), issuer:'semarnat-backend', audience:'semarnat-web', expiresIn:sessionSeconds });
+const createToken = (id, method = 'password') => jwt.sign({ authMethod: method }, jwtSecret, { algorithm:'HS256', subject:String(id), jwtid:randomUUID(), issuer:'semarnat-backend', audience:'semarnat-web', expiresIn:sessionSeconds });
 
 authRouter.post('/login',async(req,res,next)=>{
   let stage = 'consulta de usuario';
@@ -178,10 +179,10 @@ authRouter.get('/google/callback',async(req,res)=>{
   stage='authorization';
   conn=await pool.getConnection();await conn.beginTransaction();
   const [rows]=await conn.execute('SELECT g.usuario_id,g.google_sub,u.estado,u.cambiar_password FROM usuario_google g JOIN usuarios u ON u.id=g.usuario_id WHERE g.correo_google=? AND g.habilitado=1 FOR UPDATE',[claims.email.toLowerCase()]);
-  const row=rows[0];if(!row)reject('EMAIL_NOT_ENABLED');if(row.estado!=='ACTIVO')reject('USER_INACTIVE');if(Number(row.cambiar_password)!==0)reject('PASSWORD_CHANGE_REQUIRED');if(row.google_sub&&row.google_sub!==claims.sub)reject('IDENTITY_MISMATCH');
+  const row=rows[0];if(!row)reject('EMAIL_NOT_ENABLED');if(row.estado!=='ACTIVO')reject('USER_INACTIVE');if(row.google_sub&&row.google_sub!==claims.sub)reject('IDENTITY_MISMATCH');
   stage='session_creation';
   await conn.execute('UPDATE usuario_google SET google_sub=? WHERE usuario_id=?',[claims.sub,row.usuario_id]);
-  const token=createToken(row.usuario_id);
+  const token=createToken(row.usuario_id,'google');
   const [{insertId:sessionId}]=await conn.execute('INSERT INTO sesiones(usuario_id,token_hash,expira_en) VALUES (?,SHA2(?,256),DATE_ADD(NOW(), INTERVAL 2 HOUR))',[row.usuario_id,token]);
   await conn.execute('INSERT INTO auditoria(actor_id,entidad,entidad_id,accion,detalle) VALUES (?,?,?,?,?)',[row.usuario_id,'sesiones',sessionId,'INICIO_GOOGLE','{}']);
   await conn.commit();try{await recordSessionActivity({user:{id:row.usuario_id},sessionId});}catch{}
