@@ -33,7 +33,7 @@ export async function requireAuth(req,res,next) {
     if (!raw) return res.status(401).json({ error: 'Inicia sesión para continuar' });
     const decoded = jwt.verify(raw,jwtSecret,{ algorithms:['HS256'], issuer:'semarnat-backend', audience:'semarnat-web' });
     const [session] = await pool.execute(
-      'SELECT id,usuario_id FROM sesiones WHERE token_hash=SHA2(?,256) AND revocado_en IS NULL AND expira_en>NOW() LIMIT 1',
+      `SELECT s.id,s.usuario_id FROM sesiones s WHERE s.token_hash=SHA2(?,256) AND s.revocado_en IS NULL AND s.expira_en>NOW() AND COALESCE((SELECT MAX(a.ultima_actividad_utc) FROM usuario_actividad_sesion a WHERE a.sesion_id=s.id), DATE_SUB(UTC_TIMESTAMP(), INTERVAL 41 MINUTE)) > DATE_SUB(UTC_TIMESTAMP(), INTERVAL 40 MINUTE) LIMIT 1`,
       [raw]);
     if (!session.length || Number(session[0].usuario_id) !== Number(decoded.sub))
       return res.status(401).json({ error:'La sesión ha expirado' });
@@ -80,6 +80,7 @@ authRouter.post('/login',async(req,res,next)=>{
     res.json({user});
   } catch(e){next(e);} finally { clearTimeout(slowLogin); }
 });
+authRouter.post('/idle-activity',requireAuth,async(req,res,next)=>{try{await recordSessionActivity(req.auth);res.json({ok:true});}catch(e){next(e);}});
 authRouter.get('/me',requireAuth,(req,res)=>res.json({user:req.auth.user}));
 const preferenceBackgrounds=new Set(['institutional','white','gray','slate','black','blue']);
 async function readWorkspacePreferences(userId){
