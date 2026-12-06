@@ -12,7 +12,8 @@ export function manualFor(role: Role, modules: readonly string[], permissions: r
   };
 
   add("inicio", "sesion", "Sesión, Inicio y ayuda", [
-    "Entra con tu correo institucional y contraseña. Si el sistema solicita cambiarla, completa ese paso para continuar.",
+    "Entra con tu correo registrado y contraseña. Si el sistema solicita cambiarla, completa ese paso para continuar.",
+    "Si el administrador autorizó tu cuenta Google y el servicio está configurado, puedes usar Iniciar sesión con Google después de cambiar la contraseña inicial. Selecciona exactamente el correo autorizado; conserva tus roles y permisos.",
     "En Inicio revisa Actividad reciente y Pendientes operativos. Pulsa un movimiento para abrir el módulo asociado cuando esté disponible.",
     "Abre un módulo desde el menú lateral. Puedes contraer el menú en escritorio o abrirlo desde el botón de navegación en una pantalla pequeña.",
     "Usa la lupa de la barra superior para buscar por folio, código o asunto. Selecciona un resultado autorizado para abrir su módulo.",
@@ -136,6 +137,8 @@ export function manualFor(role: Role, modules: readonly string[], permissions: r
     add("administracion", "admin-usuarios", "Administración · Usuarios", [
       "Abre Usuarios. Busca por nombre o correo y revisa área, estado y roles desde el detalle.",
       "Para una cuenta nueva, captura el nombre, apellidos, correo y área. Asigna sus roles y completa los requisitos que muestra el formulario.",
+      "Antes de registrar, abre Configurar cuenta Google en Método de acceso. Marca Permitir acceso con Google; revisa el correo autocompletado, corrígelo si corresponde y escribe el motivo obligatorio. Guarda el usuario.",
+      "Filtra por Normal o Normal y Google. Para una cuenta existente, usa Configurar acceso Google en sus acciones. Solo las cuentas expresamente autorizadas y activas pueden acceder mediante Google.",
       "Para una cuenta existente, abre Editar o Permisos según la acción necesaria. Revisa los datos y guarda.",
     ]);
     add("administracion", "admin-areas", "Administración · Áreas, permisos y seguimiento", [
