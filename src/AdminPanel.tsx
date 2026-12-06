@@ -114,7 +114,7 @@ function UserForm({
 }: {
   editing: UserRecord | null;
   onCancel: () => void;
-  onSave: (user: UserRecord) => void;
+  onSave: (user: UserRecord, googleAccess?: {email:string;reason:string;enabled:true}) => void;
   saveError: string;
   isSaving: boolean;
   onErrorClear: () => void;
@@ -138,6 +138,7 @@ function UserForm({
       : emptyForm,
   );
   const [errors, setErrors] = useState<FieldErrors>({});
+  const [googleOpen,setGoogleOpen]=useState(false),[googleEnabled,setGoogleEnabled]=useState(false),[googleEmail,setGoogleEmail]=useState(''),[googleReason,setGoogleReason]=useState(''),[googleFormError,setGoogleFormError]=useState('');
 
   const update = <K extends keyof UserFormState>(field: K, value: UserFormState[K]) => {
     setForm((current) => ({ ...current, [field]: value }));
@@ -184,6 +185,9 @@ function UserForm({
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (isSaving || !validate()) return;
+    setGoogleFormError('');
+    const address=(googleEmail.trim()||form.email.trim()).toLowerCase();
+    if(!editing&&googleEnabled&&(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address)||!googleReason.trim())){setGoogleFormError('Indica un correo Google válido y el motivo de autorización.');setGoogleOpen(true);return;}
     onSave({
       id: editing?.id ?? `USR-${String(users.length + 1).padStart(3, "0")}`,
       title: form.title.trim(),
@@ -196,7 +200,7 @@ function UserForm({
       status: form.status,
       password: editing?.password ?? form.password,
       mustChangePassword: editing?.mustChangePassword ?? true,
-    });
+    }, !editing&&googleEnabled?{email:address,reason:googleReason.trim(),enabled:true}:undefined);
   };
 
   return (
@@ -368,6 +372,7 @@ function UserForm({
             {errors.roles && <p className="field-error">{errors.roles}</p>}
           </div>
 
+          {!editing&&<div className="form-section"><div className="form-section__title"><span>04</span><div><h3>Método de acceso</h3><p>Normal por defecto. Google es opcional.</p></div></div><button type="button" className="button button--secondary" aria-expanded={googleOpen} onClick={()=>setGoogleOpen(v=>!v)}><ShieldCheck size={17}/> Configurar cuenta Google {googleEnabled?" · Habilitada":""}</button>{googleOpen&&<div style={{display:"grid",gap:10,marginTop:12}}><label><input type="checkbox" checked={googleEnabled} onChange={e=>setGoogleEnabled(e.target.checked)}/> Permitir acceso con Google</label>{googleEnabled&&<><label className="input-field"><span>Correo Google autorizado</span><input type="email" value={googleEmail} placeholder={form.email||"Correo registrado"} onChange={e=>setGoogleEmail(e.target.value)}/></label><small>Si lo dejas vacío, se utilizará el correo registrado del usuario.</small><label className="input-field"><span>Motivo de autorización</span><textarea maxLength={500} value={googleReason} onChange={e=>setGoogleReason(e.target.value)}/></label><small>Se conserva el acceso normal. El usuario deberá cambiar su contraseña inicial antes de acceder con Google.</small></>}</div>}{googleFormError&&<p className="field-error" role="alert">{googleFormError}</p>}</div>}
           <div className="form-actions">
             <Button className="button--secondary" onClick={onCancel}>{uiLabel("Cancelar")}</Button>
             <button className="button button--primary" type="submit" disabled={isSaving} aria-busy={isSaving}>
@@ -689,9 +694,7 @@ function UsersList({
             ))}
           </select>
         </label>
-      </div>
-
-      <div className="table-filters"><label className="filter-select"><select aria-label="Método de acceso" value={googleFilter} onChange={e=>{setGoogleFilter(e.target.value);setPage(1);}}><option value="">Todos los métodos de acceso</option><option value="google">Google y contraseña</option><option value="password">Solo contraseña</option></select></label></div>
+        <label className="filter-select"><KeyRound size={16}/><select aria-label="Método de acceso" value={googleFilter} onChange={e=>{setGoogleFilter(e.target.value);setPage(1);}}><option value="">Todos los métodos de acceso</option><option value="google">Normal y Google</option><option value="password">Normal</option></select></label></div>
       {migrationRequired&&<p className="system-muted">Google: pendiente instalar la tabla de autorización.</p>}
       {googleError&&!googleUser&&<p role="alert">{googleError}</p>}
       <div className="table-scroll">
@@ -978,7 +981,7 @@ export default function AdminPanel({
   const [saveError, setSaveError] = useState("");
   const [isSaving, setIsSaving] = useState(false);
 
-  const saveUser = async (user: UserRecord) => {
+  const saveUser = async (user: UserRecord,googleAccess?:{email:string;reason:string;enabled:true}) => {
     if (isSaving) return;
     const exists = users.some((item) => item.id === user.id);
     if (!await confirm({
@@ -991,7 +994,7 @@ export default function AdminPanel({
     setSaveError("");
     setToast("");
     try {
-      const saved = await usersApi.save(user);
+      const saved = await usersApi.save(user,googleAccess);
       onUsersChange(exists ? users.map((item) => (item.id === saved.id ? saved : item)) : [saved,...users]);
       setToast(exists ? "Usuario actualizado correctamente." : "Usuario registrado correctamente.");
       setView("list");
