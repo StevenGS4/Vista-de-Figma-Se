@@ -14,7 +14,7 @@ export default function SystemPanel(){
  const [expanded,setExpanded]=useState(false);
  const panel=useRef<HTMLElement>(null);
  useEffect(()=>{const sync=()=>setExpanded(document.fullscreenElement===panel.current);document.addEventListener("fullscreenchange",sync);return()=>document.removeEventListener("fullscreenchange",sync);},[]);
- async function toggleFullscreen(){try{if(document.fullscreenElement===panel.current)await document.exitFullscreen();else await panel.current?.requestFullscreen();}catch{setExpanded(v=>!v);}}
+ async function toggleFullscreen(){if(expanded&&!document.fullscreenElement){setExpanded(false);return;}try{if(document.fullscreenElement===panel.current)await document.exitFullscreen();else if(panel.current?.requestFullscreen)await panel.current.requestFullscreen();else setExpanded(true);}catch{setExpanded(v=>!v);}}
  useEffect(()=>{if(!expanded)return;const escape=(e:KeyboardEvent)=>{if(e.key==="Escape"&&!document.fullscreenElement)setExpanded(false);};window.addEventListener("keydown",escape);return()=>window.removeEventListener("keydown",escape);},[expanded]);
  const [schema,setSchema]=useState<SystemSchema|null>(null),[error,setError]=useState(""),[loading,setLoading]=useState(false),[revision,setRevision]=useState(0);
  useEffect(()=>{if(layer!=="mysql")return;let active=true;setLoading(true);setError("");systemApi.schema().then(value=>{if(active){setSchema(value);setTable(t=>value.tables.some(r=>r.name===t&&r.kind==="BASE TABLE")?t:value.tables.find(r=>r.kind==="BASE TABLE")?.name||"");}}).catch(e=>{if(active){setSchema(null);setError(e instanceof Error?e.message:"No se pudo consultar MySQL");}}).finally(()=>{if(active)setLoading(false);});return()=>{active=false;};},[layer,revision]);
