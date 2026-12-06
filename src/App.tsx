@@ -1,3 +1,4 @@
+import "./googleLogin.css";
 import { useLocalizedLabels } from "./interfaceLabels";
 import { WorkspacePreferencesProvider, useInterfaceText, useWorkspacePreferences } from "./WorkspacePreferences";
 import { useLiveConnection, useLiveRevision } from "./liveEvents";
@@ -371,7 +372,14 @@ function Login({ onLogin }: { onLogin: (user: UserRecord) => void }) {
                 {loading ? "Verificando acceso…" : "Iniciar sesión"}
               </button>
             </form>
-            <div style={{marginTop:12}}><button type="button" className="button button--secondary" style={{width:"100%",justifyContent:"center"}} disabled={!googleEnabled||loading} onClick={()=>window.location.assign(googleAccessApi.startUrl)}>Iniciar sesión con Google</button>{!googleEnabled&&<small>Google pendiente de configuración institucional.</small>}</div>
+            <div className="google-login">
+              <div className="google-login-divider"><span/> <span>o</span> <span/></div>
+              <button type="button" className="google-login-button" disabled={!googleEnabled||loading} onClick={()=>window.location.assign(googleAccessApi.startUrl)}>
+                <svg aria-hidden="true" width="20" height="20" viewBox="0 0 48 48"><path fill="#4285F4" d="M43.6 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h11a9.4 9.4 0 0 1-4.1 6.2v5h6.7c3.9-3.6 6-8.8 6-14.9Z"/><path fill="#34A853" d="M24 44c5.5 0 10.1-1.8 13.6-4.9l-6.7-5c-1.8 1.2-4.1 1.9-6.9 1.9-5.3 0-9.8-3.6-11.4-8.4H5.7v5.2A20 20 0 0 0 24 44Z"/><path fill="#FBBC05" d="M12.6 27.6a12 12 0 0 1 0-7.2v-5.2H5.7a20 20 0 0 0 0 17.6Z"/><path fill="#EA4335" d="M24 12c3 0 5.7 1 7.8 3.1l5.8-5.8A19.2 19.2 0 0 0 24 4 20 20 0 0 0 5.7 15.2l6.9 5.2C14.2 15.6 18.7 12 24 12Z"/></svg>
+                <span>Iniciar sesión con Google</span>
+              </button>
+              {!googleEnabled&&<p className="google-login-note">Acceso con Google no disponible. Pendiente de configuración del servicio.</p>}
+            </div>
             <div className="restricted-note">
               <ShieldCheck size={16} />
               <span>
