@@ -1,5 +1,5 @@
-import { useEffect, useSyncExternalStore } from "react";
-import { liveEventsUrl } from "./api";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { liveEventsUrl, transferApi } from "./api";
 
 const topics = ["records", "transfers", "loans", "notices", "users", "catalog", "activity", "disposals", "settings"] as const;
 type Topic = typeof topics[number];
@@ -46,4 +46,24 @@ export function useLiveConnection(userId?: string) {
       window.clearTimeout(scheduled);
     };
   }, [userId]);
+}
+
+export function useLoanTestMode() {
+  const revision = useLiveRevision("settings");
+  const [enabled, setEnabled] = useState(false);
+  useEffect(() => {
+    let active = true;
+    let sequence = 0;
+    const refresh = () => {
+      const request = ++sequence;
+      transferApi.settings().then(({testMode}) => {
+        if (active && request === sequence) setEnabled(testMode === true);
+      }).catch(() => { if (active && request === sequence) setEnabled(false); });
+    };
+    refresh();
+    window.addEventListener("focus", refresh);
+    const timer = window.setInterval(refresh, 30000);
+    return () => { active = false; window.removeEventListener("focus", refresh); window.clearInterval(timer); };
+  }, [revision]);
+  return enabled;
 }
