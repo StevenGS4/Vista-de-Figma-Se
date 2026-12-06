@@ -20,3 +20,9 @@
 .google-access-note{display:flex;align-items:flex-start;gap:8px;padding:9px 11px;border-radius:6px;background:rgba(35,91,71,.07);font-size:11px;line-height:1.5;color:inherit}
 .google-access-note svg{flex:none;color:#235b47}
 @media(max-width:650px){.google-access-fields{grid-template-columns:1fr}.google-access-header{gap:8px}.google-access-toggle{width:100%;justify-content:space-between}}
+
+.google-access-modal.modal{width:min(520px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto}
+.google-access-modal-body{display:grid;gap:16px}
+.google-access-modal-user{display:flex;align-items:center;gap:10px;padding:12px;border:1px solid var(--gray-300,#d4dcd7);border-radius:8px;background:rgba(35,91,71,.05)}
+.google-access-modal-user>svg{flex:none;color:#235b47}.google-access-modal-user>div{display:grid;gap:3px;flex:1;min-width:0;overflow-wrap:anywhere}.google-access-modal-user strong{font-size:13px}.google-access-modal-user small{font-size:11px;color:var(--gray-600,#59655e)}
+.google-access-modal-fields{grid-template-columns:minmax(0,1fr);gap:12px}.google-access-modal .modal__footer{display:flex;justify-content:flex-end;gap:8px}
