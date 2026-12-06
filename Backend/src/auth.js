@@ -171,6 +171,7 @@ authRouter.get('/google/callback',async(req,res)=>{
   if(!key)throw Error('unknown key');
   const claims=jwt.verify(id_token,createPublicKey({key,format:'jwk'}),{algorithms:['RS256'],issuer:['https://accounts.google.com','accounts.google.com'],audience:c.id});
   if(claims.nonce!==flow.nonce||claims.email_verified!==true||typeof claims.email!=='string'||typeof claims.sub!=='string'||!claims.sub||!claims.exp||(claims.azp&&claims.azp!==c.id))throw Error('invalid identity');
+  if(!claims.email.toLowerCase().endsWith('@gmail.com')&&(!claims.hd||claims.email.toLowerCase().split('@').pop()!==String(claims.hd).toLowerCase()))throw Error('email not authoritative');
   conn=await pool.getConnection();await conn.beginTransaction();
   const [rows]=await conn.execute('SELECT g.usuario_id,g.google_sub,u.estado,u.cambiar_password FROM usuario_google g JOIN usuarios u ON u.id=g.usuario_id WHERE g.correo_google=? AND g.habilitado=1 FOR UPDATE',[claims.email.toLowerCase()]);
   const row=rows[0];if(!row||row.estado!=='ACTIVO'||row.cambiar_password||(row.google_sub&&row.google_sub!==claims.sub))throw Error('not authorized');
