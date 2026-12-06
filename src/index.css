@@ -9881,3 +9881,12 @@
 .loan-grace-countdown > div { display:grid; justify-items:center; gap:3px; padding:8px 2px; border:1px solid currentColor; border-radius:6px; background:var(--work-panel, #faf9f6); color:var(--work-fg, #20362d); }
 .loan-grace-countdown strong { font-size:clamp(1rem,3vw,1.35rem); line-height:1.1; font-variant-numeric:tabular-nums; }
 .loan-grace-countdown small { font-size:.68rem; overflow-wrap:anywhere; }
+
+/* Luminosidad de la aplicación; el filtro raíz incluye las ventanas emergentes. */
+html:has(body[data-work-palette]) { filter: brightness(var(--workspace-brightness, 1)); }
+.workspace-brightness-control { display:grid; gap:7px; min-width:0; }
+.workspace-brightness-control > label { display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:.82rem; font-weight:650; }
+.workspace-brightness-control output { font-variant-numeric:tabular-nums; color:var(--work-link, #246453); }
+.workspace-brightness-slider { display:flex; align-items:center; gap:10px; color:var(--work-muted, #526760); }
+.workspace-brightness-slider input { flex:1; min-width:0; width:100%; accent-color:var(--work-link, #246453); cursor:pointer; }
+.workspace-brightness-control small { color:var(--work-muted, #526760); font-size:.72rem; }
