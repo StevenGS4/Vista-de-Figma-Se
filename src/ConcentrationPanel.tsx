@@ -2,6 +2,7 @@ import { useLocalizedLabels } from "./interfaceLabels";
 import { FormEvent, ReactNode, useEffect, useId, useMemo, useState } from "react";
 import {
   Archive,
+  Download,
   ArrowLeft,
   CalendarDays,
   Check,
@@ -25,7 +26,7 @@ import "./disposedArchive.css";
 import ConcentrationDirectory from "./ConcentrationDirectory";
 import RowActionsMenu from "./RowActionsMenu";
 import { Role, UserRecord, areaName, areas } from "./data";
-import { concentrationApi } from "./api";
+import { concentrationApi, disposalApi } from "./api";
 import PhysicalLocationFields, { hasPhysicalAddress, roomId, usePhysicalRooms } from "./PhysicalLocationFields";
 import LocationShelf from "./LocationShelf";
 import {
@@ -154,6 +155,11 @@ function DisposedArchive({ initialSearch = "", records }: {
   const [section, setSection] = useState("");
   const [cadido, setCadido] = useState("");
   const [cadidoYear, setCadidoYear] = useState("");
+  const [year,setYear]=useState("");
+  const [exportOpen,setExportOpen]=useState(false);
+  const [exportScope,setExportScope]=useState<"filtered"|"all">("filtered");
+  const [exportBusy,setExportBusy]=useState(false);
+  const [exportError,setExportError]=useState("");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [recentOnly, setRecentOnly] = useState(false);
@@ -170,6 +176,7 @@ function DisposedArchive({ initialSearch = "", records }: {
       if (seen.has(record.id) || (area && record.areaId !== area) ||
         (section && record.cadidoSectionId !== section) || (cadido && record.cadidoCode !== cadido) ||
         (cadidoYear && record.cadidoYear !== cadidoYear) ||
+        (year && date.slice(0,4)!==year) ||
         (from && (!date || date < from)) || (to && (!date || date > to)) ||
         !terms.every(term => [record.recordNumber, record.archiveClassificationCode,
           record.cadidoCode, record.cadidoSeriesName, record.title, record.description, areaName(record.areaId)]
@@ -182,7 +189,7 @@ function DisposedArchive({ initialSearch = "", records }: {
     }
     const matching = [...groups].map(([id, items]) => ({ id, header: items[0], records: items }));
     return recentOnly ? matching.slice(0,5) : matching;
-  }, [records, search, area, section, cadido, cadidoYear, recentOnly, from, to]);
+  }, [records, search, area, section, cadido, cadidoYear, recentOnly, from, to, year]);
 
   const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
   const currentPage = Math.min(page, pageCount);
@@ -194,7 +201,11 @@ function DisposedArchive({ initialSearch = "", records }: {
     (!cadidoYear || record.cadidoYear === cadidoYear) && (!section || record.cadidoSectionId === section)
   ).map(record => record.cadidoCode))].sort();
   const editions = [...new Set(records.map(record => record.cadidoYear || "").filter(Boolean))].sort();
-  const hasFilters = Boolean(search || area || section || cadido || cadidoYear || recentOnly || from || to);
+  const years=[...new Set(records.map(r=>disposedDate(r).slice(0,4)).filter(y=>/^\d{4}$/.test(y)))].sort().reverse();
+  const filteredIds=[...new Set(filtered.flatMap(group=>group.records.map(r=>r.id)))];
+  const totalIds=new Set(records.map(r=>r.id)).size;
+  const hasFilters = Boolean(search || area || section || cadido || cadidoYear || recentOnly || from || to || year);
+  const download=async()=>{setExportBusy(true);setExportError("");try{await disposalApi.downloadArchive(exportScope==="all"?null:filteredIds);setExportOpen(false);}catch(e){setExportError(e instanceof Error?e.message:"No se pudo descargar el listado.");}finally{setExportBusy(false);}};
 
   const clear = () => {
     setSearch("");
@@ -202,6 +213,7 @@ function DisposedArchive({ initialSearch = "", records }: {
     setSection("");
     setCadido("");
     setCadidoYear("");
+    setYear("");
     setRecentOnly(false);
     setFrom("");
     setTo("");
@@ -216,8 +228,9 @@ function DisposedArchive({ initialSearch = "", records }: {
           <h2>{uiLabel("Expedientes dados de baja")}</h2>
           <p>{uiLabel("Consulta el historial por sección y serie documental.")}</p>
         </div>
-        <span className="access-chip"><Archive size={15} />{uiLabel("Series documentales")}</span>
+        <div className="disposed-archive__heading-actions"><span className="access-chip"><Archive size={15} />{uiLabel("Series documentales")}</span><button type="button" className="button button--primary" disabled={!totalIds} onClick={()=>{setExportScope("filtered");setExportError("");setExportOpen(true);}}><Download size={16}/>{uiLabel("Descargar listado de bajas")}</button></div>
       </div>
+      {exportOpen && <div className="modal-backdrop"><section className="modal disposed-export-modal" role="dialog" aria-modal="true" aria-labelledby="disposed-export-title"><h3 id="disposed-export-title">{uiLabel("Descargar listado de bajas")}</h3><p>{uiLabel("Elige el alcance del listado Excel. Se incluyen todas las páginas de la selección.")}</p><label><input type="radio" name="disposed-export" checked={exportScope==="filtered"} onChange={()=>setExportScope("filtered")} disabled={exportBusy}/> {uiLabel("Resultados filtrados")} · {filteredIds.length} {uiLabel("expedientes")}</label><label><input type="radio" name="disposed-export" checked={exportScope==="all"} onChange={()=>setExportScope("all")} disabled={exportBusy}/> {uiLabel("Historial completo")} · {totalIds} {uiLabel("expedientes")}</label>{exportError&&<p role="alert">{exportError}</p>}<div className="disposed-archive__heading-actions"><button className="button button--secondary" disabled={exportBusy} onClick={()=>setExportOpen(false)}>{uiLabel("Cancelar")}</button><button className="button button--primary" disabled={exportBusy||!(exportScope==="all"?totalIds:filteredIds.length)} onClick={()=>void download()}><Download size={16}/>{uiLabel("Descargar Excel")}</button></div></section></div>}
       <section className="surface records-table-card disposed-archive">
         <div className="records-filter-head disposed-archive__head">
           <div>
@@ -281,6 +294,7 @@ function DisposedArchive({ initialSearch = "", records }: {
               </select>
             </span>
           </label>
+          <label className="disposed-archive__select-label"><span>{uiLabel("Año de baja")}</span><span className="filter-select"><select value={year} onChange={e=>{setYear(e.target.value);setPage(1);}}><option value="">{uiLabel("Todos los años")}</option>{years.map(y=><option key={y} value={y}>{y}</option>)}</select></span></label>
           <label className="filter-date">{uiLabel("Desde")}
             <input type="date" value={from} onChange={event => { setFrom(event.target.value); setPage(1); }} />
           </label>
