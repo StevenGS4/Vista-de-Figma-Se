@@ -11,7 +11,7 @@ export default function OverdueLoanReminder({reminders,onClose}:{reminders:(Loan
   const [seconds,setSeconds]=useState(30);
   const [now,setNow]=useState(() => new Date());
   useEffect(() => {
-    const timer=window.setInterval(() => setNow(new Date()), 15_000);
+    const timer=window.setInterval(() => setNow(new Date()), 1000);
     return () => window.clearInterval(timer);
   }, []);
   useEffect(()=>{
@@ -38,6 +38,8 @@ export default function OverdueLoanReminder({reminders,onClose}:{reminders:(Loan
       <p>{label("Lleva los expedientes que aún faltan al Archivo de Concentración para registrar su devolución.")}</p>
       {reminders.map(reminder => {
         const grace=loanGracePeriod(reminder.dueDate,now);
+        const remaining=Math.ceil(grace.remainingMs/1000);
+        const units=[{value:Math.floor(remaining/86400),name:'Días'},{value:Math.floor(remaining/3600)%24,name:'Horas'},{value:Math.floor(remaining/60)%60,name:'Minutos'},{value:remaining%60,name:'Segundos'}];
         return <section className="loan-overdue-report" key={reminder.id}>
           <div className="loan-overdue-report-header">
             <h3>{label("Expedientes por devolver")}</h3>
@@ -55,10 +57,16 @@ export default function OverdueLoanReminder({reminders,onClose}:{reminders:(Loan
           <dl className="loan-overdue-report-details">
             <div><dt>{label("Fecha prevista de devolución")}</dt><dd>{formatCivilDate(reminder.dueDate, "—")}</dd></div>
             <div><dt>{label("Límite para devolver")}</dt><dd>{formatCivilDate(grace.deadline, "—")} · {loanOfficeHours.closes} h</dd></div>
-            <div><dt>{label("Días restantes")}</dt><dd>{grace.daysLeft}</dd></div>
           </dl>
-          <p>{grace.expired ? label("El plazo venció. Los expedientes pendientes figuran como no entregados en tu historial.")
-            : `${label("Tienes un plazo de")} ${loanGraceDays} ${label("días naturales desde el vencimiento. Si no devuelves los expedientes, quedarán registrados como no entregados en tu historial.")}`}</p>
+          <div className={"loan-grace-warning"+(grace.expired?" loan-grace-warning--expired":"")}>
+            <h4><TriangleAlert size={16} aria-hidden="true"/>{label(grace.expired?"Plazo agotado":"Tiempo restante para devolver")}</h4>
+            {grace.deadline && <div className="loan-grace-countdown" role="timer" aria-live="off">
+              {units.map(unit=><div key={unit.name}><strong>{String(unit.value).padStart(2,"0")}</strong><small>{label(unit.name)}</small></div>)}
+            </div>}
+            <p>{grace.expired ? label("El plazo venció. Los expedientes pendientes quedan sujetos al registro como No entregados en tu historial.")
+              : grace.deadline ? `${label("Dispones de")} ${loanGraceDays} ${label("días naturales desde el vencimiento. Si no devuelves los expedientes antes del límite, se registrarán como No entregados en tu historial de préstamos.")}`
+              : label("No se pudo determinar el plazo de devolución.")}</p>
+          </div>
         </section>;
       })}
     </div>
