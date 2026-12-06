@@ -424,7 +424,7 @@ async function save(req,res,next,editing=false){
     FROM inventarios WHERE id=?`,[inv.id]);
    if(!isAdmin)for(const row of rows)row.inventoryDate=oldHeader.originalDate;
    else await conn.execute('UPDATE inventarios SET fecha_elaboracion=? WHERE id=?',[date(header.inventoryDate,true),inventoryId]);
-   const [oldRows]=await conn.execute("SELECT id,consecutivo,domicilio_resguardo FROM expedientes WHERE inventario_id=? AND deleted_at IS NULL AND etapa='TRAMITE' ORDER BY consecutivo,id FOR UPDATE",[inventoryId]);
+   const [oldRows]=await conn.execute(`SELECT e.id,e.consecutivo,e.domicilio_resguardo FROM expedientes e WHERE e.inventario_id=? AND e.deleted_at IS NULL AND e.etapa='TRAMITE' AND NOT ${activeTransferExists} ORDER BY e.consecutivo,e.id FOR UPDATE`,[inventoryId]);
    const addresses=new Map(oldRows.map(row=>[rowId(row.id),row.domicilio_resguardo]));
    for(const row of rows)row.archiveAddress=addresses.has(row.id)?addresses.get(row.id):oldRows[0]?.domicilio_resguardo;
    const oldIds=new Set(oldRows.map(r=>r.id));
@@ -436,12 +436,7 @@ async function save(req,res,next,editing=false){
        supplied.add(id);
      }
    }
-   for(const id of oldIds){
-     if(supplied.has(id))continue;
-     await ensureNoHistory(conn,[id]);
-     await conn.execute('UPDATE expedientes SET deleted_at=NOW(),deleted_by=? WHERE id=? AND inventario_id=? AND deleted_at IS NULL',[user.id,id,inventoryId]);
-     await audit(conn,user.id,'expedientes',id,'MOVER_PAPELERA',JSON.stringify({folio,via:'EDICION'}));
-   }
+   // Guardar no elimina registros omitidos; la papelera tiene su propia ruta explícita.
   }else{
    const cat=await resolveCatalog(conn,header,user,mode);
    if(!isAdmin && cat.editionYear!==await latestCadidoYear(conn,user.areaId))
@@ -539,7 +534,7 @@ async function save(req,res,next,editing=false){
   }
   await conn.execute('INSERT INTO auditoria(actor_id,entidad,entidad_id,accion,detalle) VALUES (?,?,?,?,?)',
     [user.id,'inventarios',inventoryId,editing?'ACTUALIZAR':'CREAR',JSON.stringify({folio,expedientes:rows.length})]);
-  const saved=await readRecords(conn,'WHERE i.id=?',[inventoryId]);
+  const saved=await readRecords(conn,`WHERE i.id=? AND e.etapa='TRAMITE' AND NOT ${activeTransferExists}`,[inventoryId]);
   await conn.commit();
   res.status(editing?200:201).json({folio,records:saved});
  }catch(error){
