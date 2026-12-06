@@ -1,3 +1,4 @@
+import { createPortal } from "react-dom";
 import "./googleAccess.css";
 import {googleAccessApi,type GoogleAccount} from "./api";
 import { useConfirmAction } from "./useConfirmAction";
@@ -752,7 +753,7 @@ function UsersList({
                     {user.roles.length > 1 && <b>+{user.roles.length - 1}</b>}
                   </span>
                 </td>
-                <td>{googleAccounts.some(a=>a.userId===String(user.id)&&Boolean(a.enabled))?"Google y contraseña":"Contraseña"}</td>
+                <td>{googleAccounts.some(a=>a.userId===String(user.id)&&Boolean(a.enabled))?"Normal y Google":"Normal"}</td>
                 <td>
                   <StatusBadge status={user.status} />
                 </td>
@@ -801,7 +802,23 @@ function UsersList({
           </div>
         )}
       </div>
-      {googleUser&&<div role="dialog" aria-label="Configurar acceso Google" className="surface" style={{padding:16,margin:12,border:"1px solid var(--gray-300)"}}><h3>Configurar acceso · {fullName(googleUser)}</h3><p>La contraseña tradicional permanece habilitada. Se autoriza únicamente el correo indicado, institucional o personal.</p><label className="form-field"><span>Correo Google autorizado</span><input type="email" value={googleEmail} onChange={e=>setGoogleEmail(e.target.value)}/></label><label className="form-field"><span>Motivo de autorización o excepción</span><textarea value={googleReason} onChange={e=>setGoogleReason(e.target.value)} maxLength={500}/></label><label><input type="checkbox" checked={googleAllowed} onChange={e=>setGoogleAllowed(e.target.checked)}/> Permitir inicio de sesión con Google</label>{googleError&&<p role="alert">{googleError}</p>}<div style={{display:"flex",gap:8,marginTop:12}}><button type="button" className="button button--secondary" disabled={googleBusy} onClick={()=>setGoogleUser(null)}>Cancelar</button><button type="button" className="button button--primary" disabled={googleBusy||migrationRequired||!googleEmail.trim()||!googleReason.trim()} onClick={async()=>{setGoogleBusy(true);setGoogleError("");try{await googleAccessApi.save(googleUser.id,googleEmail,googleAllowed,googleReason);await refreshGoogle();setGoogleUser(null);}catch(e){setGoogleError(e instanceof Error?e.message:"No se pudo guardar");}finally{setGoogleBusy(false);}}}>Guardar acceso</button></div></div>}
+      {googleUser && createPortal(
+        <div className="modal-backdrop" role="presentation">
+          <div className="modal google-access-modal" role="dialog" aria-modal="true" aria-labelledby="google-access-title" onKeyDown={e=>{if(e.key==="Escape"&&!googleBusy)setGoogleUser(null);}}>
+            <div className="modal__header"><div><span>Administración · Usuarios</span><h2 id="google-access-title">Configurar acceso Google</h2></div><button type="button" className="icon-action" aria-label="Cerrar" disabled={googleBusy} onClick={()=>setGoogleUser(null)}><X size={19}/></button></div>
+            <div className="modal__body google-access-modal-body">
+              <div className="google-access-modal-user"><ShieldCheck size={22}/><div><strong>{fullName(googleUser)}</strong><small>{googleUser.email}</small></div><span className="google-access-status" data-enabled={googleAllowed}>{googleAllowed?"Normal y Google":"Normal"}</span></div>
+              <label className="google-access-check"><input autoFocus type="checkbox" checked={googleAllowed} disabled={googleBusy} onChange={e=>setGoogleAllowed(e.target.checked)}/><span><strong>Permitir inicio de sesión con Google</strong><small>El acceso normal con contraseña permanece habilitado.</small></span></label>
+              <div className="google-access-fields google-access-modal-fields">
+                <label className="form-field"><span>Correo Google autorizado</span><input type="email" value={googleEmail} disabled={googleBusy} onChange={e=>setGoogleEmail(e.target.value)}/></label>
+                <label className="form-field"><span>Motivo de autorización o excepción</span><textarea rows={3} value={googleReason} disabled={googleBusy} onChange={e=>setGoogleReason(e.target.value)} maxLength={500}/><small className="google-access-count">{googleReason.length}/500 caracteres</small></label>
+              </div>
+              <div className="google-access-note"><LockKeyhole size={15}/><span>{googleAllowed?"Solo podrá acceder con Google el correo autorizado.":"Al guardar, se revocará el acceso con Google. La contraseña seguirá funcionando."}</span></div>
+              {googleError&&<p className="field-error" role="alert">{googleError}</p>}
+            </div>
+            <div className="modal__footer"><button type="button" className="button button--secondary" disabled={googleBusy} onClick={()=>setGoogleUser(null)}>Cancelar</button><button type="button" className="button button--primary" disabled={googleBusy||migrationRequired||!googleEmail.trim()||!googleReason.trim()} onClick={async()=>{setGoogleBusy(true);setGoogleError("");try{await googleAccessApi.save(googleUser.id,googleEmail,googleAllowed,googleReason);await refreshGoogle();setGoogleUser(null);}catch(e){setGoogleError(e instanceof Error?e.message:"No se pudo guardar");}finally{setGoogleBusy(false);}}}>Guardar acceso</button></div>
+          </div>
+        </div>,document.body)}
       <div className="pagination">
         <span>{uiLabel("Mostrando")}{" "}{visible.length ? (page - 1) * pageSize + 1 : 0}–
           {Math.min(page * pageSize, filtered.length)}{" "}{uiLabel("de")}{" "}{filtered.length}
