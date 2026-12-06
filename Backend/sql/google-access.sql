@@ -1,0 +1,8 @@
+CREATE TABLE IF NOT EXISTS usuario_google (
+ usuario_id BIGINT UNSIGNED NOT NULL PRIMARY KEY,
+ correo_google VARCHAR(254) NOT NULL UNIQUE,
+ google_sub VARCHAR(255) CHARACTER SET ascii COLLATE ascii_bin NULL UNIQUE,
+ habilitado TINYINT(1) NOT NULL DEFAULT 0,
+ motivo VARCHAR(500) NOT NULL,
+ CONSTRAINT fk_usuario_google_usuario FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
