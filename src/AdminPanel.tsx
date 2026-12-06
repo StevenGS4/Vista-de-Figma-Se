@@ -912,16 +912,16 @@ function TransferTestSettings() {
     {dialog}
     <header className="surface-heading">
       <div className="heading-icon"><FlaskConical size={22} aria-hidden="true" /></div>
-      <div><h3>{uiLabel("Modo de pruebas de transferencias")}</h3></div>
+      <div><h3>{uiLabel("Modo de pruebas")}</h3></div>
     </header>
-    <p>{uiLabel("Permite enviar inventarios recién registrados, incluso con expedientes abiertos o con el plazo AT pendiente. Las transferencias se guardan en esta misma base de datos.")}</p>
+    <p>{uiLabel("Permite enviar inventarios recién registrados, incluso con expedientes abiertos o con el plazo AT pendiente. También permite registrar préstamos y devoluciones sin restricciones de horario o día de la semana. Las operaciones se guardan en esta misma base de datos.")}</p>
     <label className="transfer-test-settings__switch">
       <input type="checkbox" role="switch" checked={mode === true} disabled={busy || mode === null}
         onChange={async event => {
           const enabled = event.target.checked;
           if (!await confirm({
             title:enabled ? "Activar modo de pruebas" : "Desactivar modo de pruebas",
-            message:enabled ? "Se permitirán transferencias sin cumplir los plazos habituales." : "Las transferencias volverán a validar sus plazos habituales.",
+            message:enabled ? "Se permitirán transferencias sin cumplir los plazos habituales y préstamos y devoluciones fuera del horario de atención." : "Las transferencias volverán a validar sus plazos habituales y los préstamos y devoluciones su horario de atención.",
             confirmText:enabled ? "Activar pruebas" : "Desactivar pruebas",
           })) return;
           setBusy(true);
