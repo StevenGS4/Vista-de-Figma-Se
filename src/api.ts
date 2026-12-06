@@ -499,3 +499,11 @@ export const physicalLayoutApi={
 
 export type SystemSchema={tables:{name:string;kind:string}[];columns:{tableName:string;name:string;type:string;nullable:string;columnKey:string}[];relations:{child:string;columnName:string;parent:string;parentColumn:string}[];triggers:{name:string;tableName:string;timing:string;event:string}[];routines:{name:string;kind:string}[];indexes:{tableName:string;name:string;columnName:string;nonUnique:number}[];events:{name:string;status:string}[];constraints:{tableName:string;name:string;kind:string}[];updatedAt:string};
 export const systemApi={schema:()=>request<SystemSchema>('/api/system/schema')};
+
+export type GoogleAccount={userId:string;email:string;enabled:boolean|number;reason:string};
+export const googleAccessApi={
+ status:()=>request<{enabled:boolean}>('/api/auth/google/status'),
+ startUrl:API_BASE+'/api/auth/google/start',
+ accounts:()=>request<{accounts:GoogleAccount[];migrationRequired?:boolean}>('/api/auth/google/accounts'),
+ save:(id:string,email:string,enabled:boolean,reason:string)=>request<{ok:boolean}>('/api/auth/google/accounts/'+encodeURIComponent(id),{method:'PUT',body:JSON.stringify({email,enabled,reason})})
+};
