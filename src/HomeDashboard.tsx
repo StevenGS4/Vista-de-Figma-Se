@@ -1,4 +1,4 @@
-import { isLoanOverdue } from "../Backend/src/loan-timing.js";
+import { isLoanOfficeOpen, isLoanOverdue } from "../Backend/src/loan-timing.js";
 import { useLocalizedLabels } from "./interfaceLabels";
 import { useInterfaceText } from "./WorkspacePreferences";
 import { tepicHour, formatTepicTimestamp } from "./tepicTime";
@@ -76,7 +76,8 @@ export default function HomeDashboard({user,role,allowedModules,onNavigate,onOpe
   const [activity,setActivity]=useState<HomeActivity[]>([]);
   const [loading,setLoading]=useState(true);
   const [error,setError]=useState("");
-  const [hour,setHour]=useState(tepicHour);
+  const [now,setNow]=useState(() => new Date());
+  const hour=tepicHour();
   useEffect(()=>{
     let alive=true;
     const refresh=async()=>{
@@ -88,8 +89,11 @@ export default function HomeDashboard({user,role,allowedModules,onNavigate,onOpe
     return ()=>{alive=false;};
   },[user.id,activityRevision]);
   useEffect(() => {
-    const clock = window.setInterval(() => setHour(tepicHour()),60000);
-    return () => window.clearInterval(clock);
+    const refresh = () => setNow(new Date());
+    const clock = window.setInterval(refresh,1000);
+    window.addEventListener("focus",refresh);
+    document.addEventListener("visibilitychange",refresh);
+    return () => { window.clearInterval(clock); window.removeEventListener("focus",refresh); document.removeEventListener("visibilitychange",refresh); };
   }, []);
 
   const canOpenDisposals = allowedModules.includes("bajas");
@@ -112,12 +116,12 @@ export default function HomeDashboard({user,role,allowedModules,onNavigate,onOpe
     proposal.status === "PROPUESTA" && (canResolve || proposal.areaId === user.areaId)) : [];
 
   const pending = allowedModules.includes("transferencias") ? assignedTransferTasks(user,role,transfers,permissions) : [];
-  const now = new Date();
-  const reminders = personalLoans.filter(loan => personalLoanTiming(loan,now).reminder);
+  const showLoanTasks = !canResolve || isLoanOfficeOpen(now);
+  const reminders = showLoanTasks ? personalLoans.filter(loan => personalLoanTiming(loan,now).reminder) : [];
   const lastInventory = allowedModules.includes("tramite") ? lastActiveInventory(user,records) : undefined;
   const lastInventoryCount = lastInventory ? records.filter(record => record.inventoryId === lastInventory.inventoryId &&
     record.stage === "Archivo de trámite" && !record.recordDeletedAt && !record.inventoryDeletedAt).length : 0;
-  const overdue = allowedModules.includes("prestamos")
+  const overdue = showLoanTasks && allowedModules.includes("prestamos")
     ? staffLoans.filter(loan => loan.status === "Activo" && isLoanOverdue(loan.expectedReturnDate, now))
     : [];
   return <div className="dashboard">
