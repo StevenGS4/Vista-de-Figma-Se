@@ -43,6 +43,7 @@ export type DocumentaryTransfer = {
   recordIds: string[];
   inventoryCount?: number;
   seriesNames?: string[];
+  archiveCodes?: string[];
   classification?: {section:string;sectionName:string;series:string;seriesName:string}[];
   pendingCancellation?: boolean;
   cancellationReason?: string;
