@@ -3,6 +3,7 @@ import { useLocalizedLabels } from "./interfaceLabels";
 import { useLiveRevision } from "./liveEvents";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { homeApi, usersApi, transferApi, type SessionActivityPeriod } from "./api";
+import SystemPanel from "./SystemPanel";
 import AdminInformationAccess from "./AdminInformationAccess";
 import AdminPhysicalLayout from "./AdminPhysicalLayout";
 import AreaControlPanel from "./AreaControlPanel";
@@ -42,7 +43,7 @@ import {
   roles,
 } from "./data";
 
-type AdminTab = "users" | "areas" | "permissions" | "activity" | "physical-layout" | "information-access" | "transfer-tests" | "new-cadido" | "tramite-info";
+type AdminTab = "users" | "areas" | "permissions" | "activity" | "physical-layout" | "information-access" | "transfer-tests" | "new-cadido" | "tramite-info" | "system";
 type AdminView = "list" | "form" | "detail";
 type FieldErrors = Partial<Record<keyof UserFormState | "roles", string>>;
 
@@ -1100,6 +1101,7 @@ export default function AdminPanel({
           <MapPin size={17} aria-hidden="true" />{" "}{uiLabel("Ubicación física")}</button>
         <button data-admin-tour-tab="transfer-tests" aria-selected={tab === "transfer-tests"} className={tab === "transfer-tests" ? "is-active" : ""}
           onClick={() => setTab("transfer-tests")} role="tab" type="button"><FlaskConical size={17} aria-hidden="true" />{uiLabel("Pruebas")}</button>
+        <button aria-selected={tab === "system"} className={tab === "system" ? "is-active" : ""} onClick={() => setTab("system")} role="tab" type="button">{uiLabel("Sistema")}</button>
       </div>
 
       {toast && (
@@ -1135,6 +1137,7 @@ export default function AdminPanel({
       {tab === "new-cadido" && <AdminCadidoPanel />}
       {tab === "tramite-info" && <AdminTramiteInfoPanel />}
       {tab === "transfer-tests" && <TransferTestSettings />}
+      {tab === "system" && <SystemPanel />}
       {tab === "activity" && <AreaControlPanel mode="admin" />}
       {tab === "physical-layout" && <AdminPhysicalLayout />}
       {tab === "information-access" && <AdminInformationAccess />}
