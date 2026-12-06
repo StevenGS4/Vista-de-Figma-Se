@@ -2,3 +2,20 @@
 .system-expand{display:grid;place-items:center;width:34px;height:34px;border:1px solid var(--gray-200);border-radius:7px;color:var(--green-950);background:var(--white);cursor:pointer}.system-expand:hover{background:var(--green-100)}.system-map.system-expanded{position:fixed;inset:0;z-index:9999;margin:0;border-radius:0;background:var(--white);display:flex;flex-direction:column;overflow:auto}.system-map:fullscreen{background:var(--white)}.system-expanded .system-shell{flex:1;min-height:0}.system-expanded .system-modules{max-height:none}.system-expanded .system-content{overflow:auto}.system-expanded .system-title{flex-shrink:0}
 .system-diagram{border:1px solid var(--gray-200);border-radius:8px;padding:14px;min-width:0;color:var(--green-950)}.system-diagram header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}.system-diagram h4{font-size:14px;font-weight:700}.system-diagram p,.system-diagram label{font-size:11px;color:var(--gray-600);margin:5px 0}.system-diagram-scroll{overflow:auto;max-height:650px;background:var(--gray-50);border:1px solid var(--gray-200);border-radius:6px}.system-diagram-node{cursor:pointer}.system-diagram-node rect{fill:var(--white);stroke:var(--green-800)}.system-diagram-node:hover rect,.system-diagram-node:focus rect{fill:var(--green-100);stroke-width:2}.system-diagram-node text{fill:var(--green-950);font-size:10px;font-weight:600}.system-diagram-node .system-diagram-caption{font-weight:400;fill:var(--gray-600)}.system-flow-list{display:grid;gap:8px}.system-flow-list article{border:1px solid var(--gray-200);border-radius:6px;padding:10px;font-size:12px}.system-flow{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.system-flow>div{display:flex;align-items:center;gap:6px;min-width:0}.system-flow>div>span:last-child{border:1px solid var(--gray-200);background:var(--green-100);padding:7px;border-radius:5px;overflow-wrap:anywhere}
 .system-graph[hidden]{display:none}.system-expanded .system-diagram-scroll{max-height:none}.system-expanded .system-content{min-height:0;align-content:start}.system-map.system-expanded{height:100dvh;width:100%;max-width:none;overflow:hidden}.system-expanded .system-shell{overflow:hidden}.system-expanded .system-drawer{overflow:auto}.system-subtabs button:last-child{margin-left:auto}.system-expanded .system-title{background:var(--white)}
+
+/* Expanded workspace: constrain grid tracks and allow independent scrolling. */
+.system-expanded .system-shell{flex:1 1 0;min-height:0;grid-template-rows:minmax(0,1fr)}
+.system-expanded .system-content{display:flex;flex-direction:column;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain}
+.system-expanded .system-content>*{flex-shrink:0}
+.system-expanded .system-content>.system-detail-grid{flex:1 1 0;min-height:160px;grid-template-rows:minmax(0,1fr)}
+.system-expanded .system-detail-grid>.system-detail,.system-expanded .system-detail-grid>.system-modules{min-height:0;overflow-y:auto;overscroll-behavior:contain;max-height:none}
+.system-expanded .system-detail-grid>.system-detail{overflow-x:auto}
+.system-subtabs button:last-child{margin-left:0}
+.system-normalization{display:grid;gap:12px;min-width:0;font-size:13px;line-height:1.65}
+.system-normalization header{display:flex;gap:10px;align-items:center;color:var(--green-950)}
+.system-normalization article{border:1px solid var(--gray-200);border-radius:8px;padding:14px;background:var(--white)}
+.system-normalization h3,.system-normalization h4{font-weight:700;color:var(--green-950);margin:0 0 6px}
+.system-normalization h4{display:flex;align-items:center;gap:6px;font-size:14px}
+.system-normalization h5{font-weight:600;color:var(--green-800);margin:10px 0 3px}
+.system-normalization p{margin:4px 0;color:var(--ink)}
+@media(max-width:850px){.system-expanded .system-shell{grid-template-rows:auto minmax(0,1fr)}.system-expanded .system-content>.system-detail-grid{flex:0 0 auto;grid-template-rows:auto auto}.system-expanded .system-detail-grid>.system-modules{max-height:190px}.system-expanded .system-detail-grid>.system-detail{overflow:visible}}
