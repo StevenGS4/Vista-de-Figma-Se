@@ -13,7 +13,7 @@ export function manualFor(role: Role, modules: readonly string[], permissions: r
 
   add("inicio", "sesion", "Sesión, Inicio y ayuda", [
     "Entra con tu correo registrado y contraseña. Si el sistema solicita cambiarla, completa ese paso para continuar.",
-    "Si el administrador autorizó tu cuenta Google y el servicio está configurado, puedes usar Iniciar sesión con Google después de cambiar la contraseña inicial. Selecciona exactamente el correo autorizado; conserva tus roles y permisos.",
+    "Si el administrador autorizó tu cuenta Google y el servicio está configurado, puedes usar Iniciar sesión con Google sin cambiar la contraseña inicial del sistema. Al ingresar por el método normal, el cambio de contraseña inicial sigue siendo obligatorio. Selecciona exactamente el correo autorizado; conserva tus roles y permisos.",
     "En Inicio revisa Actividad reciente y Pendientes operativos. Pulsa un movimiento para abrir el módulo asociado cuando esté disponible.",
     "Abre un módulo desde el menú lateral. Puedes contraer el menú en escritorio o abrirlo desde el botón de navegación en una pantalla pequeña.",
     "Usa la lupa de la barra superior para buscar por folio, código o asunto. Selecciona un resultado autorizado para abrir su módulo.",
