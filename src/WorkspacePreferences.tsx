@@ -12,7 +12,7 @@ const backgrounds = {
 } as const;
 type Background = keyof typeof backgrounds;
 const defaults: Preferences = {
-  language: "es", background: "institutional", textSize: 100, softLight: false, reduceMotion: false,
+  language: "es", background: "institutional", textSize: 100, brightness: 100, softLight: false, reduceMotion: false,
 };
 const preferencesContext = createContext(defaults);
 export const useWorkspacePreferences = () => useContext(preferencesContext);
@@ -29,6 +29,7 @@ function readLegacyPreferences(key: string): Preferences | null {
       language: saved.language === "en" ? "en" : "es",
       background: Object.prototype.hasOwnProperty.call(backgrounds, saved.background) ? saved.background : defaults.background,
       textSize: saved.textSize === 112 || saved.textSize === 125 ? saved.textSize : 100,
+      brightness: Number.isInteger(saved.brightness) && saved.brightness >= 30 && saved.brightness <= 100 ? saved.brightness : 100,
       softLight: saved.softLight === true,
       reduceMotion: saved.reduceMotion === true,
     };
@@ -43,6 +44,13 @@ export function WorkspacePreferencesProvider({userId,children}:{
 }) {
   const key = "semarnat.workspace-preferences." + userId;
   const [preferences,setPreferences] = useState(defaults);
+  const [previewBrightness,setPreviewBrightness] = useState<number|null>(null);
+  useEffect(()=>{
+    const root=document.documentElement;
+    const value=previewBrightness ?? preferences.brightness ?? 100;
+    root.style.setProperty('--workspace-brightness',String(value/100));
+    return ()=>root.style.removeProperty('--workspace-brightness');
+  },[previewBrightness,preferences.brightness]);
   const [loading,setLoading] = useState(true);
   const [saving,setSaving] = useState(false);
   const savingRef = useRef(false);
@@ -99,17 +107,18 @@ export function WorkspacePreferencesProvider({userId,children}:{
     } finally {
       savingRef.current = false;
       setSaving(false);
+      setPreviewBrightness(null);
     }
   }
 
   return <preferencesContext.Provider value={preferences}>
     {children(() => setOpen(true))}
-    {open && <SettingsDialog preferences={preferences} change={change} close={() => setOpen(false)} saveError={saveError} loading={loading} saving={saving} loadError={loadError}
+    {open && <SettingsDialog preferences={preferences} change={change} close={() => {setPreviewBrightness(null);setOpen(false);}} previewBrightness={previewBrightness} setPreviewBrightness={setPreviewBrightness} saveError={saveError} loading={loading} saving={saving} loadError={loadError}
       retry={() => { setLoading(true);setLoadError(false);setRetry(value=>value+1); }} />}
   </preferencesContext.Provider>;
 }
 
-function SettingsDialog({preferences,change,close,saveError,loading,saving,loadError,retry}:{
+function SettingsDialog({preferences,change,close,saveError,loading,saving,loadError,retry,previewBrightness,setPreviewBrightness}:{
   preferences: Preferences;
   change: (next: Preferences) => void;
   close: () => void;
@@ -118,9 +127,13 @@ function SettingsDialog({preferences,change,close,saveError,loading,saving,loadE
   saving: boolean;
   loadError: boolean;
   retry: () => void;
+  previewBrightness: number|null;
+  setPreviewBrightness: (value:number|null)=>void;
 }) {
   const t = useInterfaceText();
   const dialog = useRef<HTMLDialogElement>(null);
+  const brightness=previewBrightness ?? preferences.brightness ?? 100;
+  const commitBrightness=()=>{if(previewBrightness!==null && brightness!==(preferences.brightness??100))change({...preferences,brightness});else setPreviewBrightness(null);};
   useEffect(() => { dialog.current?.showModal(); },[]);
   return <dialog ref={dialog} className="workspace-preferences-dialog" aria-labelledby="workspace-preferences-title"
     onClose={close} onClick={event => { if (event.target === event.currentTarget) close(); }}>
@@ -174,6 +187,13 @@ function SettingsDialog({preferences,change,close,saveError,loading,saving,loadE
             <option value={125}>{t("Muy grande","Extra large")} · 125%</option>
           </select>
         </label>
+        <div className="workspace-brightness-control">
+          <label htmlFor="workspace-brightness"><span>{t("Brillo del espacio de trabajo","Workspace brightness")}</span><output htmlFor="workspace-brightness">{brightness}%</output></label>
+          <div className="workspace-brightness-slider"><Sun size={15} aria-hidden="true"/><input id="workspace-brightness" type="range" min={30} max={100} step={1} value={brightness}
+            onChange={event=>setPreviewBrightness(Number(event.target.value))}
+            onPointerUp={commitBrightness} onPointerCancel={commitBrightness} onKeyUp={commitBrightness} onBlur={commitBrightness}/><Sun size={21} aria-hidden="true"/></div>
+          <small>{t("Ajusta la luminosidad del sistema, no la del monitor.","Adjusts application brightness, not monitor brightness.")}</small>
+        </div>
         <label className="workspace-preferences-toggle"><input type="checkbox" checked={preferences.softLight}
           onChange={event => change({...preferences,softLight:event.target.checked})} />
           {t("Luz suave en los paneles","Soften panel brightness")}
