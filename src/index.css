@@ -9870,3 +9870,14 @@
 .loan-table :is(th, td):nth-child(2) { min-width: 270px; }
 .loan-table td.loan-classification-cell { line-height: 1.35; }
 .loan-table .loan-classification-cell .record-number-link { max-width: 100%; line-height: inherit; }
+
+/* Aviso de devolución: usa la paleta activa, incluido modo oscuro. */
+.loan-grace-warning { margin: 0 12px 12px; padding: 12px; border: 1px solid var(--work-warm-fg, #8b6c3c); border-inline-start-width: 3px; border-radius: 9px; background: var(--work-warm, #f3e9d8); color: var(--work-warm-fg, #654522); }
+.loan-grace-warning--expired { background: var(--work-error, #f4e2e5); color: var(--work-error-fg, #872940); border-color: currentColor; }
+.loan-grace-warning h4 { display:flex; align-items:center; gap:7px; margin:0 0 10px; font-size:.85rem; font-weight:700; color:inherit; }
+.loan-grace-warning h4 svg { flex:none; }
+.loan-grace-warning p { margin:10px 0 0; font-size:.82rem; line-height:1.5; color:inherit; }
+.loan-grace-countdown { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; }
+.loan-grace-countdown > div { display:grid; justify-items:center; gap:3px; padding:8px 2px; border:1px solid currentColor; border-radius:6px; background:var(--work-panel, #faf9f6); color:var(--work-fg, #20362d); }
+.loan-grace-countdown strong { font-size:clamp(1rem,3vw,1.35rem); line-height:1.1; font-variant-numeric:tabular-nums; }
+.loan-grace-countdown small { font-size:.68rem; overflow-wrap:anywhere; }
