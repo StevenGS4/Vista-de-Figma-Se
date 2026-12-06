@@ -5,9 +5,10 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "node scripts/generate-system-catalog.mjs && vite build",
     "preview": "vite preview",
-    "format": "oxfmt"
+    "format": "oxfmt",
+    "catalog:system": "node scripts/generate-system-catalog.mjs"
   },
   "dependencies": {
     "jspdf": "^4.2.1",
