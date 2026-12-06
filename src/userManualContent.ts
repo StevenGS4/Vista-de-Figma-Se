@@ -111,11 +111,11 @@ export function manualFor(role: Role, modules: readonly string[], permissions: r
 
   if (admin || areaLead) add("bajas", "bajas-propuesta", "Bajas · Preparar y consultar propuestas", [
     admin
-      ? "Abre Bajas. En Expedientes disponibles consulta los expedientes de Concentración que se pueden proponer. Usa Más filtros para buscar por nombre o número, área o fecha de cierre."
-      : "Abre Bajas. En Expedientes disponibles consulta los expedientes de tu área. Usa Más filtros para buscar por nombre o número y acotar por fecha de cierre.",
+      ? "Abre Bajas. En Expedientes disponibles consulta los expedientes de Concentración que se pueden proponer. Usa Más filtros para buscar por nombre o número, área, año o fecha de cierre."
+      : "Abre Bajas. En Expedientes disponibles consulta los expedientes de tu área. Usa Más filtros para buscar por nombre o número y acotar por año o fecha de cierre.",
     "Pulsa Nueva propuesta. Elige el área cuando aparezca ese selector, despliega las series y marca solo los expedientes que correspondan a una misma área.",
     "Pulsa Revisar selección, verifica los expedientes y usa Registrar propuesta. El sistema genera el folio y reserva los expedientes. Desde ese momento quedan fuera del listado activo de Concentración y de la selección de préstamos.",
-    "En propuesta muestra los folios pendientes de dictamen. En las pestañas de propuestas, Más filtros permite buscar por folio, solicitante, sección o serie y acotar por fecha de propuesta. Usa los tres puntos para abrir Ver detalle cuando tu cuenta lo permita.",
+    "En propuesta muestra los folios pendientes de dictamen. En las pestañas de propuestas, Más filtros permite buscar por folio, solicitante, sección o serie y acotar por año o fecha de propuesta. Usa los tres puntos para abrir Ver detalle cuando tu cuenta lo permita. El Excel de bajas definitivas incluye espacios de firma con los nombres registrados del solicitante y del administrador responsable de la resolución.",
     "No procedieron muestra las resoluciones que liberan los expedientes para su uso habitual. Bajas definitivas identifica las bajas autorizadas.",
     ...(admin ? ["Mis bajas reúne las propuestas que registraste con tu cuenta. Desde Ver detalle puedes descargar el listado del folio."] : ["Consulta el resultado de las propuestas de tu área. Administración registra el dictamen y tiene acceso al archivo histórico de las bajas definitivas."]),
   ]);
