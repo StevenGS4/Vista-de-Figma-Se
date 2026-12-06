@@ -4,12 +4,13 @@ export function buildDisposalWorkbook(proposal) {
  const status = { BAJA: 'Baja definitiva', NO_PROCEDE: 'No procede', PROPUESTA: 'Propuesta de baja' }[proposal.status];
  return buildArchivalReport({
   sheetName: 'Baja documental',
+  institutional: proposal.status === 'BAJA',
   title: proposal.status === 'BAJA' ? 'Listado de expedientes dados de baja' : 'Listado de baja documental',
   columns: [
-   ['Núm.', 6, 'number'], ['Expediente', 14], ['Clave archivística', 25], ['Sección documental', 23],
-   ['Serie documental', 25], ['Título o asunto', 31, 'title'],
-   ['Apertura', 12, 'date'], ['Cierre', 12, 'date'], ['Vigencia total', 11, 'number'],
-   ['Inventario de origen', 21], ['Ubicación topográfica', 31],
+   ['Núm.', 6, 'number'], ['Expediente', 12], ['Clave archivística', 20], ['Sección documental', 19],
+   ['Serie documental', 23], ['Título o asunto', 36, 'title'],
+   ['Apertura', 12, 'date'], ['Cierre', 12, 'date'], ['Vigencia total', 10, 'number'],
+   ['Inventario de origen', 16], ['Ubicación topográfica', 23],
   ],
   groups: [['Identificación archivística', 1, 6], ['Fechas y vigencia', 7, 9], ['Localización', 10, 11]],
   metadata: [
