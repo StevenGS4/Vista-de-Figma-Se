@@ -51,7 +51,7 @@ export function requireAdmin(req,res,next) {
   if (!hasRole(req.auth.user,roleNames.ADMIN)) return res.status(403).json({error:'Permiso de administrador requerido'});
   next();
 }
-const sessionSeconds = 2*60*60;
+const sessionSeconds = 3*60*60;
 const createToken = (id, method = 'password') => jwt.sign({ authMethod: method }, jwtSecret, { algorithm:'HS256', subject:String(id), jwtid:randomUUID(), issuer:'semarnat-backend', audience:'semarnat-web', expiresIn:sessionSeconds });
 
 authRouter.post('/login',async(req,res,next)=>{
@@ -69,7 +69,7 @@ authRouter.post('/login',async(req,res,next)=>{
     if (!rows.length || rows[0].estado !== 'ACTIVO' || !ok) return res.status(401).json({error:credentialsError});
     const token = createToken(rows[0].id);
     stage = 'creación de sesión';
-    const [{insertId:sessionId}] = await pool.execute('INSERT INTO sesiones(usuario_id,token_hash,expira_en) VALUES (?,SHA2(?,256),DATE_ADD(NOW(), INTERVAL 2 HOUR))',[rows[0].id,token]);
+    const [{insertId:sessionId}] = await pool.execute('INSERT INTO sesiones(usuario_id,token_hash,expira_en) VALUES (?,SHA2(?,256),DATE_ADD(NOW(), INTERVAL 3 HOUR))',[rows[0].id,token]);
     stage = 'registro de actividad';
     try { await recordSessionActivity({user:{id:rows[0].id},sessionId}); }
     catch(error) { console.error('No se pudo registrar el inicio de actividad:',error.code||error.message); }
@@ -183,7 +183,7 @@ authRouter.get('/google/callback',async(req,res)=>{
   stage='session_creation';
   await conn.execute('UPDATE usuario_google SET google_sub=? WHERE usuario_id=?',[claims.sub,row.usuario_id]);
   const token=createToken(row.usuario_id,'google');
-  const [{insertId:sessionId}]=await conn.execute('INSERT INTO sesiones(usuario_id,token_hash,expira_en) VALUES (?,SHA2(?,256),DATE_ADD(NOW(), INTERVAL 2 HOUR))',[row.usuario_id,token]);
+  const [{insertId:sessionId}]=await conn.execute('INSERT INTO sesiones(usuario_id,token_hash,expira_en) VALUES (?,SHA2(?,256),DATE_ADD(NOW(), INTERVAL 3 HOUR))',[row.usuario_id,token]);
   await conn.execute('INSERT INTO auditoria(actor_id,entidad,entidad_id,accion,detalle) VALUES (?,?,?,?,?)',[row.usuario_id,'sesiones',sessionId,'INICIO_GOOGLE','{}']);
   await conn.commit();try{await recordSessionActivity({user:{id:row.usuario_id},sessionId});}catch{}
   publishLiveChange(['activity']);res.cookie(cookieName,token,cookieOptions);res.redirect('/');
