@@ -188,6 +188,24 @@ adminCatalogRouter.get('/versions',wrap(async(req,res)=>{
  const [rows]=await pool.query('SELECT id,anio AS year,nombre AS name,referencia AS reference,activo AS active FROM catalogos_cadido_versiones ORDER BY anio DESC');
  res.json({versions:rows});
 }));
+adminCatalogRouter.patch('/versions/:year/estado',wrap(async(req,res)=>{
+ const y=year(req.params.year),active=req.body?.active;
+ if(typeof active!=='boolean')throw fail('Estado de edición inválido');
+ const conn=await pool.getConnection();
+ try{
+  await conn.beginTransaction();
+  const [versions]=await conn.query('SELECT id,anio,activo FROM catalogos_cadido_versiones ORDER BY id FOR UPDATE');
+  const version=versions.find(v=>Number(v.anio)===y);
+  if(!version)throw fail('Edición no encontrada',404);
+  if(!active && Boolean(version.activo) && !versions.some(v=>v.id!==version.id&&Boolean(v.activo)))throw fail('Activa otra edición antes de desactivar la última disponible',409);
+  if(Boolean(version.activo)!==active){
+   await conn.execute('UPDATE catalogos_cadido_versiones SET activo=? WHERE id=?',[Number(active),version.id]);
+   await auditCatalog(conn,req.auth.user,'configuracion',version.id,active?'REACTIVAR_CADIDO':'DESACTIVAR_CADIDO','Edición '+y);
+  }
+  await conn.commit();
+  res.json({ok:true});
+ }catch(e){await conn.rollback();throw e;}finally{conn.release();}
+}));
 adminCatalogRouter.post('/versions',wrap(async(req,res)=>{
  const y=year(req.body?.year),name=str(req.body?.name,220),reference=str(req.body?.reference,350);
  if(!name)throw fail('El nombre de la versión es obligatorio');
