@@ -1,6 +1,7 @@
 import type {SystemSchema} from "./api";
 export const tableDescriptions:Record<string,string>={
   "areas": "Unidades organizativas y jerarquía institucional.",
+  "usuario_google": "Autorización individual de acceso Google: correo único, identificador Google único cuando se vincula, habilitación y motivo. Su clave primaria usuario_id también referencia usuarios.id.",
   "usuarios": "Identidad y adscripción de las cuentas.",
   "roles": "Catálogo de perfiles de acceso.",
   "permisos": "Catálogo de capacidades autorizables.",
@@ -41,6 +42,7 @@ export const tableDescriptions:Record<string,string>={
 type Relation=SystemSchema["relations"][number];
 export function relationReason(r:Relation){
  if(r.child==="areas"&&r.parent==="areas"&&r.columnName==="superior_id")return "Representa el área superior de una unidad administrativa. Una misma tabla contiene áreas superiores y subordinadas, sin duplicar entidades. La autorreferencia es compatible con la normalización.";
+ if(r.child==="usuario_google"&&r.parent==="usuarios")return "Relación uno a cero o uno: usuario_id es clave primaria y foránea. Cada usuario puede tener una autorización Google; al eliminar físicamente la cuenta se elimina su autorización por cascada.";
  if(r.parent==="usuarios")return "Vincula el registro con una cuenta de usuario existente. El campo "+r.columnName+" identifica el papel de esa cuenta en el registro; permite conservar la identidad de forma centralizada.";
  if(r.child==="areas"&&r.parent==="usuarios")return "Identifica al encargado del área.";
  if(r.child==="series_areas")return "Permite asignar series documentales a áreas mediante una asociación independiente, sin almacenar listas en las entidades principales.";
