@@ -1,3 +1,4 @@
+import "./inventoryGuide.css";
 import { useLocalizedLabels } from "./interfaceLabels";
 import { useLiveRevision } from "./liveEvents";
 import { ReactNode, useEffect, useMemo, useState } from "react";
@@ -531,25 +532,26 @@ function Preview({
 
 
 function DocumentaryGuide({role,onBack}:{role:Role;onBack:()=>void}){
- const initial=():GuideFilters=>({sections:[],series:[],years:[],editions:[],areas:[],users:[],from:"",to:"",inventoryDate:homeToday()});
- const [filters,setFilters]=useState<GuideFilters>(initial);
+ const initial=(type:SeriesInventoryType='tramite'):GuideFilters=>({type,sections:[],series:[],years:[],editions:[],areas:[],users:[],from:"",to:"",inventoryDate:homeToday()});
+ const [filters,setFilters]=useState<GuideFilters>(()=>initial());
  const [options,setOptions]=useState<SeriesInventoryOptions>();
  const [result,setResult]=useState<GuideResult>();
  const [page,setPage]=useState(0),[busy,setBusy]=useState(false),[error,setError]=useState("");
  const [reset,setReset]=useState(0);
  const [advanced,setAdvanced]=useState(false);
  const [editions,setEditions]=useState<string[]>([]);
- useEffect(()=>{let active=true;Promise.all([inventoriesApi.seriesOptions("tramite"),guideApi.editions()]).then(([v,e])=>{if(active){setOptions(v);setEditions(e.editions);if(e.editions.length===1)setFilters(f=>({...f,editions:e.editions}));}}).catch(e=>{if(active)setError(e.message)});return()=>{active=false}},[]);
+ useEffect(()=>{let active=true;Promise.all([inventoriesApi.seriesOptions(filters.type),guideApi.editions(filters.type)]).then(([v,e])=>{if(active){setOptions(v);setEditions(e.editions);if(e.editions.length===1)setFilters(f=>({...f,editions:e.editions}));}}).catch(e=>{if(active)setError(e.message)});return()=>{active=false}},[filters.type]);
  const sections=[...new Map(options?.series.map(s=>[s.section,s.sectionName]))].map(([id,name])=>({id,name:id+" · "+name}));
  const series=[...new Map(options?.series.filter(s=>!filters.sections.length||filters.sections.includes(s.section)).map(s=>[s.code,{id:s.code,name:s.code+" · "+s.name}])).values()];
  const multi=(label:string,values:{id:string;name:string}[],key:"sections"|"series"|"years"|"editions")=><fieldset className="min-w-0 rounded-md border border-[var(--work-line,#b4c4bb)] p-2"><legend className="text-xs font-semibold text-[var(--work-link,#235b4e)]">{label}</legend><details><summary className="cursor-pointer text-sm">{filters[key].length?filters[key].length+" seleccionados":"Todos"}</summary><div className="grid max-h-48 gap-1 overflow-auto p-1">{values.map(v=><label key={v.id} className="flex gap-2 text-xs"><input type="checkbox" checked={filters[key].includes(v.id)} onChange={e=>setFilters(f=>({...f,[key]:e.target.checked?[...f[key],v.id]:f[key].filter(x=>x!==v.id),...(key==="sections"?{series:[]}:{})}))}/>{v.name}</label>)}</div></details></fieldset>;
  const run=async(download=false)=>{setBusy(true);setError("");try{if(download)await guideApi.download(filters);else{const data=await guideApi.preview(filters);if(!data.total)throw new Error("No hay expedientes para los filtros seleccionados");setResult(data);setPage(0)}}catch(e){setError(e instanceof Error?e.message:"Error al generar la guía")}finally{setBusy(false)}};
  const p=result?.pages[page];
  return <div className={p?"inventory-preview-page guide-documental":"inventory-config-page guide-documental"}>
- <div className="record-form-top"><div><button type="button" className="text-button" disabled={busy} onClick={()=>p?setResult(undefined):onBack()}><ArrowLeft size={16}/>{p?"Volver a filtros":"Cambiar tipo de inventario"}</button><h2>Guía de archivo documental</h2><p>Archivo de Trámite · Resumen por sección y serie documental</p></div>{p&&<Button className="button--primary" disabled={busy} onClick={()=>void run(true)}><Download size={16}/>Descargar guía Excel</Button>}</div>
+ <div className="record-form-top"><div><button type="button" className="text-button" disabled={busy} onClick={()=>p?setResult(undefined):onBack()}><ArrowLeft size={16}/>{p?"Volver a filtros":"Cambiar tipo de inventario"}</button><h2>Guía de archivo documental</h2><p>{filters.type==='tramite'?'Archivo de Trámite':'Archivo de Concentración'} · Resumen por sección y serie documental</p></div>{p&&<Button className="button--primary" disabled={busy} onClick={()=>void run(true)}><Download size={16}/>Descargar guía Excel</Button>}</div>
  {error&&<p role="alert" className="validation-summary">{error}</p>}
- {!p?<form className="surface grid gap-3 p-3" style={{boxShadow:"inset 0 3px 0 #235b4e",backgroundImage:"linear-gradient(115deg,var(--work-active,#e5efe8),var(--work-panel,#faf9f5))"}} onSubmit={e=>{e.preventDefault();void run()}}>
- <fieldset disabled={busy||!options} className="grid gap-2"><div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+ {!p?<form className="surface guide-filter-panel grid gap-3 p-3" onSubmit={e=>{e.preventDefault();void run()}}>
+ <fieldset disabled={busy||!options} className="grid gap-2"><div className="guide-main-grid grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+ <label className="form-field"><span>Tipo de archivo</span><select value={filters.type} onChange={e=>{setOptions(undefined);setEditions([]);setResult(undefined);setError("");setReset(x=>x+1);setFilters(initial(e.target.value as SeriesInventoryType));}}><option value="tramite">Archivo de Trámite</option><option value="concentracion">Archivo de Concentración</option></select></label>
  {multi("Sección documental",sections,"sections")}{multi("Año",(options?.years??[]).map(id=>({id,name:id})),"years")}
  <label className="form-field"><span>Edición CADIDO</span>{editions.length===1?<span className="block rounded border p-2 text-sm">CADIDO {editions[0]}</span>:<select value={filters.editions[0]||""} onChange={e=>setFilters(f=>({...f,editions:e.target.value?[e.target.value]:[]}))}><option value="">Todas las ediciones</option>{editions.map(y=><option key={y} value={y}>CADIDO {y}</option>)}</select>}</label>
  {role==="Administrador / Coordinador"&&options&&<MultiFilter key={"a"+reset} label="Áreas" options={options.areas} selected={filters.areas} onChange={areas=>setFilters(f=>({...f,areas,users:[]}))}/>}
@@ -562,10 +564,10 @@ function DocumentaryGuide({role,onBack}:{role:Role;onBack:()=>void}){
  <label className="form-field"><span>Apertura hasta</span><input type="date" value={filters.to} min={filters.from||undefined} onChange={e=>setFilters(f=>({...f,to:e.target.value}))}/></label>
  {role!=="Personal de área"&&options&&<MultiFilter key={"u"+reset} label="Usuarios" options={options.users.filter(u=>!filters.areas.length||filters.areas.includes(u.areaId))} selected={filters.users} onChange={users=>setFilters(f=>({...f,users}))}/>}
  </div>}
- <div className="flex flex-wrap justify-end gap-2 border-t border-[#a57f2c] pt-2"><Button className="button--secondary" onClick={()=>setAdvanced(v=>!v)}>{advanced?"Menos filtros":"Más filtros"}</Button><span className="flex-1"/><Button className="button--secondary" onClick={()=>{setFilters({...initial(),editions:editions.length===1?editions:[]});setAdvanced(false);setReset(x=>x+1);setError("")}}>Limpiar filtros</Button><button className="button button--primary" type="submit">Ver vista previa</button></div></fieldset></form>:<section className="surface grid gap-3 p-3">
- <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{[["Secciones por área y edición",result?.sections],["Series",result?.series],["Expedientes",result?.total],["Páginas",result?.pages.length]].map(([label,value])=><div key={label} className="rounded border p-2"><small>{label}</small><strong className="block text-xl">{value}</strong></div>)}</div>
+ <div className="flex flex-wrap justify-end gap-2 border-t border-[#a57f2c] pt-2"><Button className="button--secondary" onClick={()=>setAdvanced(v=>!v)}>{advanced?"Menos filtros":"Más filtros"}</Button><span className="flex-1"/><Button className="button--secondary" onClick={()=>{setFilters({...initial(filters.type),editions:editions.length===1?editions:[]});setAdvanced(false);setReset(x=>x+1);setError("")}}>Limpiar filtros</Button><button className="button button--primary" type="submit">Ver vista previa</button></div></fieldset></form>:<section className="surface guide-preview-panel grid gap-3 p-3">
+ <div className="guide-metrics grid grid-cols-2 gap-2 sm:grid-cols-4">{[["Secciones por área y edición",result?.sections],["Series",result?.series],["Expedientes",result?.total],["Páginas",result?.pages.length]].map(([label,value])=><div key={label} className="rounded border p-2"><small>{label}</small><strong className="block text-xl">{value}</strong></div>)}</div>
  <div className="flex items-center justify-between"><Button disabled={page===0} onClick={()=>setPage(x=>x-1)}>Anterior</Button><strong>Hoja {page+1} de {result?.pages.length}</strong><Button disabled={page+1===(result?.pages.length??0)} onClick={()=>setPage(x=>x+1)}>Siguiente</Button></div>
- <div className="institutional-preview-title"><strong>SEMARNAT</strong><strong>GUÍA DE ARCHIVO DOCUMENTAL</strong></div>
+ <div className="institutional-preview-title"><strong>SEMARNAT</strong><strong>GUÍA DE ARCHIVO DOCUMENTAL</strong><small>{filters.type==="tramite"?"ARCHIVO DE TRÁMITE":"ARCHIVO DE CONCENTRACIÓN"}</small></div>
  <div className="inventory-header-sheet">{[["Unidad administrativa",p.header.unit],["Área generadora",p.header.area],["Responsable",p.header.responsible],["Cargo",p.header.position],["Domicilio",p.header.address],["Fondo",p.header.fund],["Sección",p.header.section],["Edición CADIDO",p.header.edition],["Fecha",p.header.inventoryDate]].map(([k,v])=><div key={k}><span>{k}</span><strong>{v||"Sin dato"}</strong></div>)}</div>
  <div className="inventory-wide-scroll"><table className="data-table w-full"><thead><tr>{["Serie","Inicio","Cierre","Expedientes","Ubicación topográfica"].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>{p.rows.map(r=><tr key={r.code}>{[r.code+" · "+r.name,r.start,r.end+(r.open?" · Expedientes abiertos":""),r.count,r.address].map((v,i)=><td key={i} className="text-center">{v}</td>)}</tr>)}</tbody></table></div>
  <div className="rounded border p-2">Fechas extremas de la sección: {p.extremes.start} — {p.extremes.end}{p.extremes.open?" · Expedientes abiertos":""} · Total de expedientes de la sección: <strong>{p.total}</strong></div>
