@@ -523,6 +523,7 @@ export type GuideRow={code:string;name:string;start:string;end:string;open:boole
 export type GuidePage={header:{area:string;unit:string;responsible:string;position:string;fund:string;section:string;edition:string;address:string;author:string;inventoryDate:string};rows:GuideRow[];total:number;extremes:{start:string;end:string;open:boolean};sectionKey:string};
 export type GuideResult={pages:GuidePage[];total:number;sections:number;series:number};
 export const guideApi={
+ editions:()=>request<{editions:string[]}>('/api/inventarios/guia/ediciones'),
  preview:(filters:GuideFilters)=>request<GuideResult>('/api/inventarios/guia/vista-previa',{method:'POST',body:JSON.stringify(filters)}),
  async download(filters:GuideFilters){
   const response=await fetch(API_BASE+'/api/inventarios/guia/descarga.xlsx',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify(filters)});
