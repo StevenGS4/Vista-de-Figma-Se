@@ -578,7 +578,23 @@ export async function makeDocumentaryGuideWorkbook(guide){
  for(let i=0;i<sheets.length;i++){
   const sheet=sheets[i],p=guide.pages[i],h=p.header;
   const put=(a,v)=>{fillCell(sheet,a,v);const c=sheet.getCell(a);c.alignment={...c.alignment,horizontal:'center',vertical:'middle',wrapText:true};};
-  for(const [a,v] of Object.entries({A15:guide.type==='concentracion'?'ARCHIVO DE CONCENTRACIÓN':'ARCHIVO DE TRÁMITE',H11:'HOJA '+(i+1)+' DE '+sheets.length,I12:date(h.inventoryDate),B16:h.unit,B18:h.area,A21:h.responsible,B21:h.position,C21:h.address,F21:'',H21:'',B24:h.fund,B26:[h.section,h.edition].filter(Boolean).join(' · '),C41:[date(p.extremes.start),end(p.extremes)].filter(Boolean).join(' — '),E41:p.total,A45:h.author,B45:'',C45:h.responsible,F45:''}))put(a,v);
+  for(const [a,v] of Object.entries({A15:guide.type==='concentracion'?'ARCHIVO DE CONCENTRACIÓN':'ARCHIVO DE TRÁMITE',H11:'HOJA '+(i+1)+' DE '+sheets.length,I12:date(h.inventoryDate),B16:h.unit,B18:h.area,A21:h.responsible,B21:h.position,C21:h.address,F21:'',H21:'',B24:h.fund,B26:[h.section,h.edition].filter(Boolean).join(' · '),C41:[date(p.extremes.start),end(p.extremes)].filter(Boolean).join(' — '),E41:p.total,A45:'',B45:'',C45:'',F45:''}))put(a,v);
+  // Localizar los recuadros de identificación por las leyendas originales de la plantilla.
+  const signatureCells=[];
+  for(let row=46;row<=52;row++)for(let col=1;col<=9;col++){
+   const cell=sheet.getRow(row).getCell(col);
+   if(cell.isMerged&&cell.master!==cell)continue;
+   const label=String(cell.text||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();
+   if(label.includes('NOMBRE')&&label.includes('FIRMA'))signatureCells.push(cell);
+  }
+  if(signatureCells.length!==4)throw new Error('La plantilla de guía no contiene los cuatro recuadros de firmas esperados');
+  signatureCells.sort((a,b)=>a.col-b.col);
+  const signatures=[[h.author,''],['',''],[h.responsible,h.position],['','']];
+  signatureCells.forEach((cell,index)=>{
+   const [name,position]=signatures[index];
+   if(name)put(cell.address,[name,position].filter(Boolean).join('\n'));
+   else put(cell.address,'Nombre, cargo y firma');
+  });
   for(let j=0;j<11;j++){const r=p.rows[j],n=29+j;for(const [c,v] of Object.entries({A:r?[r.code,r.name].filter(Boolean).join(' · '):'',C:r?date(r.start):'',D:r?end(r):'',E:r?r.count:'',F:r?r.address:''}))put(c+n,v);}
   sheet.pageSetup={...sheet.pageSetup,printArea:'A1:I52',fitToPage:true,fitToWidth:1,fitToHeight:1};
  }
