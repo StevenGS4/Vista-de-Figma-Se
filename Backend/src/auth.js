@@ -81,6 +81,19 @@ authRouter.post('/login',async(req,res,next)=>{
   } catch(e){next(e);} finally { clearTimeout(slowLogin); }
 });
 authRouter.post('/idle-activity',requireAuth,async(req,res,next)=>{try{await recordSessionActivity(req.auth);res.json({ok:true});}catch(e){next(e);}});
+// Presencia efímera, independiente del vencimiento por inactividad.
+const presence = new Map();
+export function sessionPresence(sessionId,now=Date.now()){
+ for(const [id,p] of presence)if(now-p.seen>120000)presence.delete(id);
+ return presence.get(String(sessionId));
+}
+authRouter.post('/presence',requireAuth,(req,res)=>{
+ const now=Date.now();
+ const id=String(req.auth.sessionId),previous=sessionPresence(id,now);
+ const active=req.body?.active===true;
+ presence.set(id,{seen:now,active:active?now:(previous?.active??0)});
+ res.json({ok:true});
+});
 authRouter.get('/me',requireAuth,(req,res)=>res.json({user:req.auth.user}));
 const preferenceBackgrounds=new Set(['institutional','white','gray','slate','black','blue']);
 async function readWorkspacePreferences(userId){
