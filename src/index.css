@@ -8188,6 +8188,25 @@
   background: #e4eee7;
 }
 
+.loan-select-page .select-record-card label.loan-picker-unavailable {
+  background-color: var(--work-error, #f4e2e5);
+  border-color: color-mix(in srgb, var(--work-error-fg, #872940) 45%, var(--work-error, #f4e2e5));
+  color: var(--work-error-fg, #872940);
+}
+.loan-select-page .select-record-card label.loan-picker-unavailable small {
+  color: inherit;
+}
+.loan-select-page .loan-picker-unavailable__badge {
+  justify-self: start;
+  padding: 2px 7px;
+  border: 1px solid currentColor;
+  border-radius: 5px;
+  color: var(--work-error-fg, #872940);
+  font-size: 10px;
+  line-height: 1.4;
+  font-weight: 700;
+}
+
 .loan-select-page #loan-selection-summary,
 :is(.loan-form, .return-form) .form-section__title {
   background: linear-gradient(105deg, #123f36 0%, #205b4d 100%);

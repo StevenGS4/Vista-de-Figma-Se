@@ -879,7 +879,7 @@ function RecordSelector({
                     <li key={record.id}>
                       <label className={`flex flex-wrap items-center gap-3 rounded-md border p-3 ${available
                         ? "cursor-pointer border-[#c8d4cc] bg-white hover:bg-[#eef4ef]"
-                        : "cursor-not-allowed border-[#d1d5d3] bg-[#e8eae8] text-[#555e5a]"}`}>
+                         : "cursor-not-allowed loan-picker-unavailable"}`}>
                         <input type="checkbox" className="size-4 shrink-0 accent-[#205b4d]" checked={available && selected.has(record.id)}
                           disabled={!available} onChange={event => {
                             if (event.target.checked) setSelected(current => new Set([...current, record.id]));
@@ -889,13 +889,18 @@ function RecordSelector({
                           <strong className="block">{record.title}</strong>
                           <small className="text-[#687570]">{record.recordNumber} · {record.archiveClassificationCode || record.cadidoCode}</small>
                         </span>
-                        {borrowed ? (
+                        {!available && (
                           <span className="grid gap-0.5 text-xs">
-                            <strong>{uiLabel("Prestado")}</strong>
-                            <span>{remainingTime(activeLoan?.expectedReturnDate)}</span>
-                            {activeLoan?.expectedReturnDate && <span>{uiLabel("Fecha prevista:")}{" "}{formatDate(activeLoan.expectedReturnDate)}</span>}
+                            <span className="loan-picker-unavailable__badge">{uiLabel("No disponible")}</span>
+                            {borrowed ? (
+                              <>
+                                <strong>{uiLabel("Prestado")}</strong>
+                                <span>{remainingTime(activeLoan?.expectedReturnDate)}</span>
+                                {activeLoan?.expectedReturnDate && <span>{uiLabel("Fecha prevista:")}{" "}{formatDate(activeLoan.expectedReturnDate)}</span>}
+                              </>
+                            ) : missingLoanData(record) && <small>{uiLabel(missingLoanData(record))}</small>}
                           </span>
-                        ) : !available && <small>{missingLoanData(record) || "No disponible"}</small>}
+                        )}
                       </label>
                     </li>
                   );
