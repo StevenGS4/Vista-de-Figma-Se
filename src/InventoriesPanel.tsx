@@ -122,7 +122,7 @@ const openingPeriods = [
   { value: "12m", label: "Último año", months: 12 },
 ] as const;
 
-const emptyFilters: SeriesInventoryFilters = { section: "", series: "", from: "", to: "", areas: [], users: [], includePhysicalLocation: false };
+const emptyFilters: SeriesInventoryFilters = { section: "", series: "", from: "", to: "", year: "", areas: [], users: [], includePhysicalLocation: false };
 
 const normalizeFilterText = (value: string) =>
   value.toLocaleLowerCase("es").normalize("NFD").replace(/\p{M}/gu, "");
@@ -294,6 +294,12 @@ function SeriesInventory({ type, role, onBack }: { type: SeriesInventoryType; ro
                 {series.map(item => <option key={item.code} value={item.code}>{item.code} · {item.name}</option>)}
               </select>
             </label>
+            {type === "tramite" && <label className="form-field"><span>{uiLabel("Año de la clave archivística")}</span>
+              <select value={filters.year || ""} onChange={event => setFilters({ ...filters, year: event.target.value })}>
+                <option value="">{uiLabel("Todos los años")}</option>
+                {(options?.years ?? []).map(year => <option key={year} value={year}>{year}</option>)}
+              </select>
+            </label>}
             <label className="form-field"><span>{uiLabel("Periodo de apertura")}</span>
               <select value={period} onChange={event => changePeriod(event.target.value)}>
                 <option value="">{uiLabel("Todas las fechas")}</option>
@@ -482,7 +488,7 @@ function Preview({
           </div>
           <div>
             <span>{uiLabel("Número de hoja")}</span>
-            <strong>{uiLabel("Hoja 1 de 1")}</strong>
+            <strong>{type === "tramite" ? uiLabel("Numeración por área y serie en Excel") : uiLabel("Hoja 1 de 1")}</strong>
           </div>
           <div>
             <span>{uiLabel("Fecha de elaboración")}</span>
