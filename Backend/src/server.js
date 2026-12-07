@@ -23,6 +23,7 @@ import { startTrashRetention } from './trash-retention.js';
 import {systemRouter} from './system.js';
 import {maintenanceRouter} from './maintenance.js';
 import {maintenanceScheduleRouter,startMaintenanceScheduler} from './maintenance-scheduler.js';
+import {backupRouter,startBackupScheduler} from './maintenance-backups.js';
 const app=express();
 const port=Number(process.env.PORT||3001);
 const isProduction = process.env.NODE_ENV === 'production';
@@ -46,6 +47,7 @@ app.get('/api/db/status',async(_req,res)=>{
 });
 app.use('/api/system',systemRouter);
 app.use('/api/mantenimiento/programacion',maintenanceScheduleRouter);
+app.use('/api/mantenimiento/respaldos',backupRouter);
 app.use('/api/mantenimiento',maintenanceRouter);
 app.use('/api/auth',authRouter);
 app.use('/api/users',usersRouter);
@@ -70,6 +72,7 @@ app.use((err,_req,res,_next)=>{
 const server=app.listen(port,host,()=>console.log(`Backend SEMARNAT escuchando en http://${host}:${port}`));
 const stopRetention=startTrashRetention();
 const stopMaintenance=startMaintenanceScheduler();
-const close=()=>{stopRetention();closeLiveStreams();server.close(async()=>{await stopMaintenance();await pool.end();process.exit(0);});};
+const stopBackups=startBackupScheduler();
+const close=()=>{stopRetention();closeLiveStreams();server.close(async()=>{await Promise.all([stopMaintenance(),stopBackups()]);await pool.end();process.exit(0);});};
 process.on('SIGINT',close);
 process.on('SIGTERM',close);
