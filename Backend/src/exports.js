@@ -85,7 +85,7 @@ async function seriesRows(user,type,body){
  const {filters,params}=inventoryScope(user,type,{bySeries:true});
  const {section,series,from,to,year=''}=body??{};
  if(typeof year!=='string'||(year&&!/^[0-9]{4}$/.test(year)))throw fail('Año inválido');
- if(type==='tramite'&&year){filters.push(archiveYearSql+'=?');params.push(year);}
+ if(type==='tramite'&&year){filters.push('CAST(('+archiveYearSql+') AS UNSIGNED)=?');params.push(Number(year));}
  if(typeof section!=='string'||!section.trim()||section.length>100||
     typeof series!=='string'||!series.trim()||series.length>100)throw fail('Selecciona una sección y una serie documental');
  if((from!==''&&!validDate(from))||(to!==''&&!validDate(to))||(from&&to&&from>to))
