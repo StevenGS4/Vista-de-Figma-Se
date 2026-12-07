@@ -398,6 +398,15 @@ export async function makeOfficialTemplateWorkbook(records,kind,transfer,seriesH
         for(const [col,val] of Object.entries({V:d.access==='P'?'X':'',W:d.access==='C'?'X':'',X:d.access==='R'?'X':'',Y:['ORIGINAL','AMBAS'].includes(d.tradition)?'X':'',Z:['COPIA','AMBAS'].includes(d.tradition)?'X':'',AA:mark(d.m),AB:mark(d.n),AC:mark(d.p)}))fillCell(sheet,col+row,val);
         if(seriesHeader.includePhysicalLocation)fillCell(sheet,'AE'+row,[r.archiveZone,r.room,r.shelf&&'Estante '+r.shelf,r.level&&'Nivel '+r.level,r.physicalSection,r.position,r.locationBox,r.locationNotes].filter(Boolean).join(' · '));
       });
+      // Centrar únicamente el detalle de las dos plantillas de concentración.
+      const lastColumn=seriesHeader.includePhysicalLocation?31:30;
+      for(let row=layout.start;row<layout.summaryRow;row++){
+        for(let column=2;column<=lastColumn;column++){
+          const cell=sheet.getRow(row).getCell(column);
+          if(cell.isMerged && cell.master!==cell)continue;
+          cell.alignment={...cell.alignment,horizontal:'center',vertical:'middle',wrapText:true,shrinkToFit:false};
+        }
+      }
       const years=group.flatMap(r=>[r.openDate,r.closeDate]).map(d=>Number(String(d||'').slice(0,4))).filter(y=>y>=1900&&y<=2200);
       const boxes=new Set(group.map(r=>String(r.locationBox||r.boxNumber||'').trim()).filter(Boolean)).size;
       fillCell(sheet,'B35','EL PRESENTE INVENTARIO CONSTA DE '+total+' FOJAS Y AMPARA LA CANTIDAD DE '+group.length+' EXPEDIENTES, DE LOS AÑOS DE '+(years.length?Math.min(...years):'SIN DATO')+' A '+(years.length?Math.max(...years):'SIN DATO')+', CONTENIDOS EN '+boxes+' CAJAS, CON UN PESO APROXIMADO DE '+boxes*20+' KILOGRAMOS, CORRESPONDIENTES A '+Number((boxes*.4).toFixed(2))+' METROS LINEALES.');
