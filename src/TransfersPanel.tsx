@@ -461,7 +461,7 @@ function InventoryTable({ records }: { records: ArchivalRecord[] }) {
                 <strong className="block min-w-56 max-w-lg whitespace-normal text-sm">{record.title}</strong>
               </td><td>
                 <span className="inventory-stack" style={{minWidth:0,whiteSpace:"normal",overflowWrap:"anywhere",gap:1,fontSize:8,lineHeight:1.2}}>
-                  <span className="block break-words font-medium" style={{color:"var(--work-fg,#34443d)",overflowWrap:"anywhere",fontSize:8,lineHeight:1.2}}>{record.archiveClassificationCode?.trim() || uiLabel("Sin clave")}</span>
+                  <span className="block break-words font-medium" style={{color:"var(--work-fg,#34443d)",overflowWrap:"anywhere",fontSize:8,lineHeight:1.2}}>{record.archiveClassificationCode?.trim() || uiLabel("Clave no recuperada")}</span>
                   <small style={{color:"var(--work-muted,#52605a)",lineHeight:1.2,fontSize:8,marginTop:0}}>{uiLabel("Número de expediente")}: {record.recordNumber || "—"}</small>
                   <small style={{color:"var(--work-muted,#52605a)",lineHeight:1.2,fontSize:8,marginTop:0}}>{uiLabel("Sección:")} {record.cadidoSectionName || record.cadidoSectionId || "—"}</small>
                   <small style={{color:"var(--work-muted,#52605a)",opacity:.88,lineHeight:1.2,fontSize:8,marginTop:0}}>{uiLabel("Serie:")} {record.cadidoSeriesName || record.cadidoCode || "—"}</small>
@@ -969,7 +969,10 @@ function RequestDetail({
   }, [isAdmin, transfer.id, transfer.receptionStatus]);
   const availableRecords = isAdmin && transferRecords?.id === transfer.id ? transferRecords.records : records;
   const linkedIds = new Set(transfer.recordIds);
-  const included = availableRecords.filter(record => linkedIds.has(record.id));
+  const included = availableRecords.filter(record => linkedIds.has(record.id)).map(record => ({
+    ...record,
+    archiveClassificationCode: transfer.archiveCodesByRecord?.[record.id] || record.archiveClassificationCode,
+  }));
   const showStorage = received && canSeeStorage && included.some(record =>
     !record.recordDeletedAt && !record.inventoryDeletedAt && hasStorageLocation(record));
   const documents = visibleTransferDocuments(transfer, role);
