@@ -49,6 +49,17 @@ const transferScreens: Rule[] = [
   [".transfer-history__timeline", "Transfer timeline", "Review dates, responsible staff, source records and evidence, including the receipt batches."],
 ];
 
+const inventoryScreens: Rule[] = [
+  [".inventory-config-page:not(.guide-documental) form", "Inventory filters", "Choose a section and series, opening period and authorized department or user filters. Active Records also supports the year in the archival code."],
+  [".inventory-config-page:not(.guide-documental) label:has(input[type=checkbox])", "Inventory options", "Only Administration can request the Records Center template with internal physical location. Other roles use the standard template."],
+  [".inventory-preview-toolbar", "Inventory preview and download", "Check the original record numbers, archival codes, headings and totals before downloading the institutional Excel file."],
+  [".guide-documental .guide-main-grid", "Documentary guide filters", "Choose Active Records or Records Center, never both. Select sections and years; their series are included automatically. Choose a registered CADIDO edition; a single edition is selected automatically."],
+  [".guide-documental .guide-filter-panel", "Additional filters", "More filters allows optional series, opening dates and authorized users. The preparation date is automatic. Changing archive type clears previous selections."],
+  [".guide-documental .guide-metrics", "Guide totals", "Review the counts of sections by department and edition, series, unique records and pages."],
+  [".guide-documental table", "Guide preview", "Check date ranges, record counts and storage addresses by series. Open records have no invented closing date. Navigate between pages before downloading."],
+  [".guide-documental .record-form-top", "Guide download", "Download all pages, up to eleven series per page. Available names and positions belong in the lower signature boxes, leaving the upper space for signatures."],
+];
+
 const activeRecordScreens: Rule[] = [
   [".inventory-list-filters", "Find an active inventory", "Search by subject, record number, box or CADIDO. Use edition, section and series to narrow the list."],
   [".record-wizard__content", "Inventory capture", "Choose the department, section and series. Step one checks for your existing active inventory. If it exists, open Edit / add in that inventory."],
@@ -63,7 +74,7 @@ export function englishTourRules(module: string, role: Role): Rule[] {
         : role === "Encargado de área" ? "Review your department’s requests and grant department approval when required."
         : "Review your own requests. The department lead normally grants approval before Administration records its decision."],
     ...transferScreens,
-  ] : module === "tramite" ? activeRecordScreens : module === "manual" ? [
+  ] : module === "inventarios" ? inventoryScreens : module === "tramite" ? activeRecordScreens : module === "manual" ? [
     [".user-manual__index", "Manual index", "Select a procedure to find its steps. Download PDF saves the manual for your active role."],
   ] : [];
   return [...(first ? [first] : []), ...scope, ...(module === "inicio" ? navigation : screenRules)];
