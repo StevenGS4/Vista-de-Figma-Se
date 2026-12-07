@@ -27,7 +27,7 @@ maintenanceScheduleRouter.get('/historial',async(req,res,next)=>{
   const [rows]=await pool.execute("SELECT DATE_FORMAT(e.fin_utc,'%Y-%m-%dT%H:%i:%sZ') AS at,p.nombre AS program,e.estado AS status,e.resumen AS summary FROM mantenimiento_ejecuciones e JOIN mantenimiento_programas p ON p.id=e.programa_id WHERE e.fin_utc>=DATE_SUB(UTC_TIMESTAMP(),INTERVAL ? DAY) AND e.estado IN ('COMPLETADA','PARCIAL') ORDER BY e.fin_utc DESC,e.id DESC LIMIT 366",[days]);
   const points=rows.slice(0,365).reverse().map(r=>{
    const s=typeof r.summary==='string'?JSON.parse(r.summary):r.summary;
-   return {at:r.at,program:r.program,status:r.status,bytes:Number.isFinite(s?.bytes)?s.bytes:null,findings:Number.isFinite(s?.findings)?s.findings:null,unavailable:Number.isFinite(s?.unavailable)?s.unavailable:null};
+   return {at:r.at,program:r.program,status:r.status,bytes:Number.isFinite(s?.bytes)?s.bytes:null,findings:Number.isFinite(s?.findings)?s.findings:null,unavailable:Number.isFinite(s?.unavailable)?s.unavailable:null,slowQueries:Number.isFinite(s?.slowQueries)?s.slowQueries:null,threadsRunning:Number.isFinite(s?.threadsRunning)?s.threadsRunning:null};
   });
   res.json({installed:true,truncated:rows.length>365,points});
  }catch(e){if(missing(e))return res.json({installed:false,truncated:false,points:[]});next(e);}
@@ -74,7 +74,8 @@ export function nextScheduledRun(scheduled,now,days){
 }
 export function summarizeDiagnostic(report){
  const failures=report.aging.filter(x=>x.count===null).length+report.integrity.filter(x=>x.count===null).length+Number(Boolean(report.indexError))+Number(Boolean(report.performanceError))+Number(Boolean(report.statusError));
- return {at:report.at,tables:report.tables.length,bytes:report.tables.reduce((n,t)=>n+t.dataBytes+t.indexBytes,0),indexes:report.indexError?null:report.indexes.length,findings:report.integrity.filter(x=>x.count!==null&&x.count>0).length,unavailable:failures,aging:report.aging.map(x=>({label:x.label,count:x.count})),integrity:report.integrity.map(x=>({label:x.label,count:x.count}))};
+ const metric=name=>{const item=(report.serverStatus??[]).find(x=>x.Variable_name===name);return item&&Number.isFinite(Number(item.Value))?Number(item.Value):null;};
+ return {slowQueries:metric('Slow_queries'),threadsRunning:metric('Threads_running'),at:report.at,tables:report.tables.length,bytes:report.tables.reduce((n,t)=>n+t.dataBytes+t.indexBytes,0),indexes:report.indexError?null:report.indexes.length,findings:report.integrity.filter(x=>x.count!==null&&x.count>0).length,unavailable:failures,aging:report.aging.map(x=>({label:x.label,count:x.count})),integrity:report.integrity.map(x=>({label:x.label,count:x.count}))};
 }
 async function runDueDiagnostic(){
  return withMaintenanceLock(async conn=>{
