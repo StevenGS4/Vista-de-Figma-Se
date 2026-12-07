@@ -267,7 +267,7 @@ function SeriesInventory({ type, role, onBack }: { type: SeriesInventoryType; ro
           <p>{uiLabel("Selecciona la serie documental que quieres exportar.")}</p>
         </div>
       </div>
-      <form className={type === "tramite" ? "surface grid gap-3 p-3 sm:p-4" : "surface grid gap-4 p-4 sm:p-6"} onSubmit={async event => {
+      <form className={type === "tramite" ? "surface grid gap-2 p-3 sm:p-3 [&_.form-field>span]:mb-1 [&_.form-field>select]:h-8 [&_.form-field>input]:h-8" : "surface grid gap-4 p-4 sm:p-6"} onSubmit={async event => {
         event.preventDefault();
         if (busy || !filters.series) return;
         setBusy(true);
@@ -280,7 +280,7 @@ function SeriesInventory({ type, role, onBack }: { type: SeriesInventoryType; ro
           setError(cause instanceof Error ? cause.message : "No se pudo cargar la vista previa.");
         } finally { setBusy(false); }
       }}>
-        <fieldset disabled={busy || !options} className={type === "tramite" ? "grid min-w-0 gap-3" : "grid gap-4"}>
+        <fieldset disabled={busy || !options} className={type === "tramite" ? "grid min-w-0 gap-2" : "grid gap-4"}>
           <div className={type === "tramite" ? "grid min-w-0 gap-2 sm:grid-cols-2 lg:grid-cols-4 [&>label]:min-w-0 [&_select]:w-full [&_select]:min-w-0" : "grid gap-3 sm:grid-cols-2 xl:grid-cols-3"}>
             <label className="form-field"><span>{uiLabel("Sección")}</span>
               <select required value={filters.section} onChange={event => setFilters({ ...filters, section: event.target.value, series: "" })}>
@@ -316,7 +316,7 @@ function SeriesInventory({ type, role, onBack }: { type: SeriesInventoryType; ro
               </label>
             </>}
           </div>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className={type === "tramite" ? "grid min-w-0 gap-2 sm:grid-cols-2 lg:grid-cols-4 [&>fieldset]:min-w-0 [&>fieldset]:border-0 [&>fieldset]:bg-transparent [&>fieldset]:p-0 [&>fieldset>legend]:mb-1 [&>fieldset>legend]:px-0 [&>fieldset>legend]:text-[10px] [&>fieldset>legend]:text-[var(--work-muted,#526760)] [&_details]:border-[var(--work-control-line,#a6b9ad)] [&_details]:bg-[var(--work-control,#fbfaf6)] [&_summary]:min-h-8 [&_summary]:px-2 [&_summary]:py-1 [&_summary]:text-[11px] [&_summary>svg]:size-3 [&_details>div]:border-[var(--work-line,#dbe5df)] [&_details_label]:text-[11px] [&_details_label:hover]:bg-[var(--work-active,#edf3ee)] [&_fieldset>p]:mt-1 [&_fieldset>p]:text-[10px] [&_fieldset>p]:text-[var(--work-muted,#526760)] [&_fieldset_li]:bg-[var(--work-active,#e5efe8)] [&_fieldset_li]:text-[var(--work-fg,#21433a)]" : "grid gap-3 sm:grid-cols-2"}>
             {options && (role === "Administrador / Coordinador" || role === "Encargado de préstamos / Control archivístico") &&
               <MultiFilter key={`areas-${filterReset}`} label="Áreas" options={options.areas} selected={filters.areas} onChange={updateAreas} />}
             {options && role !== "Personal de área" && <MultiFilter key={`usuarios-${filterReset}`} label="Usuarios" options={userOptions(filters.areas)}
@@ -327,7 +327,7 @@ function SeriesInventory({ type, role, onBack }: { type: SeriesInventoryType; ro
               <input type="checkbox" className="size-4 accent-[#205b4d]" checked={filters.includePhysicalLocation}
                 onChange={event => setFilters({ ...filters, includePhysicalLocation: event.target.checked })} />{uiLabel("Incluir ubicación física")}</label>
           )}
-          <div className="flex flex-wrap justify-end gap-2">
+          <div className={type === "tramite" ? "flex flex-wrap justify-end gap-2 border-t border-[var(--work-line,#dbe5df)] pt-2 [&>button]:min-h-8 [&>button]:h-8 [&>button]:px-3 [&>button]:py-1" : "flex flex-wrap justify-end gap-2"}>
             <Button className="button--secondary" onClick={() => { setFilters(emptyFilters); setFilterReset(count => count + 1); setPeriod(""); setError(""); }}>{uiLabel("Limpiar filtros")}</Button>
             <button type="submit" className="button button--primary" disabled={!filters.series}>{uiLabel("Ver vista previa")}</button>
           </div>
