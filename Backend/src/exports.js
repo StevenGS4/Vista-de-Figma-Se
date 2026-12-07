@@ -1,3 +1,4 @@
+import { todayInTepic } from './tepic-time.js';
 import { pendingDisposalExists } from './disposal-availability.js';
 import express from 'express';
 import { activeTransferExists } from './tramite-resequence.js';
@@ -9,11 +10,10 @@ import { readRecords } from './tramite.js';
 import { exportTypes, exportScope, stageForType } from './export-policy.js';
 import { concentrationVisibility } from './concentration-policy.js';
 import { enrichConcentrationRecords } from './concentration.js';
-import { makeConcentrationInventoryWorkbook, makeDocumentaryReportWorkbook, sortDocumentaryReportRecords } from './inventory-report-workbooks.js';
-import { makeOfficialTemplateWorkbook } from './template-workbooks.js';
+import { makeConcentrationInventoryWorkbook, makeDocumentaryReportWorkbook } from './inventory-report-workbooks.js';
+import { makeOfficialTemplateWorkbook, documentaryGuidePages, makeDocumentaryGuideWorkbook } from './template-workbooks.js';
 import { seriesInventoryHeader } from './series-inventory-header.js';
 import { validDate } from './loan-policy.js';
-import { selectPrimaryRecords } from './primary-inventory-selection.js';
 async function workbookFor(records,type){
  if(type==='concentracion')return makeConcentrationInventoryWorkbook(await enrichConcentrationRecords(records));
  if(type==='transferencia')return makeDocumentaryReportWorkbook(records);
@@ -166,51 +166,30 @@ exportsRouter.post('/:type/series.xlsx',async(req,res,next)=>{
  }catch(error){next(error);}
 });
 
-const documentaryRow=r=>({
- id:r.id,recordNumber:r.recordNumber,title:r.title,openDate:r.openDate,
- areaId:r.areaId,cadidoCode:r.cadidoCode,archiveClassificationCode:r.archiveClassificationCode,
- sectionCode:r.cadidoSectionId,section:r.cadidoSectionName,series:r.cadidoSeriesName,stage:r.stage,
-});
 
-// Consultas y selecciones personalizadas: sin cambios de etapa ni operaciones de transferencia.
-// En cada ruta se valida el alcance del usuario antes de filtrar identificadores.
-exportsRouter.post('/transferencia/opciones',async(req,res,next)=>{
- try{
-  const records=await selectPrimaryRecords(pool,req.auth.user,{
-   ...req.body,recordIds:[],
-  });
-  const creatorIds=[...new Set(records.map(r=>Number(r.createdBy)).filter(Number.isSafeInteger))];
-  const [creatorRows]=creatorIds.length?await pool.query(
-   `SELECT id,CONCAT_WS(' ',nombres,apellido_paterno,NULLIF(apellido_materno,'')) AS name
-    FROM usuarios WHERE id IN (${creatorIds.map(()=>'?').join(',')})`,creatorIds):[[]];
-  res.set('Cache-Control','private, no-store');
-  res.json({total:records.length,creators:creatorRows.map(x=>({id:String(x.id),name:x.name})),records:records.map(documentaryRow)});
- }catch(e){next(e);}
+async function guideData(user,body={}){
+ const {filters,params}=inventoryScope(user,'tramite',{bySeries:true});
+ const {from='',to='',inventoryDate=todayInTepic()}=body;
+ if(!validDate(inventoryDate)||(from&&!validDate(from))||(to&&!validDate(to))||(from&&to&&from>to))throw fail('Fechas inválidas');
+ const text=v=>v.length>0&&v.length<=100;
+ const selections=[['sc.codigo',filterValues(body.sections??[],text)],['sr.codigo',filterValues(body.series??[],text)],['a.codigo',filterValues(body.areas??[],text)],['e.creado_por',filterValues(body.users??[],v=>/^[1-9]\d{0,19}$/.test(v))],[archiveYearSql,filterValues(body.years??[],v=>/^\d{4}$/.test(v)).map(Number)]];
+ for(const [col,values] of selections)if(values.length){filters.push('('+col+') IN ('+values.map(()=>'?').join(',')+')');params.push(...values);}
+ if(from){filters.push('e.apertura>=?');params.push(from);}
+ if(to){filters.push('e.apertura<=?');params.push(to);}
+ const where='WHERE '+filters.join(' AND ');
+ const [[count]]=await pool.execute('SELECT COUNT(*) AS n '+seriesJoins+' '+where,params);
+ if(Number(count.n)>limitRows)throw fail('Reduce los filtros de la guía',413);
+ let records=await readRecords(pool,where,params);
+ const editions=filterValues(body.editions??[],v=>/^\d{4}$/.test(v));
+ if(editions.length)records=records.filter(r=>editions.includes(String(r.cadidoYear)));
+ return documentaryGuidePages(records,inventoryDate);
+}
+exportsRouter.post('/guia/vista-previa',async(req,res,next)=>{
+ try{res.set('Cache-Control','private, no-store');res.json(await guideData(req.auth.user,req.body));}catch(e){next(e);}
 });
-exportsRouter.post('/transferencia/vista-previa',async(req,res,next)=>{
- try{
-  const records=await selectPrimaryRecords(pool,req.auth.user,req.body,true);
-  const seriesCount=new Set(records.map(r=>JSON.stringify([r.cadidoSectionId,r.cadidoCode]))).size;
-  const areas=[...new Set(records.map(r=>r.areaId))];
-  res.set('Cache-Control','private, no-store');
-  res.json({
-   total:records.length,
-   seriesCount,
-   areas:areas.length,
-   records:sortDocumentaryReportRecords(records).slice(0,250).map(documentaryRow),
-   truncated:records.length>250,
-  });
- }catch(e){next(e);}
-});
-exportsRouter.post('/transferencia/seleccion.xlsx',async(req,res,next)=>{
- try{
-  const records=await selectPrimaryRecords(pool,req.auth.user,req.body,true);
-  if(!records.length)throw fail('No hay expedientes que coincidan con la selección',404);
-  await sendXlsx(await workbookFor(records,'transferencia'),res,
-   'concentrado_documental_seleccionado.xlsx',req.auth.user.id,
-   {type:'transferencia',mode:'seleccion-personalizada',
-    recordCount:records.length,period:req.body?.period||'all'});
- }catch(e){next(e);}
+exportsRouter.post('/guia/descarga.xlsx',async(req,res,next)=>{
+ try{const guide=await guideData(req.auth.user,req.body);if(!guide.total)throw fail('No hay expedientes para la guía',404);
+ await sendXlsx(await makeDocumentaryGuideWorkbook(guide),res,'guia_archivo_documental.xlsx',req.auth.user.id,{type:'guia',recordCount:guide.total});}catch(e){next(e);}
 });
 exportsRouter.get('/transferencia.xlsx',async(req,res,next)=>{
  try{
