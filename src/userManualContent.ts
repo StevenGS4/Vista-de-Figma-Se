@@ -69,6 +69,12 @@ export function manualFor(role: Role, modules: readonly string[], permissions: r
       "Pulsa Ver vista previa y coteja los encabezados, claves, números originales de expediente y total. Descarga el Excel institucional o regresa para ajustar los filtros.",
       "Limpiar filtros restablece la selección. Cambiar tipo de inventario regresa al menú de inventarios.",
     ]);
+    if (role !== "Encargado de préstamos / Control archivístico") add("inventarios", "excel-guia", "Inventarios Excel · Guía de archivo documental", [
+      "Elige Guía de archivo documental. Selecciona una o varias secciones, series y años de clave archivística; sin selección se incluyen todas las opciones autorizadas.",
+      "Acota por edición CADIDO, fechas de apertura, áreas y usuarios cuando tu rol lo permita. Indica la fecha de elaboración.",
+      "Pulsa Ver vista previa. Revisa las cantidades de expedientes únicos, fechas extremas y domicilios por serie. Usa Anterior y Siguiente para consultar las hojas.",
+      "Descargar guía Excel genera un libro con hojas por área, edición y sección, con hasta once series por hoja. Los expedientes abiertos se identifican sin inventar una fecha de cierre.",
+    ]);
     add("inventarios", "excel-concentracion", "Inventarios Excel · Archivo de Concentración", [
       "Elige Inventario de archivo de concentración. Selecciona sección, serie y periodo de apertura.",
       ...(admin || role === "Encargado de préstamos / Control archivístico" ? ["Acota por áreas y usuarios cuando sea necesario."] : areaLead ? ["Acota por usuarios de tu área."] : ["La consulta respeta el alcance de tu cuenta."]),
