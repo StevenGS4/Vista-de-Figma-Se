@@ -61,9 +61,27 @@ export function manualFor(role: Role, modules: readonly string[], permissions: r
     ...(admin && has("update-location") ? ["Para corregir una ubicación, abre Editar ubicación en el detalle, completa las referencias físicas y guarda. La recepción física debe estar registrada cuando corresponda."] : []),
   ]);
 
+  if (has("download-inventories")) {
+    if (role !== "Encargado de préstamos / Control archivístico") add("inventarios", "excel-tramite", "Inventarios Excel · Archivo de Trámite", [
+      "Abre Inventarios Excel y elige Inventario de archivo de trámite. Selecciona la sección y la serie documental.",
+      "Usa Año de la clave archivística para acotar por el año del código. Periodo de apertura filtra por fecha de apertura; Personalizado permite indicar Desde y Hasta.",
+      ...(admin ? ["Puedes seleccionar áreas y usuarios dentro de tu alcance."] : areaLead ? ["Puedes seleccionar usuarios de tu área."] : ["La consulta respeta el alcance de tu cuenta."]),
+      "Pulsa Ver vista previa y coteja los encabezados, claves, números originales de expediente y total. Descarga el Excel institucional o regresa para ajustar los filtros.",
+      "Limpiar filtros restablece la selección. Cambiar tipo de inventario regresa al menú de inventarios.",
+    ]);
+    add("inventarios", "excel-concentracion", "Inventarios Excel · Archivo de Concentración", [
+      "Elige Inventario de archivo de concentración. Selecciona sección, serie y periodo de apertura.",
+      ...(admin || role === "Encargado de préstamos / Control archivístico" ? ["Acota por áreas y usuarios cuando sea necesario."] : areaLead ? ["Acota por usuarios de tu área."] : ["La consulta respeta el alcance de tu cuenta."]),
+      ...(admin ? ["Marca Incluir ubicación física únicamente si necesitas la plantilla con ubicación interna en la columna AE. Sin marcar se descarga la plantilla normal."] : ["Tu rol descarga la plantilla normal, sin la columna de ubicación interna."]),
+      "Revisa la vista previa y descarga Excel. Comprueba números de expediente, claves y marcas topográficas M, N y P, que se representan con S cuando corresponden.",
+      "Limpiar filtros restablece la selección. Cambiar tipo de inventario regresa al menú.",
+    ]);
+  }
+
   add("transferencias", "transferencias-consulta", "Transferencias · Consultar seguimiento", [
     "Abre la bandeja de Transferencias y busca por clave archivística completa o parcial, serie, área o solicitante; combina la búsqueda con los filtros de estado. Al seleccionar expedientes para transferir también puedes buscar por clave archivística.",
     "Abre la solicitud. Revisa los inventarios, los expedientes, las observaciones y el Historial administrativo para ubicar la etapa del trámite.",
+    "En Identificación archivística coteja la clave completa, el número de expediente, la sección y la serie. Al descargar el inventario de transferencia primaria verifica que el número de expediente coincida con el registrado.",
   ]);
   if (has("prepare-transfers")) add("transferencias", "transferencias-envio", "Transferencias · Preparar, corregir y enviar", [
     "Abre Nueva transferencia, selecciona archivos de una sola área y marca los expedientes que enviarás. En el flujo habitual, deben estar cerrados y haber cumplido la vigencia en Trámite.",
