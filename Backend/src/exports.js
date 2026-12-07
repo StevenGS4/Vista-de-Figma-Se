@@ -169,14 +169,15 @@ exportsRouter.post('/:type/series.xlsx',async(req,res,next)=>{
 
 exportsRouter.get('/guia/ediciones',async(req,res,next)=>{
  try{
-  inventoryScope(req.auth.user,'tramite',{bySeries:true});
+  inventoryScope(req.auth.user,seriesType(req.query.type||'tramite'),{bySeries:true});
   const [rows]=await pool.execute('SELECT DISTINCT anio FROM catalogos_cadido_versiones ORDER BY anio DESC');
   res.set('Cache-Control','private, no-store');
   res.json({editions:rows.map(r=>String(r.anio)).filter(y=>/^[0-9]{4}$/.test(y))});
  }catch(e){next(e);}
 });
 async function guideData(user,body={}){
- const {filters,params}=inventoryScope(user,'tramite',{bySeries:true});
+ const type=seriesType(body.type??'tramite');
+ const {filters,params}=inventoryScope(user,type,{bySeries:true});
  const {from='',to=''}=body;
  const inventoryDate=todayInTepic();
  if(!validDate(inventoryDate)||(from&&!validDate(from))||(to&&!validDate(to))||(from&&to&&from>to))throw fail('Fechas inválidas');
@@ -191,14 +192,14 @@ async function guideData(user,body={}){
  let records=await readRecords(pool,where,params);
  const editions=filterValues(body.editions??[],v=>/^\d{4}$/.test(v));
  if(editions.length)records=records.filter(r=>editions.includes(String(r.cadidoYear)));
- return documentaryGuidePages(records,inventoryDate);
+ return {...documentaryGuidePages(records,inventoryDate),type};
 }
 exportsRouter.post('/guia/vista-previa',async(req,res,next)=>{
  try{res.set('Cache-Control','private, no-store');res.json(await guideData(req.auth.user,req.body));}catch(e){next(e);}
 });
 exportsRouter.post('/guia/descarga.xlsx',async(req,res,next)=>{
  try{const guide=await guideData(req.auth.user,req.body);if(!guide.total)throw fail('No hay expedientes para la guía',404);
- await sendXlsx(await makeDocumentaryGuideWorkbook(guide),res,'guia_archivo_documental.xlsx',req.auth.user.id,{type:'guia',recordCount:guide.total});}catch(e){next(e);}
+ await sendXlsx(await makeDocumentaryGuideWorkbook(guide),res,'guia_archivo_documental_'+guide.type+'.xlsx',req.auth.user.id,{type:'guia',archiveType:guide.type,recordCount:guide.total});}catch(e){next(e);}
 });
 exportsRouter.get('/transferencia.xlsx',async(req,res,next)=>{
  try{
