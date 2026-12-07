@@ -173,6 +173,13 @@ export function manualFor(role: Role, modules: readonly string[], permissions: r
       "En Roles y permisos, revisa qué acciones se asignan a cada rol. Guarda los cambios desde la interfaz.",
       "En Seguimiento por área, busca al personal y abre su detalle. Consulta inventarios, expedientes, transferencias o bitácora según la información que necesites.",
     ]);
+    add("administracion", "admin-maintenance", "Administración · Mantenimiento de base de datos", [
+      "Abre Mantenimiento, selecciona la antigüedad que quieres revisar (30, 60, 90, 180 o 365 días) y pulsa Ejecutar diagnóstico. Puedes exportar los resultados en JSON para compararlos con futuras revisiones.",
+      "Revisa la capacidad estimada de cada tabla, los registros antiguos, los controles de integridad, los índices y las consultas con mayor tiempo acumulado. Una consulta no disponible no equivale a cero hallazgos. Las recomendaciones de índices requieren evaluación técnica antes de aplicarse.",
+      "La papelera se revisa con su política existente de 60 días. Las bajas definitivas, expedientes, bitácoras, sesiones y notificaciones no se eliminan desde Mantenimiento. La antigüedad no constituye una autorización de depuración.",
+      "Para actualizar estadísticas del optimizador, elige una tabla InnoDB elegible de hasta 64 MiB estimados. Confirma que existe un respaldo recuperable y una ventana de mantenimiento, y escribe ACTUALIZAR seguido del nombre de la tabla. MySQL puede bloquear accesos brevemente. No ejecutes durante la operación normal.",
+      "Comprueba el resultado de MySQL y la bitácora, y vuelve a ejecutar el diagnóstico. La creación o eliminación de índices, reconstrucción de tablas, purgas, cambios de configuración y restauración se reservan a mantenimiento especializado.",
+    ]);
     add("administracion", "admin-catalogos", "Administración · CADIDO, ubicaciones y acceso", [
       "En Nuevo CADIDO, Ediciones registradas permite reactivar o desactivar una edición sin eliminar sus series, asignaciones ni expedientes. Reactiva primero la edición anterior y verifica sus autorizaciones por área antes de desactivar la nueva. No se permite desactivar la última edición activa. Las nuevas capturas no pueden usar una edición desactivada.",
       "En Catálogo de áreas puedes cambiar el encargado y asignar series CADIDO por edición. Usa Nuevo CADIDO para gestionar ediciones y revisa las autorizaciones antes de usarlas en Trámite.",
