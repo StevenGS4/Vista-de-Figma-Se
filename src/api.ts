@@ -518,17 +518,17 @@ export const googleAccessApi={
  save:(id:string,email:string,enabled:boolean,reason:string)=>request<{ok:boolean}>('/api/auth/google/accounts/'+encodeURIComponent(id),{method:'PUT',body:JSON.stringify({email,enabled,reason})})
 };
 
-export type GuideFilters={sections:string[];series:string[];years:string[];editions:string[];areas:string[];users:string[];from:string;to:string;inventoryDate:string};
+export type GuideFilters={type:SeriesInventoryType;sections:string[];series:string[];years:string[];editions:string[];areas:string[];users:string[];from:string;to:string;inventoryDate:string};
 export type GuideRow={code:string;name:string;start:string;end:string;open:boolean;count:number;address:string};
 export type GuidePage={header:{area:string;unit:string;responsible:string;position:string;fund:string;section:string;edition:string;address:string;author:string;inventoryDate:string};rows:GuideRow[];total:number;extremes:{start:string;end:string;open:boolean};sectionKey:string};
 export type GuideResult={pages:GuidePage[];total:number;sections:number;series:number};
 export const guideApi={
- editions:()=>request<{editions:string[]}>('/api/inventarios/guia/ediciones'),
+ editions:(type:SeriesInventoryType)=>request<{editions:string[]}>('/api/inventarios/guia/ediciones?type='+type),
  preview:(filters:GuideFilters)=>request<GuideResult>('/api/inventarios/guia/vista-previa',{method:'POST',body:JSON.stringify(filters)}),
  async download(filters:GuideFilters){
   const response=await fetch(API_BASE+'/api/inventarios/guia/descarga.xlsx',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify(filters)});
   if(!response.ok){const error=await response.json().catch(()=>({}));throw new Error(error.error||'No se pudo descargar la guía');}
   const blob=await response.blob();if(!blob.size)throw new Error('Archivo vacío');
-  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='guia_archivo_documental.xlsx';document.body.appendChild(a);a.click();a.remove();window.setTimeout(()=>URL.revokeObjectURL(url),30000);
+  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='guia_archivo_documental_'+filters.type+'.xlsx';document.body.appendChild(a);a.click();a.remove();window.setTimeout(()=>URL.revokeObjectURL(url),30000);
  }
 };
