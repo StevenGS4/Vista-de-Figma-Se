@@ -260,3 +260,9 @@
 
 .tramite-last-saved{display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border:1px solid var(--work-line,#d4ddd6);border-radius:8px;background:var(--work-subpanel,#f4f7f5);color:var(--work-muted,#52645d);font-size:12px;max-width:100%;flex-wrap:wrap}.tramite-last-saved strong{color:var(--work-fg,#20332d);font-weight:600;font-variant-numeric:tabular-nums}.tramite-last-saved svg{color:var(--work-link,#235b4e)}
 .tramite-saved-boundary{grid-column:1/-1;display:flex;align-items:center;gap:8px;padding:4px 8px;min-height:24px;color:var(--work-info-fg,#285d91);background:var(--work-panel,#fff);font-size:10px;line-height:1.2}.tramite-saved-boundary::before,.tramite-saved-boundary::after{content:"";height:1px;background:#729dca;flex:1}.tramite-saved-boundary span{border:1px solid #729dca;border-radius:999px;padding:2px 9px;white-space:nowrap;background:var(--work-control,#fff);color:var(--work-fg,#285d91)}
+
+/* Cambios en expedientes existentes, sin modificar dimensiones de la tabla. */
+.tramite-sheet .tramite-field-dirty :is(input,textarea,select,.document-values button){outline:1px solid #548bc5;outline-offset:-1px;box-shadow:inset 0 0 0 1px #548bc51a;background-image:linear-gradient(#548bc50d,#548bc50d)}
+.tramite-sheet .tramite-field-dirty.has-error :is(input,textarea,select){outline-color:var(--work-error-fg,#b42318)}
+.tramite-dirty-sr{position:absolute!important;width:1px!important;height:1px!important;overflow:hidden!important;clip-path:inset(50%);white-space:nowrap}
+.tramite-dirty-count{display:inline-flex;align-items:center;margin:4px 8px;padding:4px 9px;border:1px solid #729dca;border-radius:999px;color:var(--work-fg,#285d91);background:var(--work-control,#f0f6fc);font-size:11px}
