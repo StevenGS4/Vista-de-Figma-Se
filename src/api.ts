@@ -551,7 +551,15 @@ export type MaintenanceReport={
  serverStatus:{Variable_name:string;Value:string}[];statusError:string|null;
 };
 export type MaintenanceResult={table:string;ok:boolean;audited:boolean;at:string;result:{type:string;message:string}[]};
+export type MaintenanceConnection={ok:boolean;version:string;at:string;latencyMs:number};
+export type MaintenanceProgram={id:string;name:string;intervalDays:number;ageDays:number;nextRun:string;enabled:boolean};
+export type MaintenanceRun={id:string;name:string;scheduledAt:string;startedAt:string;finishedAt:string|null;status:string;summary:{at?:string;tables?:number;bytes?:number;indexes?:number|null;findings?:number;unavailable?:number;message?:string;aging?:{label:string;count:number|null}[];integrity?:{label:string;count:number|null}[]}|null};
+export type MaintenanceSchedule={installed:boolean;programs:MaintenanceProgram[];runs:MaintenanceRun[]};
 export const maintenanceApi={
+ connection:()=>request<MaintenanceConnection>('/api/mantenimiento/conexion'),
+ schedule:()=>request<MaintenanceSchedule>('/api/mantenimiento/programacion'),
+ createProgram:(program:{name:string;interval:number;days:number;firstRun:string;enabled:boolean})=>request<{ok:boolean}>('/api/mantenimiento/programacion',{method:'POST',body:JSON.stringify(program)}),
+ toggleProgram:(id:string,enabled:boolean)=>request<{ok:boolean}>('/api/mantenimiento/programacion/'+encodeURIComponent(id)+'/estado',{method:'PUT',body:JSON.stringify({enabled})}),
  diagnose:(days:number)=>request<MaintenanceReport>('/api/mantenimiento/diagnostico?days='+encodeURIComponent(String(days))),
  analyze:(table:string,confirmation:string,backupVerified:boolean)=>request<MaintenanceResult>('/api/mantenimiento/estadisticas',{method:'POST',body:JSON.stringify({table,confirmation,backupVerified})}),
 };
