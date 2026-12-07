@@ -1,0 +1,17 @@
+/* Guía documental: estilos locales, sin alterar los inventarios existentes. */
+.guide-documental .guide-filter-panel,.guide-documental .guide-preview-panel{border:1px solid var(--work-line,#bdc9bf);border-top:3px solid var(--work-link,#235b4e);border-radius:12px;background:var(--work-panel,#faf9f5);box-shadow:0 3px 12px rgb(35 91 78 / 8%);color:var(--work-fg,#20332d)}
+.guide-documental .guide-main-grid{align-items:start}
+.guide-documental .form-field>span,.guide-documental legend{font-size:11px;font-weight:650;color:var(--work-link,#235b4e)!important}
+.guide-documental .form-field select,.guide-documental .form-field input,.guide-documental details>summary{min-height:34px;border:1px solid var(--work-control-line,#a6b9ad);border-radius:7px;background:var(--work-control,#fffdf8);color:var(--work-fg,#20332d);font-size:12px;padding:6px 9px}
+.guide-documental fieldset fieldset{padding:0;border:0}
+.guide-documental details label{align-items:center;padding:4px 6px;border-radius:4px}
+.guide-documental details label:hover{background:var(--work-active,#e5efe8)}
+.guide-documental input[type=checkbox]{accent-color:var(--work-link,#235b4e)}
+.guide-documental .button{min-height:32px;font-size:12px;padding:6px 12px}
+.guide-documental .guide-metrics>div{background:var(--work-subpanel,#e9f0e9);border-color:var(--work-line,#bdc9bf);border-radius:8px;padding:10px}
+.guide-documental .guide-metrics strong{color:var(--work-link,#235b4e)}
+.guide-documental .institutional-preview-title{display:grid;gap:3px;text-align:center;background:var(--work-active,#e5efe8);color:var(--work-fg,#20332d);border-bottom:2px solid #a57f2c;padding:12px;border-radius:8px}
+.guide-documental .data-table th{background:var(--work-primary,#235b4e);color:var(--work-primary-fg,#fff);font-size:11px;padding:8px}
+.guide-documental .data-table td{font-size:12px;padding:8px;vertical-align:middle;border-bottom:1px solid var(--work-line,#bdc9bf)}
+.guide-documental .data-table tbody tr:nth-child(even){background:var(--work-subpanel,#f0f3ed)}
+.guide-documental .inventory-wide-scroll{overflow:auto}
