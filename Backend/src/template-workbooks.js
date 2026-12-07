@@ -544,3 +544,42 @@ export async function makeOfficialTemplateWorkbook(records,kind,transfer,seriesH
   }
   return book;
 }
+
+export function documentaryGuidePages(records, inventoryDate){
+ const groups=new Map(),seen=new Set();
+ const unique=values=>[...new Set(values.filter(Boolean))].join(' · ');
+ const extremes=rows=>({start:rows.map(r=>r.openDate).filter(Boolean).sort()[0]||'',end:rows.map(r=>r.closeDate).filter(Boolean).sort().at(-1)||'',open:rows.some(r=>!r.closeDate)});
+ for(const r of records){
+  if(seen.has(r.id))continue;seen.add(r.id);
+  const key=JSON.stringify([r.areaId,r.cadidoYear,r.cadidoSectionId]);
+  if(!groups.has(key))groups.set(key,[]);
+  groups.get(key).push(r);
+ }
+ const pages=[];
+ for(const group of groups.values()){
+  const first=group[0],series=new Map();
+  for(const r of group){const key=r.cadidoCode;if(!series.has(key))series.set(key,[]);series.get(key).push(r);}
+  const rows=[...series.values()].map(items=>({code:items[0].cadidoCode,name:unique(items.map(r=>r.cadidoSeriesName)),...extremes(items),count:items.length,address:unique(items.map(r=>r.archiveAddress))})).sort((a,b)=>String(a.code).localeCompare(String(b.code),'es',{numeric:true}));
+  const header={area:unique(group.map(r=>r.areaName||r.areaId)),unit:unique(group.map(r=>r.administrativeUnit)),responsible:unique(group.map(r=>r.responsible)),position:unique(group.map(r=>r.responsiblePosition)),fund:unique(group.map(r=>r.fund)),section:unique(group.map(r=>[r.cadidoSectionId,r.cadidoSectionName].filter(Boolean).join(' · '))),edition:first.cadidoYear,address:unique(group.map(r=>r.archiveAddress)),author:unique(group.map(r=>r.inventoryCreatorName)),inventoryDate};
+  for(let i=0;i<rows.length;i+=11)pages.push({header,rows:rows.slice(i,i+11),total:group.length,extremes:extremes(group),sectionKey:JSON.stringify([first.areaId,first.cadidoYear,first.cadidoSectionId])});
+ }
+ return {pages,total:seen.size,sections:groups.size,series:pages.reduce((n,p)=>n+p.rows.length,0)};
+}
+export async function makeDocumentaryGuideWorkbook(guide){
+ const book=new ExcelJS.Workbook();
+ await book.xlsx.readFile(resolve(TEMPLATE_DIRECTORY,'GUÍA DE ARCHIVO DOCUMENTAL (1) (1).xlsx'));
+ const source=book.worksheets[0];
+ if(!source||!guide.pages.length)throw new Error('No hay datos para la guía');
+ const sheets=[source,...guide.pages.slice(1).map((_,i)=>cloneSheet(book,source,'Guía '+(i+1)))];
+ const end=r=>[date(r.end),r.open?'Expedientes abiertos':''].filter(Boolean).join(' · ');
+ for(let i=0;i<sheets.length;i++){
+  const sheet=sheets[i],p=guide.pages[i],h=p.header;
+  sheet.name='Guía '+(i+1);
+  const put=(a,v)=>{fillCell(sheet,a,v);const c=sheet.getCell(a);c.alignment={...c.alignment,horizontal:'center',vertical:'middle',wrapText:true};};
+  for(const [a,v] of Object.entries({H11:'HOJA '+(i+1)+' DE '+sheets.length,I11:'',I12:date(h.inventoryDate),B16:h.unit,B18:h.area,A21:h.responsible,B21:h.position,C21:h.address,F21:'',H21:'',B24:h.fund,B26:[h.section,h.edition].filter(Boolean).join(' · '),C41:[date(p.extremes.start),end(p.extremes)].filter(Boolean).join(' — '),E41:p.total,A45:h.author,B45:'',C45:h.responsible,F45:''}))put(a,v);
+  for(let j=0;j<11;j++){const r=p.rows[j],n=29+j;for(const [c,v] of Object.entries({A:r?[r.code,r.name].filter(Boolean).join(' · '):'',C:r?date(r.start):'',D:r?end(r):'',E:r?r.count:'',F:r?r.address:''}))put(c+n,v);}
+  sheet.pageSetup={...sheet.pageSetup,printArea:'A1:I52',fitToPage:true,fitToWidth:1,fitToHeight:1};
+ }
+ for(const sheet of [...book.worksheets])if(!sheets.includes(sheet))book.removeWorksheet(sheet.id);
+ return book;
+}
