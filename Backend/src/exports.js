@@ -132,9 +132,20 @@ exportsRouter.get('/:type/series/opciones',async(req,res,next)=>{
   res.json({series:[...series.values()],areas:[...areas.values()],users:[...users.values()],years:[...new Set(rows.map(r=>String(r.archiveYear||'')).filter(y=>/^[0-9]{4}$/.test(y)))].sort().reverse()});
  }catch(error){next(error);}
 });
+function physicalLocationAllowed(user,type,body){
+ const requested=type==='concentracion'&&body?.includePhysicalLocation===true;
+ if(requested&&!user.roles.includes(roleNames.ADMIN))throw fail('Solo el administrador puede incluir ubicación física',403);
+ return requested;
+}
 exportsRouter.post('/:type/series/vista-previa',async(req,res,next)=>{
  try{
-  const records=await seriesRows(req.auth.user,seriesType(req.params.type),req.body);
+  const type=seriesType(req.params.type);
+  const include=physicalLocationAllowed(req.auth.user,type,req.body);
+  let records=await seriesRows(req.auth.user,type,req.body);
+  if(type==='concentracion'){
+   if(include)records=await enrichConcentrationRecords(records);
+   else records=records.map(({archiveZone,room,shelf,level,physicalSection,position,locationNotes,...record})=>record);
+  }
   res.set('Cache-Control','private, no-store');
   res.json({header:seriesInventoryHeader(records),records});
  }catch(error){next(error);}
@@ -142,13 +153,12 @@ exportsRouter.post('/:type/series/vista-previa',async(req,res,next)=>{
 exportsRouter.post('/:type/series.xlsx',async(req,res,next)=>{
  try{
   const type=seriesType(req.params.type);
-  const records=await seriesRows(req.auth.user,type,req.body);
+  const includePhysicalLocation=physicalLocationAllowed(req.auth.user,type,req.body);
+  let records=await seriesRows(req.auth.user,type,req.body);
+  if(includePhysicalLocation)records=await enrichConcentrationRecords(records);
   if(!records.length)throw fail('No hay expedientes que coincidan con los filtros',404);
   const header=seriesInventoryHeader(records);
-  const includePhysicalLocation=type==='concentracion'&&req.body.includePhysicalLocation===true;
-  const book=type==='tramite'
-   ? await makeOfficialTemplateWorkbook(records,type,undefined,header)
-   : makeConcentrationInventoryWorkbook(records,header,{includePhysicalLocation});
+  const book=await makeOfficialTemplateWorkbook(records,type,undefined,type==='concentracion'?{...header,includePhysicalLocation}:header);
   const code=req.body.series.replace(/[^a-zA-Z0-9._-]/g,'_');
   await sendXlsx(book,res,`inventario_${type}_${code}.xlsx`,req.auth.user.id,{
    type,section:req.body.section,series:req.body.series,year:req.body.year||null,recordCount:records.length,includePhysicalLocation
