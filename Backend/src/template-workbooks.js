@@ -299,6 +299,22 @@ function fillPrimaryPages(book,source,records,transfer){
       if(/^\(\s*\d+\s*\)$/.test(visible(cell.value)))cell.value=null;
     }
     fillRecords(sheet,rows,layout,'transferencia');
+    // Ajustes exclusivos de la transferencia primaria: conservar la plantilla y sus fusiones.
+    const {fields}=layout;
+    for(const key of ['opened','closed']){
+      const column=sheet.getColumn(fields[key]);
+      column.width=Math.max(column.width||0,13);
+    }
+    const classification=sheet.getColumn(fields.classification);
+    classification.width=Math.max(classification.width||0,29);
+    for(let row=layout.start;row<layout.summaryRow;row++){
+      for(const [key,column] of Object.entries(fields)){
+        const cell=sheet.getRow(row).getCell(column);
+        const singleLine=['opened','closed','classification'].includes(key);
+        cell.alignment={...cell.alignment,horizontal:'center',vertical:'middle',
+          wrapText:!singleLine,shrinkToFit:singleLine};
+      }
+    }
     const years=group.flatMap(r=>[r.openDate,r.closeDate]).map(d=>Number(String(d||'').slice(0,4))).filter(y=>y>=1900&&y<=2200);
     const boxes=new Set(group.map(r=>String(r.boxNumber||'').trim()).filter(Boolean)).size;
     fillCell(sheet,'B'+layout.summaryRow,'EL PRESENTE INVENTARIO CONSTA DE '+total+' FOJAS Y AMPARA LA CANTIDAD DE '+group.length+' EXPEDIENTES, DE LOS AÑOS DE '+(years.length?Math.min(...years):'SIN DATO')+' A '+(years.length?Math.max(...years):'SIN DATO')+', CONTENIDOS EN '+boxes+' CAJAS, CON UN PESO APROXIMADO DE '+(boxes*20)+' KILOGRAMOS, CORRESPONDIENTES A '+Number((boxes*.4).toFixed(2))+' METROS LINEALES.');
