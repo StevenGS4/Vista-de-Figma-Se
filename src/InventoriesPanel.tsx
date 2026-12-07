@@ -267,7 +267,7 @@ function SeriesInventory({ type, role, onBack }: { type: SeriesInventoryType; ro
           <p>{uiLabel("Selecciona la serie documental que quieres exportar.")}</p>
         </div>
       </div>
-      <form className={type === "tramite" ? "surface grid gap-2 p-3 sm:p-3 [&_.form-field>span]:mb-1 [&_.form-field>select]:h-8 [&_.form-field>input]:h-8 [&_.form-field>span]:font-semibold [&_.form-field>span]:text-[var(--work-link,#235b4e)]! [&_.form-field>select]:border-[color-mix(in_srgb,var(--work-link,#235b4e)_35%,var(--work-line,#b5c3b9))]! [&_.form-field>select]:bg-[var(--work-field,var(--work-control,#fffdf8))]!" : "surface grid gap-4 p-4 sm:p-6"} style={type === "tramite" ? { backgroundImage: "linear-gradient(115deg, color-mix(in srgb, var(--work-active,#e2eee6) 48%, var(--work-surface,var(--work-panel,#faf9f5))), var(--work-surface,var(--work-panel,#faf9f5)) 65%, color-mix(in srgb, var(--work-warm,#eee6d5) 35%, var(--work-surface,var(--work-panel,#faf9f5))))", boxShadow: "inset 0 3px 0 #235b4e, 0 3px 12px rgb(35 91 78 / 7%)" } : undefined} onSubmit={async event => {
+      <form className={(type === "tramite" || type === "concentracion") ? "surface grid gap-2 p-3 sm:p-3 [&_.form-field>span]:mb-1 [&_.form-field>select]:h-8 [&_.form-field>input]:h-8 [&_.form-field>span]:font-semibold [&_.form-field>span]:text-[var(--work-link,#235b4e)]! [&_.form-field>select]:border-[color-mix(in_srgb,var(--work-link,#235b4e)_35%,var(--work-line,#b5c3b9))]! [&_.form-field>select]:bg-[var(--work-field,var(--work-control,#fffdf8))]!" : "surface grid gap-4 p-4 sm:p-6"} style={(type === "tramite" || type === "concentracion") ? { backgroundImage: "linear-gradient(115deg, color-mix(in srgb, var(--work-active,#e2eee6) 48%, var(--work-surface,var(--work-panel,#faf9f5))), var(--work-surface,var(--work-panel,#faf9f5)) 65%, color-mix(in srgb, var(--work-warm,#eee6d5) 35%, var(--work-surface,var(--work-panel,#faf9f5))))", boxShadow: "inset 0 3px 0 #235b4e, 0 3px 12px rgb(35 91 78 / 7%)" } : undefined} onSubmit={async event => {
         event.preventDefault();
         if (busy || !filters.series) return;
         setBusy(true);
@@ -280,8 +280,8 @@ function SeriesInventory({ type, role, onBack }: { type: SeriesInventoryType; ro
           setError(cause instanceof Error ? cause.message : "No se pudo cargar la vista previa.");
         } finally { setBusy(false); }
       }}>
-        <fieldset disabled={busy || !options} className={type === "tramite" ? "grid min-w-0 gap-2" : "grid gap-4"}>
-          <div className={type === "tramite" ? "grid min-w-0 gap-2 sm:grid-cols-2 lg:grid-cols-4 [&>label]:min-w-0 [&_select]:w-full [&_select]:min-w-0" : "grid gap-3 sm:grid-cols-2 xl:grid-cols-3"}>
+        <fieldset disabled={busy || !options} className={(type === "tramite" || type === "concentracion") ? "grid min-w-0 gap-2" : "grid gap-4"}>
+          <div className={(type === "tramite" || type === "concentracion") ? "grid min-w-0 gap-2 sm:grid-cols-2 lg:grid-cols-4 [&>label]:min-w-0 [&_select]:w-full [&_select]:min-w-0" : "grid gap-3 sm:grid-cols-2 xl:grid-cols-3"}>
             <label className="form-field"><span>{uiLabel("Sección")}</span>
               <select required value={filters.section} onChange={event => setFilters({ ...filters, section: event.target.value, series: "" })}>
                 <option value="">{uiLabel("Selecciona una sección")}</option>
@@ -316,18 +316,18 @@ function SeriesInventory({ type, role, onBack }: { type: SeriesInventoryType; ro
               </label>
             </>}
           </div>
-          <div className={type === "tramite" ? "grid min-w-0 gap-2 sm:grid-cols-2 lg:grid-cols-4 [&>fieldset]:min-w-0 [&>fieldset]:border-0 [&>fieldset]:bg-transparent [&>fieldset]:p-0 [&>fieldset>legend]:mb-1 [&>fieldset>legend]:px-0 [&>fieldset>legend]:text-[10px] [&>fieldset>legend]:text-[var(--work-link,#235b4e)]! [&_details]:border-[var(--work-control-line,#a6b9ad)] [&_details]:bg-[var(--work-field,var(--work-control,#fffdf8))] [&_summary]:min-h-8 [&_summary]:px-2 [&_summary]:py-1 [&_summary]:text-[11px] [&_summary>svg]:size-3 [&_details>div]:border-[var(--work-line,#dbe5df)] [&_details_label]:text-[11px] [&_details_label:hover]:bg-[var(--work-active,#edf3ee)] [&_fieldset>p]:mt-1 [&_fieldset>p]:text-[10px] [&_fieldset>p]:text-[var(--work-muted,#526760)] [&_fieldset_li]:bg-[var(--work-active,#e5efe8)] [&_fieldset_li]:text-[var(--work-fg,#21433a)]" : "grid gap-3 sm:grid-cols-2"}>
+          <div className={(type === "tramite" || type === "concentracion") ? "grid min-w-0 gap-2 sm:grid-cols-2 lg:grid-cols-4 [&>fieldset]:min-w-0 [&>fieldset]:border-0 [&>fieldset]:bg-transparent [&>fieldset]:p-0 [&>fieldset>legend]:mb-1 [&>fieldset>legend]:px-0 [&>fieldset>legend]:text-[10px] [&>fieldset>legend]:text-[var(--work-link,#235b4e)]! [&_details]:border-[var(--work-control-line,#a6b9ad)] [&_details]:bg-[var(--work-field,var(--work-control,#fffdf8))] [&_summary]:min-h-8 [&_summary]:px-2 [&_summary]:py-1 [&_summary]:text-[11px] [&_summary>svg]:size-3 [&_details>div]:border-[var(--work-line,#dbe5df)] [&_details_label]:text-[11px] [&_details_label:hover]:bg-[var(--work-active,#edf3ee)] [&_fieldset>p]:mt-1 [&_fieldset>p]:text-[10px] [&_fieldset>p]:text-[var(--work-muted,#526760)] [&_fieldset_li]:bg-[var(--work-active,#e5efe8)] [&_fieldset_li]:text-[var(--work-fg,#21433a)]" : "grid gap-3 sm:grid-cols-2"}>
             {options && (role === "Administrador / Coordinador" || role === "Encargado de préstamos / Control archivístico") &&
               <MultiFilter key={`areas-${filterReset}`} label="Áreas" options={options.areas} selected={filters.areas} onChange={updateAreas} />}
             {options && role !== "Personal de área" && <MultiFilter key={`usuarios-${filterReset}`} label="Usuarios" options={userOptions(filters.areas)}
               selected={filters.users} onChange={users => setFilters({ ...filters, users })} />}
           </div>
-          {type === "concentracion" && (
-            <label className="flex items-center gap-2 text-sm">
+          {type === "concentracion" && role === "Administrador / Coordinador" && (
+            <label className="flex items-center gap-2 rounded-md bg-[var(--work-active,#e2eee6)] px-3 py-2 text-xs font-medium text-[var(--work-link,#235b4e)]">
               <input type="checkbox" className="size-4 accent-[#205b4d]" checked={filters.includePhysicalLocation}
                 onChange={event => setFilters({ ...filters, includePhysicalLocation: event.target.checked })} />{uiLabel("Incluir ubicación física")}</label>
           )}
-          <div className={type === "tramite" ? "flex flex-wrap justify-end gap-2 border-t border-[color-mix(in_srgb,#a57f2c_55%,var(--work-line,#dbe5df))] pt-2 [&>button]:min-h-8 [&>button]:h-8 [&>button]:px-3 [&>button]:py-1 [&>.button--secondary]:border-[var(--work-link,#235b4e)]! [&>.button--secondary]:text-[var(--work-link,#235b4e)]! [&>.button--primary:not(:disabled)]:bg-[var(--work-primary,#235b4e)]! [&>.button--primary:not(:disabled)]:text-[var(--work-primary-fg,#fff)]!" : "flex flex-wrap justify-end gap-2"}>
+          <div className={(type === "tramite" || type === "concentracion") ? "flex flex-wrap justify-end gap-2 border-t border-[color-mix(in_srgb,#a57f2c_55%,var(--work-line,#dbe5df))] pt-2 [&>button]:min-h-8 [&>button]:h-8 [&>button]:px-3 [&>button]:py-1 [&>.button--secondary]:border-[var(--work-link,#235b4e)]! [&>.button--secondary]:text-[var(--work-link,#235b4e)]! [&>.button--primary:not(:disabled)]:bg-[var(--work-primary,#235b4e)]! [&>.button--primary:not(:disabled)]:text-[var(--work-primary-fg,#fff)]!" : "flex flex-wrap justify-end gap-2"}>
             <Button className="button--secondary" onClick={() => { setFilters(emptyFilters); setFilterReset(count => count + 1); setPeriod(""); setError(""); }}>{uiLabel("Limpiar filtros")}</Button>
             <button type="submit" className="button button--primary" disabled={!filters.series}>{uiLabel("Ver vista previa")}</button>
           </div>
