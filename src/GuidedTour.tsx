@@ -166,6 +166,8 @@ function collectSteps(module: string, role: Role): Step[] {
     if (preview) add(preview, "Revisar y descargar", "Coteja los expedientes, sus números originales, claves archivísticas y el total antes de descargar Excel. Regresa a los filtros si necesitas cambiar la selección.");
   }
 
+  const presence = root.querySelector<HTMLElement>(".user-presence-button");
+  if (presence) add(presence, "Estado de conexión", "Consulta En línea, Ausente u Offline. Pulsa para ver la última conexión y actividad registradas. El filtro de conexión es independiente del estado de la cuenta.");
   const seenLabels = new Set<string>();
   for (const input of root.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>('input:not([type="hidden"]),select,textarea')) {
     if (!isVisible(input)) continue;
