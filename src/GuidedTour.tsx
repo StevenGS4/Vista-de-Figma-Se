@@ -120,7 +120,9 @@ function collectSteps(module: string, role: Role): Step[] {
   if (picker) add(picker, "Expediente en edición", "Elige la ficha que quieres revisar por su número o posición en el inventario. Los campos de abajo corresponden a la ficha seleccionada. Antes de cambiar de expediente, identifica cuál estás editando y coteja sus datos en el resumen para evitar capturar información en la fila equivocada.");
   for (const option of root.querySelectorAll<HTMLElement>(".inventory-type-card")) {
     const label = cleanText(option.querySelector("h3")?.textContent);
-    const help = /concentrado|primaria/i.test(label)
+    const help = /guía de archivo/i.test(label)
+      ? "Genera la guía de Archivo de Trámite por área, sección y serie. Selecciona los filtros, revisa cantidades y fechas extremas por página y descarga el Excel institucional."
+      : /concentrado|primaria/i.test(label)
       ? "Abre el Concentrado documental para reunir expedientes específicos en una sola hoja Excel. Filtra por etapa, sección y serie, abre cada grupo y selecciona los expedientes individuales. Comprueba en la vista previa que estén todos los que quieres incluir antes de descargar."
       : /concentraci/i.test(label)
         ? "Genera un inventario por serie con los expedientes que se resguardan en Concentración. Elige la sección, la serie y el periodo. Solo Administración puede marcar Incluir ubicación física para descargar la plantilla con ubicación interna; los demás roles descargan la normal. Comprueba las columnas y el total en la vista previa."
@@ -129,6 +131,12 @@ function collectSteps(module: string, role: Role): Step[] {
   }
 
   if (module === "inventarios") {
+    const guide = root.querySelector<HTMLElement>(".guide-documental");
+    if (guide) {
+      for (const field of guide.querySelectorAll<HTMLElement>("fieldset details")) add(field, cleanText(field.closest("fieldset")?.querySelector("legend")?.textContent) || "Filtros de la guía", "Selecciona una o varias opciones. Sin selección se incluyen todas las autorizadas. La guía agrupa los expedientes por área, edición, sección y serie.");
+      const table = guide.querySelector<HTMLElement>("table");
+      if (table) add(table, "Resumen por sección", "Revisa las fechas extremas, cantidades y domicilios de cada serie. Navega por las hojas y descarga la guía completa.");
+    }
     const config = root.querySelector<HTMLElement>(".inventory-config-page");
     if (config) {
       const fields = [...config.querySelectorAll<HTMLElement>("label.form-field")];
