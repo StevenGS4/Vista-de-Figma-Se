@@ -97,7 +97,7 @@ async function downloadLoanReceipt(loan: ArchivalLoan, record?: ArchivalRecord) 
   pdf.setProperties({title:`Control de préstamo CIS · ${loan.folio}`});
   for(const [index,item] of records.entries()){
     if(index)pdf.addPage();
-    pdf.setFont("helvetica","bold").setFontSize(19.5).text("CONTROL DE PRESTAMO DE EXPEDIENTES",306,49,{align:"center"});
+    pdf.setFont("helvetica","bold").setFontSize(19.5).text("CONTROL DE PRÉSTAMO DE EXPEDIENTES",306,49,{align:"center"});
     pdf.setFontSize(18.5).text("CENTRO INTEGRAL DE SERVICIOS (CIS)",306,71,{align:"center"});
     const folioShift=field("No. DE FOLIO DEL EXPEDIENTE",item.foliosCount ?? "",105,left,411);
     const titleShift=field("NOMBRE DEL EXPEDIENTE:",item.title,135+folioShift);
