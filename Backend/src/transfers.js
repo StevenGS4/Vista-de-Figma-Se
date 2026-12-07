@@ -122,6 +122,7 @@ async function readTransfer(conn,t,user){
  bypassedAreaReview:Boolean(documents.find(doc=>doc.kind==='VISTO_BUENO_OMITIDO')),
  areaReviewOverdue:t.estado==='PENDIENTE_VB'&&reviewOverdue(t),
  archiveCodes:[...new Set(records.map(record=>record.archiveCode?.trim()).filter(Boolean))],
+ archiveCodesByRecord:Object.fromEntries(records.map(record=>['REG-'+record.id,record.archiveCode?.trim()||''])),
  seriesNames:[...new Set(records.map(record=>record.seriesName?.trim()).filter(Boolean))],
  reviewerId:t.aceptada_por?String(t.aceptada_por):'',
  areaApproverId:t.visto_bueno_por?String(t.visto_bueno_por):'',
