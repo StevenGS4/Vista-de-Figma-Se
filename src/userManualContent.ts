@@ -74,12 +74,14 @@ export function manualFor(role: Role, modules: readonly string[], permissions: r
       "Selecciona una edición CADIDO registrada (si solo existe una, es automática) y áreas según tu rol. Más filtros permite acotar series, fechas de apertura y usuarios. La fecha de elaboración es automática.",
       "Pulsa Ver vista previa. Revisa las cantidades de expedientes únicos, fechas extremas y domicilios por serie. Usa Anterior y Siguiente para consultar las hojas.",
       "Descargar guía Excel genera un libro con hojas por área, edición y sección, con hasta once series por hoja. Los expedientes abiertos se identifican sin inventar una fecha de cierre.",
+      "Verifica que el encabezado corresponda al tipo de archivo seleccionado. Los nombres y cargos disponibles aparecen en los recuadros inferiores de firmas; el espacio superior queda libre para firmar. Completa los responsables no identificados conforme al formato institucional.",
+      "Al cambiar el tipo de archivo se limpian las selecciones y se cargan las opciones correspondientes. Limpiar filtros conserva el tipo de archivo; Volver a filtros permite ajustar la consulta.",
     ]);
     add("inventarios", "excel-concentracion", "Inventarios Excel · Archivo de Concentración", [
       "Elige Inventario de archivo de concentración. Selecciona sección, serie y periodo de apertura.",
       ...(admin || role === "Encargado de préstamos / Control archivístico" ? ["Acota por áreas y usuarios cuando sea necesario."] : areaLead ? ["Acota por usuarios de tu área."] : ["La consulta respeta el alcance de tu cuenta."]),
       ...(admin ? ["Marca Incluir ubicación física únicamente si necesitas la plantilla con ubicación interna en la columna AE. Sin marcar se descarga la plantilla normal."] : ["Tu rol descarga la plantilla normal, sin la columna de ubicación interna."]),
-      "Revisa la vista previa y descarga Excel. Comprueba números de expediente, claves y marcas topográficas M, N y P, que se representan con S cuando corresponden.",
+      "Revisa la vista previa y descarga Excel. Comprueba números de expediente, claves y marcas topográficas M, N y P, que se representan con S cuando corresponden. Ambas plantillas presentan el detalle centrado horizontal y verticalmente.",
       "Limpiar filtros restablece la selección. Cambiar tipo de inventario regresa al menú.",
     ]);
   }
