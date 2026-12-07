@@ -5,7 +5,7 @@ import {withMaintenanceLock} from './maintenance.js';
 import {backupKey,readBackupHeader,encryptBackup,verifyBackup,publishFile} from './backup-format.js';
 import {randomUUID} from 'node:crypto';
 import {spawn} from 'node:child_process';
-import {access,realpath,statfs,readdir,readFile,writeFile,rename,unlink,mkdtemp,rm,lstat} from 'node:fs/promises';
+import {access,realpath,statfs,readdir,readFile,writeFile,rename,unlink,mkdtemp,rm,lstat,open} from 'node:fs/promises';
 import {constants} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join,isAbsolute,resolve,sep} from 'node:path';
@@ -40,7 +40,8 @@ async function config(){
  try{
   if(process.env.SEMARNAT_BACKUP_PERSISTENT!=='true'||!isAbsolute(process.env.SEMARNAT_BACKUP_DIR||''))throw Error();
   dir=await realpath(process.env.SEMARNAT_BACKUP_DIR);
-  if(dir==='/'||isUnder(dir,resolve(root))||isUnder(dir,resolve(tmpdir()))||isUnder(dir,'/var/tmp'))throw Error();
+  if(dir==='/'||isUnder(dir,resolve(root))||isUnder(dir,resolve(tmpdir()))||isUnder(dir,'/var/tmp')||isUnder(dir,'/var/lib/mysql'))throw Error();
+  const metadata=await lstat(dir);if(!metadata.isDirectory()||(metadata.mode&0o077)!==0)throw Error();
   await access(dir,constants.R_OK|constants.W_OK|constants.X_OK);
   const info=await statfs(dir);free=info.bavail*info.bsize;
  }catch{dir=null;blockers.push('Configura y confirma un directorio privado en almacenamiento persistente separado');}
@@ -51,7 +52,7 @@ async function requireSpace(c){const f=await statfs(c.dir);if(f.bavail*f.bsize<m
 async function readJson(c,name,fallback){try{return JSON.parse(await readFile(join(c.dir,name),'utf8'));}catch(e){if(e.code==='ENOENT')return fallback;throw e;}}
 async function writeJson(c,name,data){
  const tmp=join(c.dir,'.'+randomUUID()+'.tmp');
- try{await writeFile(tmp,JSON.stringify(data),{flag:'wx',mode:0o600});await rename(tmp,join(c.dir,name));}finally{await unlink(tmp).catch(()=>{});}
+ try{const fd=await open(tmp,'wx',0o600);try{await fd.writeFile(JSON.stringify(data));await fd.sync();}finally{await fd.close();}await rename(tmp,join(c.dir,name));const dir=await open(c.dir,'r');try{await dir.sync();}finally{await dir.close();}}finally{await unlink(tmp).catch(()=>{});}
 }
 async function policy(c){
  const p=await readJson(c,'backup-policy.json',emptyPolicy);
@@ -68,7 +69,7 @@ async function dumpToFile(c,temp,metadata){
  try{
   const options=join(work,'client.cnf');
   await writeFile(options,'[client]\nhost='+quote(process.env.DB_HOST)+'\nport='+Number(process.env.DB_PORT||3306)+'\nuser='+quote(c.user)+'\npassword='+quote(c.password)+'\nprotocol=TCP\nssl-mode='+c.ssl+'\n',{flag:'wx',mode:0o600});
-  const args=['--defaults-file='+options,'--single-transaction','--quick','--skip-lock-tables','--skip-add-locks','--skip-add-drop-table','--no-tablespaces','--set-gtid-purged=OFF','--column-statistics=0','--routines','--events','--triggers','--hex-blob','--default-character-set=utf8mb4','--',c.database];
+  const args=['--defaults-file='+options,'--single-transaction','--quick','--skip-lock-tables','--skip-add-locks','--skip-add-drop-table','--no-tablespaces','--set-gtid-purged=OFF','--column-statistics=0','--routines','--events','--triggers','--hex-blob','--default-character-set=utf8mb4',c.database];
   child=spawn(c.dump,args,{stdio:['ignore','pipe','pipe'],env:{PATH:process.env.PATH||'/usr/bin:/bin',HOME:work,LANG:'C',TZ:'UTC'},shell:false});
   child.stderr.resume();
   finished=new Promise(resolve=>{child.once('error',()=>resolve({code:null,error:true}));child.once('close',(code,signal)=>resolve({code,signal}));});
@@ -97,7 +98,8 @@ async function performBackup(c,conn,job){
   const verification=await verifyBackup(temp,c.key);
   const final=join(c.dir,fileName(token));
   await publishFile(temp,final);temp=null;
-  await writeJson(c,'verify-'+token+'.json',verification);
+  const info=await lstat(final);
+  await writeJson(c,'verify-'+token+'.json',{...verification,mtimeMs:info.mtimeMs});
   return {token,...verification};
  }finally{if(temp)await unlink(temp).catch(()=>{});}
 }
@@ -117,6 +119,7 @@ function beginBackup(c,origin,actor){
     try{
      const result=await performBackup(c,conn,job);
      await writeJson(c,'backup-last-job.json',{...job,state:'COMPLETADA',finishedAt:new Date().toISOString(),...result});
+     try{await conn.execute('INSERT INTO auditoria(actor_id,entidad,entidad_id,accion,detalle) VALUES (?,?,?,?,?)',[actor,'mantenimiento',0,'RESPALDO_RESULTADO',JSON.stringify({id:job.id,origin,state:'COMPLETADA'})]);}catch(e){console.error('Auditoría de resultado de respaldo:',e.code||e.message);}
     }catch(e){
      console.error('Respaldo MySQL:',e.code||e.message);
      await writeJson(c,'backup-last-job.json',{...job,state:'FALLIDA',finishedAt:new Date().toISOString(),message:'No se completó el respaldo. Revisa espacio, cliente, permisos y registros técnicos.'});
@@ -147,7 +150,7 @@ backupRouter.get('/',async(_req,res,next)=>{
     const {file,info}=await lookup(c,token),meta=await readBackupHeader(file);
     if(tokenFor(meta.header.createdAt,meta.header.id)!==token)throw Error('Identidad de respaldo inválida');
     const verified=await readJson(c,'verify-'+token+'.json',null);
-    backups.push({token,createdAt:meta.header.createdAt,bytes:info.size,origin:meta.header.origin,verifiedAt:verified?.bytes===info.size?verified.verifiedAt:null,sha256:verified?.bytes===info.size?verified.sha256:null,error:null});
+    backups.push({token,createdAt:meta.header.createdAt,bytes:info.size,origin:meta.header.origin,verifiedAt:verified?.bytes===info.size&&verified?.mtimeMs===info.mtimeMs?verified.verifiedAt:null,sha256:verified?.bytes===info.size&&verified?.mtimeMs===info.mtimeMs?verified.sha256:null,error:null});
    }catch{backups.push({token,createdAt:null,bytes:0,origin:null,verifiedAt:null,sha256:null,error:'No se pudo leer el respaldo; requiere revisión técnica'});}
   }
   const job=last?.state==='EN_CURSO'&&!running?{...last,state:'INTERRUMPIDA',message:'El servidor se detuvo antes de registrar el resultado. Revisa el listado y los archivos parciales.'}:last;
@@ -181,10 +184,15 @@ backupRouter.post('/:token/verificar',async(req,res,next)=>{
   if(running||verifying)throw fail('Ya hay una operación de respaldo en curso',409);
   verifying=true;
   try{
-   const c=await requireConfig(),{file}=await lookup(c,req.params.token);
+   const c=await requireConfig(),{file,info}=await lookup(c,req.params.token);
    await audit(req.auth.user.id,'VERIFICAR_RESPALDO',{token:req.params.token});
-   const verified=await withMaintenanceLock(()=>verifyBackup(file,c.key));
-   await writeJson(c,'verify-'+req.params.token+'.json',verified);
+   const verified=await withMaintenanceLock(async()=>{
+    // Una comprobación nueva sustituye el certificado anterior, incluso si falla.
+    await writeJson(c,'verify-'+req.params.token+'.json',{verifiedAt:null,sha256:null});
+    const result=await verifyBackup(file,c.key),after=await lstat(file);
+    if(info.size!==after.size||info.mtimeMs!==after.mtimeMs)throw Error('El archivo cambió durante la verificación');
+    await writeJson(c,'verify-'+req.params.token+'.json',{...result,mtimeMs:after.mtimeMs});return result;
+   });
    res.json(verified);
   }finally{verifying=false;}
  }catch(e){next(e.status?e:fail('El respaldo no superó la comprobación criptográfica o no pudo leerse',409));}
