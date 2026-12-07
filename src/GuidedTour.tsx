@@ -123,9 +123,27 @@ function collectSteps(module: string, role: Role): Step[] {
     const help = /concentrado|primaria/i.test(label)
       ? "Abre el Concentrado documental para reunir expedientes específicos en una sola hoja Excel. Filtra por etapa, sección y serie, abre cada grupo y selecciona los expedientes individuales. Comprueba en la vista previa que estén todos los que quieres incluir antes de descargar."
       : /concentraci/i.test(label)
-        ? "Genera un inventario por serie con los expedientes que se resguardan en Concentración. Elige la sección, la serie y el periodo. Si el trabajo requiere conocer dónde está cada expediente, marca Incluir ubicación física. Comprueba las columnas y el total en la vista previa."
-        : "Genera el inventario de Trámite por serie documental. Selecciona sección y serie, acota el periodo por fecha de apertura y agrega los filtros de área o usuario que correspondan. Revisa la vista previa, en especial el encabezado y el número de expedientes, antes de descargar la plantilla en Excel.";
+        ? "Genera un inventario por serie con los expedientes que se resguardan en Concentración. Elige la sección, la serie y el periodo. Solo Administración puede marcar Incluir ubicación física para descargar la plantilla con ubicación interna; los demás roles descargan la normal. Comprueba las columnas y el total en la vista previa."
+        : "Genera el inventario de Trámite por serie documental. Selecciona sección y serie, el año de la clave archivística si lo necesitas y acota el periodo por fecha de apertura y agrega los filtros de área o usuario que correspondan. Revisa la vista previa, en especial el encabezado y el número de expedientes, antes de descargar la plantilla en Excel.";
     add(option, label, help);
+  }
+
+  if (module === "inventarios") {
+    const config = root.querySelector<HTMLElement>(".inventory-config-page");
+    if (config) {
+      const fields = [...config.querySelectorAll<HTMLElement>("label.form-field")];
+      const year = fields.find(node => cleanText(node.textContent).includes("Año de la clave archivística"));
+      if (year) add(year, "Año de la clave archivística", "Filtra por el año de la clave del expediente, independientemente del periodo de apertura. Todos los años no aplica esta restricción.");
+      for (const field of config.querySelectorAll<HTMLElement>("fieldset details")) {
+        const label = cleanText(field.closest("fieldset")?.querySelector("legend")?.textContent);
+        add(field, label || "Selección múltiple", "Selecciona las opciones necesarias dentro del alcance de tu cuenta. Sin selección se incluyen todas las opciones autorizadas.");
+      }
+      const location = config.querySelector<HTMLInputElement>('input[type="checkbox"]');
+      const locationLabel = [...config.querySelectorAll<HTMLElement>("label")].find(node => cleanText(node.textContent).includes("Incluir ubicación física"));
+      if (role === "Administrador / Coordinador" && location && locationLabel) add(locationLabel, "Incluir ubicación física", "Activa esta opción para solicitar la plantilla de Concentración con ubicación interna; desactívala para la plantilla normal.");
+    }
+    const preview = root.querySelector<HTMLElement>(".inventory-preview-toolbar");
+    if (preview) add(preview, "Revisar y descargar", "Coteja los expedientes, sus números originales, claves archivísticas y el total antes de descargar Excel. Regresa a los filtros si necesitas cambiar la selección.");
   }
 
   const seenLabels = new Set<string>();
