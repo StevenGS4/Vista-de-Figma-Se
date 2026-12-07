@@ -8,6 +8,7 @@ const ordered = (prefix: string, copies: readonly Copy[]): Rule[] =>
   copies.map((copy, index) => [`${prefix}:nth-child(${index + 1})`, ...copy]);
 
 const tabs: Rule[] = [
+  ['[data-admin-tour-tab="maintenance"]', "Mantenimiento", "Consulta el estado de MySQL, la antigüedad de registros, la integridad y los índices. Las operaciones de estadísticas requieren respaldo y confirmación.", "Maintenance", "Review MySQL status, record age, integrity and indexes. Statistics updates require a backup and confirmation."],
   ['[data-admin-tour-tab="users"]', "Usuarios", "Registra cuentas, edita su adscripción y consulta la actividad de sesión de cada persona.", "Users", "Create accounts, edit departments and review individual session activity."],
   ['[data-admin-tour-tab="areas"]', "Catálogo de áreas", "Administra las áreas y sus encargados. Desde cada área puedes asignar series CADIDO por edición.", "Department directory", "Manage departments and their leads, and assign CADIDO series by edition."],
   ['[data-admin-tour-tab="tramite-info"]', "Editar información", "Define los datos de encabezado y resguardo que se copiarán a los nuevos inventarios de Trámite.", "Edit information", "Set the header and storage details copied into new Filing inventories."],
@@ -52,6 +53,13 @@ const permissions: Copy[] = [
 ];
 
 const screens: Record<string, Rule[]> = {
+  maintenance: [
+    [".maintenance-notice", "Conservación", "La antigüedad no autoriza borrar información institucional. Las bajas, bitácoras, sesiones y expedientes se conservan; la papelera sigue su política anterior.", "Preservation", "Age alone does not authorize deletion. Institutional records are preserved; the existing recycle-bin policy remains unchanged."],
+    [".maintenance-controls", "Diagnóstico por antigüedad", "Selecciona 30, 60, 90, 180 o 365 días y ejecuta la consulta. Puedes exportar el informe JSON. El panel no analiza automáticamente al abrirse.", "Age-based diagnostics", "Choose 30, 60, 90, 180 or 365 days and run diagnostics. Export the JSON report if needed. No diagnostics run automatically."],
+    [".maintenance-metrics", "Indicadores", "Revisa el tamaño estimado de datos e índices, las tablas y los controles con hallazgos.", "Metrics", "Review estimated data and index sizes, tables and checks with findings."],
+    [".maintenance-section:nth-of-type(2)", "Secciones de diagnóstico", "Despliega los paneles de capacidad, retención, integridad e índices. Los errores de consulta se presentan como no disponibles, no como cero registros.", "Diagnostic sections", "Expand capacity, retention, integrity and index panels. Unavailable queries do not count as zero records."],
+    [".maintenance-operation", "Estadísticas del optimizador", "Selecciona una tabla elegible, confirma respaldo y horario de mantenimiento y escribe la frase exacta. Puede causar bloqueos breves y no elimina registros. Repite el diagnóstico al terminar.", "Optimizer statistics", "Select an eligible table, confirm a backup and maintenance window, and type the exact phrase. It may briefly lock access and does not delete records. Run diagnostics afterward."],
+  ],
   users: [
     [".table-titlebar .button--primary", "Registrar usuario", "Abre el formulario para dar de alta una cuenta. Al entrar al formulario, abre la ayuda de nuevo para recorrer sus campos.", "Register user", "Open the account creation form. Reopen Help there to walk through its fields."],
     [".table-filters input", "Buscar por nombre o correo", "Escribe parte del nombre o del correo institucional. La búsqueda se combina con los filtros de área y rol.", "Search by name or email", "Enter part of a name or institutional email. Search combines with the department and role filters."],
