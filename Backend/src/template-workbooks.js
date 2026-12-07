@@ -578,7 +578,7 @@ export async function makeDocumentaryGuideWorkbook(guide){
  for(let i=0;i<sheets.length;i++){
   const sheet=sheets[i],p=guide.pages[i],h=p.header;
   const put=(a,v)=>{fillCell(sheet,a,v);const c=sheet.getCell(a);c.alignment={...c.alignment,horizontal:'center',vertical:'middle',wrapText:true};};
-  for(const [a,v] of Object.entries({H11:'HOJA '+(i+1)+' DE '+sheets.length,I12:date(h.inventoryDate),B16:h.unit,B18:h.area,A21:h.responsible,B21:h.position,C21:h.address,F21:'',H21:'',B24:h.fund,B26:[h.section,h.edition].filter(Boolean).join(' · '),C41:[date(p.extremes.start),end(p.extremes)].filter(Boolean).join(' — '),E41:p.total,A45:h.author,B45:'',C45:h.responsible,F45:''}))put(a,v);
+  for(const [a,v] of Object.entries({A15:guide.type==='concentracion'?'ARCHIVO DE CONCENTRACIÓN':'ARCHIVO DE TRÁMITE',H11:'HOJA '+(i+1)+' DE '+sheets.length,I12:date(h.inventoryDate),B16:h.unit,B18:h.area,A21:h.responsible,B21:h.position,C21:h.address,F21:'',H21:'',B24:h.fund,B26:[h.section,h.edition].filter(Boolean).join(' · '),C41:[date(p.extremes.start),end(p.extremes)].filter(Boolean).join(' — '),E41:p.total,A45:h.author,B45:'',C45:h.responsible,F45:''}))put(a,v);
   for(let j=0;j<11;j++){const r=p.rows[j],n=29+j;for(const [c,v] of Object.entries({A:r?[r.code,r.name].filter(Boolean).join(' · '):'',C:r?date(r.start):'',D:r?end(r):'',E:r?r.count:'',F:r?r.address:''}))put(c+n,v);}
   sheet.pageSetup={...sheet.pageSetup,printArea:'A1:I52',fitToPage:true,fitToWidth:1,fitToHeight:1};
  }
