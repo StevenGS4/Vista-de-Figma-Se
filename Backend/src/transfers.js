@@ -443,7 +443,7 @@ transfersRouter.get('/:id/relacion.xlsx',async(req,res,next)=>{
   const transfer=await readTransfer(pool,t,req.auth.user);
   const book=await makeOfficialTemplateWorkbook(records,'transferencia',{
    perSeries:true,requester:transfer.requesterName,manager:transfer.assignedAreaManagerName,
-   reviewer:transfer.reviewerName,
+   reviewer:transfer.reviewerName,areaApprover:transfer.areaApproverName,
   });
   res.attachment('transferencia-documental-primaria.xlsx');
   res.set('Cache-Control','private, no-store');
