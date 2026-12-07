@@ -25,9 +25,12 @@ export function IdleScreen({onLogout}:{onLogout:()=>Promise<void>}) {
   const events=["pointerdown","pointermove","keydown","touchstart","wheel"];
   events.forEach(name=>window.addEventListener(name,activity,{passive:true,capture:true}));
   document.addEventListener("visibilitychange",tick);
+  const heartbeat=()=>{if(!closed.current&&Date.now()-last.current<limit)void authApi.presence(document.visibilityState==="visible"&&Date.now()-last.current<300000).catch(()=>{});};
+  const presenceTimer=window.setInterval(heartbeat,30000);
+  heartbeat();
   const timer=window.setInterval(tick,1000);
   tick();
-  return ()=>{window.clearInterval(timer);events.forEach(name=>window.removeEventListener(name,activity,true));document.removeEventListener("visibilitychange",tick);};
+  return ()=>{window.clearInterval(timer);window.clearInterval(presenceTimer);events.forEach(name=>window.removeEventListener(name,activity,true));document.removeEventListener("visibilitychange",tick);};
  },[]);
  if(!idle)return null;
  const seconds=Math.max(0,Math.ceil((limit-(now-last.current))/1000));
