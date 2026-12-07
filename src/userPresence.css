@@ -1,1 +1,21 @@
 .user-presence-button{display:inline-flex;align-items:center;gap:5px;white-space:nowrap;font-size:11px;padding:4px 6px;border:1px solid var(--work-line,#c4d0c7);border-radius:6px;color:var(--work-fg,#20332d);background:var(--work-control,#faf9f5);cursor:pointer}.user-presence-dot{width:7px;height:7px;border-radius:50%;background:#89948e;flex:none}.user-presence-dot.online{background:#22a65a}.user-presence-dot.away{background:#c39130}.user-presence-detail{display:grid;gap:3px;font-size:11px;padding:7px;margin-top:4px;border:1px solid var(--work-line,#c4d0c7);border-radius:6px;background:var(--work-panel,#faf9f5);color:var(--work-fg,#20332d)}
+
+/* Exclusivo de la bandeja Administración > Usuarios. */
+.admin-module .admin-users-compact {min-width:0;max-width:100%}
+.admin-module .admin-users-compact .table-filters{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,1.25fr) minmax(0,1.1fr) minmax(0,1fr);gap:6px;padding-inline:12px}
+.admin-module .admin-users-compact .table-filters > label{width:100%;min-width:0;padding-inline:6px;gap:4px}
+.admin-module .admin-users-compact .table-filters :is(select,input){width:100%;min-width:0}
+.admin-module .admin-users-compact .table-filters svg{flex:none;width:13px}
+.admin-module .admin-users-compact .data-table{table-layout:fixed;width:100%;min-width:0}
+.admin-module .admin-users-compact .data-table :is(th,td){white-space:normal;overflow-wrap:anywhere;padding-inline:5px;vertical-align:middle}
+.admin-module .admin-users-compact .data-table :is(th,td):is(:nth-child(2),:nth-child(3)){padding-inline:16px}
+.admin-module .admin-users-compact .data-table :is(th,td):is(:nth-child(1),:nth-child(5),:nth-child(6),:nth-child(7)){text-align:center}
+.admin-module .admin-users-compact .role-label{font-size:10px;white-space:normal}
+.admin-module .admin-users-compact .admin-access-short{font-weight:650;white-space:nowrap;font-size:10px}
+.admin-module .admin-users-compact .user-presence-button{font-size:9px;gap:3px;padding:3px 4px}
+.admin-module .admin-users-compact .user-presence-dot{width:6px;height:6px}
+.admin-module .admin-users-compact .row-actions{gap:2px;flex-wrap:wrap}
+.admin-module .admin-users-compact .row-actions button{width:25px;height:27px;flex:0 0 25px}
+.admin-module .admin-users-compact .row-actions button svg{width:14px;height:14px}
+.admin-module .admin-users-compact .user-presence-detail{overflow-wrap:anywhere}
+@media(max-width:760px){.admin-module .admin-users-compact .table-filters{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-module .admin-users-compact .data-table{min-width:700px}}
