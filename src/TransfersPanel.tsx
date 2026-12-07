@@ -460,7 +460,11 @@ function InventoryTable({ records }: { records: ArchivalRecord[] }) {
               <td>
                 <strong className="block min-w-56 max-w-lg whitespace-normal text-sm">{record.title}</strong>
               </td><td>
-                <span className="block break-words text-xs font-normal text-[#52605a]">{[record.archiveClassificationCode, record.recordNumber].filter((value, index, values) => value && values.indexOf(value) === index).join(" · ")}</span>
+                <span className="inventory-stack" style={{minWidth:0,whiteSpace:"normal",overflowWrap:"anywhere",gap:3}}>
+                  <b style={{fontWeight:500,color:"var(--work-fg,#34443d)"}}>{[record.archiveClassificationCode, record.recordNumber].filter((value, index, values) => value && values.indexOf(value) === index).join(" · ")}</b>
+                  <small style={{color:"var(--work-muted,#52605a)",lineHeight:1.3}}>{uiLabel("Sección:")} {record.cadidoSectionName || record.cadidoSectionId || "—"}</small>
+                  <small style={{color:"var(--work-muted,#52605a)",opacity:.88,lineHeight:1.3}}>{uiLabel("Serie:")} {record.cadidoSeriesName || record.cadidoCode || "—"}</small>
+                </span>
               </td>
               <td>{areaName(record.areaId)}</td>
               <td>
