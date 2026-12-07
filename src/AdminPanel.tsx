@@ -8,6 +8,7 @@ import "./userPresence.css";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { homeApi, usersApi, transferApi, type SessionActivityPeriod, type UserPresence } from "./api";
 import SystemPanel from "./SystemPanel";
+import MaintenancePanel from "./MaintenancePanel";
 import AdminInformationAccess from "./AdminInformationAccess";
 import AdminPhysicalLayout from "./AdminPhysicalLayout";
 import AreaControlPanel from "./AreaControlPanel";
@@ -34,6 +35,7 @@ import {
   ShieldCheck,
   SlidersHorizontal,
   UserCog,
+  Wrench,
   Users,
   X,
 } from "lucide-react";
@@ -48,7 +50,7 @@ import {
   roles,
 } from "./data";
 
-type AdminTab = "users" | "areas" | "permissions" | "activity" | "physical-layout" | "information-access" | "transfer-tests" | "new-cadido" | "tramite-info" | "system";
+type AdminTab = "users" | "areas" | "permissions" | "activity" | "physical-layout" | "information-access" | "transfer-tests" | "new-cadido" | "tramite-info" | "system" | "maintenance";
 type AdminView = "list" | "form" | "detail";
 type FieldErrors = Partial<Record<keyof UserFormState | "roles", string>>;
 
@@ -1163,6 +1165,7 @@ export default function AdminPanel({
           <MapPin size={17} aria-hidden="true" />{" "}{uiLabel("Ubicación física")}</button>
         <button data-admin-tour-tab="transfer-tests" aria-selected={tab === "transfer-tests"} className={tab === "transfer-tests" ? "is-active" : ""}
           onClick={() => setTab("transfer-tests")} role="tab" type="button"><FlaskConical size={17} aria-hidden="true" />{uiLabel("Pruebas")}</button>
+        <button data-admin-tour-tab="maintenance" aria-selected={tab === "maintenance"} className={tab === "maintenance" ? "is-active" : ""} onClick={() => setTab("maintenance")} role="tab" type="button"><Wrench size={17} aria-hidden="true" />{uiLabel("Mantenimiento")}</button>
         <button aria-selected={tab === "system"} className={tab === "system" ? "is-active" : ""} onClick={() => setTab("system")} role="tab" type="button"><Network size={17} aria-hidden="true" />{uiLabel("Sistema")}</button>
       </div>
 
@@ -1200,6 +1203,7 @@ export default function AdminPanel({
       {tab === "tramite-info" && <AdminTramiteInfoPanel />}
       {tab === "transfer-tests" && <TransferTestSettings />}
       {tab === "system" && <SystemPanel />}
+      {tab === "maintenance" && <MaintenancePanel />}
       {tab === "activity" && <AreaControlPanel mode="admin" />}
       {tab === "physical-layout" && <AdminPhysicalLayout />}
       {tab === "information-access" && <AdminInformationAccess />}
