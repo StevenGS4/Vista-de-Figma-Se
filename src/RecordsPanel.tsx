@@ -1416,9 +1416,6 @@ function InventoryForm({
           {editing ? "Edición · inicia en paso 2" : "Nuevo inventario"}
         </span>
       </div>
-      {(lastSaved || header.inventoryUpdatedAt) && <p className="tramite-last-saved"><Check size={14} aria-hidden="true"/><span>{uiLabel("Último guardado:")}</span><strong>{formatInventoryTimestamp(lastSaved || header.inventoryUpdatedAt || "", true)}</strong>
-      </p>}
-      {dirtyCount > 0 && <span className="tramite-dirty-count" role="status">{dirtyCount} {uiLabel(dirtyCount === 1 ? "campo sin guardar" : "campos sin guardar")}</span>}
       <div inert={saving}><Progress current={currentStep} maxVisited={currentStep === 0 && seriesBlocked ? 0 : maxVisited} onStep={step => {
         if (currentStep === 0 && step === 1) next();
         else setCurrentStep(step);
@@ -1518,6 +1515,11 @@ function InventoryForm({
               <AlertCircle size={17} />{uiLabel("Revisa los campos señalados antes de continuar.")}</div>
           )}
         </div>
+        {currentStep > 0 && Boolean(lastSaved || header.inventoryUpdatedAt || dirtyCount) && <div className="tramite-save-status" style={{display:"flex",justifyContent:"flex-end",alignItems:"center",flexWrap:"wrap",gap:8,padding:"0 24px 8px"}}>
+      {(lastSaved || header.inventoryUpdatedAt) && <p className="tramite-last-saved"><Check size={14} aria-hidden="true"/><span>{uiLabel("Último guardado:")}</span><strong>{formatInventoryTimestamp(lastSaved || header.inventoryUpdatedAt || "", true)}</strong>
+      </p>}
+      {dirtyCount > 0 && <span className="tramite-dirty-count" role="status">{dirtyCount} {uiLabel(dirtyCount === 1 ? "campo sin guardar" : "campos sin guardar")}</span>}
+        </div>}
         <div className="record-wizard__footer">
           <Button className="button--ghost" onClick={onCancel} disabled={saving}>{uiLabel("Salir sin guardar")}</Button>
           <div>
