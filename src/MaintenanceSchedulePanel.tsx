@@ -1,0 +1,32 @@
+import {useEffect,useState} from "react";
+import {CalendarClock,RefreshCw} from "lucide-react";
+import {maintenanceApi,type MaintenanceSchedule} from "./api";
+const localDate=(value:string|null)=>value?new Date(value).toLocaleString("es-MX",{timeZone:"America/Mazatlan"}):"—";
+export default function MaintenanceSchedulePanel(){
+ const [data,setData]=useState<MaintenanceSchedule|null>(null),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
+ const [name,setName]=useState(""),[interval,setIntervalDays]=useState(7),[days,setDays]=useState(30),[first,setFirst]=useState(""),[enabled,setEnabled]=useState(false);
+ const load=async()=>{try{setData(await maintenanceApi.schedule());}catch(e){setError(e instanceof Error?e.message:"No fue posible consultar la programación");setData(null);}};
+ useEffect(()=>{let active=true;maintenanceApi.schedule().then(v=>{if(active)setData(v)}).catch(e=>{if(active)setError(e instanceof Error?e.message:"No fue posible consultar la programación")});return()=>{active=false}},[]);
+ const refresh=async()=>{setBusy(true);setError("");await load();setBusy(false);};
+ const create=async()=>{const date=new Date(first);if(!Number.isFinite(date.getTime())||date.getTime()<Date.now()+60000){setError("Selecciona una primera ejecución futura, al menos un minuto después de ahora.");return;}setBusy(true);setError("");setNotice("");try{await maintenanceApi.createProgram({name,interval,days,firstRun:date.toISOString(),enabled});setNotice("Programa registrado.");setName("");setFirst("");setEnabled(false);await load();}catch(e){setError(e instanceof Error?e.message:"No se pudo registrar");}finally{setBusy(false);}};
+ const toggle=async(id:string,next:boolean)=>{setBusy(true);setError("");setNotice("");try{await maintenanceApi.toggleProgram(id,next);setNotice(next?"Programa activado.":"Programa pausado.");await load();}catch(e){setError(e instanceof Error?e.message:"No se pudo cambiar el estado");}finally{setBusy(false);}};
+ return <section className="maintenance-section maintenance-schedule"><header className="maintenance-section-title"><CalendarClock size={17}/><strong>Programación e historial</strong><button type="button" className="button button--secondary" disabled={busy} onClick={()=>void refresh()}><RefreshCw size={14}/> Actualizar</button></header><div className="maintenance-body">
+ <p>Programa diagnósticos de solo lectura cada 1, 7 o 30 días. El servidor los ejecuta sin navegador abierto mientras esté disponible. Si estuvo detenido, ejecuta una revisión pendiente al volver, sin repetir todas las fechas omitidas. Las operaciones de escritura siguen siendo manuales.</p>
+ {error&&<p className="field-error" role="alert">{error}</p>}{notice&&<p role="status" className="maintenance-note">{notice}</p>}
+ {!data&&!error&&<p role="status">Consultando programación…</p>}
+ {data&&!data.installed&&<div className="maintenance-note"><strong>Programación pendiente de instalar</strong><p>Se requieren las dos tablas de la migración SQL. El diagnóstico manual continúa disponible.</p><a href="https://github.com/StevenGS4/Vista-de-Figma-Se/blob/main/Backend/sql/maintenance-scheduler.sql" target="_blank" rel="noopener noreferrer">Consultar migración SQL</a></div>}
+ {data?.installed&&<>
+ <form className="maintenance-analyze" onSubmit={e=>{e.preventDefault();void create()}}>
+ <label>Nombre del programa<input required maxLength={100} value={name} disabled={busy} onChange={e=>setName(e.target.value)} placeholder="Revisión semanal"/></label>
+ <label>Frecuencia<select value={interval} disabled={busy} onChange={e=>setIntervalDays(Number(e.target.value))}><option value={1}>Cada día</option><option value={7}>Cada 7 días</option><option value={30}>Cada 30 días</option></select></label>
+ <label>Antigüedad revisada<select value={days} disabled={busy} onChange={e=>setDays(Number(e.target.value))}>{[30,60,90,180,365].map(d=><option key={d} value={d}>{d} días</option>)}</select></label>
+ <label>Primera ejecución (hora de este dispositivo)<input required type="datetime-local" value={first} disabled={busy} onChange={e=>setFirst(e.target.value)}/>{first&&Number.isFinite(new Date(first).getTime())&&<small>Equivale en Tepic a {localDate(new Date(first).toISOString())}</small>}</label>
+ <label className="maintenance-check"><input type="checkbox" checked={enabled} disabled={busy} onChange={e=>setEnabled(e.target.checked)}/> Activar al guardar (solo diagnóstico)</label>
+ <button type="submit" className="button button--primary" disabled={busy||!name.trim()||!first}>Registrar programa</button>
+ </form>
+ <h4>Programas registrados</h4><div className="maintenance-table-wrap"><table><thead><tr><th>Programa</th><th>Frecuencia</th><th>Antigüedad</th><th>Próxima ejecución · Tepic</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>{data.programs.map(p=><tr key={p.id}><td>{p.name}</td><td>{p.intervalDays} días</td><td>{p.ageDays} días</td><td>{localDate(p.nextRun)}</td><td>{p.enabled?"Activo":"Pausado"}</td><td><button type="button" className="button button--secondary" disabled={busy} onClick={()=>void toggle(p.id,!p.enabled)}>{p.enabled?"Pausar":"Activar"}</button></td></tr>)}</tbody></table></div>{!data.programs.length&&<p>No hay programas registrados.</p>}
+ <h4>Últimas 30 ejecuciones</h4><div className="maintenance-table-wrap"><table><thead><tr><th>Programa</th><th>Programada · Tepic</th><th>Inicio / fin</th><th>Resultado</th><th>Resumen</th></tr></thead><tbody>{data.runs.map(r=><tr key={r.id}><td>{r.name}</td><td>{localDate(r.scheduledAt)}</td><td>{localDate(r.startedAt)}<small>{localDate(r.finishedAt)}</small></td><td>{r.status}</td><td>{r.summary?.message??(r.summary?.tables!==undefined?<details><summary>{r.summary.tables} tablas · {r.summary.findings??0} controles con hallazgos · {r.summary.unavailable??0} no disponibles</summary><p>Datos e índices: {((r.summary.bytes??0)/1048576).toFixed(2)} MiB</p>{r.summary.integrity?.map(x=><small key={x.label}>{x.label}: {x.count??"No disponible"}</small>)}{r.summary.aging?.map(x=><small key={x.label}>{x.label}: {x.count??"No disponible"}</small>)}</details>:"—")}</td></tr>)}</tbody></table></div>{!data.runs.length&&<p>No hay ejecuciones registradas.</p>}
+ <p className="maintenance-note">Pausar conserva el historial. Los resultados parciales o interrumpidos se muestran como tales. La programación no ejecuta borrados, ALTER, OPTIMIZE ni ANALYZE. Revisa periódicamente el crecimiento del propio historial.</p>
+ </>}
+ </div></section>;
+}
