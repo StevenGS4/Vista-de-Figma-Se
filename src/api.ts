@@ -535,3 +535,23 @@ export const guideApi={
   const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='guia_archivo_documental_'+filters.type+'.xlsx';document.body.appendChild(a);a.click();a.remove();window.setTimeout(()=>URL.revokeObjectURL(url),30000);
  }
 };
+
+export type MaintenanceCount={count:number|null;error:string|null};
+export type MaintenanceReport={
+ at:string;days:number;
+ tables:{name:string;engine:string;estimatedRows:number;dataBytes:number;indexBytes:number;freeBytes:number;canAnalyze:boolean}[];
+ indexes:{tableName:string;name:string;unique:boolean;kind:string;visible:string;columns:{name:string|null;prefix:number|null;direction:string|null}[]}[];
+ indexError:string|null;
+ candidates:{table:string;columns:string[];reason:string;covered:boolean}[];
+ duplicates:{table:string;first:string;second:string}[];
+ aging:(MaintenanceCount&{id:string;label:string;policy:string})[];
+ integrity:(MaintenanceCount&{label:string})[];
+ performance:{digest:string;executions:number|string;totalSeconds:number|string;avgMs:number|string;examined:number|string;returned:number|string}[];
+ performanceError:string|null;
+ serverStatus:{Variable_name:string;Value:string}[];statusError:string|null;
+};
+export type MaintenanceResult={table:string;ok:boolean;audited:boolean;at:string;result:{type:string;message:string}[]};
+export const maintenanceApi={
+ diagnose:(days:number)=>request<MaintenanceReport>('/api/mantenimiento/diagnostico?days='+encodeURIComponent(String(days))),
+ analyze:(table:string,confirmation:string,backupVerified:boolean)=>request<MaintenanceResult>('/api/mantenimiento/estadisticas',{method:'POST',body:JSON.stringify({table,confirmation,backupVerified})}),
+};
