@@ -174,6 +174,8 @@ export function manualFor(role: Role, modules: readonly string[], permissions: r
       "En Seguimiento por área, busca al personal y abre su detalle. Consulta inventarios, expedientes, transferencias o bitácora según la información que necesites.",
     ]);
     add("administracion", "admin-maintenance", "Administración · Mantenimiento de base de datos", [
+      "Usa el drawer para navegar por los apartados. Ampliar pantalla ocupa toda la ventana del navegador; Escape o Restaurar pantalla devuelve la vista normal. Comprobar conexión ejecuta una consulta real de MySQL y muestra versión, fecha y latencia observada.",
+      "En Programación, instala primero la migración de las dos tablas. Registra un diagnóstico cada 1, 7 o 30 días, selecciona su primera ejecución y antigüedad, y activa el programa. Puedes pausarlo y consultar las últimas 30 ejecuciones sin eliminar su historial. Los diagnósticos se ejecutan en el servidor mientras esté disponible y no realizan purgas ni ANALYZE.",
       "Abre Mantenimiento, selecciona la antigüedad que quieres revisar (30, 60, 90, 180 o 365 días) y pulsa Ejecutar diagnóstico. Puedes exportar los resultados en JSON para compararlos con futuras revisiones.",
       "Revisa la capacidad estimada de cada tabla, los registros antiguos, los controles de integridad, los índices y las consultas con mayor tiempo acumulado. Una consulta no disponible no equivale a cero hallazgos. Las recomendaciones de índices requieren evaluación técnica antes de aplicarse.",
       "La papelera se revisa con su política existente de 60 días. Las bajas definitivas, expedientes, bitácoras, sesiones y notificaciones no se eliminan desde Mantenimiento. La antigüedad no constituye una autorización de depuración.",
