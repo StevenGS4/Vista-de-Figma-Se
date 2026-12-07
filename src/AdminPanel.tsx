@@ -667,7 +667,7 @@ function UsersList({
   const visible = filtered.slice((Math.min(page,pages) - 1) * pageSize, Math.min(page,pages) * pageSize);
 
   return (
-    <div className="surface table-surface">
+    <div className="surface table-surface admin-users-compact">
       <div className="table-titlebar">
         <div>
           <h2>{uiLabel("Usuarios registrados")}</h2>
@@ -726,14 +726,14 @@ function UsersList({
       {migrationRequired&&<p className="system-muted">Google: pendiente instalar la tabla de autorización.</p>}
       {googleError&&!googleUser&&<p role="alert">{googleError}</p>}
       <div className="table-scroll">
-        <table className="data-table">
+        <table className="data-table"><colgroup><col style={{width:"4%"}}/><col style={{width:"23%"}}/><col style={{width:"17.5%"}}/><col style={{width:"18%"}}/><col style={{width:"6%"}}/><col style={{width:"7%"}}/><col style={{width:"9%"}}/><col style={{width:"15.5%"}}/></colgroup>
           <thead>
             <tr>
-              <th>{uiLabel("Identificador")}</th>
+              <th title={uiLabel("Identificador")}>ID</th>
               <th>{uiLabel("Usuario")}</th>
               <th>{uiLabel("Área administrativa")}</th>
               <th>{uiLabel("Rol")}</th>
-              <th>Método de acceso</th><th>{uiLabel("Estado")}</th><th>Conexión</th>
+              <th title="Método de acceso">Acceso</th><th>{uiLabel("Estado")}</th><th>Conexión</th>
               <th className="align-right">{uiLabel("Acciones")}</th>
             </tr>
           </thead>
@@ -762,7 +762,7 @@ function UsersList({
                     {user.roles.length > 1 && <b>+{user.roles.length - 1}</b>}
                   </span>
                 </td>
-                <td>{googleAccounts.some(a=>a.userId===String(user.id)&&Boolean(a.enabled))?"Normal y Google":"Normal"}</td>
+                <td><span className="admin-access-short" title={googleAccounts.some(a=>a.userId===String(user.id)&&Boolean(a.enabled))?"Normal y Google":"Normal"}>{googleAccounts.some(a=>a.userId===String(user.id)&&Boolean(a.enabled))?"N + G":"N"}</span></td>
                 <td>
                   <StatusBadge status={user.status} />
                 </td>
