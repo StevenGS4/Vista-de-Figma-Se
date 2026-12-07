@@ -88,7 +88,7 @@ usersRouter.get('/areas',async(_req,res,next)=>{
 usersRouter.get('/role-permissions',async(_req,res,next)=>{
  try {const [rows]=await pool.query('SELECT r.nombre AS role,p.permiso_codigo AS permission FROM rol_permisos p JOIN roles r ON r.id=p.rol_id ORDER BY r.id');res.json({permissions:rows});}catch(e){next(e);}
 });
-usersRouter.get('/presence',async(_req,res,next)=>{
+usersRouter.get('/presence',requireAdmin,async(_req,res,next)=>{
  try{
   const [rows]=await pool.query(`SELECT s.id,s.usuario_id,u.estado,
    (s.revocado_en IS NULL AND s.expira_en>NOW()) AS valid,
@@ -103,7 +103,9 @@ usersRouter.get('/presence',async(_req,res,next)=>{
    if(row.login&&(!p.lastLogin||row.login>p.lastLogin))p.lastLogin=row.login;
    if(row.activity&&(!p.lastActivity||row.activity>p.lastActivity))p.lastActivity=row.activity;
    const live=row.valid&&row.estado==='ACTIVO'?sessionPresence(row.id,now):null;
-   if(live){const status=now-live.active<300000?'online':'away';if(p.status!=='online')p.status=status;}
+   const recentActivity=row.activity?now-Date.parse(row.activity):Infinity;
+   const status=row.valid&&row.estado==='ACTIVO'?(live?(now-live.active<300000?'online':'away'):(recentActivity>=0&&recentActivity<120000?'online':'offline')):'offline';
+   if(status==='online'||(status==='away'&&p.status==='offline'))p.status=status;
   }
   res.set('Cache-Control','private, no-store').json({presence:result});
  }catch(e){next(e);}
