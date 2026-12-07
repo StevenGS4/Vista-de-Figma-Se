@@ -37,6 +37,28 @@ import {
 type View = "list" | "form" | "detail" | "trash";
 type Errors = Partial<Record<keyof ArchivalRecord, string>>;
 const localDate = todayInTepic;
+const minimumTramiteDate = '1000-01-01';
+
+// Match the server's calendar validation, including the MySQL DATE range.
+function isTramiteCivilDate(value: unknown) {
+ if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value)||value<minimumTramiteDate)return false;
+ const stamp=Date.parse(value+'T00:00:00Z');
+ return Number.isFinite(stamp)&&new Date(stamp).toISOString().slice(0,10)===value;
+}
+
+function tramiteDateErrors(open: string, close: string, today: string): Errors {
+ const errors: Errors={};
+ if(open==null||open==='')errors.openDate='Captura la apertura.';
+ else if(!isTramiteCivilDate(open))errors.openDate='Captura una fecha de apertura válida.';
+ else if(open>today)errors.openDate='La apertura no puede ser posterior a hoy.';
+ if(close!=null&&close!==''){
+  if(!isTramiteCivilDate(close))errors.closeDate='Captura una fecha de cierre válida.';
+  else if(close>today)errors.closeDate='El cierre no puede ser posterior a hoy.';
+  else if(isTramiteCivilDate(open)&&close<open)errors.closeDate='El cierre es anterior a la apertura.';
+ }
+ return errors;
+}
+
 const formatInventoryTimestamp = (value: string, includeTime = false) =>
   includeTime ? formatTepicTimestamp(value, "medium") : formatCivilDate(dateInTepic(value));
 const steps = [
@@ -780,6 +802,9 @@ function SpreadsheetRow({ active, errors, update, remove, predictedCode, preview
         
         <Field error={errors.openDate} dirty={dirty.has("openDate")} label={uiLabel("Inicio / Apertura")} required>
           <input
+            min={minimumTramiteDate}
+            max={localDate()}
+            required
             onChange={(event) => update("openDate", event.target.value)}
             type="date"
             value={active.openDate}
@@ -791,7 +816,8 @@ function SpreadsheetRow({ active, errors, update, remove, predictedCode, preview
           
         >
           <input
-            min={active.openDate}
+            min={isTramiteCivilDate(active.openDate) ? active.openDate : minimumTramiteDate}
+            max={localDate()}
             onChange={(event) => update("closeDate", event.target.value)}
             type="date"
             value={active.closeDate}
@@ -1243,9 +1269,7 @@ function InventoryForm({
     if (step === 2) {
       if (!record.concentrationData?.access || !record.concentrationData?.tradition)
         next.concentrationData = "Completa las condiciones de acceso y la tradición documental.";
-      if (!record.openDate) next.openDate = "Captura la apertura.";
-      if (record.closeDate && record.closeDate < record.openDate)
-        next.closeDate = "El cierre es anterior a la apertura.";
+      Object.assign(next, tramiteDateErrors(record.openDate, record.closeDate, localDate()));
       if (!record.filesCount || Number(record.filesCount) < 1)
         next.filesCount = "Captura los legajos.";
       if (!record.foliosCount || Number(record.foliosCount) < 1)

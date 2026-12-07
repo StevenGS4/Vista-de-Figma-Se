@@ -2,6 +2,7 @@ import { concentrationVisibility, restrictLoanedConcentrationRecord } from './co
 import { readTramiteDefaults } from './tramite-defaults.js';
 import { parseDocumentaryValues } from './cadido-workbook.js';
 import { dateInTepic, todayInTepic } from './tepic-time.js';
+import { tramiteDateErrors } from './tramite-dates.js';
 import express from 'express';
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -244,6 +245,7 @@ function normalize(rows){
  if(!hasCommonHeader(rows))throw fail('Todas las filas deben compartir el encabezado y clasificación CADIDO');
  if(rows.length>50000)throw fail('Inventario demasiado grande para una sola operación; usa importación por lotes',413);
  const header=rows[0],unique=new Set();
+ const today=todayInTepic();
  for(const r of rows){
    if(r.areaId!==header.areaId||r.cadidoSectionId!==header.cadidoSectionId||
       r.cadidoSeriesId!==header.cadidoSeriesId||r.inventoryId!==header.inventoryId)
@@ -272,8 +274,8 @@ function normalize(rows){
      throw fail('Captura un asunto específico para el expediente');
    if(unique.has(consecutivo))throw fail('Consecutivo duplicado');
    unique.add(consecutivo);
-   const open=date(r.openDate,true),close=date(r.closeDate);
-   if(close && close<open)throw fail('Cierre anterior a apertura');
+   const dates=tramiteDateErrors(r.openDate,r.closeDate,today);
+   if(dates.openDate||dates.closeDate)throw fail(dates.openDate||dates.closeDate);
    if(!validSupport(r.supportType))throw fail('Soporte documental inválido');
    num(r.filesCount,'legajos',0,2147483647);num(r.foliosCount,'folios',0,2147483647);
    nullableNum(r.shelf,'estante',1,25);nullableNum(r.level,'nivel',1,4);
