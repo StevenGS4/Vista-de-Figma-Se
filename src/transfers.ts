@@ -39,6 +39,7 @@ export type DocumentaryTransfer = {
   reviewerName?: string;
   createdAt: string;
   submittedAt: string;
+  pendingUpdatedAt?: string;
   status: TransferStatus;
   recordIds: string[];
   inventoryCount?: number;

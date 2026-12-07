@@ -48,13 +48,9 @@ export function loanGracePeriod(dueDate, now = new Date()) {
   };
 }
 
-export function loanTiming(loanDate, dueDate, now = new Date()) {
-  const start = dayStamp(loanDate);
-  const dueDay = dayStamp(dueDate);
+// Shared calculation: the dashboard uses the same reminder threshold as the loan rules.
+function reminderLeadMs(start, dueDay) {
   const durationDays = (dueDay - start) / dayMs;
-  const { date, time } = officeClock(now);
-  const days = (dueDay - date) / dayMs;
-  const remainingMs = dueDay + closesMs - date - time;
   let reminderMs = 5 * dayMs;
   if (durationDays >= 0 && durationDays <= 7) {
     let workdays = 0;
@@ -63,6 +59,26 @@ export function loanTiming(loanDate, dueDate, now = new Date()) {
     }
     reminderMs = Math.max(1, workdays) * (closesMs - opensMs) * 0.1;
   }
+  return reminderMs;
+}
+
+export function loanReminderStartsAt(loanDate, dueDate) {
+  const start = dayStamp(loanDate), dueDay = dayStamp(dueDate);
+  if (!Number.isFinite(start) || !Number.isFinite(dueDay)) return '';
+  // A reminder cannot exist before the loan's recorded date. This value
+  // represents local Tepic civil time, not a UTC instant.
+  return new Date(Math.max(start, dueDay + closesMs - reminderLeadMs(start, dueDay)))
+    .toISOString().slice(0, 19).replace('T', ' ');
+}
+
+export function loanTiming(loanDate, dueDate, now = new Date()) {
+  const start = dayStamp(loanDate);
+  const dueDay = dayStamp(dueDate);
+  const durationDays = (dueDay - start) / dayMs;
+  const { date, time } = officeClock(now);
+  const days = (dueDay - date) / dayMs;
+  const remainingMs = dueDay + closesMs - date - time;
+  const reminderMs = reminderLeadMs(start, dueDay);
   return {
     days,
     overdue: remainingMs <= 0,

@@ -20,6 +20,7 @@ const folio = id => 'PB-'+String(id).padStart(6,'0');
 const text = value => typeof value==='string'?value.trim():'';
 const proposalColumns = `SELECT CAST(b.id AS CHAR) AS id,b.area_nombre AS area,b.estado AS status,
  b.solicitante_nombre AS requester,CAST(b.solicitado_por AS CHAR) AS requesterId,DATE_FORMAT(b.creada_en,'%Y-%m-%d') AS createdDate,
+ DATE_FORMAT(b.creada_en,'%Y-%m-%d %H:%i:%s') AS createdAt,
  b.dictamen_folio AS decisionReference,DATE_FORMAT(b.dictamen_fecha,'%Y-%m-%d') AS decisionDate,
  b.observaciones AS notes,b.responsable_resolucion AS resolvedBy,
  DATE_FORMAT(b.resuelta_en,'%Y-%m-%d') AS resolvedDate, b.area_codigo AS areaId,

@@ -8,7 +8,7 @@ import { Archive, Check, ChevronRight, Clock3, Download, FileCheck2, FilePlus2, 
 import { disposalApi, homeApi, type DisposalProposal, type HomeActivity, type LoanSummary, type PersonalLoan } from "./api";
 import { areaName, type UserRecord, type Role } from "./data";
 import type { DocumentaryTransfer } from "./transfers";
-import { assignedTransferTasks, lastActiveInventory, personalLoanTiming } from "./homePending";
+import { assignedTransferTasks, lastActiveInventory, personalLoanTiming, orderPendingCards, transferPendingDate, inventoryPendingDate, personalLoanPendingDate, overdueLoanPendingDate } from "./homePending";
 import type { ArchivalRecord } from "./records";
 
 export type HomeModule = "inicio" | "tramite" | "concentracion" | "transferencias" | "prestamos" | "inventarios" | "bajas" | "control-area" | "administracion";
@@ -125,6 +125,35 @@ export default function HomeDashboard({user,role,allowedModules,onNavigate,onOpe
   const overdue = showLoanTasks && allowedModules.includes("prestamos")
     ? staffLoans.filter(loan => loan.status === "Activo" && isLoanOverdue(loan.expectedReturnDate, now))
     : [];
+  const pendingCards = orderPendingCards([
+    ...reminders.map(loan => {
+            const outstanding = loan.records.filter(record => !record.returnedDate);
+            return {key:`personal-${loan.folio}`,date:personalLoanPendingDate(loan),card:<PendingCard key={`personal-${loan.folio}`} icon={Clock3} color="home-pending--amber" title={t("Devolver préstamo", "Return borrowed records")}
+              summary={`${loan.folio} · ${personalLoanTiming(loan,now).label}`}
+              description={`Fecha prevista: ${dueDateLabel(loan.dueDate ?? "")}. Consulta ${outstanding.length ? countRecords(outstanding.length) + " por devolver" : "el préstamo"} y coordina la entrega al archivo.`}
+              onClick={onOpenLoans}/>};
+    }),
+    ...overdue.map(loan => ({key:`staff-${loan.id}`,date:overdueLoanPendingDate(loan.expectedReturnDate),card:<PendingCard key={`staff-${loan.id}`} icon={Clock3} color="home-pending--amber" title={t("Dar seguimiento a préstamo vencido", "Follow up on an overdue loan")}
+            summary={`${loan.folio} · Venció el ${dueDateLabel(loan.expectedReturnDate)}`}
+            description={uiLabel("Consulta los expedientes que siguen prestados. Registra la devolución cuando los recibas o emite un reporte de atraso si corresponde.")}
+            onClick={()=>onOpenFolio("prestamos",loan.folio)}/>})),
+    ...pending.map(({transfer,task}) => ({key:`transfer-${transfer.id}`,date:transferPendingDate(transfer),card:<PendingCard key={`transfer-${transfer.id}`} icon={FolderArchive} color="home-pending--blue" title={uiLabel(task.label)}
+            summary={`${transfer.seriesNames?.join(", ") || "Transferencia primaria"} · ${areaName(transfer.areaId)} · ${countRecords(transfer.recordIds.length)}`}
+            description={[`${transfer.status}.`, transferInstructions[task.label],
+              transfer.status === "Con observaciones" && transfer.observation ? `Observación: ${transfer.observation}` : ""].filter(Boolean).join(" ")}
+            onClick={()=>onOpenFolio("transferencias",transfer.folio)}/>})),
+    ...pendingDisposals.map(proposal => ({key:`baja-${proposal.id}`,date:proposal.createdAt || proposal.createdDate,card:<PendingCard key={"baja-"+proposal.id} icon={ClipboardList}
+            title={uiLabel(canResolve ? "Revisar propuesta de baja" : "Dar seguimiento a propuesta de baja")}
+            summary={`${proposal.folio} · ${proposal.area} · ${proposal.requester} · ${countRecords(proposal.recordCount)}`}
+            description={`En propuesta desde el ${dueDateLabel(proposal.createdDate)}. ${canResolve
+              ? "Coteja la relación de expedientes y registra la resolución cuando recibas el dictamen."
+              : "Consulta la relación enviada y verifica si Administración ya registró el dictamen."}`}
+            onClick={()=>onOpenDisposal(proposal.id)}/>})),
+    ...(lastInventory ? [{key:`inventory-${lastInventory.inventoryId}`,date:inventoryPendingDate(lastInventory),card:<PendingCard key={`inventory-${lastInventory.inventoryId}`} icon={Archive} title={t("Consultar último inventario en trámite", "View the latest active records inventory")}
+            summary={[lastInventory.inventoryId,lastInventory.cadidoSeriesName || lastInventory.cadidoCode,countRecords(lastInventoryCount)].filter(Boolean).join(" · ")}
+            description={`Inventario elaborado el ${dueDateLabel(lastInventory.inventoryDate)}. Abre el listado para revisar los expedientes activos de esta serie.`}
+            onClick={()=>onOpenInventory(lastInventory.inventoryId)}/>}] : []),
+  ]);
   return <div className="dashboard">
     <div className="home-greeting" role="status">
       <h3>{t(greetingForHour(hour),hour < 12 ? "Good morning" : hour < 19 ? "Good afternoon" : "Good evening")}, {user.firstName}.</h3>
@@ -136,36 +165,9 @@ export default function HomeDashboard({user,role,allowedModules,onNavigate,onOpe
         <div className="pending-list">
           {canOpenDisposals && loadingDisposals && <p className="home-empty-line" role="status">{t("Consultando propuestas de baja…", "Loading disposal proposals…")}</p>}
           {canOpenDisposals && disposalsError && <p className="home-empty-line" role="alert">{t("No se pudieron consultar las propuestas de baja.", "Could not load disposal proposals.")}</p>}
-          {pending.length===0 && reminders.length===0 && overdue.length===0 && pendingDisposals.length===0 &&
-            !lastInventory && !(canOpenDisposals && (loadingDisposals || disposalsError)) &&
+          {pendingCards.length===0 && !(canOpenDisposals && (loadingDisposals || disposalsError)) &&
             <div className="empty-state compact-empty"><Check size={25}/><strong>{t("Sin pendientes detectados", "No pending tasks")}</strong><p>{t("No hay acciones vencidas o esperando revisión en los datos consultados.", "There are no overdue tasks or requests awaiting review.")}</p></div>}
-          {reminders.map(loan => {
-            const outstanding = loan.records.filter(record => !record.returnedDate);
-            return <PendingCard key={loan.folio} icon={Clock3} color="home-pending--amber" title={t("Devolver préstamo", "Return borrowed records")}
-              summary={`${loan.folio} · ${personalLoanTiming(loan,now).label}`}
-              description={`Fecha prevista: ${dueDateLabel(loan.dueDate ?? "")}. Consulta ${outstanding.length ? countRecords(outstanding.length) + " por devolver" : "el préstamo"} y coordina la entrega al archivo.`}
-              onClick={onOpenLoans}/>;
-          })}
-          {overdue.map(loan => <PendingCard key={loan.id} icon={Clock3} color="home-pending--amber" title={t("Dar seguimiento a préstamo vencido", "Follow up on an overdue loan")}
-            summary={`${loan.folio} · Venció el ${dueDateLabel(loan.expectedReturnDate)}`}
-            description={uiLabel("Consulta los expedientes que siguen prestados. Registra la devolución cuando los recibas o emite un reporte de atraso si corresponde.")}
-            onClick={()=>onOpenFolio("prestamos",loan.folio)}/>)}
-          {pending.map(({transfer,task}) => <PendingCard key={transfer.id} icon={FolderArchive} color="home-pending--blue" title={uiLabel(task.label)}
-            summary={`${transfer.seriesNames?.join(", ") || "Transferencia primaria"} · ${areaName(transfer.areaId)} · ${countRecords(transfer.recordIds.length)}`}
-            description={[`${transfer.status}.`, transferInstructions[task.label],
-              transfer.status === "Con observaciones" && transfer.observation ? `Observación: ${transfer.observation}` : ""].filter(Boolean).join(" ")}
-            onClick={()=>onOpenFolio("transferencias",transfer.folio)}/>)}
-          {pendingDisposals.map(proposal => <PendingCard key={"baja-"+proposal.id} icon={ClipboardList}
-            title={uiLabel(canResolve ? "Revisar propuesta de baja" : "Dar seguimiento a propuesta de baja")}
-            summary={`${proposal.folio} · ${proposal.area} · ${proposal.requester} · ${countRecords(proposal.recordCount)}`}
-            description={`En propuesta desde el ${dueDateLabel(proposal.createdDate)}. ${canResolve
-              ? "Coteja la relación de expedientes y registra la resolución cuando recibas el dictamen."
-              : "Consulta la relación enviada y verifica si Administración ya registró el dictamen."}`}
-            onClick={()=>onOpenDisposal(proposal.id)}/>)}
-          {lastInventory && <PendingCard icon={Archive} title={t("Consultar último inventario en trámite", "View the latest active records inventory")}
-            summary={[lastInventory.inventoryId,lastInventory.cadidoSeriesName || lastInventory.cadidoCode,countRecords(lastInventoryCount)].filter(Boolean).join(" · ")}
-            description={`Inventario elaborado el ${dueDateLabel(lastInventory.inventoryDate)}. Abre el listado para revisar los expedientes activos de esta serie.`}
-            onClick={()=>onOpenInventory(lastInventory.inventoryId)}/>}
+          {pendingCards.map(({card}) => card)}
         </div>
       </aside>
       <section className="surface activity-panel">

@@ -98,6 +98,9 @@ async function readTransfer(conn,t,user){
  const cancellationResponse=documents.findLast(doc=>doc.kind==='RESPUESTA_CANCELACION'||doc.kind==='CANCELACION');
  const pendingCancellation=Boolean(cancellationRequest&&(!cancellationResponse||BigInt(cancellationResponse.id)<BigInt(cancellationRequest.id)));
 
+ const events=await history(conn,t.id);
+ const pendingUpdatedAt=[sqlTimeInTepic(t.creada_en),sqlTimeInTepic(t.enviada_en),sqlTimeInTepic(t.visto_bueno_en),sqlTimeInTepic(t.aceptada_en),
+  ...events.map(event=>event.date),...documents.map(doc=>sqlTimeInTepic(doc.date))].filter(Boolean).sort().pop()||'';
  return {
  id:'TR-'+t.id,folio:t.folio,areaId:t.areaCode,areaInactive:!Number(t.areaActive),requestedBy:String(t.solicitante_id),
  requesterName:actorNames.requesterName||'',
@@ -105,7 +108,7 @@ async function readTransfer(conn,t,user){
  reviewerName:actorNames.reviewerName||'',
  assignedAreaManagerName:actorNames.assignedAreaManagerName||'',
  assignedAreaManagerId:actorNames.assignedAreaManagerId||'',
- createdAt:isoDate(t.creada_en),submittedAt:isoDate(t.enviada_en),
+ createdAt:isoDate(t.creada_en),submittedAt:isoDate(t.enviada_en),pendingUpdatedAt,
  status:t.estado==='OBSERVACIONES'?'Con observaciones':documents.some(doc=>doc.kind==='CANCELACION')?'Cancelada':transferStates[t.estado],recordIds:records.map(r=>'REG-'+r.id),
  inventoryCount:new Set(records.map(record=>String(record.inventoryId))).size,
  classification:[...new Map(records.map(record=>[record.seriesCode,{section:record.sectionCode,sectionName:record.sectionName,series:record.seriesCode,seriesName:record.seriesName}])).values()].filter(item=>item.series),
@@ -137,7 +140,7 @@ async function readTransfer(conn,t,user){
   ...(signedKinds.includes(doc.kind)?{...JSON.parse(doc.detail),hasFile:true}:{}),
  })),
  receptionNotes:canViewInternal?(rec?.observaciones||''):'',
- history:await history(conn,t.id),
+ history:events,
  };
 }
 async function visibleTransfers(user){
