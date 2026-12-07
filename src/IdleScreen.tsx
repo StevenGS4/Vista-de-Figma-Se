@@ -18,19 +18,23 @@ export function IdleScreen({onLogout}:{onLogout:()=>Promise<void>}) {
   const activity=(event:Event)=>{
    if(!event.isTrusted||document.visibilityState!=="visible"||closed.current)return;
    const time=Date.now();
+   const wasAway=time-last.current>=300000;
    if(time-last.current>=limit){tick();return;}
    last.current=time;setIdle(false);
-   if(time-sent.current>=30_000){sent.current=time;void authApi.idleActivity().catch(()=>{});}
+   if(wasAway||time-sent.current>=30_000){sent.current=time;void authApi.idleActivity().catch(()=>{});void authApi.presence(true).catch(()=>{});}
   };
   const events=["pointerdown","pointermove","keydown","touchstart","wheel"];
   events.forEach(name=>window.addEventListener(name,activity,{passive:true,capture:true}));
   document.addEventListener("visibilitychange",tick);
   const heartbeat=()=>{if(!closed.current&&Date.now()-last.current<limit)void authApi.presence(document.visibilityState==="visible"&&Date.now()-last.current<300000).catch(()=>{});};
   const presenceTimer=window.setInterval(heartbeat,30000);
+  const resume=()=>{if(document.visibilityState==="visible")heartbeat();};
+  document.addEventListener("visibilitychange",resume);
+  window.addEventListener("focus",resume);
   heartbeat();
   const timer=window.setInterval(tick,1000);
   tick();
-  return ()=>{window.clearInterval(timer);window.clearInterval(presenceTimer);events.forEach(name=>window.removeEventListener(name,activity,true));document.removeEventListener("visibilitychange",tick);};
+  return ()=>{window.clearInterval(timer);window.clearInterval(presenceTimer);events.forEach(name=>window.removeEventListener(name,activity,true));document.removeEventListener("visibilitychange",tick);document.removeEventListener("visibilitychange",resume);window.removeEventListener("focus",resume);};
  },[]);
  if(!idle)return null;
  const seconds=Math.max(0,Math.ceil((limit-(now-last.current))/1000));
