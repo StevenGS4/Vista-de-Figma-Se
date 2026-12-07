@@ -267,7 +267,7 @@ function SeriesInventory({ type, role, onBack }: { type: SeriesInventoryType; ro
           <p>{uiLabel("Selecciona la serie documental que quieres exportar.")}</p>
         </div>
       </div>
-      <form className="surface grid gap-4 p-4 sm:p-6" onSubmit={async event => {
+      <form className={type === "tramite" ? "surface grid gap-3 p-3 sm:p-4" : "surface grid gap-4 p-4 sm:p-6"} onSubmit={async event => {
         event.preventDefault();
         if (busy || !filters.series) return;
         setBusy(true);
@@ -280,8 +280,8 @@ function SeriesInventory({ type, role, onBack }: { type: SeriesInventoryType; ro
           setError(cause instanceof Error ? cause.message : "No se pudo cargar la vista previa.");
         } finally { setBusy(false); }
       }}>
-        <fieldset disabled={busy || !options} className="grid gap-4">
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+        <fieldset disabled={busy || !options} className={type === "tramite" ? "grid min-w-0 gap-3" : "grid gap-4"}>
+          <div className={type === "tramite" ? "grid min-w-0 gap-2 sm:grid-cols-2 lg:grid-cols-4 [&>label]:min-w-0 [&_select]:w-full [&_select]:min-w-0" : "grid gap-3 sm:grid-cols-2 xl:grid-cols-3"}>
             <label className="form-field"><span>{uiLabel("Sección")}</span>
               <select required value={filters.section} onChange={event => setFilters({ ...filters, section: event.target.value, series: "" })}>
                 <option value="">{uiLabel("Selecciona una sección")}</option>
