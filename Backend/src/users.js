@@ -2,7 +2,7 @@ import express from 'express';
 import { randomUUID } from 'node:crypto';
 import bcrypt from 'bcrypt';
 import { pool } from './config/database.js';
-import { requireAuth,requireAdmin,readUser,passwordValid,roleNames } from './auth.js';
+import { requireAuth,requireAdmin,readUser,passwordValid,roleNames,sessionPresence } from './auth.js';
 
 export const usersRouter=express.Router();
 usersRouter.use(requireAuth);
@@ -87,6 +87,26 @@ usersRouter.get('/areas',async(_req,res,next)=>{
 });
 usersRouter.get('/role-permissions',async(_req,res,next)=>{
  try {const [rows]=await pool.query('SELECT r.nombre AS role,p.permiso_codigo AS permission FROM rol_permisos p JOIN roles r ON r.id=p.rol_id ORDER BY r.id');res.json({permissions:rows});}catch(e){next(e);}
+});
+usersRouter.get('/presence',async(_req,res,next)=>{
+ try{
+  const [rows]=await pool.query(`SELECT s.id,s.usuario_id,u.estado,
+   (s.revocado_en IS NULL AND s.expira_en>NOW()) AS valid,
+   DATE_FORMAT(MIN(a.inicio_utc),'%Y-%m-%dT%H:%i:%sZ') AS login,
+   DATE_FORMAT(MAX(a.ultima_actividad_utc),'%Y-%m-%dT%H:%i:%sZ') AS activity
+   FROM sesiones s JOIN usuarios u ON u.id=s.usuario_id
+   LEFT JOIN usuario_actividad_sesion a ON a.sesion_id=s.id
+   GROUP BY s.id,s.usuario_id,u.estado,s.revocado_en,s.expira_en`);
+  const result={};const now=Date.now();
+  for(const row of rows){
+   const id=String(row.usuario_id),p=result[id]??={status:'offline',lastLogin:null,lastActivity:null};
+   if(row.login&&(!p.lastLogin||row.login>p.lastLogin))p.lastLogin=row.login;
+   if(row.activity&&(!p.lastActivity||row.activity>p.lastActivity))p.lastActivity=row.activity;
+   const live=row.valid&&row.estado==='ACTIVO'?sessionPresence(row.id,now):null;
+   if(live){const status=now-live.active<300000?'online':'away';if(p.status!=='online')p.status=status;}
+  }
+  res.set('Cache-Control','private, no-store').json({presence:result});
+ }catch(e){next(e);}
 });
 usersRouter.get('/',async(_req,res,next)=>{
  try {const [rows]=await pool.query('SELECT id FROM usuarios ORDER BY id');const users=await Promise.all(rows.map(r=>readUser(r.id)));res.json({users});}catch(e){next(e);}
