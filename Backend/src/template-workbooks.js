@@ -176,11 +176,10 @@ function fillRecords(sheet,records,location,kind){
     const support=normalize(rec.supportType);
     const values=new Set((rec.documentaryValues||[]).map(normalize));
     const classification=String(rec.archiveClassificationCode||'').trim();
-    const archivalNumber=classification.match(/^[^.]+\.\d{1,2}[CS]\.\d{1,3}\.(\d+)\.\d{4}$/i)?.[1];
     const combinedValue=values.has('FISCAL_CONTABLE')||values.has('FISCAL/CONTABLE');
     const data={
       seq:kind==='tramite'?i+1:rec.consecutive,box:rec.boxNumber,
-      number:kind==='tramite'?(archivalNumber||'Pendiente'):rec.recordNumber,
+      number:rec.recordNumber,
       classification:rec.archiveClassificationCode||(kind==='tramite'?'Pendiente':rec.cadidoCode),
       title:[rec.title,rec.description].filter(Boolean).join(' — '),
       opened:date(rec.openDate),closed:date(rec.closeDate)||(kind==='tramite'?'---':''),files:rec.filesCount,folios:rec.foliosCount,
