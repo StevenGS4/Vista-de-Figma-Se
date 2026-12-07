@@ -239,13 +239,14 @@ export const loanApi={
 export type ExportType='tramite'|'concentracion'|'transferencia';
 export type SeriesInventoryType = Exclude<ExportType, 'transferencia'>;
 export type SeriesInventoryFilters = {
- section:string;series:string;from:string;to:string;areas:string[];users:string[];includePhysicalLocation:boolean;
+ section:string;series:string;from:string;to:string;year?:string;areas:string[];users:string[];includePhysicalLocation:boolean;
 };
 export type SeriesInventoryHeader = {
  administrativeUnit:string;areaName:string;responsible:string;responsiblePosition:string;fund:string;
  cadidoSectionId:string;cadidoSectionName:string;cadidoCode:string;cadidoSeriesName:string;inventoryDate:string;
 };
 export type SeriesInventoryOptions = {
+ years?:string[];
  series:{section:string;sectionName:string;code:string;name:string}[];
  areas:{id:string;name:string}[];
  users:{id:string;name:string;areaId:string}[];
