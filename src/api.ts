@@ -33,13 +33,16 @@ export const workspacePreferencesApi={
   })).preferences,
 };
 export const authApi={
+ presence:(active:boolean)=>request<{ok:boolean}>('/api/auth/presence',{method:'POST',body:JSON.stringify({active})}),
  idleActivity:()=>request<{ok:boolean}>('/api/auth/idle-activity',{method:'POST',body:'{}'}),
  login:async(email:string,password:string)=>toUiUser((await request<{user:UserRecord}>('/api/auth/login',{method:'POST',body:JSON.stringify({email,password}),signal:AbortSignal.timeout(15000)})).user),
  me:async()=>toUiUser((await request<{user:UserRecord}>('/api/auth/me')).user),
  logout:()=>request<{ok:boolean}>('/api/auth/logout',{method:'POST',body:'{}'}),
  changePassword:async(currentPassword:string,newPassword:string)=>toUiUser((await request<{user:UserRecord}>('/api/auth/change-password',{method:'POST',body:JSON.stringify({currentPassword,newPassword})})).user),
 };
+export type UserPresence={status:'online'|'away'|'offline';lastLogin:string|null;lastActivity:string|null};
 export const usersApi={
+ presence:async()=> (await request<{presence:Record<string,UserPresence>}>('/api/users/presence')).presence,
  interfacePermissions:async()=> (await request<{permissions:Record<Role,string[]>|null}>('/api/users/interface-permissions')).permissions,
  saveInterfacePermissions:async(permissions:Record<Role,string[]>)=>
   (await request<{permissions:Record<Role,string[]>}>('/api/users/interface-permissions',{
