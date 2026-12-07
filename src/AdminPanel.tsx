@@ -141,6 +141,8 @@ function UserForm({
       : emptyForm,
   );
   const [errors, setErrors] = useState<FieldErrors>({});
+  const [resetPassword, setResetPassword] = useState(false);
+  const changeCredentials = !editing || resetPassword;
   const [googleOpen,setGoogleOpen]=useState(false),[googleEnabled,setGoogleEnabled]=useState(false),[googleEmail,setGoogleEmail]=useState(''),[googleReason,setGoogleReason]=useState(''),[googleFormError,setGoogleFormError]=useState('');
 
   const update = <K extends keyof UserFormState>(field: K, value: UserFormState[K]) => {
@@ -174,7 +176,7 @@ function UserForm({
     )
       next.email = "Este correo ya está registrado.";
     if (!form.roles.length) next.roles = "Selecciona al menos un rol.";
-    if (!editing) {
+    if (changeCredentials) {
       if (form.password.length < 8 || form.password.length > 128 || !/[A-Z]/.test(form.password) ||
           !/[a-z]/.test(form.password) || !/[0-9]/.test(form.password))
         next.password = "La contraseña debe tener entre 8 y 128 caracteres, mayúscula, minúscula y número.";
@@ -201,8 +203,8 @@ function UserForm({
       areaId: form.areaId,
       roles: form.roles,
       status: form.status,
-      password: editing?.password ?? form.password,
-      mustChangePassword: editing?.mustChangePassword ?? true,
+      password: changeCredentials ? form.password : "",
+      mustChangePassword: changeCredentials ? true : (editing?.mustChangePassword ?? true),
     }, !editing&&googleEnabled?{email:address,reason:googleReason.trim(),enabled:true}:undefined);
   };
 
@@ -308,13 +310,25 @@ function UserForm({
                   <option value="Inactivo">{uiLabel("Inactivo")}</option>
                 </select>
               </FormField>
-              {!editing && (
+              {editing && (
+                <label className="google-access-check" style={{gridColumn:"1 / -1"}}>
+                  <input type="checkbox" checked={resetPassword} disabled={isSaving} onChange={event => {
+                    setResetPassword(event.target.checked);
+                    setForm(current => ({...current,password:"",confirmPassword:""}));
+                    setErrors(current => ({...current,password:undefined,confirmPassword:undefined}));
+                    onErrorClear();
+                  }} />
+                  <span><strong>{uiLabel("Restablecer contraseña")}</strong><small>{uiLabel("Asigna una nueva contraseña temporal sin conocer la anterior.")}</small></span>
+                </label>
+              )}
+              {changeCredentials && (
                 <>
-                  <FormField label={uiLabel("Contraseña")} error={errors.password} required>
+                  <FormField label={uiLabel(editing ? "Nueva contraseña temporal" : "Contraseña")} error={errors.password} required>
                     <input
                       onChange={(event) => update("password", event.target.value)}
                       placeholder={uiLabel("8 caracteres, mayúscula, minúscula y número")}
                       type="password"
+                      autoComplete="new-password"
                       value={form.password}
                     />
                   </FormField>
@@ -323,6 +337,7 @@ function UserForm({
                       onChange={(event) => update("confirmPassword", event.target.value)}
                       placeholder={uiLabel("Repite la contraseña")}
                       type="password"
+                      autoComplete="new-password"
                       value={form.confirmPassword}
                     />
                   </FormField>
@@ -333,7 +348,7 @@ function UserForm({
               <div className="inline-notice">
                 <KeyRound size={18} />
                 <span>
-                  <strong>{uiLabel("La contraseña actual permanece protegida.")}</strong>{uiLabel("Este formulario no muestra ni modifica credenciales existentes.")}</span>
+                  <strong>{uiLabel("La contraseña actual permanece protegida.")}</strong> {uiLabel(resetPassword ? "Al guardar, se cerrarán las sesiones activas y el usuario deberá cambiar la contraseña temporal en su próximo acceso." : "Si no marcas Restablecer contraseña, se conserva la contraseña existente.")}</span>
               </div>
             )}
           </div>
@@ -1029,11 +1044,12 @@ export default function AdminPanel({
   const saveUser = async (user: UserRecord,googleAccess?:{email:string;reason:string;enabled:true}) => {
     if (isSaving) return;
     const exists = users.some((item) => item.id === user.id);
+    const resetting = exists && Boolean(user.password);
     if (!await confirm({
-      title:exists ? "Guardar cambios del usuario" : "Registrar usuario",
-      message:"Confirma los datos, el estado y los roles de esta cuenta.",
+      title:resetting ? "Restablecer contraseña del usuario" : exists ? "Guardar cambios del usuario" : "Registrar usuario",
+      message:resetting ? "Se reemplazará la contraseña de SEMARNAT, se cerrarán las sesiones activas y el usuario deberá cambiar la contraseña temporal al iniciar sesión. También se guardarán los datos de la cuenta." : "Confirma los datos, el estado y los roles de esta cuenta.",
       details:<p>{fullName(user)} · {user.status}</p>,
-      confirmText:exists ? "Guardar cambios" : "Registrar usuario",
+      confirmText:resetting ? "Restablecer contraseña" : exists ? "Guardar cambios" : "Registrar usuario",
     })) return;
     setIsSaving(true);
     setSaveError("");
@@ -1041,7 +1057,7 @@ export default function AdminPanel({
     try {
       const saved = await usersApi.save(user,googleAccess);
       onUsersChange(exists ? users.map((item) => (item.id === saved.id ? saved : item)) : [saved,...users]);
-      setToast(exists ? "Usuario actualizado correctamente." : "Usuario registrado correctamente.");
+      setToast(resetting ? "Contraseña restablecida correctamente. El usuario deberá cambiarla al iniciar sesión." : exists ? "Usuario actualizado correctamente." : "Usuario registrado correctamente.");
       setView("list");
       setSelected(null);
     } catch (error) {

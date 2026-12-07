@@ -167,6 +167,7 @@ export function manualFor(role: Role, modules: readonly string[], permissions: r
       "Antes de registrar, abre Configurar cuenta Google en Método de acceso. Marca Permitir acceso con Google; revisa el correo autocompletado, corrígelo si corresponde y escribe el motivo obligatorio. Guarda el usuario.",
       "Filtra por Normal o Normal y Google. Para una cuenta existente, usa Configurar acceso Google en sus acciones. Solo las cuentas expresamente autorizadas y activas pueden acceder mediante Google.",
       "Para una cuenta existente, abre Editar o Permisos según la acción necesaria. Revisa los datos y guarda.",
+      "Si el usuario olvidó su contraseña de SEMARNAT, abre Editar, marca Restablecer contraseña, escribe y confirma una nueva contraseña temporal y guarda. No se requiere conocer la anterior. Se cerrarán sus sesiones activas y deberá cambiar la contraseña temporal al ingresar. Si no marcas la opción, se conserva su contraseña.",
     ]);
     add("administracion", "admin-areas", "Administración · Áreas, permisos y seguimiento", [
       "Abre Áreas para consultar las unidades y su relación. Usa las acciones disponibles si corresponde registrar o actualizar un área.",
