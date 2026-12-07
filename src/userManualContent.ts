@@ -70,7 +70,7 @@ export function manualFor(role: Role, modules: readonly string[], permissions: r
       "Limpiar filtros restablece la selección. Cambiar tipo de inventario regresa al menú de inventarios.",
     ]);
     if (role !== "Encargado de préstamos / Control archivístico") add("inventarios", "excel-guia", "Inventarios Excel · Guía de archivo documental", [
-      "Elige Guía de archivo documental. Selecciona una o varias secciones y años. Se incluyen automáticamente todas sus series; sin selección se incluyen todas las opciones autorizadas.",
+      "Elige Guía de archivo documental y selecciona Archivo de Trámite o Archivo de Concentración; no se combinan. Selecciona una o varias secciones y años. Se incluyen automáticamente todas sus series; sin selección se incluyen todas las opciones autorizadas.",
       "Selecciona una edición CADIDO registrada (si solo existe una, es automática) y áreas según tu rol. Más filtros permite acotar series, fechas de apertura y usuarios. La fecha de elaboración es automática.",
       "Pulsa Ver vista previa. Revisa las cantidades de expedientes únicos, fechas extremas y domicilios por serie. Usa Anterior y Siguiente para consultar las hojas.",
       "Descargar guía Excel genera un libro con hojas por área, edición y sección, con hasta once series por hoja. Los expedientes abiertos se identifican sin inventar una fecha de cierre.",
