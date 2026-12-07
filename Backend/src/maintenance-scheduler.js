@@ -19,6 +19,19 @@ maintenanceScheduleRouter.get('/',async(_req,res,next)=>{
   res.json({installed:true,programs:programs.map(p=>({...p,enabled:Boolean(p.enabled)})),runs:runs.map(r=>({...r,summary:typeof r.summary==='string'?JSON.parse(r.summary):r.summary}))});
  }catch(e){if(missing(e))return res.json({installed:false,programs:[],runs:[]});next(e);}
 });
+// Serie histórica derivada de los diagnósticos existentes; no crea tablas adicionales.
+maintenanceScheduleRouter.get('/historial',async(req,res,next)=>{
+ const days=Number(req.query.days??90);
+ if(![30,90,180,365].includes(days))return next(fail('Periodo inválido'));
+ try{
+  const [rows]=await pool.execute("SELECT DATE_FORMAT(e.fin_utc,'%Y-%m-%dT%H:%i:%sZ') AS at,p.nombre AS program,e.estado AS status,e.resumen AS summary FROM mantenimiento_ejecuciones e JOIN mantenimiento_programas p ON p.id=e.programa_id WHERE e.fin_utc>=DATE_SUB(UTC_TIMESTAMP(),INTERVAL ? DAY) AND e.estado IN ('COMPLETADA','PARCIAL') ORDER BY e.fin_utc DESC,e.id DESC LIMIT 366",[days]);
+  const points=rows.slice(0,365).reverse().map(r=>{
+   const s=typeof r.summary==='string'?JSON.parse(r.summary):r.summary;
+   return {at:r.at,program:r.program,status:r.status,bytes:Number.isFinite(s?.bytes)?s.bytes:null,findings:Number.isFinite(s?.findings)?s.findings:null,unavailable:Number.isFinite(s?.unavailable)?s.unavailable:null};
+  });
+  res.json({installed:true,truncated:rows.length>365,points});
+ }catch(e){if(missing(e))return res.json({installed:false,truncated:false,points:[]});next(e);}
+});
 maintenanceScheduleRouter.post('/',async(req,res,next)=>{
  const {name,interval,days,firstRun,enabled}=req.body??{};
  const at=typeof firstRun==='string'&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z$/.test(firstRun)?Date.parse(firstRun):NaN;
