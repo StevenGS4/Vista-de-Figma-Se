@@ -264,10 +264,11 @@ function sheetName(kind,index,total){
   return kind==='transferencia'?'INVENTARIO A.TP.':
     kind==='concentracion'?'INVENTARIO A.C.':'INVENTARIO A.T.';
 }
-function fillPrimaryPages(book,source,records,transfer){
+function fillPrimaryPages(book,source,records,transfer,kind='transferencia'){
+  const tramite=kind==='tramite';
   const groups=new Map();
   for(const record of records){
-    const key=[record.cadidoYear,record.cadidoSectionId,record.cadidoCode,record.areaId].join('|');
+    const key=[record.cadidoYear,record.cadidoSectionId,record.cadidoCode,record.areaId, ...(tramite?[record.responsible,record.inventoryCreatorName]:[])].join('|');
     if(!groups.has(key))groups.set(key,[]);
     groups.get(key).push(record);
   }
@@ -284,6 +285,7 @@ function fillPrimaryPages(book,source,records,transfer){
     const sheet=sheets[i],{group,rows,page,total}=pages[i],first=group[0],layout=locate(sheet);
     sheet.name=(String(i+1)+' '+(first.cadidoCode||'Serie')+' H'+page).replace(/[\\/?*\[\]:]/g,'-').slice(0,31);
     fillHeader(sheet,first,layout,'tramite');
+    if(tramite){fillCell(sheet,'V9',date(transfer.inventoryDate||first.inventoryDate));}
     fillCell(sheet,'U5','HOJA '+page+' DE '+total);
     for(const address of ['E6','E9','E12','E14','E16','E18','V9']){
       const cell=sheet.getCell(address);
@@ -298,7 +300,8 @@ function fillPrimaryPages(book,source,records,transfer){
       const cell=sheet.getRow(layout.start-3).getCell(c);
       if(/^\(\s*\d+\s*\)$/.test(visible(cell.value)))cell.value=null;
     }
-    fillRecords(sheet,rows,layout,'transferencia');
+    fillRecords(sheet,rows,layout,kind);
+    if(tramite)rows.forEach((record,index)=>fillCell(sheet,sheet.getRow(layout.start+index).getCell(layout.fields.seq).address,record.consecutive));
     // Ajustes exclusivos de la transferencia primaria: conservar la plantilla y sus fusiones.
     const {fields}=layout;
     for(const key of ['opened','closed']){
@@ -319,7 +322,12 @@ function fillPrimaryPages(book,source,records,transfer){
     const boxes=new Set(group.map(r=>String(r.boxNumber||'').trim()).filter(Boolean)).size;
     fillCell(sheet,'B'+layout.summaryRow,'EL PRESENTE INVENTARIO CONSTA DE '+total+' FOJAS Y AMPARA LA CANTIDAD DE '+group.length+' EXPEDIENTES, DE LOS AÑOS DE '+(years.length?Math.min(...years):'SIN DATO')+' A '+(years.length?Math.max(...years):'SIN DATO')+', CONTENIDOS EN '+boxes+' CAJAS, CON UN PESO APROXIMADO DE '+(boxes*20)+' KILOGRAMOS, CORRESPONDIENTES A '+Number((boxes*.4).toFixed(2))+' METROS LINEALES.');
     const summary=sheet.getCell('B'+layout.summaryRow);summary.alignment={...summary.alignment,wrapText:true,vertical:'middle'};
-    const signers=[
+    const signers=tramite?[
+      ['B',first.inventoryCreatorName,'Personal del área generadora'],
+      ['G',null,'Responsable del Archivo de Trámite'],
+      ['J',first.responsible,first.responsiblePosition||'Responsable del área generadora'],
+      ['U',null,'Titular de la unidad administrativa o dirección de área'],
+    ]:[
       ['B',first.inventoryCreatorName||transfer.requester,'Personal del área generadora'],
       ['G',transfer.manager||first.responsible,first.responsiblePosition||'Encargado de área'],
       ['J',transfer.areaApprover,first.responsiblePosition||'Responsable del área generadora'],
@@ -359,6 +367,7 @@ export async function makeOfficialTemplateWorkbook(records,kind,transfer,seriesH
   await book.xlsx.readFile(templatePath);
   const source=book.worksheets.find(s=>/^INVENTARIO/i.test(s.name))||book.worksheets[0];
   if(!source)throw new Error('La plantilla no tiene hojas');
+  if(kind==='tramite' && records.length)return fillPrimaryPages(book,source,records,seriesHeader||{},'tramite');
   if(kind==='transferencia' && transfer?.perSeries)return fillPrimaryPages(book,source,records,transfer);
   const locations=locate(source);
   // Transferencia primaria es UNA relación consolidada, no una hoja por inventario.
