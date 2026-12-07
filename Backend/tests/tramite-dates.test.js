@@ -77,12 +77,22 @@ const cases = [
     ]
   ],
   [
-    "cierre futuro",
+    "cierre futuro permitido",
     "2026-12-07",
     "2026-12-08",
-    [
-      "closeDate"
-    ]
+    []
+  ],
+  [
+    "cierre futuro en año bisiesto",
+    "2026-12-07",
+    "2028-02-29",
+    []
+  ],
+  [
+    "cierre futuro inexistente",
+    "2026-12-07",
+    "2027-02-29",
+    ["closeDate"]
   ],
   [
     "cierre anterior",

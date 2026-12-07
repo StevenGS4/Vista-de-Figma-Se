@@ -53,7 +53,6 @@ function tramiteDateErrors(open: string, close: string, today: string): Errors {
  else if(open>today)errors.openDate='La apertura no puede ser posterior a hoy.';
  if(close!=null&&close!==''){
   if(!isTramiteCivilDate(close))errors.closeDate='Captura una fecha de cierre válida.';
-  else if(close>today)errors.closeDate='El cierre no puede ser posterior a hoy.';
   else if(isTramiteCivilDate(open)&&close<open)errors.closeDate='El cierre es anterior a la apertura.';
  }
  return errors;
@@ -817,7 +816,7 @@ function SpreadsheetRow({ active, errors, update, remove, predictedCode, preview
         >
           <input
             min={isTramiteCivilDate(active.openDate) ? active.openDate : minimumTramiteDate}
-            max={localDate()}
+            max="9999-12-31"
             onChange={(event) => update("closeDate", event.target.value)}
             type="date"
             value={active.closeDate}
