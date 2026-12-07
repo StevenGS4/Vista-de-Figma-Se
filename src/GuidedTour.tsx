@@ -121,9 +121,7 @@ function collectSteps(module: string, role: Role): Step[] {
   for (const option of root.querySelectorAll<HTMLElement>(".inventory-type-card")) {
     const label = cleanText(option.querySelector("h3")?.textContent);
     const help = /guía de archivo/i.test(label)
-      ? "Genera la guía de Archivo de Trámite por área, sección y serie. Selecciona los filtros, revisa cantidades y fechas extremas por página y descarga el Excel institucional."
-      : /concentrado|primaria/i.test(label)
-      ? "Abre el Concentrado documental para reunir expedientes específicos en una sola hoja Excel. Filtra por etapa, sección y serie, abre cada grupo y selecciona los expedientes individuales. Comprueba en la vista previa que estén todos los que quieres incluir antes de descargar."
+      ? "Genera la guía de Trámite o Concentración, sin combinar ambos archivos. Selecciona el tipo, las secciones y los años; revisa los totales por serie y descarga el Excel institucional."
       : /concentraci/i.test(label)
         ? "Genera un inventario por serie con los expedientes que se resguardan en Concentración. Elige la sección, la serie y el periodo. Solo Administración puede marcar Incluir ubicación física para descargar la plantilla con ubicación interna; los demás roles descargan la normal. Comprueba las columnas y el total en la vista previa."
         : "Genera el inventario de Trámite por serie documental. Selecciona sección y serie, el año de la clave archivística si lo necesitas y acota el periodo por fecha de apertura y agrega los filtros de área o usuario que correspondan. Revisa la vista previa, en especial el encabezado y el número de expedientes, antes de descargar la plantilla en Excel.";
@@ -133,9 +131,23 @@ function collectSteps(module: string, role: Role): Step[] {
   if (module === "inventarios") {
     const guide = root.querySelector<HTMLElement>(".guide-documental");
     if (guide) {
-      for (const field of guide.querySelectorAll<HTMLElement>("fieldset details")) add(field, cleanText(field.closest("fieldset")?.querySelector("legend")?.textContent) || "Filtros de la guía", "Selecciona una o varias opciones. Sin selección se incluyen todas las autorizadas. La guía agrupa los expedientes por área, edición, sección y serie.");
+      const field = (label: string) => [...guide.querySelectorAll<HTMLElement>("label.form-field")].find(node => cleanText(node.querySelector("span")?.textContent) === label);
+      const type = field("Tipo de archivo");
+      if (type) add(type, "Tipo de archivo", "Elige Trámite o Concentración. Al cambiar se recargan las opciones y se limpian las selecciones anteriores; nunca se combinan ambos archivos.");
+      for (const control of guide.querySelectorAll<HTMLElement>("fieldset details")) {
+        const label = cleanText(control.closest("fieldset")?.querySelector("legend")?.textContent);
+        add(control, label || "Filtros de la guía", /sección/i.test(label) ? "Selecciona una o varias secciones. Sus series se incluyen automáticamente." : label === "Año" ? "Selecciona uno o varios años de la clave archivística. Sin selección se incluyen todos." : "Acota la consulta dentro del alcance autorizado de tu cuenta. Sin selección se incluyen todas las opciones disponibles.");
+      }
+      const edition = field("Edición CADIDO");
+      if (edition) add(edition, "Edición CADIDO", "Selecciona una edición registrada; si solo existe una, se selecciona automáticamente. La fecha de elaboración se asigna desde el servidor.");
+      const more = [...guide.querySelectorAll<HTMLElement>("button")].find(node => /^(Más|Menos) filtros$/.test(cleanText(node.textContent)));
+      if (more) add(more, "Más filtros", "Opcionalmente limita series, fechas de apertura o usuarios según tu rol. Limpiar filtros restablece las selecciones sin cambiar el tipo de archivo.");
+      const metrics = guide.querySelector<HTMLElement>(".guide-metrics");
+      if (metrics) add(metrics, "Totales de la guía", "Consulta secciones por área y edición, series, expedientes únicos y páginas.");
       const table = guide.querySelector<HTMLElement>("table");
-      if (table) add(table, "Resumen por sección", "Revisa las fechas extremas, cantidades y domicilios de cada serie. Navega por las hojas y descarga la guía completa.");
+      if (table) add(table, "Resumen por sección", "Revisa fechas extremas, cantidades y domicilios por serie. Los expedientes abiertos se identifican sin inventar cierres. Usa Anterior y Siguiente para recorrer las hojas.");
+      const download = [...guide.querySelectorAll<HTMLElement>("button")].find(node => cleanText(node.textContent).includes("Descargar guía Excel"));
+      if (download) add(download, "Descargar guía Excel", "Descarga todas las hojas de la consulta, con hasta once series por hoja. Comprueba el tipo de archivo y los recuadros inferiores de nombres y cargos; el espacio superior queda libre para firmar.");
     }
     const config = root.querySelector<HTMLElement>(".inventory-config-page");
     if (config) {
