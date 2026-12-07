@@ -75,6 +75,7 @@ function Field({
   className = "",
   error,
   hint,
+  dirty = false,
   label,
   required,
 }: {
@@ -82,14 +83,16 @@ function Field({
   className?: string;
   error?: string;
   hint?: string;
+  dirty?: boolean;
   label: string;
   required?: boolean;
 }) {
   const uiLabel = useLocalizedLabels();
   return (
-    <label data-tramite-field={label} className={`form-field ${error ? "has-error" : ""} ${className}`}>
+    <label title={dirty ? uiLabel("Sin guardar") : undefined} data-tramite-field={label} className={`form-field ${dirty ? "tramite-field-dirty" : ""} ${error ? "has-error" : ""} ${className}`}>
       <span>
         {uiLabel(label)}
+        {dirty && <small className="tramite-dirty-sr"> — {uiLabel("Sin guardar")}</small>}
         {required && <b>*</b>}
       </span>
       {children}
@@ -687,7 +690,21 @@ function documentSubject(record: ArchivalRecord) {
   return record.title + (record.title.length === 350 ? "" : "\n") + record.description;
 }
 
-function SpreadsheetRow({ active, errors, update, remove, predictedCode, previewError }: {
+function changedSpreadsheetFields(record: ArchivalRecord, saved?: ArchivalRecord): Set<string> {
+  const changed = new Set<string>();
+  if (!saved || record.stage === "Archivo de concentración" || record.transferReference) return changed;
+  const current = withCatalogValidity(record), previous = withCatalogValidity(saved);
+  for (const key of ["boxNumber","recordYear","recordNumber","openDate","closeDate","filesCount","foliosCount","supportType","currentValidity","concentrationValidity","observations"] as const) {
+    if (String(current[key] ?? "") !== String(previous[key] ?? "")) changed.add(key);
+  }
+  if (documentSubject(record) !== documentSubject(saved)) changed.add("subject");
+  if (JSON.stringify([...current.documentaryValues].sort()) !== JSON.stringify([...previous.documentaryValues].sort())) changed.add("documentaryValues");
+  for (const key of ["access","tradition"] as const) if ((record.concentrationData?.[key] || "") !== (saved.concentrationData?.[key] || "")) changed.add(key);
+  return changed;
+}
+
+function SpreadsheetRow({ active, errors, update, remove, predictedCode, previewError, dirty }: {
+  dirty: Set<string>;
   predictedCode?: string;
   previewError: boolean;
   active: ArchivalRecord;
@@ -721,7 +738,7 @@ function SpreadsheetRow({ active, errors, update, remove, predictedCode, preview
       </div>
       <fieldset disabled={protectedRow}>
         <div className="form-field tramite-cell--short"><span>{uiLabel("Consecutivo del renglón")}</span><strong>{active.consecutive}</strong></div>
-        <Field className="tramite-cell--short" label={uiLabel("Número de caja")}>
+        <Field className="tramite-cell--short" dirty={dirty.has("boxNumber")} label={uiLabel("Número de caja")}>
           <input inputMode="numeric" maxLength={6} placeholder={uiLabel("Ej. 12")}
             onChange={(event) => {
               update("boxNumber", event.target.value);
@@ -730,7 +747,7 @@ function SpreadsheetRow({ active, errors, update, remove, predictedCode, preview
             value={active.boxNumber}
           />
         </Field>
-        <Field className="tramite-cell--short" error={errors.recordYear} label={uiLabel("Año del código archivístico")} required>
+        <Field className="tramite-cell--short" error={errors.recordYear} dirty={dirty.has("recordYear")} label={uiLabel("Año del código archivístico")} required>
           <input type="number" min="1900" max="2100"
             value={active.recordYear ?? ""}
             onBlur={() => { if (!active.recordYear) update("recordYear", localDate().slice(0, 4)); }}
@@ -739,7 +756,7 @@ function SpreadsheetRow({ active, errors, update, remove, predictedCode, preview
               update("recordYear",year);
             }} />
         </Field>
-        <Field error={errors.recordNumber} label={uiLabel("Número de expediente")} required>
+        <Field error={errors.recordNumber} dirty={dirty.has("recordNumber")} label={uiLabel("Número de expediente")} required>
           <input maxLength={110} value={active.recordNumber}
             onChange={(event) => update("recordNumber", event.target.value)} />
         </Field>
@@ -749,7 +766,7 @@ function SpreadsheetRow({ active, errors, update, remove, predictedCode, preview
           </strong></div>
         </Field>
 
-        <Field className="record-field--wide" error={errors.title} label={uiLabel("Asunto o descripción")} required>
+        <Field className="record-field--wide" error={errors.title} dirty={dirty.has("subject")} label={uiLabel("Asunto o descripción")} required>
           <textarea rows={1} maxLength={Math.max(350, documentSubject(active).length)}
             value={documentSubject(active)}
             onChange={(event) => {
@@ -761,7 +778,7 @@ function SpreadsheetRow({ active, errors, update, remove, predictedCode, preview
       </fieldset>
       <fieldset disabled={locked}>
         
-        <Field error={errors.openDate} label={uiLabel("Inicio / Apertura")} required>
+        <Field error={errors.openDate} dirty={dirty.has("openDate")} label={uiLabel("Inicio / Apertura")} required>
           <input
             onChange={(event) => update("openDate", event.target.value)}
             type="date"
@@ -770,7 +787,7 @@ function SpreadsheetRow({ active, errors, update, remove, predictedCode, preview
         </Field>
         <Field
           error={errors.closeDate}
-          label={uiLabel("Fecha de cierre")}
+          dirty={dirty.has("closeDate")} label={uiLabel("Fecha de cierre")}
           
         >
           <input
@@ -780,7 +797,7 @@ function SpreadsheetRow({ active, errors, update, remove, predictedCode, preview
             value={active.closeDate}
           />
         </Field>
-        <Field className="tramite-cell--short" error={errors.filesCount} label={uiLabel("Número de legajos")} required>
+        <Field className="tramite-cell--short" error={errors.filesCount} dirty={dirty.has("filesCount")} label={uiLabel("Número de legajos")} required>
           <input
             min="1"
             onChange={(event) => update("filesCount", event.target.value)}
@@ -788,7 +805,7 @@ function SpreadsheetRow({ active, errors, update, remove, predictedCode, preview
             value={active.filesCount}
           />
         </Field>
-        <Field className="tramite-cell--short" error={errors.foliosCount} label={uiLabel("Número de folios")} required>
+        <Field className="tramite-cell--short" error={errors.foliosCount} dirty={dirty.has("foliosCount")} label={uiLabel("Número de folios")} required>
           <input
             min="1"
             onChange={(event) => update("foliosCount", event.target.value)}
@@ -796,7 +813,7 @@ function SpreadsheetRow({ active, errors, update, remove, predictedCode, preview
             value={active.foliosCount}
           />
         </Field>
-        <Field label={uiLabel("Soporte documental")} required>
+        <Field dirty={dirty.has("supportType")} label={uiLabel("Soporte documental")} required>
           <select
             onChange={(event) => update("supportType", event.target.value)}
             value={active.supportType}
@@ -806,8 +823,8 @@ function SpreadsheetRow({ active, errors, update, remove, predictedCode, preview
             <option value="Mixto">{uiLabel("Mixto")}</option>
           </select>
         </Field>
-        <div className="form-field tramite-cell--values">
-          <span>{uiLabel("Valor documental")}<b>*</b>
+        <div className={`form-field tramite-cell--values ${dirty.has("documentaryValues") ? "tramite-field-dirty" : ""}`} title={dirty.has("documentaryValues") ? uiLabel("Sin guardar") : undefined}>
+          <span>{uiLabel("Valor documental")}{dirty.has("documentaryValues") && <small className="tramite-dirty-sr"> — {uiLabel("Sin guardar")}</small>}<b>*</b>
           </span>
           <div className="document-values">
             {values.map(([value, code]) => (
@@ -835,7 +852,7 @@ function SpreadsheetRow({ active, errors, update, remove, predictedCode, preview
             <small className="field-error">{errors.documentaryValues}</small>
           )}
         </div>
-        <Field className="tramite-cell--short" error={errors.currentValidity} label={uiLabel("Años en archivo de trámite")} required>
+        <Field className="tramite-cell--short" error={errors.currentValidity} dirty={dirty.has("currentValidity")} label={uiLabel("Años en archivo de trámite")} required>
           {selectedSeries?.tramiteYears != null ? (
             <strong className="tramite-sheet__validity">{catalogValidity.currentValidity} {catalogValidity.currentValidity === "1" ? "año" : uiLabel("años")}</strong>
           ) : (
@@ -857,7 +874,7 @@ function SpreadsheetRow({ active, errors, update, remove, predictedCode, preview
         <Field
           className="tramite-cell--short"
           error={errors.concentrationValidity}
-          label={uiLabel("Años en archivo de concentración")}
+          dirty={dirty.has("concentrationValidity")} label={uiLabel("Años en archivo de concentración")}
           required
         >
           {selectedSeries?.concentrationYears != null ? (
@@ -879,7 +896,7 @@ function SpreadsheetRow({ active, errors, update, remove, predictedCode, preview
           )}
         </Field>
         <div className="form-field"><span>{uiLabel("Vigencia documental total (calculada)")}</span><strong className="tramite-sheet__validity">{total || active.totalValidity || uiLabel("Pendiente")}{" "}{uiLabel("años")}</strong></div>
-        <Field label={uiLabel("Condiciones de acceso")} required error={errors.concentrationData && !concentrationData.access ? "Selecciona una condición de acceso." : undefined}>
+        <Field dirty={dirty.has("access")} label={uiLabel("Condiciones de acceso")} required error={errors.concentrationData && !concentrationData.access ? "Selecciona una condición de acceso." : undefined}>
           <select value={concentrationData.access}
             onChange={(event) => update("concentrationData", { ...concentrationData, access: event.target.value })}>
             <option value="">{uiLabel("Pendiente")}</option>
@@ -888,7 +905,7 @@ function SpreadsheetRow({ active, errors, update, remove, predictedCode, preview
             <option value="R">{uiLabel("R · Reservada")}</option>
           </select>
         </Field>
-        <Field label={uiLabel("Tradición documental")} required error={errors.concentrationData && !concentrationData.tradition ? "Selecciona una tradición documental." : undefined}>
+        <Field dirty={dirty.has("tradition")} label={uiLabel("Tradición documental")} required error={errors.concentrationData && !concentrationData.tradition ? "Selecciona una tradición documental." : undefined}>
           <select value={concentrationData.tradition}
             onChange={(event) => update("concentrationData", { ...concentrationData, tradition: event.target.value })}>
             <option value="">{uiLabel("Pendiente")}</option>
@@ -897,7 +914,7 @@ function SpreadsheetRow({ active, errors, update, remove, predictedCode, preview
             <option value="AMBAS">{uiLabel("Original y copia")}</option>
           </select>
         </Field>
-        <Field className="record-field--wide" label={uiLabel("Observaciones del expediente")}>
+        <Field className="record-field--wide" dirty={dirty.has("observations")} label={uiLabel("Observaciones del expediente")}>
           <textarea
             onChange={(event) => update("observations", event.target.value)}
             rows={1}
@@ -1047,6 +1064,9 @@ function InventoryForm({
     ];
   };
   const [drafts, setDrafts] = useState<ArchivalRecord[]>(makeInitial);
+  const [savedSnapshot, setSavedSnapshot] = useState(() => new Map(drafts.filter(record => /^REG-\d+$/.test(record.id)).map(record => [record.id, record])));
+  const dirtyFields = useMemo(() => new Map(drafts.map(record => [record.id, changedSpreadsheetFields(record, savedSnapshot.get(record.id))])), [drafts, savedSnapshot]);
+  const dirtyCount = [...dirtyFields.values()].reduce((sum, fields) => sum + fields.size, 0);
   const editorPageSize = 30;
   const [editorPage, setEditorPage] = useState(() => Math.max(1, Math.ceil(existing.length / editorPageSize)));
   const [editorFiltersOpen, setEditorFiltersOpen] = useState(false);
@@ -1366,7 +1386,9 @@ function InventoryForm({
           totalValidity: String(Number(record.currentValidity) + Number(record.concentrationValidity)),
         };
       }));
-      setDrafts(saved.map(record => ({ ...record, recordYear: expeditionYear(record) })));
+      const confirmed = saved.map(record => ({ ...record, recordYear: expeditionYear(record) }));
+      setSavedSnapshot(new Map(confirmed.map(record => [record.id, record])));
+      setDrafts(confirmed);
       setActiveId(saved[Math.min((visibleEditorPage - 1) * editorPageSize, saved.length - 1)].id);
       setLastSaved(saved[0].inventoryUpdatedAt || new Date().toISOString());
       setActionMessage("Inventario guardado correctamente.");
@@ -1396,6 +1418,7 @@ function InventoryForm({
       </div>
       {(lastSaved || header.inventoryUpdatedAt) && <p className="tramite-last-saved"><Check size={14} aria-hidden="true"/><span>{uiLabel("Último guardado:")}</span><strong>{formatInventoryTimestamp(lastSaved || header.inventoryUpdatedAt || "", true)}</strong>
       </p>}
+      {dirtyCount > 0 && <span className="tramite-dirty-count" role="status">{dirtyCount} {uiLabel(dirtyCount === 1 ? "campo sin guardar" : "campos sin guardar")}</span>}
       <div inert={saving}><Progress current={currentStep} maxVisited={currentStep === 0 && seriesBlocked ? 0 : maxVisited} onStep={step => {
         if (currentStep === 0 && step === 1) next();
         else setCurrentStep(step);
@@ -1463,7 +1486,7 @@ function InventoryForm({
                   {matchingDrafts.slice((visibleEditorPage - 1) * editorPageSize, visibleEditorPage * editorPageSize).map(record => (
                     <Fragment key={record.id}>
                     {!hasEditorFilters && record.id === boundaryId && <div className="tramite-saved-boundary" title="Separa expedientes registrados de nuevas filas; las modificaciones a registros existentes también requieren guardar."><span>{uiLabel("Guardado hasta aquí")}</span></div>}
-                    <SpreadsheetRow active={record}
+                    <SpreadsheetRow active={record} dirty={dirtyFields.get(record.id) ?? new Set<string>()}
                       predictedCode={currentPreview?.codes.get(record.id)} previewError={Boolean(currentPreview?.error)}
                       errors={record.id === activeId ? errors : {}}
                       update={(field, value) => updateAll(field, value, record.id)}
