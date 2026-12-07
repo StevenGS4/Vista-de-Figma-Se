@@ -563,3 +563,16 @@ export const maintenanceApi={
  diagnose:(days:number)=>request<MaintenanceReport>('/api/mantenimiento/diagnostico?days='+encodeURIComponent(String(days))),
  analyze:(table:string,confirmation:string,backupVerified:boolean)=>request<MaintenanceResult>('/api/mantenimiento/estadisticas',{method:'POST',body:JSON.stringify({table,confirmation,backupVerified})}),
 };
+
+export type BackupEntry={token:string;createdAt:string|null;bytes:number;origin:string|null;verifiedAt:string|null;sha256:string|null;error:string|null};
+export type BackupJob={id:string;origin:string;startedAt:string;state:string;finishedAt?:string;message?:string;token?:string};
+export type BackupStatus={ready:boolean;blockers:string[];freeBytes:number|null;policy:{enabled:boolean;hour:number;lastScheduledDate:string|null};job:BackupJob|null;backups:BackupEntry[];total:number;busy?:boolean};
+export type MaintenanceHistory={installed:boolean;truncated:boolean;points:{at:string;program:string;status:string;bytes:number|null;findings:number|null;unavailable:number|null}[]};
+export const backupApi={
+ status:()=>request<BackupStatus>('/api/mantenimiento/respaldos'),
+ create:()=>request<BackupJob>('/api/mantenimiento/respaldos/crear',{method:'POST',body:JSON.stringify({confirmation:'GENERAR RESPALDO'})}),
+ policy:(enabled:boolean,hour:number)=>request<{ok:boolean}>('/api/mantenimiento/respaldos/politica',{method:'PUT',body:JSON.stringify({enabled,hour,confirmation:'GUARDAR POLITICA'})}),
+ verify:(token:string)=>request<{sha256:string;verifiedAt:string}>('/api/mantenimiento/respaldos/'+encodeURIComponent(token)+'/verificar',{method:'POST',body:'{}'}),
+ downloadUrl:(token:string)=>API_BASE+'/api/mantenimiento/respaldos/'+encodeURIComponent(token)+'/descargar',
+ history:(days:number)=>request<MaintenanceHistory>('/api/mantenimiento/programacion/historial?days='+days),
+};
