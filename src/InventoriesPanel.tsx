@@ -537,7 +537,9 @@ function DocumentaryGuide({role,onBack}:{role:Role;onBack:()=>void}){
  const [result,setResult]=useState<GuideResult>();
  const [page,setPage]=useState(0),[busy,setBusy]=useState(false),[error,setError]=useState("");
  const [reset,setReset]=useState(0);
- useEffect(()=>{let active=true;inventoriesApi.seriesOptions("tramite").then(v=>{if(active)setOptions(v)}).catch(e=>{if(active)setError(e.message)});return()=>{active=false}},[]);
+ const [advanced,setAdvanced]=useState(false);
+ const [editions,setEditions]=useState<string[]>([]);
+ useEffect(()=>{let active=true;Promise.all([inventoriesApi.seriesOptions("tramite"),guideApi.editions()]).then(([v,e])=>{if(active){setOptions(v);setEditions(e.editions);if(e.editions.length===1)setFilters(f=>({...f,editions:e.editions}));}}).catch(e=>{if(active)setError(e.message)});return()=>{active=false}},[]);
  const sections=[...new Map(options?.series.map(s=>[s.section,s.sectionName]))].map(([id,name])=>({id,name:id+" · "+name}));
  const series=[...new Map(options?.series.filter(s=>!filters.sections.length||filters.sections.includes(s.section)).map(s=>[s.code,{id:s.code,name:s.code+" · "+s.name}])).values()];
  const multi=(label:string,values:{id:string;name:string}[],key:"sections"|"series"|"years"|"editions")=><fieldset className="min-w-0 rounded-md border border-[var(--work-line,#b4c4bb)] p-2"><legend className="text-xs font-semibold text-[var(--work-link,#235b4e)]">{label}</legend><details><summary className="cursor-pointer text-sm">{filters[key].length?filters[key].length+" seleccionados":"Todos"}</summary><div className="grid max-h-48 gap-1 overflow-auto p-1">{values.map(v=><label key={v.id} className="flex gap-2 text-xs"><input type="checkbox" checked={filters[key].includes(v.id)} onChange={e=>setFilters(f=>({...f,[key]:e.target.checked?[...f[key],v.id]:f[key].filter(x=>x!==v.id),...(key==="sections"?{series:[]}:{})}))}/>{v.name}</label>)}</div></details></fieldset>;
@@ -548,14 +550,19 @@ function DocumentaryGuide({role,onBack}:{role:Role;onBack:()=>void}){
  {error&&<p role="alert" className="validation-summary">{error}</p>}
  {!p?<form className="surface grid gap-3 p-3" style={{boxShadow:"inset 0 3px 0 #235b4e",backgroundImage:"linear-gradient(115deg,var(--work-active,#e5efe8),var(--work-panel,#faf9f5))"}} onSubmit={e=>{e.preventDefault();void run()}}>
  <fieldset disabled={busy||!options} className="grid gap-2"><div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
- {multi("Sección documental",sections,"sections")}{multi("Serie documental",series,"series")}{multi("Año de la clave archivística",(options?.years??[]).map(id=>({id,name:id})),"years")}
- <label className="form-field"><span>Edición CADIDO (año)</span><input type="number" min="1900" max="2200" value={filters.editions[0]||""} onChange={e=>setFilters(f=>({...f,editions:e.target.value?[e.target.value]:[]}))}/></label>
+ {multi("Sección documental",sections,"sections")}{multi("Año",(options?.years??[]).map(id=>({id,name:id})),"years")}
+ <label className="form-field"><span>Edición CADIDO</span>{editions.length===1?<span className="block rounded border p-2 text-sm">CADIDO {editions[0]}</span>:<select value={filters.editions[0]||""} onChange={e=>setFilters(f=>({...f,editions:e.target.value?[e.target.value]:[]}))}><option value="">Todas las ediciones</option>{editions.map(y=><option key={y} value={y}>CADIDO {y}</option>)}</select>}</label>
+ {role==="Administrador / Coordinador"&&options&&<MultiFilter key={"a"+reset} label="Áreas" options={options.areas} selected={filters.areas} onChange={areas=>setFilters(f=>({...f,areas,users:[]}))}/>}
+ <p className="text-xs text-[var(--work-muted,#526760)]">Fecha de elaboración automática: {formatDate(homeToday())}</p>
+ <p className="text-xs text-[var(--work-link,#235b4e)] sm:col-span-2">Se incluyen automáticamente todas las series de las secciones seleccionadas, salvo que limites la selección en Más filtros.</p>
+ </div>
+ {advanced&&<div className="grid gap-2 rounded border border-[var(--work-line,#b4c4bb)] p-2 sm:grid-cols-2 lg:grid-cols-3">
+ {multi("Serie documental (opcional)",series,"series")}
  <label className="form-field"><span>Apertura desde</span><input type="date" value={filters.from} max={filters.to||undefined} onChange={e=>setFilters(f=>({...f,from:e.target.value}))}/></label>
  <label className="form-field"><span>Apertura hasta</span><input type="date" value={filters.to} min={filters.from||undefined} onChange={e=>setFilters(f=>({...f,to:e.target.value}))}/></label>
- <label className="form-field"><span>Fecha de elaboración</span><input required type="date" value={filters.inventoryDate} onChange={e=>setFilters(f=>({...f,inventoryDate:e.target.value}))}/></label>
- {role==="Administrador / Coordinador"&&options&&<MultiFilter key={"a"+reset} label="Áreas" options={options.areas} selected={filters.areas} onChange={areas=>setFilters(f=>({...f,areas,users:[]}))}/>}
  {role!=="Personal de área"&&options&&<MultiFilter key={"u"+reset} label="Usuarios" options={options.users.filter(u=>!filters.areas.length||filters.areas.includes(u.areaId))} selected={filters.users} onChange={users=>setFilters(f=>({...f,users}))}/>}
- </div><div className="flex justify-end gap-2 border-t border-[#a57f2c] pt-2"><Button className="button--secondary" onClick={()=>{setFilters(initial());setReset(x=>x+1);setError("")}}>Limpiar filtros</Button><button className="button button--primary" type="submit">Ver vista previa</button></div></fieldset></form>:<section className="surface grid gap-3 p-3">
+ </div>}
+ <div className="flex flex-wrap justify-end gap-2 border-t border-[#a57f2c] pt-2"><Button className="button--secondary" onClick={()=>setAdvanced(v=>!v)}>{advanced?"Menos filtros":"Más filtros"}</Button><span className="flex-1"/><Button className="button--secondary" onClick={()=>{setFilters({...initial(),editions:editions.length===1?editions:[]});setAdvanced(false);setReset(x=>x+1);setError("")}}>Limpiar filtros</Button><button className="button button--primary" type="submit">Ver vista previa</button></div></fieldset></form>:<section className="surface grid gap-3 p-3">
  <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{[["Secciones por área y edición",result?.sections],["Series",result?.series],["Expedientes",result?.total],["Páginas",result?.pages.length]].map(([label,value])=><div key={label} className="rounded border p-2"><small>{label}</small><strong className="block text-xl">{value}</strong></div>)}</div>
  <div className="flex items-center justify-between"><Button disabled={page===0} onClick={()=>setPage(x=>x-1)}>Anterior</Button><strong>Hoja {page+1} de {result?.pages.length}</strong><Button disabled={page+1===(result?.pages.length??0)} onClick={()=>setPage(x=>x+1)}>Siguiente</Button></div>
  <div className="institutional-preview-title"><strong>SEMARNAT</strong><strong>GUÍA DE ARCHIVO DOCUMENTAL</strong></div>
