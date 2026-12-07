@@ -1,7 +1,7 @@
 import { pendingDisposalExists } from './disposal-availability.js';
 import express from 'express';
 import { activeTransferExists } from './tramite-resequence.js';
-const archiveYearSql = "CASE WHEN e.codigo_clasificacion REGEXP '[.][0-9]{4}$' THEN RIGHT(e.codigo_clasificacion,4) ELSE CAST(YEAR(e.apertura) AS CHAR) END";
+const archiveYearSql = "CASE WHEN e.codigo_clasificacion REGEXP '[.][0-9]{4}$' THEN CAST(RIGHT(e.codigo_clasificacion,4) AS UNSIGNED) ELSE YEAR(e.apertura) END";
 import { pool } from './config/database.js';
 import { requireAuth } from './auth.js';
 import { roleNames } from './auth-policy.js';
