@@ -356,7 +356,7 @@ function fillPrimaryPages(book,source,records,transfer,kind='transferencia'){
 }
 
 export async function makeOfficialTemplateWorkbook(records,kind,transfer,seriesHeader){
-  const templateName=TEMPLATES[kind];
+  const templateName=kind==='concentracion' && seriesHeader?.includePhysicalLocation ? 'inventario_concentracion_Ubicacion.xlsx' : TEMPLATES[kind];
   if(!templateName)throw new Error('Tipo de plantilla no soportado: '+kind);
   if(records.length>MAX_ROWS)throw new Error('El inventario supera el límite de exportación');
   const templatePath=resolve(TEMPLATE_DIRECTORY,templateName);
@@ -366,6 +366,47 @@ export async function makeOfficialTemplateWorkbook(records,kind,transfer,seriesH
   await book.xlsx.readFile(templatePath);
   const source=book.worksheets.find(s=>/^INVENTARIO/i.test(s.name))||book.worksheets[0];
   if(!source)throw new Error('La plantilla no tiene hojas');
+  if(kind==='concentracion' && seriesHeader){
+    const groups=new Map();
+    for(const rec of records){
+      const key=JSON.stringify([rec.areaId,rec.cadidoYear,rec.cadidoSectionId,rec.cadidoCode,rec.responsible,rec.inventoryCreatorName]);
+      if(!groups.has(key))groups.set(key,[]);
+      groups.get(key).push(rec);
+    }
+    const pages=[];
+    for(const group of groups.values()){
+      const total=Math.ceil(group.length/12);
+      for(let i=0;i<total;i++)pages.push({group,rows:group.slice(i*12,(i+1)*12),page:i+1,total,offset:i*12});
+    }
+    if(!pages.length)throw new Error('No hay expedientes para exportar');
+    const sheets=[source,...pages.slice(1).map((_,i)=>cloneSheet(book,source,'AC '+(i+2)))];
+    const mark=v=>['S','SI','X','1','TRUE'].includes(normalize(v))?'S':'';
+    for(let i=0;i<pages.length;i++){
+      const sheet=sheets[i],{group,rows,page,total,offset}=pages[i],first=group[0];
+      const fields={seq:2,box:3,number:4,classification:5,title:7,opened:8,closed:9,files:10,folios:11,physical:12,electronic:13,admin:14,legal:15,fiscal:16,accounting:17,at:18,ac:19,total:20,address:21,notes:30};
+      const layout={start:23,summaryRow:35,fields};
+      sheet.name='AC '+(i+1);
+      fillHeader(sheet,first,layout,'tramite');
+      fillCell(sheet,'V9',date(seriesHeader.inventoryDate||first.inventoryDate));
+      fillCell(sheet,'U5','HOJA '+page+' DE '+total);
+      for(let c=2;c<=31;c++){const cell=sheet.getRow(20).getCell(c);if(/^\(\d+\)$/.test(visible(cell.value)))cell.value=null;}
+      fillRecords(sheet,rows.map((r,j)=>({...r,consecutive:offset+j+1,boxNumber:r.locationBox||r.boxNumber})),layout,'concentracion');
+      rows.forEach((r,j)=>{
+        const d=r.concentrationData||{},row=23+j;
+        const values=new Set((r.documentaryValues||[]).map(normalize));
+        if(values.has('FISCAL_CONTABLE')||values.has('FISCAL/CONTABLE')){fillCell(sheet,'P'+row,'X');fillCell(sheet,'Q'+row,'X');}
+        for(const [col,val] of Object.entries({V:d.access==='P'?'X':'',W:d.access==='C'?'X':'',X:d.access==='R'?'X':'',Y:['ORIGINAL','AMBAS'].includes(d.tradition)?'X':'',Z:['COPIA','AMBAS'].includes(d.tradition)?'X':'',AA:mark(d.m),AB:mark(d.n),AC:mark(d.p)}))fillCell(sheet,col+row,val);
+        if(seriesHeader.includePhysicalLocation)fillCell(sheet,'AE'+row,[r.archiveZone,r.room,r.shelf&&'Estante '+r.shelf,r.level&&'Nivel '+r.level,r.physicalSection,r.position,r.locationBox,r.locationNotes].filter(Boolean).join(' · '));
+      });
+      const years=group.flatMap(r=>[r.openDate,r.closeDate]).map(d=>Number(String(d||'').slice(0,4))).filter(y=>y>=1900&&y<=2200);
+      const boxes=new Set(group.map(r=>String(r.locationBox||r.boxNumber||'').trim()).filter(Boolean)).size;
+      fillCell(sheet,'B35','EL PRESENTE INVENTARIO CONSTA DE '+total+' FOJAS Y AMPARA LA CANTIDAD DE '+group.length+' EXPEDIENTES, DE LOS AÑOS DE '+(years.length?Math.min(...years):'SIN DATO')+' A '+(years.length?Math.max(...years):'SIN DATO')+', CONTENIDOS EN '+boxes+' CAJAS, CON UN PESO APROXIMADO DE '+boxes*20+' KILOGRAMOS, CORRESPONDIENTES A '+Number((boxes*.4).toFixed(2))+' METROS LINEALES.');
+      for(const [col,name] of [['B',first.inventoryCreatorName],['G',null],['J',first.responsible],['U',null]])fillCell(sheet,col+'41',name||'');
+      sheet.pageSetup={...sheet.pageSetup,printArea:'B2:'+(seriesHeader.includePhysicalLocation?'AE':'AD')+'50',fitToPage:true,fitToWidth:1,fitToHeight:1};
+    }
+    for(const sheet of [...book.worksheets])if(!sheets.includes(sheet))book.removeWorksheet(sheet.id);
+    return book;
+  }
   if(kind==='tramite' && records.length)return fillPrimaryPages(book,source,records,seriesHeader||{},'tramite');
   if(kind==='transferencia' && transfer?.perSeries)return fillPrimaryPages(book,source,records,transfer);
   const locations=locate(source);
