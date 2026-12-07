@@ -4,8 +4,9 @@ import {googleAccessApi,type GoogleAccount} from "./api";
 import { useConfirmAction } from "./useConfirmAction";
 import { useLocalizedLabels } from "./interfaceLabels";
 import { useLiveRevision } from "./liveEvents";
+import "./userPresence.css";
 import { FormEvent, useEffect, useMemo, useState } from "react";
-import { homeApi, usersApi, transferApi, type SessionActivityPeriod } from "./api";
+import { homeApi, usersApi, transferApi, type SessionActivityPeriod, type UserPresence } from "./api";
 import SystemPanel from "./SystemPanel";
 import AdminInformationAccess from "./AdminInformationAccess";
 import AdminPhysicalLayout from "./AdminPhysicalLayout";
@@ -634,6 +635,13 @@ function UsersList({
   const [page, setPage] = useState(1);
   const [googleAccounts,setGoogleAccounts]=useState<GoogleAccount[]>([]);
   const [googleFilter,setGoogleFilter]=useState("");
+  const [presence,setPresence]=useState<Record<string,UserPresence>|null>(null);
+  const [presenceFilter,setPresenceFilter]=useState("");
+  const [presenceUser,setPresenceUser]=useState<string|null>(null);
+  useEffect(()=>{let alive=true;let pending=false;const refresh=async()=>{if(pending)return;pending=true;try{const data=await usersApi.presence();if(alive)setPresence(data);}catch{if(alive)setPresence(null);}finally{pending=false;}};void refresh();const timer=window.setInterval(refresh,15000);return()=>{alive=false;window.clearInterval(timer);};},[]);
+  const connection=(id:string)=>presence?presence[id]?.status??"offline":"unknown";
+  const connectionLabel=(status:string)=>({online:"En línea",away:"Ausente",offline:"Offline",unknown:"Sin datos"}[status]??"Sin datos");
+  const connectionDate=(value:string|null|undefined)=>value?new Intl.DateTimeFormat("es-MX",{timeZone:"America/Mazatlan",dateStyle:"short",timeStyle:"short"}).format(new Date(value)):"Sin registro";
   const [googleUser,setGoogleUser]=useState<UserRecord|null>(null);
   const [googleEmail,setGoogleEmail]=useState(""),[googleReason,setGoogleReason]=useState(""),[googleAllowed,setGoogleAllowed]=useState(false),[googleError,setGoogleError]=useState(""),[googleBusy,setGoogleBusy]=useState(false),[migrationRequired,setMigrationRequired]=useState(false);
   const refreshGoogle=()=>googleAccessApi.accounts().then(v=>{setGoogleAccounts(v.accounts);setMigrationRequired(Boolean(v.migrationRequired));}).catch(e=>setGoogleError(e.message));
@@ -648,14 +656,15 @@ function UsersList({
           (!query ||
             fullName(user).toLowerCase().includes(query) ||
             user.email.toLowerCase().includes(query)) &&
+          (!presenceFilter || (presence?presence[String(user.id)]?.status??"offline":"unknown")===presenceFilter) &&
           (!area || user.areaId === area) &&
           (!role || user.roles.includes(role as Role)) && (!googleFilter || (googleFilter==="google")===googleAccounts.some(a=>a.userId===String(user.id)&&Boolean(a.enabled)))
         );
       }),
-    [area, role, search, users,googleFilter,googleAccounts],
+    [area, role, search, users,googleFilter,googleAccounts,presence,presenceFilter],
   );
   const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
-  const visible = filtered.slice((page - 1) * pageSize, page * pageSize);
+  const visible = filtered.slice((Math.min(page,pages) - 1) * pageSize, Math.min(page,pages) * pageSize);
 
   return (
     <div className="surface table-surface">
@@ -713,7 +722,7 @@ function UsersList({
             ))}
           </select>
         </label>
-        <label className="filter-select"><KeyRound size={16}/><select aria-label="Método de acceso" value={googleFilter} onChange={e=>{setGoogleFilter(e.target.value);setPage(1);}}><option value="">Todos los métodos de acceso</option><option value="google">Normal y Google</option><option value="password">Normal</option></select></label></div>
+        <label className="filter-select"><KeyRound size={16}/><select aria-label="Método de acceso" value={googleFilter} onChange={e=>{setGoogleFilter(e.target.value);setPage(1);}}><option value="">Todos los métodos de acceso</option><option value="google">Normal y Google</option><option value="password">Normal</option></select></label><label className="filter-select"><select aria-label="Estado de conexión" value={presenceFilter} onChange={e=>{setPresenceFilter(e.target.value);setPage(1);}}><option value="">Todas las conexiones</option><option value="online">En línea</option><option value="away">Ausente</option><option value="offline">Offline</option></select></label></div>
       {migrationRequired&&<p className="system-muted">Google: pendiente instalar la tabla de autorización.</p>}
       {googleError&&!googleUser&&<p role="alert">{googleError}</p>}
       <div className="table-scroll">
@@ -724,7 +733,7 @@ function UsersList({
               <th>{uiLabel("Usuario")}</th>
               <th>{uiLabel("Área administrativa")}</th>
               <th>{uiLabel("Rol")}</th>
-              <th>Método de acceso</th><th>{uiLabel("Estado")}</th>
+              <th>Método de acceso</th><th>{uiLabel("Estado")}</th><th>Conexión</th>
               <th className="align-right">{uiLabel("Acciones")}</th>
             </tr>
           </thead>
@@ -757,6 +766,7 @@ function UsersList({
                 <td>
                   <StatusBadge status={user.status} />
                 </td>
+                <td><button type="button" className="user-presence-button" aria-expanded={presenceUser===String(user.id)} onClick={()=>setPresenceUser(v=>v===String(user.id)?null:String(user.id))}><span className={"user-presence-dot "+connection(String(user.id))}/>{connectionLabel(connection(String(user.id)))}</button>{presenceUser===String(user.id)&&<div className="user-presence-detail"><strong>Última conexión</strong><span>{connectionDate(presence?.[String(user.id)]?.lastLogin)}</span><strong>Última actividad</strong><span>{connectionDate(presence?.[String(user.id)]?.lastActivity)}</span><small>Hora de Tepic</small></div>}</td>
                 <td>
                   <div className="row-actions"><button type="button" title="Configurar acceso Google" aria-label={`Configurar acceso Google de ${fullName(user)}`} onClick={()=>openGoogle(user)}><span style={{fontWeight:700}}>G</span></button>
                     <button
