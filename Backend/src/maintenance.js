@@ -34,7 +34,7 @@ const neededIndexes=[
  ['propuesta_baja_expedientes',['expediente_id'],'Reserva por baja']
 ];
 
-async function databaseDiagnostics(days){
+export async function databaseDiagnostics(days){
  const t=await safeQuery("SELECT TABLE_NAME AS name,ENGINE AS engine,TABLE_ROWS AS estimatedRows,DATA_LENGTH AS dataBytes,INDEX_LENGTH AS indexBytes,DATA_FREE AS freeBytes FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_TYPE='BASE TABLE' ORDER BY DATA_LENGTH+INDEX_LENGTH DESC");
  if(t.error)throw fail('No fue posible consultar las tablas',503);
  const tables=t.rows.map(r=>({name:r.name,engine:r.engine,estimatedRows:number(r.estimatedRows),dataBytes:number(r.dataBytes),indexBytes:number(r.indexBytes),freeBytes:number(r.freeBytes),canAnalyze:r.engine==='InnoDB'&&allowedTables.has(r.name)&&number(r.dataBytes)+number(r.indexBytes)<=maxAnalyzeBytes}));
@@ -75,13 +75,37 @@ async function databaseDiagnostics(days){
  const status=await safeQuery("SHOW GLOBAL STATUS WHERE Variable_name IN ('Uptime','Threads_connected','Threads_running','Slow_queries','Innodb_buffer_pool_read_requests','Innodb_buffer_pool_reads')");
  return {at:new Date().toISOString(),days,tables,indexes,indexError:idx.error,candidates,duplicates:dup,aging,integrity,performance:perf.rows,performanceError:perf.error,serverStatus:status.rows,statusError:status.error};
 }
+// Coordina diagnóstico manual, programado y ANALYZE incluso entre instancias.
+export async function withMaintenanceLock(work){
+ let conn,locked=false,discard=false;
+ try{
+  conn=await pool.getConnection();
+  const [[row]]=await conn.query("SELECT GET_LOCK(CONCAT('semarnat-maint-',LEFT(SHA2(DATABASE(),256),40)),0) AS acquired");
+  if(Number(row.acquired)!==1)throw fail('Ya existe un mantenimiento en ejecución',409);
+  locked=true;
+  return await work(conn);
+ }finally{
+  if(conn){
+   try{if(locked)await conn.query("SELECT RELEASE_LOCK(CONCAT('semarnat-maint-',LEFT(SHA2(DATABASE(),256),40)))");}catch{discard=true;}
+   if(discard)conn.destroy();else conn.release();
+  }
+ }
+}
+maintenanceRouter.get('/conexion',async(_req,res,next)=>{
+ const start=Date.now();
+ try{
+  const [[row]]=await pool.query("SELECT 1 AS ok,VERSION() AS version,DATE_FORMAT(UTC_TIMESTAMP(),'%Y-%m-%dT%H:%i:%sZ') AS at");
+  if(Number(row.ok)!==1)throw fail('No se pudo verificar MySQL',503);
+  res.json({ok:true,version:row.version,at:row.at,latencyMs:Date.now()-start});
+ }catch(e){console.warn('Comprobación MySQL:',e.code||e.message);next(fail('No se pudo verificar la conexión a MySQL',503));}
+});
 let diagnosticRunning=false;
 maintenanceRouter.get('/diagnostico',async(req,res,next)=>{
  const days=Number(req.query.days??30);
  if(!periods.has(days))return next(fail('Periodo inválido'));
  if(diagnosticRunning)return next(fail('Ya hay un diagnóstico en curso. Intenta nuevamente.',409));
  diagnosticRunning=true;
- try{res.json(await databaseDiagnostics(days));}catch(e){next(e);}finally{diagnosticRunning=false;}
+ try{res.json(await withMaintenanceLock(()=>databaseDiagnostics(days)));}catch(e){next(e);}finally{diagnosticRunning=false;}
 });
 maintenanceRouter.post('/estadisticas',async(req,res,next)=>{
  const {table,confirmation,backupVerified}=req.body??{};
