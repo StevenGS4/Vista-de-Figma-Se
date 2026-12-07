@@ -281,7 +281,7 @@ function SeriesInventory({ type, role, onBack }: { type: SeriesInventoryType; ro
         } finally { setBusy(false); }
       }}>
         <fieldset disabled={busy || !options} className={(type === "tramite" || type === "concentracion") ? "grid min-w-0 gap-2" : "grid gap-4"}>
-          <div className={(type === "tramite" || type === "concentracion") ? "grid min-w-0 gap-2 sm:grid-cols-2 lg:grid-cols-4 [&>label]:min-w-0 [&_select]:w-full [&_select]:min-w-0" : "grid gap-3 sm:grid-cols-2 xl:grid-cols-3"}>
+          <div className={(type === "tramite" || type === "concentracion") ? "grid min-w-0 gap-2 sm:grid-cols-2 "+(type === "tramite" ? "lg:grid-cols-4" : "lg:grid-cols-3")+" [&>label]:min-w-0 [&_select]:w-full [&_select]:min-w-0" : "grid gap-3 sm:grid-cols-2 xl:grid-cols-3"}>
             <label className="form-field"><span>{uiLabel("Sección")}</span>
               <select required value={filters.section} onChange={event => setFilters({ ...filters, section: event.target.value, series: "" })}>
                 <option value="">{uiLabel("Selecciona una sección")}</option>
