@@ -161,6 +161,7 @@ export function manualFor(role: Role, modules: readonly string[], permissions: r
 
   if (admin && has("manage-users")) {
     add("administracion", "admin-usuarios", "Administración · Usuarios", [
+      "La columna Conexión distingue En línea, Ausente y Offline del estado administrativo de la cuenta. Filtra por conexión y pulsa el indicador para consultar el último inicio y actividad registrados en horario de Tepic. Es una estimación, no una prueba de trabajo efectivo.",
       "Abre Usuarios. Busca por nombre o correo y revisa área, estado y roles desde el detalle.",
       "Para una cuenta nueva, captura el nombre, apellidos, correo y área. Asigna sus roles y completa los requisitos que muestra el formulario.",
       "Antes de registrar, abre Configurar cuenta Google en Método de acceso. Marca Permitir acceso con Google; revisa el correo autocompletado, corrígelo si corresponde y escribe el motivo obligatorio. Guarda el usuario.",
