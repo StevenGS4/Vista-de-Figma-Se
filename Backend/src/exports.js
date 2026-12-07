@@ -167,9 +167,18 @@ exportsRouter.post('/:type/series.xlsx',async(req,res,next)=>{
 });
 
 
+exportsRouter.get('/guia/ediciones',async(req,res,next)=>{
+ try{
+  inventoryScope(req.auth.user,'tramite',{bySeries:true});
+  const [rows]=await pool.execute('SELECT DISTINCT anio FROM catalogos_cadido_versiones ORDER BY anio DESC');
+  res.set('Cache-Control','private, no-store');
+  res.json({editions:rows.map(r=>String(r.anio)).filter(y=>/^[0-9]{4}$/.test(y))});
+ }catch(e){next(e);}
+});
 async function guideData(user,body={}){
  const {filters,params}=inventoryScope(user,'tramite',{bySeries:true});
- const {from='',to='',inventoryDate=todayInTepic()}=body;
+ const {from='',to=''}=body;
+ const inventoryDate=todayInTepic();
  if(!validDate(inventoryDate)||(from&&!validDate(from))||(to&&!validDate(to))||(from&&to&&from>to))throw fail('Fechas inválidas');
  const text=v=>v.length>0&&v.length<=100;
  const selections=[['sc.codigo',filterValues(body.sections??[],text)],['sr.codigo',filterValues(body.series??[],text)],['a.codigo',filterValues(body.areas??[],text)],['e.creado_por',filterValues(body.users??[],v=>/^[1-9]\d{0,19}$/.test(v))],[archiveYearSql,filterValues(body.years??[],v=>/^\d{4}$/.test(v)).map(Number)]];
