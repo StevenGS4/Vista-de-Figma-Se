@@ -1,5 +1,6 @@
 import { IdleScreen } from "./IdleScreen";
 import PresentationHost from "./presentation/PresentationHost";
+import ProjectIntroHost from "./presentation/ProjectIntroHost";
 import "./googleLogin.css";
 import { useLocalizedLabels } from "./interfaceLabels";
 import { WorkspacePreferencesProvider, useInterfaceText, useWorkspacePreferences } from "./WorkspacePreferences";
@@ -904,6 +905,7 @@ function Application({
   onRecordsChange,
   onRolePermissionsChange,
   onStartPresentation,
+  onStartProjectIntro,
   onTransfersChange,
   onUsersChange,
   transfers,
@@ -922,6 +924,7 @@ function Application({
   onRecordsChange: (records: ArchivalRecord[]) => void;
   onRolePermissionsChange: (permissions: Record<Role, string[]>) => void;
   onStartPresentation: () => void;
+  onStartProjectIntro: () => void;
   onTransfersChange: (transfers: DocumentaryTransfer[]) => void;
   onUsersChange: (users: UserRecord[]) => void;
   transfers: DocumentaryTransfer[];
@@ -1213,6 +1216,7 @@ function Application({
             <Suspense fallback={moduleFallback}>
               <AdminPanel
                 onStartPresentation={onStartPresentation}
+                onStartProjectIntro={onStartProjectIntro}
                 onRolePermissionsChange={onRolePermissionsChange}
                 onUsersChange={onUsersChange}
                 rolePermissions={rolePermissions}
@@ -1244,7 +1248,8 @@ export default function App() {
   const [currentUser, setCurrentUser] = useState<UserRecord | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [voluntaryPasswordOpen, setVoluntaryPasswordOpen] = useState(false);
-  const [presentationOpen, setPresentationOpen] = useState(false);
+  const [presentationMode, setPresentationMode] = useState<"demo" | "intro" | null>(null);
+  const presentationOpen = presentationMode !== null;
 
   useEffect(() => {
     let mounted = true;
@@ -1269,7 +1274,7 @@ export default function App() {
     role === "Personal de área" || role === "Encargado de área" || role === "Administrador / Coordinador");
   const canManageUsers = currentUser?.roles.includes("Administrador / Coordinador");
   useEffect(() => {
-    if (presentationOpen && (!canManageUsers || currentUser?.mustChangePassword)) setPresentationOpen(false);
+    if (presentationOpen && (!canManageUsers || currentUser?.mustChangePassword)) setPresentationMode(null);
   }, [presentationOpen, canManageUsers, currentUser?.mustChangePassword]);
 
   useEffect(() => {
@@ -1360,7 +1365,8 @@ export default function App() {
   // La presentación desmonta la interfaz operativa y el registro de inactividad.
   // Los datos de ejemplo nunca se entregan a los estados reales de App.
   if (presentationOpen && currentUser?.roles.includes("Administrador / Coordinador") && !currentUser.mustChangePassword) {
-    return <PresentationHost onExit={() => setPresentationOpen(false)} renderSidebar={(active, allowed, collapsed) =>
+    if (presentationMode === "intro") return <ProjectIntroHost onExit={() => setPresentationMode(null)} onDemo={() => setPresentationMode("demo")} />;
+    return <PresentationHost onExit={() => setPresentationMode(null)} renderSidebar={(active, allowed, collapsed) =>
       <Sidebar active={active} allowed={allowed} collapsed={collapsed} mobileOpen={false}
         onCollapse={() => {}} onLogout={() => {}} onMobileClose={() => {}} onNavigate={() => {}} />
     } />;
@@ -1382,7 +1388,8 @@ export default function App() {
           onLoansChange={setLoans}
           onRecordsChange={setArchivalRecords}
           onRolePermissionsChange={setRolePermissions}
-          onStartPresentation={() => setPresentationOpen(true)}
+          onStartPresentation={() => setPresentationMode("demo")}
+          onStartProjectIntro={() => setPresentationMode("intro")}
           onTransfersChange={setTransfers}
           onUsersChange={setUsers}
           transfers={transfers}

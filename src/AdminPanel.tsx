@@ -972,7 +972,7 @@ function PermissionMatrix({
   );
 }
 
-function TransferTestSettings({onStartPresentation}:{onStartPresentation:()=>void}) {
+function TransferTestSettings({onStartPresentation,onStartProjectIntro}:{onStartPresentation:()=>void;onStartProjectIntro:()=>void}) {
   const {confirm,dialog} = useConfirmAction();
   const uiLabel = useLocalizedLabels();
   const settingsRevision = useLiveRevision("settings");
@@ -1015,19 +1015,24 @@ function TransferTestSettings({onStartPresentation}:{onStartPresentation:()=>voi
   <section className="surface transfer-documents transfer-test-settings" style={{marginTop:12}}>
     <header className="surface-heading"><div className="heading-icon"><FlaskConical size={22} aria-hidden="true"/></div><div><h3>Demostración automática</h3><p>Presentación institucional con datos ficticios, independiente del modo de pruebas.</p></div></header>
     <p>Reproducción continua en el navegador. No registra expedientes, transferencias ni préstamos reales.</p>
-    <button type="button" className="button button--primary" disabled={busy} onClick={onStartPresentation}>▶ Reproducir presentación</button>
+    <div className="flex flex-wrap gap-2">
+      <button type="button" className="button button--secondary" disabled={busy} onClick={onStartProjectIntro}><FileSpreadsheet size={17} aria-hidden="true"/> Presentación del proyecto</button>
+      <button type="button" className="button button--primary" disabled={busy} onClick={onStartPresentation}>▶ Reproducir presentación</button>
+    </div>
   </section></>;
 }
 
 export default function AdminPanel({
   onRolePermissionsChange,
   onStartPresentation,
+  onStartProjectIntro,
   onUsersChange,
   rolePermissions,
   users,
 }: {
   onRolePermissionsChange: (permissions: Record<Role, string[]>) => void;
   onStartPresentation: () => void;
+  onStartProjectIntro: () => void;
   onUsersChange: (users: UserRecord[]) => void;
   rolePermissions: Record<Role, string[]>;
   users: UserRecord[];
@@ -1221,7 +1226,7 @@ export default function AdminPanel({
       {tab === "areas" && <AdminAreasPanel />}
       {tab === "new-cadido" && <AdminCadidoPanel />}
       {tab === "tramite-info" && <AdminTramiteInfoPanel />}
-      {tab === "transfer-tests" && <TransferTestSettings onStartPresentation={onStartPresentation}/>}
+      {tab === "transfer-tests" && <TransferTestSettings onStartPresentation={onStartPresentation} onStartProjectIntro={onStartProjectIntro}/>}
       {tab === "system" && <SystemPanel />}
       {tab === "activity" && <AreaControlPanel mode="admin" />}
       {tab === "physical-layout" && <AdminPhysicalLayout />}
