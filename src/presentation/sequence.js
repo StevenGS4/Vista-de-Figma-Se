@@ -18,15 +18,18 @@ const visualScenes = [
   s("manual","inicio","manual",16,"Ayuda integrada","El manual de usuario explica los procesos según el rol; el sistema también dispone de recorridos guiados.",admin,[],"manual"),
   s("records","tramite","records",10,"Archivo de trámite","El personal registra expedientes de su propia área y consulta los inventarios por sección y serie.",personal),
   s("header","tramite","header",18,"Clasificación documental","Los datos institucionales se recuperan del catálogo. Solo se eligen secciones y series asignadas al área.",personal,[f("Sección documental","2C · ASUNTOS JURÍDICOS",3,"select"),f("Serie documental",series,7,"select")]),
-  s("capture","tramite","capture",22,"Captura de expedientes","La clave archivística se calcula a partir de la serie, el consecutivo y el año; el CADIDO determina los valores y los plazos.",personal,[f("Número de caja","12",1),f("Año del código archivístico","2023",2),f("Número de expediente","1",3),f("Asunto o descripción",subject,4),f("Inicio / Apertura","2023-01-10",8,"date"),f("Fecha de cierre","2023-12-15",10,"date"),f("Número de legajos","2",12),f("Número de folios","148",13),f("Soporte documental","Físico",14,"select")]),
+  s("capture","tramite","capture",25,"Captura de expedientes","La clave archivística se calcula a partir de la serie, el consecutivo y el año; el CADIDO determina los valores y los plazos.",personal,[f("Número de caja","12",1),f("Año del código archivístico","2023",2),f("Número de expediente","1",3),f("Asunto o descripción",subject,4),f("Inicio / Apertura","2023-01-10",8,"date"),f("Fecha de cierre","2023-12-15",10,"date"),f("Número de legajos","2",12),f("Número de folios","148",13),f("Soporte documental","Físico",14,"select"),f("Condiciones de acceso","P · Pública",16,"select"),f("Tradición documental","Original",17,"select"),f("Observaciones del expediente","Sin incidencias.",18)]),
   s("validation","tramite","validation",15,"Tolerancia a errores","La apertura debe ser válida y el cierre no puede ser anterior. El sistema también verifica que no exista otro inventario activo para la misma área y serie.",personal),
   s("saved","tramite","saved",12,"Inventario registrado","El ejemplo conserva una clave única, la vigencia documental y los datos de control. Registro simulado, sin persistencia.",personal),
+  s("transfer-tray","transferencias","transfer-tray",10,"Bandeja de transferencias","La bandeja organiza solicitudes pendientes, observadas y aceptadas.",personal),
   s("transfer-origin","transferencias","transfer-origin",13,"Transferencia primaria","El personal identifica el inventario de origen. En el ejemplo, los dos años de vigencia en Trámite ya se cumplieron.",personal),
   s("transfer-select","transferencias","transfer-select",13,"Seleccionar expedientes","Se seleccionan los expedientes cerrados y elegibles, sin transferir duplicados o expedientes que no cumplen los requisitos.",personal),
   s("transfer-preview","transferencias","transfer-preview",14,"Vista previa y solicitud","Antes de enviar se revisan las claves y la relación documental. La solicitud pasa al encargado de área.",personal),
   s("area-approve","transferencias","approval",13,"Visto bueno del área","El encargado coteja los expedientes y emite el visto bueno. El personal no puede sustituir la autorización del responsable.",lead),
-  s("admin-review","transferencias","approval",14,"Revisión administrativa","Administración revisa la solicitud y su documentación; una aceptación cambia la etapa documental, pero no acredita aún la recepción física.",admin),
-  s("reception","transferencias","reception",18,"Recepción física","Se coteja el expediente y se registra la ubicación. El resguardo queda identificado por sala, estante, nivel y sección.",admin,[f("Sala","Sala 1",2,"select"),f("Estante","2",5,"select"),f("Nivel","3",7,"select"),f("Sección física","4",9,"select"),f("Caja","12",11),f("Observaciones","Recibido completo y cotejado.",12)]),
+  s("admin-review","transferencias","approval",18,"Revisión administrativa","Administración revisa la solicitud y su documentación; una aceptación cambia la etapa documental, pero no acredita aún la recepción física.",admin),
+  s("office","transferencias","office",17,"Oficio de transferencia primaria","El encargado adjunta los formatos firmados y sellados del área.",lead,[f("Número de oficio","DEMO-OF-001",2),f("Fecha de oficio *","2026-12-09",5,"date"),f("Datos del oficio","Relación cotejada por el área.",6)]),
+  s("signed","transferencias","signed",16,"Entrega firmada","Administración firma, sella y adjunta la evidencia de entrega antes de registrar la recepción.",admin,[f("Folio de entrega","DEMO-ENT-001",2),f("Observaciones de entrega","Evidencia cotejada.",5)]),
+  s("reception","transferencias","reception",22,"Recepción física","Se coteja el expediente y se registra la ubicación. El resguardo queda identificado por sala, estante, nivel y sección.",admin,[f("Sala","Sala 1",5,"select"),f("Estante","2",7,"select"),f("Nivel","3",9,"select"),f("Sección física","4",11,"select"),f("Observaciones","Recibido completo y cotejado.",3)]),
   s("concentration","concentracion","concentration",15,"Archivo de concentración","La consulta reúne clasificación, vigencia, recepción y disponibilidad. El expediente ya no se edita como un inventario de Trámite.",admin,[f("Buscar expediente","Informe jurídico",2)]),
   s("shelf","concentracion","shelf",13,"Localización física","El croquis identifica el nivel y la sección exacta del estante. La ubicación permite localizar el expediente físico sin recorrer todo el archivo."),
   s("loan-select","prestamos","loan-select",17,"Disponibilidad antes del préstamo","Un expediente prestado o incompleto no puede seleccionarse. El panel rojo señala No disponible y conserva la fecha prevista.",loans),
@@ -40,67 +43,69 @@ const visualScenes = [
   s("admin-cadido","administracion","admin-cadido",13,"Configuración institucional y CADIDO","Las áreas reciben códigos del catálogo autorizado. Los plazos, los valores documentales y la ubicación física se configuran de forma centralizada."),
   s("admin-permissions","administracion","admin-permissions",14,"Roles y permisos","Personal, encargado de área, encargado de préstamos y administrador tienen responsabilidades distintas. Los permisos se verifican también en el servidor."),
   s("audit","administracion","audit",13,"Seguimiento y consistencia","La bitácora permite consultar los movimientos documentales; la actividad de sesión es un historial independiente de tiempo observado."),
-  s("schema","administracion","schema",20,"Arquitectura y almacenamiento","React y TypeScript en la interfaz; Node.js y Express en la API; MySQL organiza datos mediante claves, relaciones, vistas y procedimientos. Los triggers protegen la integridad. La demostración no ejecuta SQL."),
   s("finish","inicio","finish",12,"Gracias por su atención","El ciclo documental integra facilidad de uso, seguridad, validación, trazabilidad y control archivístico. Al concluir desaparecen los datos de ejemplo.")
 ];
 // Se conservan las marcas visuales originales. El reloj de reproducción recorre
-// cada etapa a la velocidad necesaria para completar el guion en 3:30.
+// cada etapa a la velocidad necesaria para completar el guion con tiempo suficiente para las acciones.
 const fastScript = {
+  "transfer-tray": {"duration":6000,"caption":"La bandeja reúne las solicitudes pendientes, observadas y aceptadas."},
+  "office": {"duration":9000,"caption":"Con el dictamen favorable, el encargado adjunta el oficio y los formatos por serie, firmados y sellados."},
+  "signed": {"duration":8000,"caption":"Administración coteja, firma y sella la evidencia de entrega. Sin ella no puede registrarse la recepción."},
   "welcome": {
-    "duration": 7000,
-    "caption": "Bienvenidos al sistema de control archivístico de Semarnat Nayarit. Conozcamos el ciclo documental."
+    "duration": 8000,
+    "caption": "Bienvenidos al sistema de control archivístico de Semarnat Nayarit. Recorramos el ciclo documental con datos ficticios."
   },
   "home": {
-    "duration": 6000,
-    "caption": "En Inicio consultamos los pendientes y movimientos recientes de cada usuario."
+    "duration": 7000,
+    "caption": "En Inicio encontramos los pendientes operativos por fecha y los últimos cinco movimientos de la bitácora."
   },
   "manual": {
-    "duration": 6000,
-    "caption": "El manual y los recorridos guiados facilitan el uso según el rol."
+    "duration": 7000,
+    "caption": "El manual y los recorridos guiados explican los procesos de acuerdo con el rol autorizado."
   },
   "records": {
     "duration": 5000,
     "caption": "En Trámite, cada área registra y consulta sus propios inventarios."
   },
   "header": {
-    "duration": 9000,
-    "caption": "Seleccionamos la sección y la serie autorizadas. El catálogo proporciona los datos institucionales y las vigencias."
+    "duration": 10000,
+    "caption": "Los datos del área son automáticos. Elegimos una sección y una serie asignadas del catálogo autorizado."
   },
   "capture": {
-    "duration": 13000,
-    "caption": "Capturamos el número, el asunto y las fechas del expediente. La clave, los valores documentales y los plazos se determinan según el CADIDO."
+    "duration": 16000,
+    "caption": "Capturamos el año, número, asunto, fechas y soporte. La clave, los valores y vigencias se calculan automáticamente. Indicamos acceso, tradición documental y observaciones."
   },
   "validation": {
-    "duration": 8000,
-    "caption": "Las validaciones evitan fechas inválidas, cierres anteriores a la apertura e inventarios duplicados por área y serie."
+    "duration": 9000,
+    "caption": "La apertura no puede ser futura ni el cierre anterior a ella. También se impiden inventarios activos duplicados por área y serie."
   },
   "saved": {
-    "duration": 5000,
-    "caption": "El inventario queda registrado con su clasificación y vigencia documental."
+    "duration": 6000,
+    "caption": "El inventario se agrupa por sección y serie. Podemos desplegar sus expedientes y consultarlos."
   },
   "transfer-origin": {
-    "duration": 6000,
-    "caption": "Para transferir, elegimos el inventario cuya vigencia en Trámite ya concluyó."
+    "duration": 8000,
+    "caption": "Elegimos una serie de nuestros inventarios, con expedientes cerrados y vigencia en Trámite cumplida."
   },
   "transfer-select": {
-    "duration": 6000,
-    "caption": "Seleccionamos únicamente los expedientes cerrados que cumplen los requisitos de transferencia."
+    "duration": 8000,
+    "caption": "Marcamos los expedientes elegibles. Los incluidos en solicitudes activas quedan excluidos de una nueva transferencia."
   },
   "transfer-preview": {
-    "duration": 7000,
-    "caption": "Revisamos la relación documental y enviamos la solicitud al encargado del área."
+    "duration": 9000,
+    "caption": "Revisamos la relación documental, enviamos y confirmamos la solicitud. Los expedientes siguen en Trámite."
   },
   "area-approve": {
-    "duration": 6000,
-    "caption": "El encargado coteja la documentación y registra su visto bueno."
+    "duration": 7000,
+    "caption": "El encargado del área verifica la solicitud. Puede dar su visto bueno o devolverla con observaciones."
   },
   "admin-review": {
-    "duration": 7000,
-    "caption": "Administración revisa y acepta la transferencia. Todavía falta confirmar la recepción física."
+    "duration": 10000,
+    "caption": "Administración captura el fundamento y emite el dictamen favorable. Se autoriza el traslado, pero aún no cambia la etapa archivística."
   },
   "reception": {
-    "duration": 10000,
-    "caption": "Al recibir los expedientes, registramos su ubicación exacta: sala, estante, nivel, sección y caja."
+    "duration": 13000,
+    "caption": "Se selecciona el grupo, se cotejan los documentos y se registra la recepción y ubicación. La caja de Trámite se conserva. Solo entonces ingresan a Concentración."
   },
   "concentration": {
     "duration": 7000,
@@ -154,10 +159,6 @@ const fastScript = {
     "duration": 6000,
     "caption": "La bitácora conserva los movimientos y permite dar seguimiento a las operaciones."
   },
-  "schema": {
-    "duration": 10000,
-    "caption": "React y TypeScript forman la interfaz; Node y Express, el servidor. MySQL protege la integridad mediante relaciones, triggers y procedimientos."
-  },
   "finish": {
     "duration": 6000,
     "caption": "Así integramos seguridad, facilidad de uso y control documental. Gracias por su atención."
@@ -184,4 +185,11 @@ export function fieldValue(field, local) {
 }
 export function fieldIsTyping(field,local) {
   return field.kind==="type" && local>=field.at && local<field.at+Array.from(field.value).length*45;
+}
+
+// Mantener el último fotograma mientras termina la narración; nunca saltar una etapa.
+export function advanceElapsed(elapsed,delta,allowAdvance) {
+ const frame=frameAt(elapsed);
+ const end=offsets[frame.index]+frame.scene.duration;
+ return Math.min(allowAdvance?end:Math.max(offsets[frame.index],end-1),elapsed+Math.max(0,delta));
 }

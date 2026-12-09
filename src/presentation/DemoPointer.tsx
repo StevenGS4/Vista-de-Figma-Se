@@ -34,7 +34,6 @@ function cueFor(scene:DemoScene,index:number,local:number,actualLocal:number):Cu
     case "exports":return pick(end?".demo-actions .button--primary":".demo-fields",end,"left");
     case "admin-users":case "admin-cadido":case "admin-permissions":case "audit":
       return pick(local<3000?".demo-admin-tabs .is-active":".data-table",local<3000,"left");
-    case "schema":return pick(local<3500?".transfer-summary-grid":".system-diagram",false,"left");
     case "finish":return pick(".demo-notice");
     default:return pick(".demo-narration");
   }
@@ -53,7 +52,7 @@ export default function DemoPointer({root,scene,index,local,actualLocal,paused}:
     const host=root.current,node=cursor.current;
     if(!host||!node)return;
     const cue=cueFor(scene,index,local,actualLocal);
-    let target=host.querySelector(cue.selector);
+    let target=host.querySelector("[data-demo-target=\"true\"]") ?? host.querySelector(cue.selector);
     if(!isVisible(target))target=host.querySelector(".demo-narration h2");
     if(!isVisible(target)){node.style.opacity="0";return;}
     const signature=scene.id+"|"+cue.selector+"|"+cue.pulse;

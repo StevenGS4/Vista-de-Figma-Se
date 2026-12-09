@@ -82,3 +82,10 @@
 .semarnat-demo .demo-audio-warning { color:#f5db99; font-size:10px; }
 @keyframes semarnatDemoPointerPulse { 0%{opacity:.95;transform:scale(.7)} 100%{opacity:0;transform:scale(1.85)} }
 @media(max-width:600px) { .semarnat-demo .demo-player-row { flex-wrap:wrap; } .semarnat-demo .demo-controls { gap:5px; } }
+
+/* Parte 1: respetar los contenedores y componentes originales del sistema. */
+.semarnat-demo .demo-native-layout { display:block; }
+.semarnat-demo .demo-native-layout .dashboard { min-width:0; }
+.semarnat-demo .demo-native-layout .tramite-sheet-scroll { margin-top:0; }
+.semarnat-demo .demo-native-layout .modal-backdrop { position:absolute; inset:0 0 48px; z-index:50; }
+.semarnat-demo .demo-native-layout [data-demo-writing="true"] { outline:2px solid var(--gold-600,#a57f2c); outline-offset:-1px; }

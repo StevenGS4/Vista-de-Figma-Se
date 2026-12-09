@@ -7,3 +7,5 @@ export const scenes:DemoScene[], totalDuration:number, offsets:number[];
 export function frameAt(elapsed:number):{index:number;scene:DemoScene;local:number;actualLocal:number;finished:boolean};
 export function fieldValue(field:DemoField,local:number):string;
 export function fieldIsTyping(field:DemoField,local:number):boolean;
+
+export function advanceElapsed(elapsed:number,delta:number,allowAdvance:boolean):number;
