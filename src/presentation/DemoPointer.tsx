@@ -58,6 +58,8 @@ export default function DemoPointer({root,scene,index,local,actualLocal,paused}:
     if(!isVisible(target)){node.style.opacity="0";return;}
     const signature=scene.id+"|"+cue.selector+"|"+cue.pulse;
     const changed=lastTarget.current!==target||lastCue.current!==signature;
+    // Registrar el objetivo antes de desplazar para no reiniciar el scroll en cada fotograma.
+    lastTarget.current=target;lastCue.current=signature;
     const viewport=host.getBoundingClientRect();
     const scroller=host.querySelector(".demo-scroll");
     let rect=target.getBoundingClientRect();
@@ -78,7 +80,6 @@ export default function DemoPointer({root,scene,index,local,actualLocal,paused}:
       void pulse.current.offsetWidth;
       pulse.current.classList.add("is-pulsing");
     }
-    lastTarget.current=target;lastCue.current=signature;
   },[root,scene,index,local,actualLocal,paused]);
   return <div ref={cursor} className="demo-pointer" aria-hidden="true"><span ref={pulse} className="demo-pointer-pulse"/><svg width="29" height="34" viewBox="0 0 29 34"><path d="M2 2 L2 27 L9 20 L15 32 L20 29 L14 18 L25 17 Z" fill="#fff" stroke="#063d36" strokeWidth="2" strokeLinejoin="round"/></svg></div>;
 }

@@ -221,7 +221,7 @@ export default function Presentation({onExit,renderSidebar}:PresentationProps) {
       const delta=now-last;
       last=now;
       if(document.visibilityState==="visible")setElapsed(value=>Math.min(totalDuration,value+Math.min(delta,250)));
-    },40);
+    },20);
     return ()=>window.clearInterval(timer);
   },[paused,finished]);
   useEffect(()=>{
