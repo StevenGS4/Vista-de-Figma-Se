@@ -31,14 +31,26 @@ const visualScenes = [
   s("signed","transferencias","signed",16,"Entrega firmada","Administración firma, sella y adjunta la evidencia de entrega antes de registrar la recepción.",admin,[f("Folio de entrega","DEMO-ENT-001",2),f("Observaciones de entrega","Evidencia cotejada.",5)]),
   s("reception","transferencias","reception",22,"Recepción física","Se coteja el expediente y se registra la ubicación. El resguardo queda identificado por sala, estante, nivel y sección.",admin,[f("Sala","Sala 1",5,"select"),f("Estante","2",7,"select"),f("Nivel","3",9,"select"),f("Sección física","4",11,"select"),f("Observaciones","Recibido completo y cotejado.",3)]),
   s("transfer-tracking","transferencias","transfer-tracking",16,"Seguimiento y evidencias","La recepción completa el seguimiento. La relación, el dictamen y las evidencias quedan disponibles para consulta.",admin),
-  s("concentration","concentracion","concentration",15,"Archivo de concentración","La consulta reúne clasificación, vigencia, recepción y disponibilidad. El expediente ya no se edita como un inventario de Trámite.",admin,[f("Buscar expediente","Informe jurídico",2)]),
-  s("shelf","concentracion","shelf",13,"Localización física","El croquis identifica el nivel y la sección exacta del estante. La ubicación permite localizar el expediente físico sin recorrer todo el archivo."),
-  s("loan-select","prestamos","loan-select",17,"Disponibilidad antes del préstamo","Un expediente prestado o incompleto no puede seleccionarse. El panel rojo señala No disponible y conserva la fecha prevista.",loans),
-  s("loan-form","prestamos","loan-form",20,"Entrega física del préstamo","Se registra el solicitante, la fecha prevista y las personas que autorizan, entregan y reciben.",loans,[f("Área solicitante",area,2,"select"),f("Persona solicitante","Persona solicitante de ejemplo",4,"select"),f("Fecha prevista de devolución","2026-12-11",6,"date"),f("Persona que entrega","Control archivístico (ejemplo)",8,"select"),f("Persona que recibe","Persona solicitante de ejemplo",10),f("Observaciones","Consulta de antecedentes.",13)]),
-  s("loan-active","prestamos","loan-active",12,"Control de préstamos","La disponibilidad del expediente cambia a Prestado en la simulación. El préstamo permanece activo hasta registrar la devolución.",loans),
-  s("loan-return","prestamos","loan-return",16,"Devolución y trazabilidad","La devolución física registra la condición y conserva el historial. Al devolver el expediente queda nuevamente disponible.",loans,[f("Condición del expediente","Completo y sin incidencias",3,"select"),f("Observaciones","Reintegrado a su ubicación física.",6)]),
-  s("disposal-select","bajas","disposal-select",15,"Bajas documentales","Para este ejemplo se consulta otro expediente histórico cuyo plazo documental ya concluyó. Se revisa antes de proponer su baja.",lead),
-  s("disposal-review","bajas","disposal-review",14,"Propuesta y resolución","La propuesta no equivale a una baja definitiva. Administración registra el dictamen recibido; un expediente propuesto no debe entrar a un nuevo préstamo.",admin,[f("Folio de dictamen","DICTAMEN-DEMO-001",3),f("Fecha del dictamen","2026-12-09",6,"date"),f("Resolución","Baja definitiva",8,"select")]),
+  s("concentration","concentracion","concentration",18,"Archivo de concentración","",admin,[f("Buscar expediente","Informe jurídico",2)]),
+  s("shelf","concentracion","shelf",18,"Ficha y croquis de ubicación","",admin),
+  s("concentration-location","concentracion","concentration-location",16,"Actualizar ubicación","",admin,[f("Sección física","3",5,"select"),f("Posición","C-03",8)]),
+  s("concentration-data","concentracion","concentration-data",13,"Datos del inventario de Concentración","",admin,[f("M","E2-N3-S3",5)]),
+  s("loan-tray","prestamos","loan-tray",10,"Bandeja de préstamos","",loans),
+  s("loan-select","prestamos","loan-select",18,"Disponibilidad antes del préstamo","",loans),
+  s("loan-form","prestamos","loan-form",23,"Registro y entrega física","",loans,[f("Área solicitante",area,5,"select"),f("Persona solicitante","Persona solicitante de ejemplo",7,"select"),f("Fecha prevista de devolución","2026-12-11",9,"date"),f("Persona que entrega","Control archivístico (ejemplo)",11,"select"),f("Observaciones","Consulta de antecedentes.",13)]),
+  s("loan-active","prestamos","loan-active",15,"Seguimiento del préstamo","",loans),
+  s("loan-return","prestamos","loan-return",20,"Devolución física","",loans,[f("Observaciones","Reintegrado en buen estado.",3),f("Condición del expediente","Buen estado",8,"select")]),
+  s("loan-history","prestamos","loan-history",12,"Historial de movimientos","",loans),
+  s("loan-overdue","prestamos","loan-overdue",18,"Préstamos vencidos y reporte","",loans,[f("Motivo de la incidencia","No se devolvió en el plazo previsto.",6)]),
+  s("loan-reports","prestamos","loan-reports",12,"Reportes de préstamos vencidos","",loans),
+  s("loan-summary","prestamos","loan-summary",12,"Concentrado de préstamos","",loans),
+  s("loan-requester","prestamos","loan-requester",15,"Historial del solicitante","",loans),
+  s("disposal-tray","bajas","disposal-tray",11,"Expedientes disponibles para baja","",lead),
+  s("disposal-select","bajas","disposal-select",16,"Nueva propuesta de baja","",lead),
+  s("disposal-preview","bajas","disposal-preview",14,"Revisar y registrar propuesta","",lead),
+  s("disposal-review","bajas","disposal-review",20,"Registrar dictamen recibido","",admin,[f("Resultado","Baja autorizada",3,"select"),f("Folio del dictamen","DICTAMEN-DEMO-001",5),f("Fecha del dictamen","2026-12-09",8,"date"),f("Observaciones","Dictamen recibido de Oficina Central.",10)]),
+  s("disposal-history","bajas","disposal-history",14,"Bajas definitivas y no procedieron","",admin),
+  s("disposal-archive","bajas","disposal-archive",12,"Historial de expedientes dados de baja","",admin),
   s("exports","inventarios","exports",13,"Inventarios y reportes","Los inventarios Excel se generan a partir de la información clasificada, con filtros por área, sección, serie y periodo.",admin,[f("Tipo de inventario","Inventario de archivo de concentración",2,"select"),f("Sección documental","2C · ASUNTOS JURÍDICOS",5,"select"),f("Serie documental",series,7,"select")]),
   s("admin-users","administracion","admin-users",14,"Seguridad y usuarios","La administración controla las cuentas y los roles. Los permisos delimitan qué módulos y operaciones corresponden a cada perfil."),
   s("admin-cadido","administracion","admin-cadido",13,"Configuración institucional y CADIDO","Las áreas reciben códigos del catálogo autorizado. Los plazos, los valores documentales y la ubicación física se configuran de forma centralizada."),
@@ -49,6 +61,26 @@ const visualScenes = [
 // Se conservan las marcas visuales originales. El reloj de reproducción recorre
 // cada etapa a la velocidad necesaria para completar el guion con tiempo suficiente para las acciones.
 const fastScript = {
+  "concentration": {"duration":10000,"caption":"En Concentración buscamos por sección, serie y expediente. Desplegamos la clasificación y consultamos la disponibilidad."},
+  "shelf": {"duration":11000,"caption":"La ficha conserva identificación, clasificación, vigencias, transferencia y recepción. El croquis señala el estante, nivel y sección."},
+  "concentration-location": {"duration":9000,"caption":"Administración puede actualizar la ubicación de un expediente disponible sin modificar su etapa ni disponibilidad."},
+  "concentration-data": {"duration":8000,"caption":"También se completan las condiciones de acceso, tradición documental y casillas topográficas del formato."},
+  "loan-tray": {"duration":6000,"caption":"La bandeja organiza los préstamos activos, próximos a vencer, vencidos, no entregados y devueltos."},
+  "loan-select": {"duration":11000,"caption":"Desplegamos la serie. Los préstamos activos y los expedientes con datos incompletos aparecen en rojo y no pueden elegirse."},
+  "loan-form": {"duration":15000,"caption":"Consultamos la ubicación, elegimos área y solicitante. La autorización corresponde a la sesión actual. Revisamos y confirmamos la entrega física dentro del horario permitido."},
+  "loan-active": {"duration":9000,"caption":"El expediente pasa a Prestado, pero permanece en Concentración. El seguimiento permite consultar responsables y descargar el recibo."},
+  "loan-return": {"duration":12000,"caption":"Registramos la condición física de cada expediente recibido. Si hay incidencias, deben describirse. Una devolución parcial conserva los pendientes como prestados."},
+  "loan-history": {"duration":7000,"caption":"Al confirmar la devolución completa, recupera su disponibilidad. El historial conserva los movimientos de entrega y devolución."},
+  "loan-overdue": {"duration":11000,"caption":"Otro préstamo vencido sigue activo. Podemos emitir un reporte por tardanza. Después de quince días sin devolución queda como No entregado."},
+  "loan-reports": {"duration":7000,"caption":"Los reportes permiten consultar los expedientes pendientes y las incidencias notificadas al solicitante."},
+  "loan-summary": {"duration":7000,"caption":"El concentrado reúne los expedientes prestados y permite exportar el resultado filtrado a Excel."},
+  "loan-requester": {"duration":9000,"caption":"Por solicitante se consultan devoluciones, incidencias y antecedentes de no entrega, con filtros por periodo y estado."},
+  "disposal-tray": {"duration":7000,"caption":"Bajas permite consultar expedientes disponibles y propuestas. Para el ejemplo elegimos un expediente histórico con vigencia concluida."},
+  "disposal-select": {"duration":9000,"caption":"Desplegamos la serie documental y seleccionamos expedientes de una sola área que estén disponibles en Concentración."},
+  "disposal-preview": {"duration":9000,"caption":"Revisamos el listado destinado a Oficina Central. Al registrar la propuesta, los expedientes quedan reservados y no admiten nuevos préstamos."},
+  "disposal-review": {"duration":12000,"caption":"Administración registra el resultado del dictamen recibido, su folio y fecha. Confirma expresamente si autoriza la baja o si no procede."},
+  "disposal-history": {"duration":8000,"caption":"La baja definitiva permanece en el historial. Si no procede, se libera la reserva y el expediente puede volver a Concentración."},
+  "disposal-archive": {"duration":7000,"caption":"El historial de bajas conserva las fichas por sección y serie, con opción de descargar el listado."},
   "transfer-tracking": {"duration":9000,"caption":"El seguimiento muestra las etapas completadas y conserva la relación documental, el dictamen y las evidencias de la transferencia."},
   "transfer-tray": {"duration":6000,"caption":"La bandeja reúne las solicitudes pendientes, observadas y aceptadas."},
   "office": {"duration":9000,"caption":"Con el dictamen favorable, el encargado adjunta el oficio y los formatos por serie, firmados y sellados."},
@@ -108,38 +140,6 @@ const fastScript = {
   "reception": {
     "duration": 13000,
     "caption": "Se selecciona el grupo, se cotejan los documentos y se registra la recepción y ubicación. La caja de Trámite se conserva. Solo entonces ingresan a Concentración."
-  },
-  "concentration": {
-    "duration": 7000,
-    "caption": "En Concentración buscamos expedientes por su clasificación y consultamos su disponibilidad y ubicación."
-  },
-  "shelf": {
-    "duration": 6000,
-    "caption": "El croquis señala el lugar exacto para localizar el expediente físico."
-  },
-  "loan-select": {
-    "duration": 8000,
-    "caption": "Los expedientes disponibles pueden prestarse. Los que ya están prestados aparecen bloqueados en rojo."
-  },
-  "loan-form": {
-    "duration": 11000,
-    "caption": "Registramos al solicitante, las personas responsables y la fecha prevista de devolución. Después confirmamos la entrega física."
-  },
-  "loan-active": {
-    "duration": 6000,
-    "caption": "El préstamo activo impide que se vuelva a prestar el mismo expediente."
-  },
-  "loan-return": {
-    "duration": 8000,
-    "caption": "Al devolverlo, registramos su condición y observaciones. El historial se conserva y recupera su disponibilidad."
-  },
-  "disposal-select": {
-    "duration": 7000,
-    "caption": "Para la baja, seleccionamos otro expediente histórico cuya vigencia documental ya concluyó."
-  },
-  "disposal-review": {
-    "duration": 8000,
-    "caption": "La propuesta bloquea nuevos préstamos. Solo con el dictamen correspondiente se registra la resolución definitiva."
   },
   "exports": {
     "duration": 7000,

@@ -5,6 +5,7 @@ import { Archive, ArrowLeft, ArrowRight, Bell, BookOpenCheck, BriefcaseBusiness,
 import UserManualPanel from "../UserManualPanel";
 import LocationShelf from "../LocationShelf";
 import PartOneScenes, { isPartOneScene } from "./PartOneScenes";
+import PartTwoScenes, { isPartTwoScene } from "./PartTwoScenes";
 import { initialRolePermissions, permissions, roles } from "../data";
 
 import type { PresentationProps } from "./PresentationHost";
@@ -75,16 +76,8 @@ function CardRecord({title,code,checked=false,blocked=false}:{title:string;code:
 function Content({scene,local}:{scene:DemoScene;local:number}) {
   const fields=<Fields fields={scene.fields} local={local}/>;
   if(isPartOneScene(scene))return <PartOneScenes scene={scene} local={local} allowed={allowedFor(scene.role)}/>;
+  if(isPartTwoScene(scene))return <PartTwoScenes scene={scene} local={local}/>;
   switch(scene.view) {
-    case "concentration":return <><Heading title="Archivo de concentración" sub="Consulta y localización de expedientes."/><Surface title="Expedientes por sección y serie"><Filter value={fieldValue(scene.fields[0],local)}/><Table headers={["Clave archivística","Asunto","Ubicación","Estado","Acciones"]} rows={[[recordCode,subject,"Sala 1 · E2 · N3 · S4",status("En archivo"),btn("Ver ubicación")],...(local<2000?[[borrowedCode,"Consulta jurídica de ejemplo","Sala 1 · E2 · N2 · S1",status("Prestado","wine"),"Ver"]]:[])]}/></Surface></>;
-    case "shelf":return <><Heading title="Detalles del expediente" sub={recordCode}/><Surface title="Ubicación física del expediente" action={status("En archivo")}>{facts([["Zona","Archivo de concentración"],["Sala","Sala 1"],["Estante","2"],["Nivel","3"],["Sección física","4"],["Caja","12"]])}<LocationShelf level="3" section="4"/></Surface></>;
-    case "loan-select":return <><Heading title="Seleccionar expedientes para préstamo" sub="Despliega una serie y marca uno o varios expedientes disponibles."/><Surface title="Concentración"><Filter/><div className="demo-series"><strong>{series} (2)</strong><CardRecord title={subject} code={recordCode} checked={local>=8000}/><CardRecord title="Consulta jurídica de ejemplo" code={borrowedCode} blocked/></div>
-      <div className="demo-actions">{btn(local>=8000?"Continuar con 1 expediente":"Seleccionar expediente",true)}</div></Surface></>;
-    case "loan-form":return <><Heading title="Registrar préstamo" sub="Registra el préstamo y la entrega física."/><Surface title="Expedientes seleccionados"><CardRecord title={subject} code={recordCode} checked/>{facts([["Modalidad","Expediente individual"],["Fecha de préstamo",simulatedDate],["Persona que autoriza","Control archivístico (ejemplo)"]])}</Surface><Surface title="Datos del préstamo">{fields}<div className="demo-actions">{btn("Revisar entrega",true,<Check size={17}/>)}</div>{local>16500&&<Notice>Entrega confirmada (simulación).</Notice>}</Surface></>;
-    case "loan-active":return <><Heading title="Préstamos y devoluciones" action={btn("Nuevo préstamo",true)}/><Surface title="Préstamos activos"><Filter/><Table headers={["Folio","Expediente","Solicitante","Fecha prevista","Estado","Acciones"]} rows={[[loanFolio,recordCode,"Solicitante de ejemplo","11/12/2026",status("Prestado","wine"),btn("Registrar devolución")]]}/></Surface><Notice>El expediente queda bloqueado para nuevos préstamos.</Notice></>;
-    case "loan-return":return <><Heading title="Registrar devolución" sub={loanFolio}/><Surface title="Expedientes entregados"><div className="demo-record-card"><input type="checkbox" checked readOnly/><span className="demo-record-copy"><strong>{subject}</strong><small>{recordCode}</small></span>{status(local>=12000?"En archivo":"Prestado",local>=12000?"green":"wine")}</div>{fields}<div className="demo-actions">{btn("Confirmar devolución",true)}</div>{local>=12000&&<Notice>Devolución registrada · expediente disponible nuevamente (simulación).</Notice>}</Surface></>;
-    case "disposal-select":return <><Heading title="Nueva propuesta de baja" sub="Expedientes de concentración con vigencia concluida."/><Surface title="Seleccionar expedientes"><div className="demo-record-card"><input type="checkbox" checked={local>=4500} readOnly/><span className="demo-record-copy"><strong>{oldTitle}</strong><small>{oldCode} · Cierre 15/12/2015 · Vigencia concluida (ejemplo histórico)</small></span>{status("Elegible")}</div><div className="demo-actions">{btn("Enviar propuesta",true)}</div>{local>=10000&&<Notice>En propuesta de baja · excluido de nuevos préstamos (simulación).</Notice>}</Surface></>;
-    case "disposal-review":return <><Heading title="Resolución de propuesta de baja"/><Surface title="Dictamen de baja documental" action={status(local>=11000?"Baja definitiva":"En propuesta",local>=11000?"green":"gold")}>{facts([["Expediente",oldCode],["Asunto",oldTitle],["Folio","BAJA-DEMO-001"]])}{fields}<div className="demo-actions">{btn("Registrar resolución",true)}</div>{local>=11000&&<Notice>Dictamen registrado. El expediente permanece en el historial de bajas.</Notice>}</Surface></>;
     case "exports":return <><Heading title="Inventarios Excel" sub="Generación de instrumentos de consulta."/><Surface title="Configurar inventario">{fields}<div className="demo-actions">{btn("Vista previa",true)}{btn("Descargar Excel",false,<Download size={17}/>)}</div>{local>=8500&&<Table headers={["Clave archivística","Asunto","Ubicación","Estado"]} rows={[[recordCode,subject,"Sala 1 · E2 · N3 · S4","En archivo"]]}/>}</Surface></>;
     case "admin-users":return <><Heading title="Administración" sub="Gestión de usuarios y accesos." action={<span className="access-chip"><ShieldCheck size={15}/>Acceso de administrador</span>}/><Tabs active="Usuarios"/><Surface title="Usuarios registrados" action={btn("Nuevo usuario",true,<Users size={16}/>)}><Filter/><Table headers={["Nombre","Área","Rol","Estado","Conexión"]} rows={roles.map((role,i)=>["Usuario de ejemplo "+(i+1),area,role,status("Activo"),i===3?"En línea":"Offline"])}/></Surface></>;
     case "admin-cadido":return <><Heading title="Administración"/><Tabs active="Áreas"/><Surface title="Asignación de CADIDO por área">{facts([["Área",area],["Edición","2023"],["Sección","2C · ASUNTOS JURÍDICOS"]])}<Table headers={["Código","Serie documental","Trámite","Concentración","Habilitada"]} rows={[["2C.7","ESTUDIOS, DICTÁMENES E INFORMES","2 años","5 años",<input type="checkbox" checked readOnly/>]]}/></Surface></>;
@@ -139,7 +132,7 @@ export default function Presentation({onExit,renderSidebar}:PresentationProps) {
   },[index]);
   const activeField=scene.view==="capture"&&local>=15000&&local<15800?scene.fields.length:scene.fields.findIndex(field=>fieldIsTyping(field,local)||(field.kind!=="type"&&local>=field.at&&local<field.at+900));
   useEffect(()=>{
-    if(isPartOneScene(scene)||activeField<0)return;
+    if(isPartOneScene(scene)||isPartTwoScene(scene)||activeField<0)return;
     const element=scroller.current?.querySelector<HTMLElement>('[data-demo-writing="true"]');
     element?.scrollIntoView({behavior:"smooth",block:"nearest",inline:"nearest"});
   },[index,activeField]);
@@ -147,7 +140,7 @@ export default function Presentation({onExit,renderSidebar}:PresentationProps) {
   useEffect(()=>{
     if(manualScroll)scroller.current?.scrollBy({top:260,behavior:"smooth"});
   },[manualScroll,index]);
-  const revealResult=!isPartOneScene(scene)&&scene.fields.length>0&&local>=scene.visualDuration-3500;
+  const revealResult=!isPartOneScene(scene)&&!isPartTwoScene(scene)&&scene.fields.length>0&&local>=scene.visualDuration-3500;
   useEffect(()=>{
     if(revealResult)scroller.current?.scrollTo({top:scroller.current.scrollHeight,behavior:"smooth"});
   },[revealResult,index]);
@@ -160,7 +153,7 @@ export default function Presentation({onExit,renderSidebar}:PresentationProps) {
         <header className="app-header demo-header"><div className="app-header__page"><h1>{titleByModule[scene.module]}</h1><div>Sistema archivístico <ChevronRight size={12}/><strong>{titleByModule[scene.module]}</strong></div></div>
           <div className="app-header__actions"><BookOpenCheck size={19}/><Bell size={19}/><span className="header-divider"/><span className="profile-avatar">D</span><span className="profile-copy"><strong>Cuenta de demostración</strong><small>{scene.role}</small></span></div></header>
         <div className="demo-narration" key={scene.id}><span>DEMOSTRACIÓN · {String(index+1).padStart(2,"0")} / {scenes.length}</span><h2>{scene.title}</h2><p>{scene.caption}</p></div>
-        <div className="demo-scroll" ref={scroller}><main className={"workspace demo-workspace"+(isPartOneScene(scene)?" demo-native-layout":"")} key={scene.id}><Content scene={scene} local={local}/></main></div>
+        <div className="demo-scroll" ref={scroller}><main className={"workspace demo-workspace"+((isPartOneScene(scene)||isPartTwoScene(scene))?" demo-native-layout":"")} key={scene.id}><Content scene={scene} local={local}/></main></div>
       </div>
     </div>
     <DemoPointer root={demoRoot} scene={scene} index={index} local={local} actualLocal={actualLocal} paused={paused}/>
