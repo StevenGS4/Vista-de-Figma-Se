@@ -51,16 +51,51 @@ const visualScenes = [
   s("disposal-review","bajas","disposal-review",20,"Registrar dictamen recibido","",admin,[f("Resultado","Baja autorizada",3,"select"),f("Folio del dictamen","DICTAMEN-DEMO-001",5),f("Fecha del dictamen","2026-12-09",8,"date"),f("Observaciones","Dictamen recibido de Oficina Central.",10)]),
   s("disposal-history","bajas","disposal-history",14,"Bajas definitivas y no procedieron","",admin),
   s("disposal-archive","bajas","disposal-archive",12,"Historial de expedientes dados de baja","",admin),
-  s("exports","inventarios","exports",13,"Inventarios y reportes","Los inventarios Excel se generan a partir de la información clasificada, con filtros por área, sección, serie y periodo.",admin,[f("Tipo de inventario","Inventario de archivo de concentración",2,"select"),f("Sección documental","2C · ASUNTOS JURÍDICOS",5,"select"),f("Serie documental",series,7,"select")]),
-  s("admin-users","administracion","admin-users",14,"Seguridad y usuarios","La administración controla las cuentas y los roles. Los permisos delimitan qué módulos y operaciones corresponden a cada perfil."),
-  s("admin-cadido","administracion","admin-cadido",13,"Configuración institucional y CADIDO","Las áreas reciben códigos del catálogo autorizado. Los plazos, los valores documentales y la ubicación física se configuran de forma centralizada."),
-  s("admin-permissions","administracion","admin-permissions",14,"Roles y permisos","Personal, encargado de área, encargado de préstamos y administrador tienen responsabilidades distintas. Los permisos se verifican también en el servidor."),
-  s("audit","administracion","audit",13,"Seguimiento y consistencia","La bitácora permite consultar los movimientos documentales; la actividad de sesión es un historial independiente de tiempo observado."),
+  s("export-types","inventarios","export-types",12,"Inventarios documentales","",admin,[]),
+  s("exports","inventarios","export-config",18,"Inventario de Concentración","",admin,[]),
+  s("export-preview","inventarios","export-preview",15,"Vista previa del inventario","",admin,[]),
+  s("export-tramite","inventarios","export-tramite",17,"Inventario de Trámite","",admin,[]),
+  s("guide-config","inventarios","guide-config",15,"Guía de archivo documental","",admin,[]),
+  s("guide-preview","inventarios","guide-preview",13,"Vista previa de la guía","",admin,[]),
+  s("admin-users","administracion","admin-users",14,"Usuarios registrados","",admin,[]),
+  s("admin-user-form","administracion","admin-user-form",24,"Registro y acceso de usuarios","",admin,[f("Nombre","Andrea",2),f("Apellido paterno","Ejemplo",4),f("Correo electrónico","andrea@example.invalid",6),f("Área administrativa","Unidad Jurídica (ejemplo)",9,"select")]),
+  s("admin-user-detail","administracion","admin-user-detail",14,"Detalle de usuario","",admin,[]),
+  s("admin-reset","administracion","admin-reset",15,"Restablecer contraseña","",admin,[]),
+  s("admin-areas","administracion","admin-areas",13,"Catálogo de áreas","",admin,[]),
+  s("admin-cadido","administracion","admin-assignment",15,"Asignación de CADIDO","",admin,[f("Buscar sección, código o serie","2C.7",3)]),
+  s("admin-info","administracion","admin-info",13,"Editar información institucional","",admin,[]),
+  s("admin-new-cadido","administracion","admin-new-cadido",18,"Nuevo CADIDO","",admin,[]),
+  s("admin-permissions","administracion","admin-permissions",15,"Roles y permisos","",admin,[]),
+  s("audit","administracion","audit",19,"Seguimiento por área","",admin,[]),
+  s("area-control","control-area","area-control",12,"Control de área","",lead,[]),
+  s("admin-access","administracion","admin-access",15,"Acceso de información","",admin,[]),
+  s("admin-physical","administracion","admin-physical",17,"Configuración de ubicación física","",admin,[]),
+  s("admin-tests","administracion","admin-tests",12,"Pruebas y demostración","",admin,[]),
   s("finish","inicio","finish",12,"Gracias por su atención","El ciclo documental integra facilidad de uso, seguridad, validación, trazabilidad y control archivístico. Al concluir desaparecen los datos de ejemplo.")
 ];
 // Se conservan las marcas visuales originales. El reloj de reproducción recorre
 // cada etapa a la velocidad necesaria para completar el guion con tiempo suficiente para las acciones.
 const fastScript = {
+  "export-types": {"duration":7000,"caption":"El módulo permite consultar inventarios de Trámite, Concentración y guías documentales. Las exportaciones no modifican los expedientes."},
+  "exports": {"duration":10000,"caption":"Elegimos sección y serie, filtramos por área y usuario, y como administrador podemos incluir la ubicación física."},
+  "export-preview": {"duration":9000,"caption":"La vista previa conserva el encabezado institucional, las columnas archivísticas y los datos de Concentración. Desde aquí se descarga el Excel."},
+  "export-tramite": {"duration":10000,"caption":"Los inventarios activos también se consultan por serie, año de la clave y periodo de apertura. Mostramos otro expediente que permanece en Trámite."},
+  "guide-config": {"duration":8000,"caption":"La guía agrupa secciones y series por tipo de archivo, edición y filtros. Resume fechas extremas y cantidades."},
+  "guide-preview": {"duration":8000,"caption":"La guía reúne totales por serie, ubicación topográfica y espacios de firma. Puede descargarse en Excel."},
+  "admin-users": {"duration":8000,"caption":"Administración consulta las cuentas, sus roles, métodos de acceso y estados de conexión, y puede registrar o editar usuarios."},
+  "admin-user-form": {"duration":14000,"caption":"Capturamos identificación, área y credenciales temporales. Asignamos los roles autorizados. Google es opcional y requiere autorización individual."},
+  "admin-user-detail": {"duration":9000,"caption":"La actividad de sesión muestra periodos observados, no mide productividad. El administrador puede consultar la cuenta y sus permisos."},
+  "admin-reset": {"duration":9000,"caption":"En Editar usuario se puede restablecer la contraseña sin conocer la anterior. Al guardar, se revocan las sesiones y se exige cambiar la temporal."},
+  "admin-areas": {"duration":8000,"caption":"El catálogo administra áreas activas, responsables y asignación de códigos. El encargado debe ser una persona autorizada."},
+  "admin-cadido": {"duration":9000,"caption":"Las series se autorizan por área y edición. Deshabilitar una asignación impide nuevas capturas, sin eliminar registros históricos."},
+  "admin-info": {"duration":8000,"caption":"La unidad administrativa, fondo, domicilio y hoja inicial se utilizan en los nuevos inventarios de Trámite."},
+  "admin-new-cadido": {"duration":10000,"caption":"Las ediciones conservan sus series e históricos. Una edición se puede preparar manualmente o importar desde una plantilla Excel, sin desactivar la última edición activa."},
+  "admin-permissions": {"duration":9000,"caption":"La matriz configura los módulos y acciones visibles por rol. El servidor conserva sus controles de acceso; el permiso administrativo esencial está protegido."},
+  "audit": {"duration":11000,"caption":"El seguimiento permite consultar inventarios, expedientes, transferencias y bitácora por usuario. Es una consulta de solo lectura."},
+  "area-control": {"duration":7000,"caption":"El encargado consulta únicamente el personal y movimientos de su área, sin modificar sus expedientes."},
+  "admin-access": {"duration":9000,"caption":"Administración puede bloquear el acceso de una persona a un expediente concreto o restaurar su acceso habitual, según los permisos que ya posee."},
+  "admin-physical": {"duration":10000,"caption":"El croquis configura salas, estantes, niveles y secciones. Antes de retirar una ubicación, se revisan los expedientes que contiene y su destino."},
+  "admin-tests": {"duration":8000,"caption":"El modo de pruebas real permite operaciones excepcionales y guarda datos. Esta demostración es independiente, utiliza ejemplos locales y no activa ese modo."},
   "concentration": {"duration":10000,"caption":"En Concentración buscamos por sección, serie y expediente. Desplegamos la clasificación y consultamos la disponibilidad."},
   "shelf": {"duration":11000,"caption":"La ficha conserva identificación, clasificación, vigencias, transferencia y recepción. El croquis señala el estante, nivel y sección."},
   "concentration-location": {"duration":9000,"caption":"Administración puede actualizar la ubicación de un expediente disponible sin modificar su etapa ni disponibilidad."},
@@ -140,26 +175,6 @@ const fastScript = {
   "reception": {
     "duration": 13000,
     "caption": "Se selecciona el grupo, se cotejan los documentos y se registra la recepción y ubicación. La caja de Trámite se conserva. Solo entonces ingresan a Concentración."
-  },
-  "exports": {
-    "duration": 7000,
-    "caption": "Generamos inventarios y reportes Excel filtrados por área, sección, serie y periodo."
-  },
-  "admin-users": {
-    "duration": 6000,
-    "caption": "Administración gestiona usuarios, estados de cuenta y accesos institucionales."
-  },
-  "admin-cadido": {
-    "duration": 6000,
-    "caption": "El catálogo autorizado establece las series, valores documentales y plazos de conservación."
-  },
-  "admin-permissions": {
-    "duration": 7000,
-    "caption": "Los cuatro roles tienen permisos diferenciados, con controles de autorización también en el servidor."
-  },
-  "audit": {
-    "duration": 6000,
-    "caption": "La bitácora conserva los movimientos y permite dar seguimiento a las operaciones."
   },
   "finish": {
     "duration": 6000,
