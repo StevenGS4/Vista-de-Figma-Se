@@ -1013,12 +1013,14 @@ function TransferTestSettings({onStartPresentation,onStartProjectIntro}:{onStart
     {error && <p role="alert" className="field-error">{uiLabel(error)}</p>}
   </section>
   <section className="surface transfer-documents transfer-test-settings" style={{marginTop:12}}>
+    <header className="surface-heading"><div className="heading-icon"><FileSpreadsheet size={22} aria-hidden="true"/></div><div><h3>Presentación del proyecto</h3><p>Introducción para la exposición de Gestión de Proyectos de Software.</p></div></header>
+    <p>Cinco diapositivas con navegación manual y opción de pantalla completa. No requiere activar el modo de pruebas.</p>
+    <button type="button" className="button button--primary" disabled={busy} onClick={onStartProjectIntro}><FileSpreadsheet size={17} aria-hidden="true"/> Abrir presentación del proyecto</button>
+  </section>
+  <section className="surface transfer-documents transfer-test-settings" style={{marginTop:12}}>
     <header className="surface-heading"><div className="heading-icon"><FlaskConical size={22} aria-hidden="true"/></div><div><h3>Demostración automática</h3><p>Presentación institucional con datos ficticios, independiente del modo de pruebas.</p></div></header>
     <p>Reproducción continua en el navegador. No registra expedientes, transferencias ni préstamos reales.</p>
-    <div className="flex flex-wrap gap-2">
-      <button type="button" className="button button--secondary" disabled={busy} onClick={onStartProjectIntro}><FileSpreadsheet size={17} aria-hidden="true"/> Presentación del proyecto</button>
-      <button type="button" className="button button--primary" disabled={busy} onClick={onStartPresentation}>▶ Reproducir presentación</button>
-    </div>
+    <button type="button" className="button button--primary" disabled={busy} onClick={onStartPresentation}>▶ Reproducir presentación</button>
   </section></>;
 }
 

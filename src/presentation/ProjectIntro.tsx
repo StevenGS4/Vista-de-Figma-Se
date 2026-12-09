@@ -44,11 +44,12 @@ function Development(){
  <div className="project-intro__tech"><span>ARQUITECTURA</span><div><strong>React + TypeScript</strong><small>Interfaz web</small></div><div><strong>Node.js + Express</strong><small>Servicios y reglas</small></div><div><strong>MySQL</strong><small>Información relacionada</small></div></div></>;
 }
 function Product(){
- const nodes=[["Trámite",<Files size={24}/>, "Registro"],["Transferencias",<Workflow size={24}/>,"Autorización y recepción"],["Concentración",<Archive size={24}/>,"Resguardo y consulta"],["Préstamos",<FolderArchive size={24}/>,"Control de disponibilidad"],["Bajas",<ClipboardList size={24}/>,"Disposición documental"]] as const;
+ const nodes=[["Trámite",<Files size={24}/>, "Registro"],["Transferencias",<Workflow size={24}/>,"Autorización y recepción"],["Concentración",<Archive size={24}/>,"Resguardo y consulta"],["Bajas",<ClipboardList size={24}/>,"Disposición documental"]] as const;
  return <><Heading label="03 · PRODUCTO ENTREGADO" title="Un sistema, un ciclo documental" sub="Módulos coordinados con etapas, estados y responsabilidades definidas."/>
  <div className="project-intro__flow">{nodes.map(([title,icon,copy],i)=><div className="project-intro__flow-node" key={title}><span>{icon}</span><h3>{title}</h3><small>{copy}</small>{i<nodes.length-1&&<ArrowRight size={19} className="project-intro__flow-arrow"/>}</div>)}</div>
+ <div className="project-intro__lending"><FolderArchive size={23}/><strong>Préstamos y devoluciones</strong><span>Control de disponibilidad durante el resguardo en Concentración.</span></div>
  <div className="project-intro__support"><Feature icon={<Users size={23}/>} title="Cuatro roles" copy="Personal, encargado de área, administrador y control archivístico."/><Feature icon={<FileSpreadsheet size={23}/>} title="Inventarios y reportes" copy="Consultas, formatos Excel y seguimiento de operaciones."/><Feature icon={<MapPin size={23}/>} title="Administración" copy="CADIDO, áreas, usuarios, permisos y ubicación física."/></div>
- <p className="project-intro__footnote">Los préstamos y devoluciones controlan la disponibilidad en Concentración; no cambian la etapa archivística.</p></>;
+ </>;
 }
 function Benefits(){
  return <><Heading label="04 · VALOR DEL PRODUCTO" title="¿Qué aporta el sistema?" sub="Un control documental más organizado, trazable y fácil de operar."/>
