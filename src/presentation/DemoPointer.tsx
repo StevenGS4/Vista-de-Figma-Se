@@ -56,7 +56,7 @@ export default function DemoPointer({root,scene,index,local,actualLocal,paused}:
     const cue=cueFor(scene,index,local,actualLocal);
     const modal=host.querySelector(".modal-backdrop .modal, .demo-profile-backdrop .workspace-preferences-dialog");
     const marked=modal?.querySelector("[data-demo-target=\"true\"]")??(!modal?host.querySelector("[data-demo-target=\"true\"]"):modal);
-    let target=actualLocal<680&&(!scenes[index-1]||scenes[index-1].module!==scene.module||scenes[index-1].role!==scene.role)?host.querySelector(cue.selector):marked?.matches(".form-field")?(marked.querySelector("input,select,textarea")??marked):marked??host.querySelector(cue.selector);
+    let target=scene.view==="header-collapse"||(scene.view==="manual"&&local<4500)||(actualLocal<680&&(!scenes[index-1]||scenes[index-1].module!==scene.module||scenes[index-1].role!==scene.role))?host.querySelector(cue.selector):marked?.matches(".form-field")?(marked.querySelector("input,select,textarea")??marked):marked??host.querySelector(cue.selector);
     if(!isVisible(target)&&marked)target=marked.querySelector("input,select,textarea,button")??marked;
     if(!isVisible(target))target=host.querySelector(".demo-native-layout .button--primary:not(:disabled)")??host.querySelector(".demo-native-layout h2")??host.querySelector(".demo-narration h2");
     if(!isVisible(target)){node.style.opacity="0";return;}
@@ -68,7 +68,7 @@ export default function DemoPointer({root,scene,index,local,actualLocal,paused}:
     const scroller=host.querySelector(".demo-scroll");
     let rect=target.getBoundingClientRect();
     const clip=scroller?.contains(target)?scroller.getBoundingClientRect():viewport;
-    if(changed&&!paused&&(scroller?.contains(target)||modal?.contains(target))&&(rect.bottom>clip.bottom-8||rect.top<clip.top+8||rect.right>clip.right||rect.left<clip.left||Boolean(modal?.contains(target)))){
+    if(changed&&!paused&&(scroller?.contains(target)||(scene.view.startsWith("header-")&&modal?.contains(target)))&&(rect.bottom>clip.bottom-8||rect.top<clip.top+8||rect.right>clip.right||rect.left<clip.left||Boolean(scene.view.startsWith("header-")&&modal?.contains(target)))){
       target.scrollIntoView({behavior:"smooth",block:"nearest",inline:"nearest"});
     }
     rect=target.getBoundingClientRect();

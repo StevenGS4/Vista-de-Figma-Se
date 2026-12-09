@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { AlertCircle, ArrowLeft, ArrowRight, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Clock3, Download, Files, FileClock, FilePenLine, FolderArchive, FolderTree, History, Inbox, ListChecks, PackageCheck, Plus, RotateCcw, Search, Send, ShieldCheck, SlidersHorizontal, Trash2, Truck, Upload, UserRound, X } from "lucide-react";
-import UserManualPanel from "../UserManualPanel";
+import DemoManual from "./DemoManual";
 import LocationShelf from "../LocationShelf";
 import PhysicalLocationFields from "../PhysicalLocationFields";
 import { initialRolePermissions } from "../data";
@@ -147,7 +147,7 @@ export default function PartOneScenes({scene,local,allowed}:{scene:DemoScene;loc
  switch(scene.view){
  case "home":return <Home local={local}/>;
  case "finish":return <><Home local={local} finished/><Note>Demostración finalizada. Regreso automático al sistema habitual.</Note></>;
- case "manual":return <UserManualPanel role={scene.role} modules={allowed} permissions={initialRolePermissions[scene.role]} onClose={()=>{}}/>;
+ case "manual":return <DemoManual role={scene.role} modules={allowed} permissions={initialRolePermissions[scene.role]}/>;
  case "records":return <RecordList saved={false} local={local}/>;
  case "saved":return <RecordList saved local={local}/>;
  case "header":return <Header scene={scene} local={local}/>;
