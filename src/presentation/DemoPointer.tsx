@@ -13,7 +13,7 @@ function cueFor(scene:DemoScene,index:number,local:number,actualLocal:number):Cu
   if(writing&&scene.view!=="concentration")return pick('[data-demo-writing="true"] :is(input,select,textarea)',true,"left");
   const end=local>=scene.visualDuration-4200;
   switch(scene.view){
-    case "home":return scene.id==="welcome"?pick(".sidebar__nav",false,"left"):pick(local<6500?".pending-panel .demo-home-item":".activity-panel .activity-item",false,"left");
+    case "home":return scene.id==="welcome"?pick(".sidebar__nav",false,"left"):pick(local<6500?".pending-panel .pending-list":".activity-panel .activity-item",false,"left");
     case "manual":return pick(local<4500?".demo-header .app-header__actions svg":".user-manual__index",false,"left");
     case "records":return pick(".record-form-top .button--primary",true);
     case "header":return pick(end?".record-wizard__footer .button--primary":local<3000?".transfer-summary-grid":".demo-fields .form-field:last-child",end,"left");
@@ -32,8 +32,8 @@ function cueFor(scene:DemoScene,index:number,local:number,actualLocal:number):Cu
     case "loan-return":case "disposal-review":return pick(end?".demo-actions .button--primary":".demo-fields",end,"left");
     case "disposal-select":return pick(local<7500?".demo-record-card input":".demo-actions .button--primary",local>=4500);
     case "exports":return pick(end?".demo-actions .button--primary":".demo-fields",end,"left");
-    case "admin-users":case "admin-cadido":case "admin-permissions":case "audit":
-      return pick(local<3000?".demo-admin-tabs .is-active":".data-table",local<3000,"left");
+    case "admin-users":case "admin-assignment":case "admin-permissions":case "audit":case "admin-areas":case "admin-info":case "admin-new-cadido":case "admin-physical":case "admin-access":case "admin-tests":
+      return pick(local<3000?".admin-tabs .is-active":".data-table",local<3000,"left");
     case "finish":return pick(".demo-notice");
     default:return pick(".demo-narration");
   }
@@ -56,7 +56,7 @@ export default function DemoPointer({root,scene,index,local,actualLocal,paused}:
     const marked=modal?.querySelector("[data-demo-target=\"true\"]")??(!modal?host.querySelector("[data-demo-target=\"true\"]"):modal);
     let target=actualLocal<680&&(!scenes[index-1]||scenes[index-1].module!==scene.module||scenes[index-1].role!==scene.role)?host.querySelector(cue.selector):marked?.matches(".form-field")?(marked.querySelector("input,select,textarea")??marked):marked??host.querySelector(cue.selector);
     if(!isVisible(target)&&marked)target=marked.querySelector("input,select,textarea,button")??marked;
-    if(!isVisible(target))target=host.querySelector(".demo-narration h2");
+    if(!isVisible(target))target=host.querySelector(".demo-native-layout .button--primary:not(:disabled)")??host.querySelector(".demo-native-layout h2")??host.querySelector(".demo-narration h2");
     if(!isVisible(target)){node.style.opacity="0";return;}
     const signature=scene.id+"|"+cue.selector+"|"+cue.pulse;
     const changed=lastTarget.current!==target||lastCue.current!==signature;
@@ -77,7 +77,7 @@ export default function DemoPointer({root,scene,index,local,actualLocal,paused}:
     const y=(top+bottom)/2-viewport.top;
     node.style.transform="translate3d("+x+"px,"+y+"px,0)";
     node.style.opacity="1";
-    if(changed&&cue.pulse&&!paused&&pulse.current){
+    if(changed&&(cue.pulse||Boolean(marked))&&!paused&&pulse.current){
       pulse.current.classList.remove("is-pulsing");
       void pulse.current.offsetWidth;
       pulse.current.classList.add("is-pulsing");
