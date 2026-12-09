@@ -67,12 +67,6 @@ function Fields({fields,local}:{fields:DemoField[];local:number}) {
     </label>;
   })}</div>;
 }
-function CardRecord({title,code,checked=false,blocked=false}:{title:string;code:string;checked?:boolean;blocked?:boolean}) {
-  return <label className={"demo-record-card"+(blocked?" loan-picker-unavailable":"")+(checked?" demo-selected":"")}>
-    <input type="checkbox" checked={checked&&!blocked} disabled={blocked} readOnly/>
-    <span className="demo-record-copy"><strong>{title}</strong><small>{code}</small></span>
-    {blocked?<span className="demo-unavailable"><span className="loan-picker-unavailable__badge">No disponible</span><strong>Prestado</strong><span>Fecha prevista: 11/12/2026</span></span>:status("En archivo")}</label>;
-}
 function Content({scene,local}:{scene:DemoScene;local:number}) {
   const fields=<Fields fields={scene.fields} local={local}/>;
   if(isPartOneScene(scene))return <PartOneScenes scene={scene} local={local} allowed={allowedFor(scene.role)}/>;
