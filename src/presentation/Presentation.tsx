@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Archive, ArrowLeft, ArrowRight, Bell, BookOpenCheck, BriefcaseBusiness, Check, ChevronRight, CircleAlert, Clock3, Download, FileCheck2, Files, FolderArchive, MapPin, Pause, Play, Search, ShieldCheck, Users, X } from "lucide-react";
+import DemoPointer from "./DemoPointer";
+import { useDemoNarration } from "./useDemoNarration";
+import { Archive, ArrowLeft, ArrowRight, Bell, BookOpenCheck, BriefcaseBusiness, Check, ChevronRight, CircleAlert, Clock3, Download, FileCheck2, Files, FolderArchive, MapPin, Pause, Play, Search, ShieldCheck, Users, Volume2, VolumeX, X } from "lucide-react";
 import UserManualPanel from "../UserManualPanel";
 import LocationShelf from "../LocationShelf";
 import SystemDiagrams from "../SystemDiagrams";
@@ -201,8 +203,12 @@ function Tabs({active}:{active:string}) {
 export default function Presentation({onExit,renderSidebar}:PresentationProps) {
   const [elapsed,setElapsed]=useState(0);
   const [paused,setPaused]=useState(false);
+  const [muted,setMuted]=useState(false);
+  const [voiceRetry,setVoiceRetry]=useState(0);
   const frame=frameAt(elapsed);
-  const {scene,index,local,finished}=frame;
+  const {scene,index,local,actualLocal,finished}=frame;
+  const audio=useDemoNarration(scene,paused,muted,finished,voiceRetry);
+  const demoRoot=useRef<HTMLDivElement>(null);
   const scroller=useRef<HTMLDivElement>(null);
   const ended=useRef(false);
   const onExitRef=useRef(onExit);
@@ -241,13 +247,13 @@ export default function Presentation({onExit,renderSidebar}:PresentationProps) {
   useEffect(()=>{
     if(manualScroll)scroller.current?.scrollBy({top:260,behavior:"smooth"});
   },[manualScroll,index]);
-  const revealResult=scene.fields.length>0&&local>=scene.duration-3500;
+  const revealResult=scene.fields.length>0&&local>=scene.visualDuration-3500;
   useEffect(()=>{
     if(revealResult)scroller.current?.scrollTo({top:scroller.current.scrollHeight,behavior:"smooth"});
   },[revealResult,index]);
   const jump=(next:number)=>{ended.current=false;setElapsed(offsets[Math.max(0,Math.min(scenes.length-1,next))]);};
   const time=(ms:number)=>{const seconds=Math.max(0,Math.ceil(ms/1000));return Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0");};
-  return <div className="semarnat-demo" data-demo-focus={scene.focus} aria-label="Demostración automática">
+  return <div ref={demoRoot} className="semarnat-demo" data-demo-focus={scene.focus} aria-label="Demostración automática">
     <div className="app-shell demo-shell" inert>
       {renderSidebar(scene.module,allowedFor(scene.role))}
       <div className="app-main demo-main">
@@ -257,11 +263,13 @@ export default function Presentation({onExit,renderSidebar}:PresentationProps) {
         <div className="demo-scroll" ref={scroller}><main className="workspace demo-workspace" key={scene.id}><Content scene={scene} local={local}/></main></div>
       </div>
     </div>
+    <DemoPointer root={demoRoot} scene={scene} index={index} local={local} actualLocal={actualLocal} paused={paused}/>
     <footer className="demo-player"><div className="demo-progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(elapsed/totalDuration*100)}><span style={{width:(elapsed/totalDuration*100)+"%"}}/></div>
-      <div className="demo-player-row"><span className="demo-local-label"><ShieldCheck size={16}/> Simulación local · sin guardar</span><div className="demo-controls">
+      <div className="demo-player-row"><span className="demo-local-label"><ShieldCheck size={16}/> Simulación local · sin guardar{!muted&&(audio==="error"||audio==="unavailable")&&<span className="demo-audio-warning" role="status">Audio no disponible; usa el botón de sonido.</span>}</span><div className="demo-controls">
         <button type="button" aria-label="Etapa anterior" onClick={()=>jump(index-1)} disabled={index===0}><ArrowLeft size={18}/></button>
         <button type="button" aria-label={paused?"Reanudar":"Pausar"} onClick={()=>setPaused(value=>!value)}>{paused?<Play size={19}/>:<Pause size={19}/>}</button>
         <button type="button" aria-label="Etapa siguiente" onClick={()=>jump(index+1)} disabled={index===scenes.length-1}><ArrowRight size={18}/></button>
+        <button type="button" aria-label={muted?"Activar narración":audio==="error"||audio==="unavailable"?"Reintentar narración":"Silenciar narración"} title={muted?"Activar narración":audio==="error"||audio==="unavailable"?"Audio no disponible; pulsa para reintentar":"Silenciar narración"} onClick={()=>{if(!muted&&(audio==="error"||audio==="unavailable"))setVoiceRetry(value=>value+1);else setMuted(value=>!value);}}>{muted||audio==="error"||audio==="unavailable"?<VolumeX size={18}/>:<Volume2 size={18}/>}</button>
         <span>{time(elapsed)} / {time(totalDuration)}</span>
       </div><button type="button" className="demo-exit" onClick={onExit}><X size={17}/> Salir (Esc)</button></div>
     </footer>

@@ -73,3 +73,12 @@
 .semarnat-demo .demo-sheet-scroll .demo-writing { outline-offset:0; }
 .semarnat-demo .demo-sheet-scroll .tramite-sheet__row:has(.demo-writing) .form-field:not(.demo-writing) { opacity:.7; }
 .semarnat-demo .demo-zone .record-wizard__content { min-width:0; }
+
+/* Puntero y audio exclusivos de la reproducción, sin interacción real. */
+.semarnat-demo .demo-pointer { position:absolute; top:0; left:0; z-index:55; pointer-events:none; opacity:0; transform:translate3d(0,0,0); transition:transform 240ms cubic-bezier(.25,.7,.3,1),opacity 100ms linear; will-change:transform; }
+.semarnat-demo .demo-pointer svg { position:relative; display:block; filter:drop-shadow(1px 2px 2px #092d2780); }
+.semarnat-demo .demo-pointer-pulse { position:absolute; top:-13px; left:-13px; width:30px; height:30px; border:2px solid #b18c37; border-radius:50%; background:#e6d19445; opacity:0; }
+.semarnat-demo .demo-pointer-pulse.is-pulsing { animation:semarnatDemoPointerPulse .65s ease-out; }
+.semarnat-demo .demo-audio-warning { color:#f5db99; font-size:10px; }
+@keyframes semarnatDemoPointerPulse { 0%{opacity:.95;transform:scale(.7)} 100%{opacity:0;transform:scale(1.85)} }
+@media(max-width:600px) { .semarnat-demo .demo-player-row { flex-wrap:wrap; } .semarnat-demo .demo-controls { gap:5px; } }

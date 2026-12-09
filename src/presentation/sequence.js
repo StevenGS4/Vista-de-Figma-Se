@@ -12,7 +12,7 @@ const personal = "Personal de área";
 const lead = "Encargado de área";
 const loans = "Encargado de préstamos / Control archivístico";
 const admin = "Administrador / Coordinador";
-export const scenes = [
+const visualScenes = [
   s("welcome","inicio","home",12,"Bienvenidos al sistema de Control Archivístico","SEMARNAT Nayarit · Un entorno para registrar, localizar, transferir y controlar la documentación institucional.",admin,[],"menu"),
   s("home","inicio","home",12,"Toda la actividad, en un solo lugar","Inicio reúne los pendientes operativos y los últimos movimientos. Los módulos visibles dependen del rol autorizado."),
   s("manual","inicio","manual",16,"Ayuda integrada","El manual de usuario explica los procesos según el rol; el sistema también dispone de recorridos guiados.",admin,[],"manual"),
@@ -43,13 +43,139 @@ export const scenes = [
   s("schema","administracion","schema",20,"Arquitectura y almacenamiento","React y TypeScript en la interfaz; Node.js y Express en la API; MySQL organiza datos mediante claves, relaciones, vistas y procedimientos. Los triggers protegen la integridad. La demostración no ejecuta SQL."),
   s("finish","inicio","finish",12,"Gracias por su atención","El ciclo documental integra facilidad de uso, seguridad, validación, trazabilidad y control archivístico. Al concluir desaparecen los datos de ejemplo.")
 ];
+// Se conservan las marcas visuales originales. El reloj de reproducción recorre
+// cada etapa a la velocidad necesaria para completar el guion en 3:30.
+const fastScript = {
+  "welcome": {
+    "duration": 7000,
+    "caption": "Bienvenidos al sistema de control archivístico de Semarnat Nayarit. Conozcamos el ciclo documental."
+  },
+  "home": {
+    "duration": 6000,
+    "caption": "En Inicio consultamos los pendientes y movimientos recientes de cada usuario."
+  },
+  "manual": {
+    "duration": 6000,
+    "caption": "El manual y los recorridos guiados facilitan el uso según el rol."
+  },
+  "records": {
+    "duration": 5000,
+    "caption": "En Trámite, cada área registra y consulta sus propios inventarios."
+  },
+  "header": {
+    "duration": 9000,
+    "caption": "Seleccionamos la sección y la serie autorizadas. El catálogo proporciona los datos institucionales y las vigencias."
+  },
+  "capture": {
+    "duration": 13000,
+    "caption": "Capturamos el número, el asunto y las fechas del expediente. La clave, los valores documentales y los plazos se determinan según el CADIDO."
+  },
+  "validation": {
+    "duration": 8000,
+    "caption": "Las validaciones evitan fechas inválidas, cierres anteriores a la apertura e inventarios duplicados por área y serie."
+  },
+  "saved": {
+    "duration": 5000,
+    "caption": "El inventario queda registrado con su clasificación y vigencia documental."
+  },
+  "transfer-origin": {
+    "duration": 6000,
+    "caption": "Para transferir, elegimos el inventario cuya vigencia en Trámite ya concluyó."
+  },
+  "transfer-select": {
+    "duration": 6000,
+    "caption": "Seleccionamos únicamente los expedientes cerrados que cumplen los requisitos de transferencia."
+  },
+  "transfer-preview": {
+    "duration": 7000,
+    "caption": "Revisamos la relación documental y enviamos la solicitud al encargado del área."
+  },
+  "area-approve": {
+    "duration": 6000,
+    "caption": "El encargado coteja la documentación y registra su visto bueno."
+  },
+  "admin-review": {
+    "duration": 7000,
+    "caption": "Administración revisa y acepta la transferencia. Todavía falta confirmar la recepción física."
+  },
+  "reception": {
+    "duration": 10000,
+    "caption": "Al recibir los expedientes, registramos su ubicación exacta: sala, estante, nivel, sección y caja."
+  },
+  "concentration": {
+    "duration": 7000,
+    "caption": "En Concentración buscamos expedientes por su clasificación y consultamos su disponibilidad y ubicación."
+  },
+  "shelf": {
+    "duration": 6000,
+    "caption": "El croquis señala el lugar exacto para localizar el expediente físico."
+  },
+  "loan-select": {
+    "duration": 8000,
+    "caption": "Los expedientes disponibles pueden prestarse. Los que ya están prestados aparecen bloqueados en rojo."
+  },
+  "loan-form": {
+    "duration": 11000,
+    "caption": "Registramos al solicitante, las personas responsables y la fecha prevista de devolución. Después confirmamos la entrega física."
+  },
+  "loan-active": {
+    "duration": 6000,
+    "caption": "El préstamo activo impide que se vuelva a prestar el mismo expediente."
+  },
+  "loan-return": {
+    "duration": 8000,
+    "caption": "Al devolverlo, registramos su condición y observaciones. El historial se conserva y recupera su disponibilidad."
+  },
+  "disposal-select": {
+    "duration": 7000,
+    "caption": "Para la baja, seleccionamos otro expediente histórico cuya vigencia documental ya concluyó."
+  },
+  "disposal-review": {
+    "duration": 8000,
+    "caption": "La propuesta bloquea nuevos préstamos. Solo con el dictamen correspondiente se registra la resolución definitiva."
+  },
+  "exports": {
+    "duration": 7000,
+    "caption": "Generamos inventarios y reportes Excel filtrados por área, sección, serie y periodo."
+  },
+  "admin-users": {
+    "duration": 6000,
+    "caption": "Administración gestiona usuarios, estados de cuenta y accesos institucionales."
+  },
+  "admin-cadido": {
+    "duration": 6000,
+    "caption": "El catálogo autorizado establece las series, valores documentales y plazos de conservación."
+  },
+  "admin-permissions": {
+    "duration": 7000,
+    "caption": "Los cuatro roles tienen permisos diferenciados, con controles de autorización también en el servidor."
+  },
+  "audit": {
+    "duration": 6000,
+    "caption": "La bitácora conserva los movimientos y permite dar seguimiento a las operaciones."
+  },
+  "schema": {
+    "duration": 10000,
+    "caption": "React y TypeScript forman la interfaz; Node y Express, el servidor. MySQL protege la integridad mediante relaciones, triggers y procedimientos."
+  },
+  "finish": {
+    "duration": 6000,
+    "caption": "Así integramos seguridad, facilidad de uso y control documental. Gracias por su atención."
+  }
+};
+export const scenes = visualScenes.map(scene => ({
+  ...scene, visualDuration:scene.duration, ...fastScript[scene.id]
+}));
 export const totalDuration = scenes.reduce((sum,scene) => sum+scene.duration,0);
 export const offsets = scenes.map((_,i) => scenes.slice(0,i).reduce((sum,scene)=>sum+scene.duration,0));
 export function frameAt(elapsed) {
   const safe = Math.max(0,Math.min(totalDuration,elapsed));
   const found = offsets.findIndex((start,i)=>safe < start + scenes[i].duration);
   const index = found < 0 ? scenes.length-1 : found;
-  return { index, scene:scenes[index], local:safe-offsets[index], finished:safe>=totalDuration };
+  const scene = scenes[index];
+  const actualLocal = safe-offsets[index];
+  const local = Math.min(scene.visualDuration,actualLocal*scene.visualDuration/scene.duration);
+  return { index, scene, local, actualLocal, finished:safe>=totalDuration };
 }
 export function fieldValue(field, local) {
   if (local < field.at) return "";
