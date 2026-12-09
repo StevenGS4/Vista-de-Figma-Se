@@ -22,27 +22,27 @@
   font-size: 11px;
   line-height: 1.45;
 }
-.admin-information-access .admin-information-access__table {
+.admin-module .admin-information-access .admin-information-access__table {
   width: 100%;
   table-layout: fixed;
 }
-.admin-information-access .admin-information-access__table :is(th, td) {
+.admin-module .admin-information-access .admin-information-access__table :is(th, td) {
   height: auto;
   padding: 9px 12px;
   vertical-align: middle;
   line-height: 1.45;
 }
-.admin-information-access .admin-information-access__table th {
+.admin-module .admin-information-access .admin-information-access__table th {
   font-size: 10px;
 }
-.admin-information-access .admin-information-access__table td {
+.admin-module .admin-information-access .admin-information-access__table td {
   font-size: 12px;
 }
-.admin-information-access .admin-information-access__table th:nth-child(1) { width: 34%; }
-.admin-information-access .admin-information-access__table th:nth-child(2) { width: 25%; }
-.admin-information-access .admin-information-access__table th:nth-child(3) { width: 21%; }
-.admin-information-access .admin-information-access__table th:nth-child(4) { width: 20%; }
-.admin-information-access .admin-information-access__table :is(th,td):last-child {
+.admin-module .admin-information-access .admin-information-access__table th:nth-child(1) { width: 34%; }
+.admin-module .admin-information-access .admin-information-access__table th:nth-child(2) { width: 25%; }
+.admin-module .admin-information-access .admin-information-access__table th:nth-child(3) { width: 21%; }
+.admin-module .admin-information-access .admin-information-access__table th:nth-child(4) { width: 20%; }
+.admin-module .admin-information-access .admin-information-access__table :is(th,td):last-child {
   text-align: right;
 }
 .admin-information-access .admin-information-access__email {
@@ -57,12 +57,12 @@
   border: 1px solid transparent;
   max-width: 100%;
 }
-.admin-information-access .admin-information-access__status.is-blocked {
+.admin-module .admin-information-access .admin-information-access__table .profile-status.admin-information-access__status.is-blocked {
   background: var(--work-error, #f4e2e5);
   color: var(--work-error-fg, #872940);
   border-color: color-mix(in srgb, currentColor 25%, transparent);
 }
-.admin-information-access .admin-information-access__status.is-unrestricted {
+.admin-module .admin-information-access .admin-information-access__table .profile-status.admin-information-access__status.is-unrestricted {
   background: var(--work-active, #e2eee6);
   color: var(--work-link, #235b4e);
   border-color: color-mix(in srgb, currentColor 20%, transparent);
@@ -77,20 +77,20 @@
   border-radius: 7px;
 }
 .admin-information-access .admin-information-access__action svg { flex: none; }
-.admin-information-access .admin-information-access__action.is-blocking {
+.admin-module .admin-information-access .admin-information-access__table .button.admin-information-access__action.is-blocking {
   color: var(--work-error-fg, #872940);
   background: var(--work-panel, var(--white, #faf9f6));
   border-color: color-mix(in srgb, currentColor 38%, transparent);
 }
-.admin-information-access .admin-information-access__action.is-blocking:hover:not(:disabled) {
+.admin-module .admin-information-access .admin-information-access__table .button.admin-information-access__action.is-blocking:hover:not(:disabled) {
   background: var(--work-error, #f4e2e5);
 }
-.admin-information-access .admin-information-access__action.is-restoring {
+.admin-module .admin-information-access .admin-information-access__table .button.admin-information-access__action.is-restoring {
   color: var(--work-link, #235b4e);
   background: var(--work-active, #e2eee6);
   border-color: color-mix(in srgb, currentColor 38%, transparent);
 }
-.admin-information-access .admin-information-access__action.is-restoring:hover:not(:disabled) {
+.admin-module .admin-information-access .admin-information-access__table .button.admin-information-access__action.is-restoring:hover:not(:disabled) {
   background: color-mix(in srgb, var(--work-active, #e2eee6) 88%, currentColor);
 }
 .admin-information-access .admin-information-access__action:focus-visible {
@@ -153,17 +153,17 @@
 .archive-confirm-dialog:has(> .admin-information-access__confirm-details.is-restoring) {
   border-top-color: var(--work-link, #235b4e);
 }
-.archive-confirm-dialog:has(> .admin-information-access__confirm-details.is-restoring) .archive-confirm-dialog__icon {
+body .archive-confirm-overlay .archive-confirm-dialog:has(> p.admin-information-access__confirm-details.is-restoring) .archive-confirm-dialog__icon {
   background: var(--work-active, #e2eee6);
   color: var(--work-link, #235b4e);
 }
-.archive-confirm-dialog:has(> .admin-information-access__confirm-details.is-blocking) .archive-confirm-dialog__icon {
+body .archive-confirm-overlay .archive-confirm-dialog:has(> p.admin-information-access__confirm-details.is-blocking) .archive-confirm-dialog__icon {
   background: var(--work-error, #f4e2e5);
   color: var(--work-error-fg, #872940);
 }
 @media (max-width: 650px) {
-  .admin-information-access .admin-information-access__table :is(th,td) { padding: 7px 6px; }
-  .admin-information-access .admin-information-access__table { min-width: 500px; }
+  .admin-module .admin-information-access .admin-information-access__table :is(th,td) { padding: 7px 6px; }
+  .admin-module .admin-information-access .admin-information-access__table { min-width: 500px; }
   .admin-information-access .admin-information-access__users > .table-scroll { overflow-x: auto; }
   .archive-confirm-dialog:has(> .admin-information-access__confirm-details) { padding: 16px; }
 }
