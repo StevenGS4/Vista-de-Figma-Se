@@ -85,56 +85,56 @@ const visualScenes = [
 // Se conservan las marcas visuales originales. El reloj de reproducción recorre
 // cada etapa a la velocidad necesaria para completar el guion con tiempo suficiente para las acciones.
 const fastScript = {
-  "header-search": {"duration":6000,"caption":"Busca expedientes autorizados por folio, código CADIDO o asunto."},
+  "header-search": {"duration":6000,"caption":"La búsqueda global agiliza la localización de expedientes autorizados por folio, CADIDO o asunto."},
   "header-bell": {"duration":5000,"caption":"La campana muestra avisos pendientes y permite abrirlos directamente."},
   "header-profile": {"duration":5000,"caption":"Aquí consultamos el rol activo y las opciones personales de la cuenta."},
   "header-notices": {"duration":5000,"caption":"Consulta los avisos pendientes y revisados, con filtros de fecha y lectura."},
   "header-pending": {"duration":5000,"caption":"Reúne las tareas asignadas y los préstamos que requieren devolución."},
   "header-loans": {"duration":6000,"caption":"Consulta tus préstamos por devolver y devueltos, con sus expedientes y detalles."},
-  "header-settings": {"duration":9000,"caption":"Personaliza idioma, fondo claro u oscuro, tamaño de lectura, brillo, luz suave y animaciones."},
+  "header-settings": {"duration":9000,"caption":"El idioma, fondo, tamaño de lectura, brillo, luz suave y animaciones permiten adaptar el espacio a cada usuario."},
   "header-password": {"duration":5000,"caption":"Actualiza tu contraseña con la actual, una nueva y su confirmación."},
   "header-logout": {"duration":3000,"caption":"Esta opción finaliza el acceso de forma segura."},
   "header-collapse": {"duration":5000,"caption":"Contrae el menú lateral para ampliar el espacio de trabajo."},
-  "export-types": {"duration":7000,"caption":"El módulo permite consultar inventarios de Trámite, Concentración y guías documentales. Las exportaciones no modifican los expedientes."},
+  "export-types": {"duration":7000,"caption":"Trámite, Concentración y guías cubren distintas consultas y exportaciones, sin alterar los expedientes originales."},
   "exports": {"duration":10000,"caption":"Elegimos sección y serie, filtramos por área y usuario, y como administrador podemos incluir la ubicación física."},
-  "export-preview": {"duration":9000,"caption":"La vista previa conserva el encabezado institucional, las columnas archivísticas y los datos de Concentración. Desde aquí se descarga el Excel."},
+  "export-preview": {"duration":9000,"caption":"El Excel reutiliza datos registrados y encabezados institucionales, con las columnas archivísticas correspondientes, sin volver a capturarlos."},
   "export-tramite": {"duration":10000,"caption":"Los inventarios activos también se consultan por serie, año de la clave y periodo de apertura. Mostramos otro expediente que permanece en Trámite."},
   "guide-config": {"duration":8000,"caption":"La guía agrupa secciones y series por tipo de archivo, edición y filtros. Resume fechas extremas y cantidades."},
   "guide-preview": {"duration":8000,"caption":"La guía reúne totales por serie, ubicación topográfica y espacios de firma. Puede descargarse en Excel."},
   "admin-users": {"duration":8000,"caption":"Administración consulta las cuentas, sus roles, métodos de acceso y estados de conexión, y puede registrar o editar usuarios."},
-  "admin-user-form": {"duration":14000,"caption":"Capturamos identificación, área y credenciales temporales. Asignamos los roles autorizados. Google es opcional y requiere autorización individual."},
+  "admin-user-form": {"duration":13000,"caption":"Capturamos identidad, área y credenciales temporales. Los roles delimitan responsabilidades y Google solo se habilita mediante autorización individual."},
   "admin-user-detail": {"duration":9000,"caption":"La actividad de sesión muestra periodos observados, no mide productividad. El administrador puede consultar la cuenta y sus permisos."},
   "admin-reset": {"duration":9000,"caption":"En Editar usuario se puede restablecer la contraseña sin conocer la anterior. Al guardar, se revocan las sesiones y se exige cambiar la temporal."},
   "admin-areas": {"duration":8000,"caption":"El catálogo administra áreas activas, responsables y asignación de códigos. El encargado debe ser una persona autorizada."},
-  "admin-cadido": {"duration":9000,"caption":"Las series se autorizan por área y edición. Deshabilitar una asignación impide nuevas capturas, sin eliminar registros históricos."},
-  "admin-info": {"duration":8000,"caption":"La unidad administrativa, fondo, domicilio y hoja inicial se utilizan en los nuevos inventarios de Trámite."},
-  "admin-new-cadido": {"duration":10000,"caption":"Las ediciones conservan sus series e históricos. Una edición se puede preparar manualmente o importar desde una plantilla Excel, sin desactivar la última edición activa."},
-  "admin-permissions": {"duration":9000,"caption":"La matriz configura los módulos y acciones visibles por rol. El servidor conserva sus controles de acceso; el permiso administrativo esencial está protegido."},
-  "audit": {"duration":11000,"caption":"El seguimiento permite consultar inventarios, expedientes, transferencias y bitácora por usuario. Es una consulta de solo lectura."},
+  "admin-cadido": {"duration":9000,"caption":"Las series se autorizan por área y edición. Deshabilitar nuevas capturas conserva las relaciones y registros históricos."},
+  "admin-info": {"duration":8000,"caption":"Los inventarios reutilizan unidad administrativa, fondo, domicilio y hoja inicial desde una configuración central, evitando repetir esos datos."},
+  "admin-new-cadido": {"duration":9000,"caption":"Las ediciones conservan series e históricos. Se preparan manualmente o con Excel y se protege la última edición activa."},
+  "admin-permissions": {"duration":9000,"caption":"La organización por módulos y roles separa responsabilidades. El servidor verifica accesos y protege el permiso administrativo esencial."},
+  "audit": {"duration":10000,"caption":"La bitácora relaciona usuarios, inventarios, expedientes y transferencias. Permite verificar los movimientos sin modificar los registros."},
   "area-control": {"duration":7000,"caption":"El encargado consulta únicamente el personal y movimientos de su área, sin modificar sus expedientes."},
-  "admin-access": {"duration":9000,"caption":"Administración puede bloquear el acceso de una persona a un expediente concreto o restaurar su acceso habitual, según los permisos que ya posee."},
-  "admin-physical": {"duration":10000,"caption":"El croquis configura salas, estantes, niveles y secciones. Antes de retirar una ubicación, se revisan los expedientes que contiene y su destino."},
-  "concentration": {"duration":10000,"caption":"En Concentración buscamos por sección, serie y expediente. Desplegamos la clasificación y consultamos la disponibilidad."},
-  "shelf": {"duration":11000,"caption":"La ficha conserva identificación, clasificación, vigencias, transferencia y recepción. El croquis señala el estante, nivel y sección."},
+  "admin-access": {"duration":9000,"caption":"Las restricciones individuales protegen la consulta de expedientes. Restaurar un acceso no concede permisos adicionales."},
+  "admin-physical": {"duration":9000,"caption":"El croquis organiza salas, estantes, niveles y secciones. Antes de retirar una ubicación se revisan sus expedientes y destino."},
+  "concentration": {"duration":10000,"caption":"La consulta por sección, serie y expediente agiliza la localización y permite verificar la disponibilidad sin recapturar información."},
+  "shelf": {"duration":10000,"caption":"La ficha reúne clasificación, vigencias, transferencia y recepción. El croquis indica estante, nivel y sección para localizar el expediente."},
   "concentration-location": {"duration":9000,"caption":"Administración puede actualizar la ubicación de un expediente disponible sin modificar su etapa ni disponibilidad."},
   "concentration-data": {"duration":8000,"caption":"También se completan las condiciones de acceso, tradición documental y casillas topográficas del formato."},
   "loan-tray": {"duration":6000,"caption":"La bandeja organiza los préstamos activos, próximos a vencer, vencidos, no entregados y devueltos."},
-  "loan-select": {"duration":11000,"caption":"Desplegamos la serie. Los préstamos activos y los expedientes con datos incompletos aparecen en rojo y no pueden elegirse."},
-  "loan-form": {"duration":15000,"caption":"Consultamos la ubicación, elegimos área y solicitante. La autorización corresponde a la sesión actual. Revisamos y confirmamos la entrega física dentro del horario permitido."},
-  "loan-active": {"duration":9000,"caption":"El expediente pasa a Prestado, pero permanece en Concentración. El seguimiento permite consultar responsables y descargar el recibo."},
-  "loan-return": {"duration":12000,"caption":"Registramos la condición física de cada expediente recibido. Si hay incidencias, deben describirse. Una devolución parcial conserva los pendientes como prestados."},
+  "loan-select": {"duration":11000,"caption":"Los préstamos activos y los expedientes con datos incompletos aparecen bloqueados en rojo; así se previenen selecciones indebidas."},
+  "loan-form": {"duration":14000,"caption":"Elegimos área y solicitante, consultamos ubicación y responsables. La sesión autoriza la operación; confirmamos la entrega dentro del horario permitido."},
+  "loan-active": {"duration":9000,"caption":"El expediente cambia a Prestado sin alterar su etapa en Concentración. Se conservan responsables, recibo y seguimiento coherentes."},
+  "loan-return": {"duration":11000,"caption":"Registramos condición física e incidencias. Una devolución parcial mantiene los pendientes prestados, conservando la consistencia del estado."},
   "loan-history": {"duration":7000,"caption":"Al confirmar la devolución completa, recupera su disponibilidad. El historial conserva los movimientos de entrega y devolución."},
   "loan-overdue": {"duration":11000,"caption":"Otro préstamo vencido sigue activo. Podemos emitir un reporte por tardanza. Después de quince días sin devolución queda como No entregado."},
   "loan-reports": {"duration":7000,"caption":"Los reportes permiten consultar los expedientes pendientes y las incidencias notificadas al solicitante."},
-  "loan-summary": {"duration":7000,"caption":"El concentrado reúne los expedientes prestados y permite exportar el resultado filtrado a Excel."},
+  "loan-summary": {"duration":7000,"caption":"El concentrado reúne expedientes prestados y exporta resultados filtrados a Excel, evitando elaborar reportes manualmente."},
   "loan-requester": {"duration":9000,"caption":"Por solicitante se consultan devoluciones, incidencias y antecedentes de no entrega, con filtros por periodo y estado."},
   "disposal-tray": {"duration":7000,"caption":"Bajas permite consultar expedientes disponibles y propuestas. Para el ejemplo elegimos un expediente histórico con vigencia concluida."},
   "disposal-select": {"duration":9000,"caption":"Desplegamos la serie documental y seleccionamos expedientes de una sola área que estén disponibles en Concentración."},
-  "disposal-preview": {"duration":9000,"caption":"Revisamos el listado destinado a Oficina Central. Al registrar la propuesta, los expedientes quedan reservados y no admiten nuevos préstamos."},
-  "disposal-review": {"duration":12000,"caption":"Administración registra el resultado del dictamen recibido, su folio y fecha. Confirma expresamente si autoriza la baja o si no procede."},
-  "disposal-history": {"duration":8000,"caption":"La baja definitiva permanece en el historial. Si no procede, se libera la reserva y el expediente puede volver a Concentración."},
+  "disposal-preview": {"duration":9000,"caption":"Revisamos el listado para Oficina Central. La propuesta reserva los expedientes e impide nuevos préstamos hasta su resolución."},
+  "disposal-review": {"duration":11000,"caption":"Administración registra dictamen recibido, folio y fecha. La baja o el no procede requieren confirmación, respetando las autorizaciones del proceso."},
+  "disposal-history": {"duration":8000,"caption":"La baja definitiva conserva su historial. Si no procede, se libera la reserva y el expediente puede volver a Concentración."},
   "disposal-archive": {"duration":7000,"caption":"El historial de bajas conserva las fichas por sección y serie, con opción de descargar el listado."},
-  "transfer-tracking": {"duration":9000,"caption":"El seguimiento muestra las etapas completadas y conserva la relación documental, el dictamen y las evidencias de la transferencia."},
+  "transfer-tracking": {"duration":8000,"caption":"La relación, dictamen y evidencias permanecen vinculados a la solicitud; así podemos reconstruir su seguimiento."},
   "transfer-tray": {"duration":6000,"caption":"La bandeja reúne las solicitudes pendientes, observadas y aceptadas."},
   "office": {"duration":9000,"caption":"Con el dictamen favorable, el encargado adjunta el oficio y los formatos por serie, firmados y sellados."},
   "signed": {"duration":8000,"caption":"Administración coteja, firma y sella la evidencia de entrega. Sin ella no puede registrarse la recepción."},
@@ -144,31 +144,31 @@ const fastScript = {
   },
   "home": {
     "duration": 7000,
-    "caption": "En Inicio encontramos los pendientes operativos por fecha y los últimos cinco movimientos de la bitácora."
+    "caption": "Inicio concentra los pendientes por fecha y los últimos cinco movimientos, para localizar las tareas sin recorrer cada módulo."
   },
   "manual": {
     "duration": 7000,
-    "caption": "El manual y los recorridos guiados explican los procesos de acuerdo con el rol autorizado."
+    "caption": "El manual y los recorridos guiados facilitan el aprendizaje y la navegación según el rol autorizado."
   },
   "records": {
     "duration": 5000,
-    "caption": "En Trámite, cada área registra y consulta sus propios inventarios."
+    "caption": "Cada área registra y consulta sus inventarios en Trámite, con responsabilidades claramente separadas."
   },
   "header": {
     "duration": 10000,
-    "caption": "Los datos del área son automáticos. Elegimos una sección y una serie asignadas del catálogo autorizado."
+    "caption": "Los datos institucionales se reutilizan desde el catálogo. Elegimos sección y serie autorizadas, evitando repetir el encabezado en cada expediente."
   },
   "capture": {
-    "duration": 16000,
-    "caption": "Capturamos el año, número, asunto, fechas y soporte. La clave, los valores y vigencias se calculan automáticamente. Indicamos acceso, tradición documental y observaciones."
+    "duration": 15000,
+    "caption": "Capturamos año, número, asunto, fechas y soporte. La clave, valores y vigencias se calculan automáticamente, reduciendo la recaptura. Indicamos acceso, tradición y observaciones."
   },
   "validation": {
     "duration": 9000,
-    "caption": "La apertura no puede ser futura ni el cierre anterior a ella. También se impiden inventarios activos duplicados por área y serie."
+    "caption": "Se previenen fechas inválidas, aperturas futuras, cierres anteriores a la apertura e inventarios activos duplicados por área y serie."
   },
   "saved": {
     "duration": 6000,
-    "caption": "El inventario se agrupa por sección y serie. Podemos desplegar sus expedientes y consultarlos."
+    "caption": "Los expedientes quedan asociados a su inventario, sección y serie, sin duplicar sus datos generales."
   },
   "transfer-origin": {
     "duration": 8000,
@@ -176,7 +176,7 @@ const fastScript = {
   },
   "transfer-select": {
     "duration": 8000,
-    "caption": "Marcamos los expedientes elegibles. Los incluidos en solicitudes activas quedan excluidos de una nueva transferencia."
+    "caption": "Solo elegimos expedientes elegibles; los incluidos en solicitudes activas quedan excluidos para evitar transferencias duplicadas."
   },
   "transfer-preview": {
     "duration": 9000,
@@ -184,19 +184,19 @@ const fastScript = {
   },
   "area-approve": {
     "duration": 7000,
-    "caption": "El encargado del área verifica la solicitud. Puede dar su visto bueno o devolverla con observaciones."
+    "caption": "El encargado coteja, da visto bueno o devuelve con observaciones, respetando la responsabilidad asignada."
   },
   "admin-review": {
     "duration": 10000,
-    "caption": "Administración captura el fundamento y emite el dictamen favorable. Se autoriza el traslado, pero aún no cambia la etapa archivística."
+    "caption": "Administración fundamenta el dictamen favorable y autoriza el traslado. La etapa archivística permanece en Trámite hasta la recepción."
   },
   "reception": {
-    "duration": 13000,
-    "caption": "Se selecciona el grupo, se cotejan los documentos y se registra la recepción y ubicación. La caja de Trámite se conserva. Solo entonces ingresan a Concentración."
+    "duration": 12000,
+    "caption": "Se coteja la documentación, registra la recepción y ubicación, y conserva la caja original. Solo entonces ingresan a Concentración, respetando el proceso archivístico."
   },
   "finish": {
-    "duration": 6000,
-    "caption": "Así integramos seguridad, facilidad de uso y control documental. Gracias por su atención."
+    "duration": 17000,
+    "caption": "El Sistema de Control Archivístico integra una interfaz de fácil uso, controles de seguridad, validaciones preventivas y una estructura organizada de información. Sus módulos atienden los requerimientos institucionales y respetan cada etapa del ciclo documental, desde el registro hasta la disposición final. Gracias por su atención."
   }
 };
 export const scenes = visualScenes.map(scene => ({
