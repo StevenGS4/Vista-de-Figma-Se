@@ -52,7 +52,8 @@ export default function DemoPointer({root,scene,index,local,actualLocal,paused}:
     const host=root.current,node=cursor.current;
     if(!host||!node)return;
     const cue=cueFor(scene,index,local,actualLocal);
-    let target=host.querySelector("[data-demo-target=\"true\"]") ?? host.querySelector(cue.selector);
+    const marked=host.querySelector("[data-demo-target=\"true\"]");
+    let target=marked?.matches(".form-field")?(marked.querySelector("input,select,textarea")??marked):marked??host.querySelector(cue.selector);
     if(!isVisible(target))target=host.querySelector(".demo-narration h2");
     if(!isVisible(target)){node.style.opacity="0";return;}
     const signature=scene.id+"|"+cue.selector+"|"+cue.pulse;

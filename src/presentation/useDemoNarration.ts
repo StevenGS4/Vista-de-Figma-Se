@@ -70,7 +70,10 @@ export function useDemoNarration(scene:DemoScene,paused:boolean,muted:boolean,fi
     if(queued&&!done){synth.cancel();synth.resume();}
   };
  },[scene,muted,finished,retry]);
- useEffect(()=>{if(!paused)syncRef.current();else syncRef.current();},[paused]);
+ useEffect(()=>{
+  const timer=window.setTimeout(()=>syncRef.current(),80);
+  return ()=>window.clearTimeout(timer);
+ },[paused]);
  const canAdvance=(id:string)=>muted||finished||(completion.current.id===id&&completion.current.retry===retry&&performance.now()>=completion.current.release);
  return {state,canAdvance};
 }

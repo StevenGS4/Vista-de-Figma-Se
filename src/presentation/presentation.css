@@ -8,7 +8,7 @@
 .semarnat-demo .demo-main { margin:0; min-width:0; min-height:0; height:100%; display:grid; grid-template-rows:auto auto minmax(0,1fr); overflow:hidden; }
 .semarnat-demo .demo-header { position:relative; top:auto; min-height:60px; height:auto; padding:10px 20px; }
 .semarnat-demo .demo-scroll { overflow:auto; overscroll-behavior:contain; min-height:0; scroll-padding:16px; }
-.semarnat-demo .demo-workspace { padding:18px 24px 28px; max-width:none; min-width:0; display:grid; gap:14px; animation:semarnatDemoAppear .42s ease-out both; }
+.semarnat-demo .demo-workspace:not(.demo-native-layout) { padding:18px 24px 28px; max-width:none; min-width:0; display:grid; gap:14px; animation:semarnatDemoAppear .42s ease-out both; }
 .semarnat-demo .demo-narration { padding:12px 24px 14px; border-bottom:1px solid #c8d6cf; border-left:4px solid #a57f2c; background:#f7faf6; animation:semarnatDemoAppear .36s ease-out both; }
 .semarnat-demo .demo-narration > span { color:#61776b; font-size:10px; font-weight:700; letter-spacing:.11em; }
 .semarnat-demo .demo-narration h2 { font-size:clamp(19px,2.1vw,30px); line-height:1.18; color:#063d36; font-weight:750; margin:3px 0 5px; }
@@ -58,7 +58,7 @@
 @keyframes semarnatDemoAppear { from{opacity:.1;transform:translateY(5px)} to{opacity:1;transform:translateY(0)} }
 @media(max-width:900px) {
   .semarnat-demo .demo-shell { grid-template-columns:190px minmax(0,1fr); }
-  .semarnat-demo .demo-workspace { padding:12px; }
+  .semarnat-demo .demo-workspace:not(.demo-native-layout) { padding:12px; }
   .semarnat-demo .demo-narration { padding:10px 12px; }
   .semarnat-demo .demo-header .profile-copy { display:none; }
 }
@@ -87,5 +87,5 @@
 .semarnat-demo .demo-native-layout { display:block; }
 .semarnat-demo .demo-native-layout .dashboard { min-width:0; }
 .semarnat-demo .demo-native-layout .tramite-sheet-scroll { margin-top:0; }
-.semarnat-demo .demo-native-layout .modal-backdrop { position:absolute; inset:0 0 48px; z-index:50; }
+.semarnat-demo .demo-native-layout .modal-backdrop { position:fixed; inset:0 0 48px; z-index:50; }
 .semarnat-demo .demo-native-layout [data-demo-writing="true"] { outline:2px solid var(--gold-600,#a57f2c); outline-offset:-1px; }
