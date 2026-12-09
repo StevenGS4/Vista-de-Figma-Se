@@ -1016,11 +1016,13 @@ function TransferTestSettings() {
 
 export default function AdminPanel({
   onRolePermissionsChange,
+  onStartPresentation,
   onUsersChange,
   rolePermissions,
   users,
 }: {
   onRolePermissionsChange: (permissions: Record<Role, string[]>) => void;
+  onStartPresentation: () => void;
   onUsersChange: (users: UserRecord[]) => void;
   rolePermissions: Record<Role, string[]>;
   users: UserRecord[];
@@ -1214,7 +1216,14 @@ export default function AdminPanel({
       {tab === "areas" && <AdminAreasPanel />}
       {tab === "new-cadido" && <AdminCadidoPanel />}
       {tab === "tramite-info" && <AdminTramiteInfoPanel />}
-      {tab === "transfer-tests" && <TransferTestSettings />}
+      {tab === "transfer-tests" && <>
+        <TransferTestSettings />
+        <section className="surface transfer-documents transfer-test-settings" style={{marginTop: 12}}>
+          <header className="surface-heading"><div className="heading-icon"><FlaskConical size={22} aria-hidden="true" /></div><div><h3>Demostración automática</h3><p>Presentación institucional con datos ficticios, independiente del modo de pruebas.</p></div></header>
+          <p>Reproducción continua en el navegador. No registra expedientes, transferencias ni préstamos reales.</p>
+          <Button className="button--primary" onClick={onStartPresentation}>▶ Reproducir presentación</Button>
+        </section>
+      </>}
       {tab === "system" && <SystemPanel />}
       {tab === "activity" && <AreaControlPanel mode="admin" />}
       {tab === "physical-layout" && <AdminPhysicalLayout />}

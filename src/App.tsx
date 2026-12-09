@@ -1,4 +1,5 @@
 import { IdleScreen } from "./IdleScreen";
+import PresentationHost from "./presentation/PresentationHost";
 import "./googleLogin.css";
 import { useLocalizedLabels } from "./interfaceLabels";
 import { WorkspacePreferencesProvider, useInterfaceText, useWorkspacePreferences } from "./WorkspacePreferences";
@@ -902,6 +903,7 @@ function Application({
   onLoansChange,
   onRecordsChange,
   onRolePermissionsChange,
+  onStartPresentation,
   onTransfersChange,
   onUsersChange,
   transfers,
@@ -919,6 +921,7 @@ function Application({
   onLoansChange: (loans: ArchivalLoan[]) => void;
   onRecordsChange: (records: ArchivalRecord[]) => void;
   onRolePermissionsChange: (permissions: Record<Role, string[]>) => void;
+  onStartPresentation: () => void;
   onTransfersChange: (transfers: DocumentaryTransfer[]) => void;
   onUsersChange: (users: UserRecord[]) => void;
   transfers: DocumentaryTransfer[];
@@ -1209,6 +1212,7 @@ function Application({
             currentPermissions.includes("manage-users") ? (
             <Suspense fallback={moduleFallback}>
               <AdminPanel
+                onStartPresentation={onStartPresentation}
                 onRolePermissionsChange={onRolePermissionsChange}
                 onUsersChange={onUsersChange}
                 rolePermissions={rolePermissions}
@@ -1240,6 +1244,7 @@ export default function App() {
   const [currentUser, setCurrentUser] = useState<UserRecord | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [voluntaryPasswordOpen, setVoluntaryPasswordOpen] = useState(false);
+  const [presentationOpen, setPresentationOpen] = useState(false);
 
   useEffect(() => {
     let mounted = true;
@@ -1254,7 +1259,7 @@ export default function App() {
   }, []);
 
   const liveUserId = currentUser && !currentUser.mustChangePassword ? currentUser.id : undefined;
-  useLiveConnection(liveUserId);
+  useLiveConnection(presentationOpen ? undefined : liveUserId);
   const recordsRevision = useLiveRevision("records");
   const catalogRevision = useLiveRevision("catalog");
   const transferRevision = useLiveRevision("transfers");
@@ -1348,6 +1353,14 @@ export default function App() {
     setVoluntaryPasswordOpen(false);
   };
 
+  // La presentación desmonta la interfaz operativa y el registro de inactividad.
+  // Los datos de ejemplo nunca se entregan a los estados reales de App.
+  if (presentationOpen && currentUser?.roles.includes("Administrador / Coordinador") && !currentUser.mustChangePassword) {
+    return <PresentationHost onExit={() => setPresentationOpen(false)} renderSidebar={(active, allowed) =>
+      <Sidebar active={active} allowed={allowed} collapsed={false} mobileOpen={false}
+        onCollapse={() => {}} onLogout={() => {}} onMobileClose={() => {}} onNavigate={() => {}} />
+    } />;
+  }
   if (authLoading) return <main className="login"><p style={{padding:"3rem"}}>{uiLabel("Verificando sesión...")}</p></main>;
   return currentUser ? (
     <>
@@ -1365,6 +1378,7 @@ export default function App() {
           onLoansChange={setLoans}
           onRecordsChange={setArchivalRecords}
           onRolePermissionsChange={setRolePermissions}
+          onStartPresentation={() => setPresentationOpen(true)}
           onTransfersChange={setTransfers}
           onUsersChange={setUsers}
           transfers={transfers}
