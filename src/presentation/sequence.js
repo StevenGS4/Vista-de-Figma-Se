@@ -30,6 +30,7 @@ const visualScenes = [
   s("office","transferencias","office",17,"Oficio de transferencia primaria","El encargado adjunta los formatos firmados y sellados del área.",lead,[f("Número de oficio","DEMO-OF-001",2),f("Fecha de oficio *","2026-12-09",5,"date"),f("Datos del oficio","Relación cotejada por el área.",6)]),
   s("signed","transferencias","signed",16,"Entrega firmada","Administración firma, sella y adjunta la evidencia de entrega antes de registrar la recepción.",admin,[f("Folio de entrega","DEMO-ENT-001",2),f("Observaciones de entrega","Evidencia cotejada.",5)]),
   s("reception","transferencias","reception",22,"Recepción física","Se coteja el expediente y se registra la ubicación. El resguardo queda identificado por sala, estante, nivel y sección.",admin,[f("Sala","Sala 1",5,"select"),f("Estante","2",7,"select"),f("Nivel","3",9,"select"),f("Sección física","4",11,"select"),f("Observaciones","Recibido completo y cotejado.",3)]),
+  s("transfer-tracking","transferencias","transfer-tracking",16,"Seguimiento y evidencias","La recepción completa el seguimiento. La relación, el dictamen y las evidencias quedan disponibles para consulta.",admin),
   s("concentration","concentracion","concentration",15,"Archivo de concentración","La consulta reúne clasificación, vigencia, recepción y disponibilidad. El expediente ya no se edita como un inventario de Trámite.",admin,[f("Buscar expediente","Informe jurídico",2)]),
   s("shelf","concentracion","shelf",13,"Localización física","El croquis identifica el nivel y la sección exacta del estante. La ubicación permite localizar el expediente físico sin recorrer todo el archivo."),
   s("loan-select","prestamos","loan-select",17,"Disponibilidad antes del préstamo","Un expediente prestado o incompleto no puede seleccionarse. El panel rojo señala No disponible y conserva la fecha prevista.",loans),
@@ -48,6 +49,7 @@ const visualScenes = [
 // Se conservan las marcas visuales originales. El reloj de reproducción recorre
 // cada etapa a la velocidad necesaria para completar el guion con tiempo suficiente para las acciones.
 const fastScript = {
+  "transfer-tracking": {"duration":9000,"caption":"El seguimiento muestra las etapas completadas y conserva la relación documental, el dictamen y las evidencias de la transferencia."},
   "transfer-tray": {"duration":6000,"caption":"La bandeja reúne las solicitudes pendientes, observadas y aceptadas."},
   "office": {"duration":9000,"caption":"Con el dictamen favorable, el encargado adjunta el oficio y los formatos por serie, firmados y sellados."},
   "signed": {"duration":8000,"caption":"Administración coteja, firma y sella la evidencia de entrega. Sin ella no puede registrarse la recepción."},
