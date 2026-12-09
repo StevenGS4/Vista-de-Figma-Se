@@ -80,7 +80,7 @@ function Capture({scene,local,validation=false}:{scene:DemoScene;local:number;va
  if(i===5)return <div key={label} className="form-field record-field--wide"><span>{label}</span><div className="read-only-code"><ShieldCheck size={12}/><strong>{validation||local>=3500?recordCode:"Calculando clave…"}</strong></div></div>;
  if(i===12)return <div key={label} className="form-field tramite-cell--values"><span>Valor documental *</span><div className="document-values">{["A","L"].map(v=><button key={v} type="button" className="is-selected" disabled><Check size={13}/>{v}</button>)}</div></div>;
  if(i>=13&&i<=15)return <div key={label} className="form-field tramite-cell--short"><span>{label}</span><strong className="tramite-sheet__validity">{[2,5,7][i-13]} años</strong></div>;
- const target=key===activeKey&&(validation?local<11000:local<22000);
+ const target=key===activeKey&&(validation?(scene.id==="finish-validation"||local<11000):local<22000);
  return <Field key={label} label={label} target={target} error={i===8&&bad?"La fecha de cierre no puede ser anterior a la fecha de apertura.":undefined}>
  {i===6||i===18?<textarea rows={1} value={value} readOnly/>:i===11?<Select label={label} value={value||"Físico"} options={["Físico","Electrónico","Mixto"]}/>:i===16?<Select label={label} value={value} options={["","P · Pública","C · Confidencial","R · Reservada"]}/>:i===17?<Select label={label} value={value} options={["","Original","Copia","Original y copia"]}/>:<Text value={value} type={i===7||i===8?"date":i===3||i===9||i===10?"number":"text"}/>}
  </Field>;

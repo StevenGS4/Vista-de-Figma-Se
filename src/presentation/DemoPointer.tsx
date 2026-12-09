@@ -69,7 +69,7 @@ export default function DemoPointer({root,scene,index,local,actualLocal,paused}:
     let rect=target.getBoundingClientRect();
     const clip=scroller?.contains(target)?scroller.getBoundingClientRect():viewport;
     if(changed&&!paused&&(scroller?.contains(target)||(scene.view.startsWith("header-")&&modal?.contains(target)))&&(rect.bottom>clip.bottom-8||rect.top<clip.top+8||rect.right>clip.right||rect.left<clip.left||Boolean(scene.view.startsWith("header-")&&modal?.contains(target)))){
-      target.scrollIntoView({behavior:"smooth",block:"nearest",inline:"nearest"});
+      target.scrollIntoView({behavior:scene.id.startsWith("finish-")?"instant":"smooth",block:"nearest",inline:"nearest"});
     }
     rect=target.getBoundingClientRect();
     const left=Math.max(rect.left,clip.left+4),right=Math.min(rect.right,clip.right-4);

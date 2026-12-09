@@ -199,9 +199,27 @@ const fastScript = {
     "caption": "El Sistema de Control Archivístico integra una interfaz de fácil uso, controles de seguridad, validaciones preventivas y una estructura organizada de información. Sus módulos atienden los requerimientos institucionales y respetan cada etapa del ciclo documental, desde el registro hasta la disposición final. Gracias por su atención."
   }
 };
-export const scenes = visualScenes.map(scene => ({
+const fullScenes = visualScenes.map(scene => ({
   ...scene, visualDuration:scene.duration, ...fastScript[scene.id]
 }));
+// Repaso visual del cierre, sin volver a ejecutar ninguna operación real.
+// Los rangos son tiempos de las vistas originales, no tiempos de la narración.
+const closingShots = [
+  ["capture","finish-use",4500,"Facilidad de uso y automatización","Una interfaz de fácil uso agiliza la captura y automatiza la clasificación.",0,24000],
+  ["admin-reset","finish-security",3500,"Seguridad y acceso","Las credenciales protegidas y los permisos controlan el acceso.",3500,10000],
+  ["concentration","finish-storage",3500,"Información organizada","Los datos relacionados evitan duplicidades, incluso en inventarios extensos.",0,8500],
+  ["validation","finish-validation",3500,"Validaciones preventivas","Las validaciones detectan errores antes de guardar.",0,12000],
+  ["transfer-tracking","finish-process",4000,"Consistencia y proceso documental","Los módulos mantienen un seguimiento coherente de cada etapa archivística.",0,15000],
+  ["export-preview","finish-requirements",3500,"Requerimientos institucionales","Así se integran las consultas y los requerimientos institucionales.",0,14000],
+  ["finish","finish",2000,"Gracias por su atención","Gracias por su atención.",0,12000]
+];
+const closingRanges = Object.fromEntries(closingShots.map(([,id,,,,from,to])=>[id,[from,to]]));
+export const scenes = [
+  ...fullScenes.filter(scene=>scene.id!=="finish"),
+  ...closingShots.map(([source,id,duration,title,caption])=>({
+    ...fullScenes.find(scene=>scene.id===source),id,duration,title,caption
+  }))
+];
 export const totalDuration = scenes.reduce((sum,scene) => sum+scene.duration,0);
 export const offsets = scenes.map((_,i) => scenes.slice(0,i).reduce((sum,scene)=>sum+scene.duration,0));
 export function frameAt(elapsed) {
@@ -210,7 +228,10 @@ export function frameAt(elapsed) {
   const index = found < 0 ? scenes.length-1 : found;
   const scene = scenes[index];
   const actualLocal = safe-offsets[index];
-  const local = Math.min(scene.visualDuration,actualLocal*scene.visualDuration/scene.duration);
+  const range = closingRanges[scene.id];
+  const local = range
+    ? range[0]+Math.min(1,actualLocal/scene.duration)*(range[1]-range[0])
+    : Math.min(scene.visualDuration,actualLocal*scene.visualDuration/scene.duration);
   return { index, scene, local, actualLocal, finished:safe>=totalDuration };
 }
 export function fieldValue(field, local) {
