@@ -7,6 +7,7 @@ import { initialRolePermissions, permissions, roles } from "../data";
 import type { SystemSchema } from "../api";
 import type { PresentationProps } from "./PresentationHost";
 import { area, fieldIsTyping, fieldValue, frameAt, offsets, recordCode, scenes, series, simulatedDate, subject, totalDuration, type DemoField, type DemoModule, type DemoRole, type DemoScene } from "./sequence.js";
+import "../tramiteSheet.css";
 import "./presentation.css";
 
 const titleByModule:Record<DemoModule,string> = {
@@ -63,6 +64,32 @@ function Fields({fields,local}:{fields:DemoField[];local:number}) {
     </label>;
   })}</div>;
 }
+function CaptureSheet({fields,local}:{fields:DemoField[];local:number}) {
+  const spec=(label:string)=>fields.find(f=>f.label===label);
+  const columns:[string,number,string?,string?][]=[
+    ["Acciones",55],["Consec.",66],["Caja",70,"Número de caja"],["Año de la clave *",100,"Año del código archivístico"],
+    ["Núm. exp. *",90,"Número de expediente"],["Clave archivística",235,undefined,local>=3500?recordCode:"Calculando…"],
+    ["Asunto o descripción *",280,"Asunto o descripción"],["Apertura *",145,"Inicio / Apertura"],["Cierre",145,"Fecha de cierre"],
+    ["Legajos *",82,"Número de legajos"],["Folios *",80,"Número de folios"],["Soporte documental *",140,"Soporte documental"],
+    ["Valor documental *",155,undefined,local>=15000?"Administrativo · Legal":""],
+    ["Vigencia en Trámite *",115,undefined,local>=15000?"2":""],["Vigencia en Concentración *",130,undefined,local>=15000?"5":""],
+    ["Vigencia total",100,undefined,local>=15000?"7":""]
+  ];
+  return <div className="tramite-sheet-scroll demo-sheet-scroll"><div className="tramite-sheet" style={{gridTemplateColumns:columns.map(c=>c[1]+"px").join(" ")}}>
+    <div className="tramite-sheet__header">{columns.map(([label])=><span key={label}>{label}</span>)}</div>
+    <div className="tramite-sheet__row">{columns.map(([label, , key, fixed],index)=>{
+      const field=key?spec(key):undefined;
+      const value=field?fieldValue(field,local):fixed||"";
+      const active=field?(fieldIsTyping(field,local)||(field.kind!=="type"&&local>=field.at&&local<field.at+900)):index===12&&local>=15000&&local<15800;
+      if(index===0)return <div className="tramite-row-action" key={label}>—</div>;
+      if(index===1)return <div className="form-field tramite-cell--short" key={label}><strong>1</strong></div>;
+      return <label key={label} className={"form-field"+(active?" demo-writing":"")} data-demo-writing={active?"true":undefined}>
+        <span>{label}</span>{field?.kind==="select"?<select aria-label={label} value={value} onChange={()=>{}}><option value="">Selecciona</option><option value={field.value}>{field.value}</option></select>:
+        index===5?<div className="read-only-code"><ShieldCheck size={12}/><strong>{value}</strong></div>:
+        <input aria-label={label} readOnly type={field?.kind==="date"?"date":"text"} value={value}/>}</label>;
+    })}</div>
+  </div></div>;
+}
 function Wizard({title,steps,current,children,footer}:{title:string;steps:string[];current:number;children:ReactNode;footer?:ReactNode}) {
   return <><Heading title={title} action={<span className="record-mode"><Files size={16}/> Simulación</span>}/>
     <div className="demo-steps">{steps.map((step,i)=><div className={i===current?"is-current":i<current?"is-done":""} key={step}><span>{i<current?<Check size={14}/>:i+1}</span>{step}</div>)}</div>
@@ -77,7 +104,13 @@ function CardRecord({title,code,checked=false,blocked=false}:{title:string;code:
 }
 const schema: SystemSchema = {
   tables:["usuarios","areas","roles","inventarios","expedientes","series_cadido","transferencias","prestamos","prestamo_expedientes","propuestas_baja","propuesta_baja_expedientes","series_areas"].map(name=>({name,kind:"BASE TABLE"})),
-  columns:[],
+  columns:Object.entries({
+    usuarios:["id","area_id","codigo","estado"], areas:["id","codigo","nombre"], roles:["id","codigo","nombre"],
+    inventarios:["id","area_id","serie_id","creado_por","estado"], expedientes:["id","inventario_id","serie_id","numero_expediente","etapa"],
+    series_cadido:["id","codigo","nombre"], transferencias:["id","area_id","estado"], prestamos:["id","inventario_id","estado"],
+    prestamo_expedientes:["prestamo_id","expediente_id"], propuestas_baja:["id","estado"],
+    propuesta_baja_expedientes:["propuesta_id","expediente_id"], series_areas:["serie_id","area_id"]
+  }).flatMap(([tableName,names])=>names.map(name=>({tableName,name,type:"",nullable:"",columnKey:name==="id"?"PRI":""}))),
   relations:[
     ["usuarios","area_id","areas"],["inventarios","area_id","areas"],["inventarios","creado_por","usuarios"],["inventarios","serie_id","series_cadido"],
     ["expedientes","inventario_id","inventarios"],["expedientes","serie_id","series_cadido"],["transferencias","area_id","areas"],
@@ -87,7 +120,7 @@ const schema: SystemSchema = {
   ].map(([child,columnName,parent])=>({child,columnName,parent,parentColumn:"id"})),
   triggers:["bi_expedientes","bu_expedientes","bd_expedientes","bi_inventarios","bu_inventarios","bd_inventarios"].map(name=>({name,tableName:name.slice(3),timing:"BEFORE",event:name.startsWith("bi")?"INSERT":name.startsWith("bu")?"UPDATE":"DELETE"})),
   routines:["sp_aceptar_transferencia","sp_registrar_prestamo","sp_devolver_expediente"].map(name=>({name,kind:"PROCEDURE"})),
-  indexes:[],events:[],constraints:[]
+  indexes:[],events:[],constraints:[],updatedAt:"2026-12-09T00:00:00Z"
 };
 function Home({finished=false}:{finished?:boolean}) {
   return <div className="dashboard"><div className="home-greeting"><h3>Bienvenido al sistema.</h3><p>Estos son tus movimientos y asuntos que requieren atención.</p></div>
@@ -115,7 +148,8 @@ function Content({scene,local}:{scene:DemoScene;local:number}) {
       {local>=9000&&<Notice>Serie documental habilitada · sin inventario duplicado (ejemplo).</Notice>}</Wizard>;
     case "capture":return <Wizard title="Registrar inventario documental" steps={steps} current={1} footer={btn("Guardar inventario",true,<Check size={16}/>)}>
       <h3>Expedientes y revisión</h3><p>Completa un expediente por fila. Datos de ejemplo.</p>
-      {fields}{local>=3500&&facts([["Clave archivística",recordCode],["Valor documental","Administrativo, Legal"],["Vigencia en Trámite","2 años"],["Vigencia en Concentración","5 años"],["Vigencia total","7 años"]])}</Wizard>;
+      <CaptureSheet fields={scene.fields} local={local}/><div className="tramite-sheet__actions">{btn("Agregar otro expediente")}</div>
+      {local>=15000&&facts([["Clave archivística",recordCode],["Valor documental","Administrativo, Legal"],["Vigencia en Trámite","2 años"],["Vigencia en Concentración","5 años"],["Vigencia total","7 años"]])}</Wizard>;
     case "validation":return <Wizard title="Registrar inventario documental" steps={steps} current={1} footer={btn("Guardar inventario",true)}>
       <h3>Validación de fechas</h3><div className="record-form-grid demo-fields"><label className="form-field"><span>Inicio / Apertura</span><input type="date" readOnly value="2023-01-10"/></label>
       <label className={"form-field "+(local<7000?"demo-invalid":"demo-writing")}><span>Fecha de cierre</span><input type="date" readOnly value={local<7000?"2022-12-15":"2023-12-15"}/></label></div>
@@ -155,7 +189,7 @@ function Content({scene,local}:{scene:DemoScene;local:number}) {
     case "admin-cadido":return <><Heading title="Administración"/><Tabs active="Áreas"/><Surface title="Asignación de CADIDO por área">{facts([["Área",area],["Edición","2023"],["Sección","2C · ASUNTOS JURÍDICOS"]])}<Table headers={["Código","Serie documental","Trámite","Concentración","Habilitada"]} rows={[["2C.7","ESTUDIOS, DICTÁMENES E INFORMES","2 años","5 años",<input type="checkbox" checked readOnly/>]]}/></Surface></>;
     case "admin-permissions":return <><Heading title="Administración"/><Tabs active="Permisos"/><Surface title="Roles y permisos" description="Matriz predeterminada de referencia."><Table headers={["Permiso",...roles]} rows={permissions.map(p=>[p.label,...roles.map(r=><input type="checkbox" readOnly checked={initialRolePermissions[r].includes(p.id)}/>)])}/></Surface></>;
     case "audit":return <><Heading title="Seguimiento de área"/><Tabs active="Seguimiento de área"/><Surface title="Bitácora cronológica" description="Movimientos ficticios de la demostración. Consulta de solo lectura."><Table headers={["Fecha","Movimiento","Detalle","Origen"]} rows={[[simulatedDate,"DEVOLUCIÓN",loanFolio,"Préstamos"],[simulatedDate,"RECEPCIÓN",transferFolio,"Transferencias"],[simulatedDate,"CREAR",recordCode,"Archivo de trámite"]]}/></Surface></>;
-    case "schema":return <><Heading title="Sistema" sub="Vista técnica · extracto ilustrativo del modelo, no consulta en vivo."/><Tabs active="Sistema"/><Surface title="Arquitectura del sistema">{facts([["Frontend","React · TypeScript"],["Backend","Node.js · Express"],["Datos","MySQL · InnoDB"]])}
+    case "schema":return <><Heading title="Sistema" sub="Vista técnica · extracto de tablas y columnas seleccionadas, no consulta en vivo."/><Tabs active="Sistema"/><Surface title="Arquitectura del sistema">{facts([["Frontend","React · TypeScript"],["Backend","Node.js · Express"],["Datos","MySQL · InnoDB"]])}
       {local<10000?<SystemDiagrams schema={schema} section="Relaciones" onTable={()=>{}}/>:<SystemDiagrams schema={schema} section={local<15000?"Triggers":"Procedimientos"} onTable={()=>{}}/>}</Surface></>;
     default:return null;
   }
@@ -197,15 +231,20 @@ export default function Presentation({onExit,renderSidebar}:PresentationProps) {
   useEffect(()=>{
     scroller.current?.scrollTo({top:0,left:0,behavior:"instant"});
   },[index]);
-  const activeField=scene.fields.findIndex(field=>fieldIsTyping(field,local)||(field.kind!=="type"&&local>=field.at&&local<field.at+900));
+  const activeField=scene.view==="capture"&&local>=15000&&local<15800?scene.fields.length:scene.fields.findIndex(field=>fieldIsTyping(field,local)||(field.kind!=="type"&&local>=field.at&&local<field.at+900));
   useEffect(()=>{
     if(activeField<0)return;
     const element=scroller.current?.querySelector<HTMLElement>('[data-demo-writing="true"]');
     element?.scrollIntoView({behavior:"smooth",block:"nearest",inline:"nearest"});
   },[index,activeField]);
+  const manualScroll=scene.view==="manual"&&local>=5000;
   useEffect(()=>{
-    if(scene.view==="manual"&&local>=5000&&local<5100)scroller.current?.scrollBy({top:260,behavior:"smooth"});
-  },[scene.view,local]);
+    if(manualScroll)scroller.current?.scrollBy({top:260,behavior:"smooth"});
+  },[manualScroll,index]);
+  const revealResult=scene.fields.length>0&&local>=scene.duration-3500;
+  useEffect(()=>{
+    if(revealResult)scroller.current?.scrollTo({top:scroller.current.scrollHeight,behavior:"smooth"});
+  },[revealResult,index]);
   const jump=(next:number)=>{ended.current=false;setElapsed(offsets[Math.max(0,Math.min(scenes.length-1,next))]);};
   const time=(ms:number)=>{const seconds=Math.max(0,Math.ceil(ms/1000));return Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0");};
   return <div className="semarnat-demo" data-demo-focus={scene.focus} aria-label="Demostración automática">

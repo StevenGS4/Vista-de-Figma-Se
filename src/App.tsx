@@ -1258,8 +1258,8 @@ export default function App() {
     return () => { mounted = false; };
   }, []);
 
-  const liveUserId = currentUser && !currentUser.mustChangePassword ? currentUser.id : undefined;
-  useLiveConnection(presentationOpen ? undefined : liveUserId);
+  const liveUserId = !presentationOpen && currentUser && !currentUser.mustChangePassword ? currentUser.id : undefined;
+  useLiveConnection(liveUserId);
   const recordsRevision = useLiveRevision("records");
   const catalogRevision = useLiveRevision("catalog");
   const transferRevision = useLiveRevision("transfers");
@@ -1268,8 +1268,12 @@ export default function App() {
   const canTramite = !!currentUser?.roles.some(role =>
     role === "Personal de área" || role === "Encargado de área" || role === "Administrador / Coordinador");
   const canManageUsers = currentUser?.roles.includes("Administrador / Coordinador");
+  useEffect(() => {
+    if (presentationOpen && (!canManageUsers || currentUser?.mustChangePassword)) setPresentationOpen(false);
+  }, [presentationOpen, canManageUsers, currentUser?.mustChangePassword]);
 
   useEffect(() => {
+    if (presentationOpen) return;
     if (!liveUserId) {
       setRolePermissions(initialRolePermissions);
       return;
@@ -1283,7 +1287,7 @@ export default function App() {
       })
       .catch(error => console.error("No se pudieron consultar los permisos de interfaz:", error));
     return () => { alive = false; };
-  }, [liveUserId, usersRevision]);
+  }, [liveUserId, usersRevision, presentationOpen]);
 
   useEffect(() => {
     if (!liveUserId || !canManageUsers) return;

@@ -972,7 +972,7 @@ function PermissionMatrix({
   );
 }
 
-function TransferTestSettings() {
+function TransferTestSettings({onStartPresentation}:{onStartPresentation:()=>void}) {
   const {confirm,dialog} = useConfirmAction();
   const uiLabel = useLocalizedLabels();
   const settingsRevision = useLiveRevision("settings");
@@ -986,7 +986,7 @@ function TransferTestSettings() {
       .catch((error: Error) => { if(active)setError(error.message); });
     return () => { active = false; };
   }, [settingsRevision]);
-  return <section className="surface transfer-documents transfer-test-settings">
+  return <><section className="surface transfer-documents transfer-test-settings">
     {dialog}
     <header className="surface-heading">
       <div className="heading-icon"><FlaskConical size={22} aria-hidden="true" /></div>
@@ -1011,7 +1011,12 @@ function TransferTestSettings() {
       {mode === null ? "Modo sin confirmar" : mode ? "Modo de pruebas activado" : "Modo de pruebas apagado"}
     </label>
     {error && <p role="alert" className="field-error">{uiLabel(error)}</p>}
-  </section>;
+  </section>
+  <section className="surface transfer-documents transfer-test-settings" style={{marginTop:12}}>
+    <header className="surface-heading"><div className="heading-icon"><FlaskConical size={22} aria-hidden="true"/></div><div><h3>Demostración automática</h3><p>Presentación institucional con datos ficticios, independiente del modo de pruebas.</p></div></header>
+    <p>Reproducción continua en el navegador. No registra expedientes, transferencias ni préstamos reales.</p>
+    <Button className="button--primary" disabled={busy} onClick={onStartPresentation}>▶ Reproducir presentación</Button>
+  </section></>;
 }
 
 export default function AdminPanel({
@@ -1216,14 +1221,7 @@ export default function AdminPanel({
       {tab === "areas" && <AdminAreasPanel />}
       {tab === "new-cadido" && <AdminCadidoPanel />}
       {tab === "tramite-info" && <AdminTramiteInfoPanel />}
-      {tab === "transfer-tests" && <>
-        <TransferTestSettings />
-        <section className="surface transfer-documents transfer-test-settings" style={{marginTop: 12}}>
-          <header className="surface-heading"><div className="heading-icon"><FlaskConical size={22} aria-hidden="true" /></div><div><h3>Demostración automática</h3><p>Presentación institucional con datos ficticios, independiente del modo de pruebas.</p></div></header>
-          <p>Reproducción continua en el navegador. No registra expedientes, transferencias ni préstamos reales.</p>
-          <Button className="button--primary" onClick={onStartPresentation}>▶ Reproducir presentación</Button>
-        </section>
-      </>}
+      {tab === "transfer-tests" && <TransferTestSettings onStartPresentation={onStartPresentation}/>}
       {tab === "system" && <SystemPanel />}
       {tab === "activity" && <AreaControlPanel mode="admin" />}
       {tab === "physical-layout" && <AdminPhysicalLayout />}

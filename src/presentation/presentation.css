@@ -68,3 +68,8 @@
   .semarnat-demo .demo-local-label { display:none; }
   .semarnat-demo .demo-player-row { padding:6px 9px; }
 }
+
+.semarnat-demo .demo-sheet-scroll { margin-top:15px; padding:6px 0 12px; scroll-padding-inline:18px; }
+.semarnat-demo .demo-sheet-scroll .demo-writing { outline-offset:0; }
+.semarnat-demo .demo-sheet-scroll .tramite-sheet__row:has(.demo-writing) .form-field:not(.demo-writing) { opacity:.7; }
+.semarnat-demo .demo-zone .record-wizard__content { min-width:0; }
