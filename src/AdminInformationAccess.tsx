@@ -5,6 +5,7 @@ import { LockKeyhole, UnlockKeyhole } from "lucide-react";
 import { concentrationApi, type ConcentrationAccessUser } from "./api";
 import { useLiveRevision } from "./liveEvents";
 import type { ArchivalRecord } from "./records";
+import "./adminInformationAccess.css";
 
 const matches = (query: string, ...fields: (string | undefined)[]) =>
   fields.some(field => field?.toLocaleLowerCase("es-MX").includes(query.trim().toLocaleLowerCase("es-MX")));
@@ -100,7 +101,7 @@ function AccessList({ record, revision }: { record: ArchivalRecord; revision: nu
     if (pending || !await confirm({
       title:blocked ? "Bloquear acceso al expediente" : "Restaurar acceso al expediente",
       message:blocked ? "Esta persona perderá el acceso a este expediente de Concentración." : "La persona podrá consultarlo si sus permisos habituales se lo permiten.",
-      details:<p>{user.name} · {record.title}</p>,
+      details:<p className={"admin-information-access__confirm-details "+(blocked?"is-blocking":"is-restoring")}>{user.name} · {record.title}</p>,
       confirmText:blocked ? "Bloquear acceso" : "Restaurar acceso",danger:blocked,
     })) return;
     setPending(user.id);
@@ -131,16 +132,16 @@ function AccessList({ record, revision }: { record: ArchivalRecord; revision: nu
       </label>
       {loading && <p role="status">{uiLabel("Consultando usuarios…")}</p>}
       {error && <p className="field-error" role="alert">{uiLabel(error)}</p>}
-      {notice && <p className="catalog-note" role="status">{notice}</p>}
+      {notice && <p className="catalog-note admin-information-access__notice" role="status">{notice}</p>}
       {!loading && <div className="table-scroll">
-        <table className="data-table">
+        <table className="data-table admin-information-access__table">
           <thead><tr><th>{uiLabel("Usuario")}</th><th>{uiLabel("Área")}</th><th>{uiLabel("Restricción")}</th><th>{uiLabel("Acción")}</th></tr></thead>
           <tbody>
             {visible.map(user => <tr key={user.id}>
               <td><strong>{user.name}</strong><small className="admin-information-access__email">{user.email}</small></td>
               <td>{user.area}</td>
-              <td><span className={user.blocked ? "profile-status profile-status--pending" : "profile-status"}>{uiLabel(user.blocked ? "Bloqueado" : "Sin bloqueo adicional")}</span></td>
-              <td><button className="button button--secondary" type="button" disabled={Boolean(pending)} onClick={() => void changeAccess(user)}>
+              <td><span className={user.blocked ? "profile-status admin-information-access__status is-blocked" : "profile-status admin-information-access__status is-unrestricted"}>{uiLabel(user.blocked ? "Bloqueado" : "Sin bloqueo adicional")}</span></td>
+              <td><button className={"button button--secondary admin-information-access__action "+(user.blocked?"is-restoring":"is-blocking")} type="button" disabled={Boolean(pending)} onClick={() => void changeAccess(user)}>
                 {user.blocked ? <UnlockKeyhole size={16} aria-hidden="true" /> : <LockKeyhole size={16} aria-hidden="true" />}
                 {uiLabel(pending === user.id ? "Guardando…" : user.blocked ? "Restaurar acceso" : "Bloquear acceso")}
               </button></td>

@@ -73,3 +73,6 @@
 /* Contención exclusiva del reproductor; estilos de Administración originales. */
 .semarnat-demo .demo-native-layout .admin-module .table-scroll { min-width:0; max-width:100%; }
 .semarnat-demo .demo-native-layout .admin-module .admin-cadido-dialog > form { min-width:0; }
+
+/* Confirmaciones de acceso: conservar el diálogo real sin cubrir el reproductor. */
+.semarnat-demo .admin-information-access .archive-confirm-overlay { inset:0 0 48px; z-index:50; }

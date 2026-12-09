@@ -54,7 +54,7 @@ export default function DemoPointer({root,scene,index,local,actualLocal,paused}:
     const host=root.current,node=cursor.current;
     if(!host||!node)return;
     const cue=cueFor(scene,index,local,actualLocal);
-    const modal=host.querySelector(".modal-backdrop .modal, .demo-profile-backdrop .workspace-preferences-dialog");
+    const modal=host.querySelector(".modal-backdrop .modal, .demo-profile-backdrop .workspace-preferences-dialog, .admin-information-access .archive-confirm-dialog");
     const marked=modal?.querySelector("[data-demo-target=\"true\"]")??(!modal?host.querySelector("[data-demo-target=\"true\"]"):modal);
     let target=scene.view==="header-collapse"||(scene.view==="manual"&&local<4500)||(actualLocal<680&&(!scenes[index-1]||scenes[index-1].module!==scene.module||scenes[index-1].role!==scene.role))?host.querySelector(cue.selector):marked?.matches(".form-field")?(marked.querySelector("input,select,textarea")??marked):marked??host.querySelector(cue.selector);
     if(!isVisible(target)&&marked)target=marked.querySelector("input,select,textarea,button")??marked;
