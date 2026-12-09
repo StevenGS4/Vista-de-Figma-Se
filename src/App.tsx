@@ -1360,8 +1360,8 @@ export default function App() {
   // La presentación desmonta la interfaz operativa y el registro de inactividad.
   // Los datos de ejemplo nunca se entregan a los estados reales de App.
   if (presentationOpen && currentUser?.roles.includes("Administrador / Coordinador") && !currentUser.mustChangePassword) {
-    return <PresentationHost onExit={() => setPresentationOpen(false)} renderSidebar={(active, allowed) =>
-      <Sidebar active={active} allowed={allowed} collapsed={false} mobileOpen={false}
+    return <PresentationHost onExit={() => setPresentationOpen(false)} renderSidebar={(active, allowed, collapsed) =>
+      <Sidebar active={active} allowed={allowed} collapsed={collapsed} mobileOpen={false}
         onCollapse={() => {}} onLogout={() => {}} onMobileClose={() => {}} onNavigate={() => {}} />
     } />;
   }

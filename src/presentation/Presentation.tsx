@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import DemoPointer from "./DemoPointer";
 import { useDemoNarration } from "./useDemoNarration";
-import { ArrowLeft, ArrowRight, Bell, BookOpenCheck, ChevronRight, Pause, Play, ShieldCheck, Volume2, VolumeX, X } from "lucide-react";
+import { ArrowLeft, ArrowRight, ChevronRight, Pause, Play, ShieldCheck, Volume2, VolumeX, X } from "lucide-react";
 import PartOneScenes, { isPartOneScene } from "./PartOneScenes";
 import PartTwoScenes, { isPartTwoScene } from "./PartTwoScenes";
 import PartThreeScenes from "./PartThreeScenes";
+import DemoHeaderTools, { DemoProfileDialog, isHeaderScene, sidebarCollapsed } from "./DemoHeaderTools";
 
 import type { PresentationProps } from "./PresentationHost";
 import { advanceElapsed, frameAt, offsets, scenes, totalDuration, type DemoModule, type DemoRole, type DemoScene } from "./sequence.js";
@@ -24,6 +25,7 @@ const allowedFor = (role:DemoRole):DemoModule[] => role==="Administrador / Coord
       : ["inicio","tramite","transferencias","concentracion","inventarios"];
 
 function Content({scene,local}:{scene:DemoScene;local:number}) {
+  if(isHeaderScene(scene))return <PartOneScenes scene={{...scene,view:"home"}} local={local} allowed={allowedFor(scene.role)}/>;
   if(isPartOneScene(scene))return <PartOneScenes scene={scene} local={local} allowed={allowedFor(scene.role)}/>;
   if(isPartTwoScene(scene))return <PartTwoScenes scene={scene} local={local}/>;
   return <PartThreeScenes scene={scene} local={local}/>;
@@ -38,6 +40,7 @@ export default function Presentation({onExit,renderSidebar}:PresentationProps) {
   const {scene,index,local,actualLocal,finished}=frame;
   const narration=useDemoNarration(scene,paused,muted,finished,voiceRetry);
   const audio=narration.state;
+  const collapsed=sidebarCollapsed(scene,local);
   const canAdvanceRef=useRef(narration.canAdvance);
   canAdvanceRef.current=narration.canAdvance;
   const demoRoot=useRef<HTMLDivElement>(null);
@@ -76,14 +79,15 @@ export default function Presentation({onExit,renderSidebar}:PresentationProps) {
   const jump=(next:number)=>{ended.current=false;setElapsed(offsets[Math.max(0,Math.min(scenes.length-1,next))]);};
   const time=(ms:number)=>{const seconds=Math.max(0,Math.ceil(ms/1000));return Math.floor(seconds/60)+":"+String(seconds%60).padStart(2,"0");};
   return <div ref={demoRoot} className="semarnat-demo" data-demo-focus={scene.focus} aria-label="Demostración automática">
-    <div className="app-shell demo-shell" inert>
-      {renderSidebar(scene.module,allowedFor(scene.role))}
+    <div className={"app-shell demo-shell"+(collapsed?" app-shell--collapsed":"")} inert>
+      {renderSidebar(scene.module,allowedFor(scene.role),collapsed)}
       <div className="app-main demo-main">
         <header className="app-header demo-header"><div className="app-header__page"><h1>{titleByModule[scene.module]}</h1><div>Sistema archivístico <ChevronRight size={12}/><strong>{titleByModule[scene.module]}</strong></div></div>
-          <div className="app-header__actions"><BookOpenCheck size={19}/><Bell size={19}/><span className="header-divider"/><span className="profile-avatar">D</span><span className="profile-copy"><strong>Cuenta de demostración</strong><small>{scene.role}</small></span></div></header>
+          <DemoHeaderTools scene={scene} local={local}/></header>
         <div className="demo-narration" key={scene.id}><span>DEMOSTRACIÓN · {String(index+1).padStart(2,"0")} / {scenes.length}</span><h2>{scene.title}</h2><p>{scene.caption}</p></div>
         <div className="demo-scroll" ref={scroller}><main className="workspace demo-workspace demo-native-layout" key={scene.id}><Content scene={scene} local={local}/></main></div>
       </div>
+      <DemoProfileDialog scene={scene} local={local}/>
     </div>
     <DemoPointer root={demoRoot} scene={scene} index={index} local={local} actualLocal={actualLocal} paused={paused}/>
     <footer className="demo-player"><div className="demo-progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(elapsed/totalDuration*100)}><span style={{width:(elapsed/totalDuration*100)+"%"}}/></div>

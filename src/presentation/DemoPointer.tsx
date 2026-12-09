@@ -12,6 +12,8 @@ function cueFor(scene:DemoScene,index:number,local:number,actualLocal:number):Cu
   const writing=scene.fields.some(f=>fieldIsTyping(f,local)||(f.kind!=="type"&&local>=f.at&&local<f.at+900));
   if(writing&&scene.view!=="concentration")return pick('[data-demo-writing="true"] :is(input,select,textarea)',true,"left");
   const end=local>=scene.visualDuration-4200;
+  if(scene.view==="header-collapse")return pick(".sidebar .collapse-button",true);
+  if(scene.view==="manual"&&local<4500)return pick(".demo-header [aria-label=\"Manual de usuario\"]",true);
   switch(scene.view){
     case "home":return scene.id==="welcome"?pick(".sidebar__nav",false,"left"):pick(local<6500?".pending-panel .pending-list":".activity-panel .activity-item",false,"left");
     case "manual":return pick(local<4500?".demo-header .app-header__actions svg":".user-manual__index",false,"left");
@@ -32,7 +34,7 @@ function cueFor(scene:DemoScene,index:number,local:number,actualLocal:number):Cu
     case "loan-return":case "disposal-review":return pick(end?".demo-actions .button--primary":".demo-fields",end,"left");
     case "disposal-select":return pick(local<7500?".demo-record-card input":".demo-actions .button--primary",local>=4500);
     case "exports":return pick(end?".demo-actions .button--primary":".demo-fields",end,"left");
-    case "admin-users":case "admin-assignment":case "admin-permissions":case "audit":case "admin-areas":case "admin-info":case "admin-new-cadido":case "admin-physical":case "admin-access":case "admin-tests":
+    case "admin-users":case "admin-assignment":case "admin-permissions":case "audit":case "admin-areas":case "admin-info":case "admin-new-cadido":case "admin-physical":case "admin-access":
       return pick(local<3000?".admin-tabs .is-active":".data-table",local<3000,"left");
     case "finish":return pick(".demo-notice");
     default:return pick(".demo-narration");
@@ -52,7 +54,7 @@ export default function DemoPointer({root,scene,index,local,actualLocal,paused}:
     const host=root.current,node=cursor.current;
     if(!host||!node)return;
     const cue=cueFor(scene,index,local,actualLocal);
-    const modal=host.querySelector(".modal-backdrop .modal");
+    const modal=host.querySelector(".modal-backdrop .modal, .demo-profile-backdrop .workspace-preferences-dialog");
     const marked=modal?.querySelector("[data-demo-target=\"true\"]")??(!modal?host.querySelector("[data-demo-target=\"true\"]"):modal);
     let target=actualLocal<680&&(!scenes[index-1]||scenes[index-1].module!==scene.module||scenes[index-1].role!==scene.role)?host.querySelector(cue.selector):marked?.matches(".form-field")?(marked.querySelector("input,select,textarea")??marked):marked??host.querySelector(cue.selector);
     if(!isVisible(target)&&marked)target=marked.querySelector("input,select,textarea,button")??marked;
@@ -66,7 +68,7 @@ export default function DemoPointer({root,scene,index,local,actualLocal,paused}:
     const scroller=host.querySelector(".demo-scroll");
     let rect=target.getBoundingClientRect();
     const clip=scroller?.contains(target)?scroller.getBoundingClientRect():viewport;
-    if(changed&&!paused&&scroller?.contains(target)&&(rect.bottom>clip.bottom-8||rect.top<clip.top+8||rect.right>clip.right||rect.left<clip.left)){
+    if(changed&&!paused&&(scroller?.contains(target)||modal?.contains(target))&&(rect.bottom>clip.bottom-8||rect.top<clip.top+8||rect.right>clip.right||rect.left<clip.left||Boolean(modal?.contains(target)))){
       target.scrollIntoView({behavior:"smooth",block:"nearest",inline:"nearest"});
     }
     rect=target.getBoundingClientRect();

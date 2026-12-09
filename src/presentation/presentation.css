@@ -63,3 +63,9 @@
 .semarnat-demo .demo-native-layout { min-width:0; }
 .semarnat-demo .demo-native-layout .modal-backdrop { z-index:50; }
 .semarnat-demo .demo-native-layout .admin-cadido-dialog[open] { position:relative; margin:12px auto; max-width:100%; }
+
+/* Integración visual de los controles superiores; solo en la presentación. */
+.semarnat-demo .demo-shell.app-shell--collapsed { grid-template-columns:76px minmax(0,1fr); }
+.semarnat-demo .demo-profile-backdrop { z-index:50; inset:0 0 48px; }
+.semarnat-demo .demo-profile-backdrop > section { max-height:calc(100dvh - 100px); overflow:auto; }
+@media(max-width:600px){.semarnat-demo .demo-shell.app-shell--collapsed{grid-template-columns:minmax(0,1fr)} .semarnat-demo .demo-header .profile-popover{max-width:calc(100vw - 32px)}}

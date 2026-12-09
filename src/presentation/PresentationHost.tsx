@@ -4,7 +4,7 @@ import type { DemoModule } from "./sequence.js";
 const Player = lazy(() => import("./Presentation"));
 export type PresentationProps = {
   onExit: () => void;
-  renderSidebar: (active: DemoModule, allowed: DemoModule[]) => ReactNode;
+  renderSidebar: (active: DemoModule, allowed: DemoModule[], collapsed: boolean) => ReactNode;
 };
 
 class PresentationBoundary extends Component<{onExit:()=>void;children:ReactNode},{failed:boolean}> {
